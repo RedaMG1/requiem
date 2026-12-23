@@ -2,7 +2,8 @@ import { Engine } from '@babylonjs/core/Engines/engine';
 import { ColorCurves } from '@babylonjs/core/Materials/colorCurves';
 import { ImageProcessingConfiguration } from '@babylonjs/core/Materials/imageProcessingConfiguration';
 import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
-import { Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { Viewport } from '@babylonjs/core/Maths/math.viewport';
 import { MeshoptCompression } from '@babylonjs/core/Meshes/Compression/meshoptCompression';
 import { DefaultRenderingPipeline } from '@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/defaultRenderingPipeline';
 import '@babylonjs/core/Rendering/depthRendererSceneComponent';
@@ -34,12 +35,18 @@ export interface SceneRig {
   readonly costumes: Record<ActorId, Costume>;
   readonly candles: CandleField;
   readonly camera: CameraRig;
+  /** Place de chacun au repos. */
+  readonly homes: Record<ActorId, Vector3>;
+  /** Position à l'écran d'un personnage, en part de la largeur et de la hauteur. */
+  project(actor: ActorId): { x: number; y: number };
+  /** Remet tout le monde en place pour un nouveau combat. */
+  reset(): void;
   update(dtMs: number, nowMs: number): void;
   render(): void;
   dispose(): void;
 }
 
-const ACTORS: Record<ActorId, ActorDef> = {
+export const ACTORS: Record<ActorId, ActorDef> = {
   duelist: {
     model: 'duelist', weapon: 'sword_1handed', idle: 'Idle', position: new Vector3(0, 0, 4), facing: Math.PI,
     scale: 1.05, lift: 0.78, reach: 1.75, armScale: 0.74, tint: new Color3(0.16, 0.1, 0.1), weaponScale: new Vector3(0.75, 1.75, 0.8),
@@ -114,7 +121,8 @@ export async function createScene(canvas: HTMLCanvasElement): Promise<SceneRig> 
       mesh.receiveShadows = true;
       mesh.alwaysSelectAsActiveMesh = true;
     }
-    const camera = createCameraRig(scene, id => actors[id].root.position);
+    const homes = Object.fromEntries(ids.map(id => [id, ACTORS[id].position])) as Record<ActorId, Vector3>;
+    const camera = createCameraRig(scene, id => homes[id]);
     scene.activeCamera = camera.camera;
     createPipeline(scene);
 
@@ -130,10 +138,24 @@ export async function createScene(canvas: HTMLCanvasElement): Promise<SceneRig> 
       crown.update(nowMs);
       arena.update(candles.glow, nowMs);
     };
+    const project = (id: ActorId) => {
+      const point = actors[id].head.getAbsolutePosition().add(new Vector3(0, id === 'boss' ? -0.6 : 0.5, 0));
+      const { x, y } = Vector3.Project(point, Matrix.IdentityReadOnly, scene.getTransformMatrix(), new Viewport(0, 0, 1, 1));
+      return { x: Math.min(0.94, Math.max(0.06, x)), y: Math.min(0.8, Math.max(0.14, y)) };
+    };
+    const reset = () => {
+      for (const id of ids) {
+        actors[id].root.position.copyFrom(homes[id]);
+        actors[id].root.rotation.y = ACTORS[id].facing;
+        actors[id].play(ACTORS[id].idle, { loop: true, fadeMs: 0 });
+        costumes[id].setCracks(0);
+      }
+      candles.setLit(CANDLE_COUNT);
+    };
     update(0, 0);
     await scene.whenReadyAsync();
     return {
-      engine, scene, actors, costumes, candles, camera, update,
+      engine, scene, actors, costumes, candles, camera, homes, project, reset, update,
       render: () => scene.render(),
       dispose() {
         resize.disconnect();

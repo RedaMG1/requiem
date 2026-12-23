@@ -1,7 +1,29 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createGame, type Game } from '../game';
+import { ActionMenu } from './ActionMenu';
+import { BossBar, FeedbackLayer, Keys, Team, TurnOrder } from './Hud';
+import { Paused, Summary, Title } from './screens';
 
 type Status = { kind: 'loading' } | { kind: 'ready'; game: Game } | { kind: 'error'; message: string };
+
+function Interface({ game }: { game: Game }) {
+  const { phase, combat, menu, feedback, hints } = useSyncExternalStore(game.subscribe, game.view);
+  if (phase === 'title') return <Title game={game} />;
+  if (phase === 'end') return <Summary state={combat} game={game} />;
+  return (
+    <>
+      <div className="hud" data-status={combat.status}>
+        <TurnOrder order={combat.order} />
+        <BossBar boss={combat.boss} />
+        {menu && <ActionMenu menu={menu} game={game} />}
+        {hints && <Keys compact />}
+        <Team state={combat} />
+        <FeedbackLayer items={feedback} />
+      </div>
+      {phase === 'paused' && <Paused game={game} />}
+    </>
+  );
+}
 
 export function App() {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -33,6 +55,7 @@ export function App() {
   return (
     <main data-status={status.kind}>
       <canvas key={attempt} ref={canvas} aria-label="Scène du combat" />
+      {status.kind === 'ready' && <Interface game={status.game} />}
       {status.kind === 'loading' && <p className="veil">Les bougies s’allument…</p>}
       {status.kind === 'error' && (
         <div className="veil" role="alert">
