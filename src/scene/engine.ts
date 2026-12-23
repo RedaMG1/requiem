@@ -122,7 +122,7 @@ export async function createScene(canvas: HTMLCanvasElement): Promise<SceneRig> 
       mesh.alwaysSelectAsActiveMesh = true;
     }
     const homes = Object.fromEntries(ids.map(id => [id, ACTORS[id].position])) as Record<ActorId, Vector3>;
-    const camera = createCameraRig(scene, id => homes[id]);
+    const camera = createCameraRig(scene, id => homes[id], () => actors.boss.root.position.clone());
     scene.activeCamera = camera.camera;
     createPipeline(scene);
 

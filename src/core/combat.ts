@@ -179,6 +179,7 @@ export function createCombat({ seed, start = {} }: { seed: number; start?: Comba
       pending.set(nextHitId, { ...hit, impactAt });
       queueDefense(nextHitId, hit.kind, impactAt);
       nextHitId += 1;
+      scheduler.after(hit.at, settleHits);
       scheduler.after(hit.at + tuning.lateGrace + 1, settleHits);
     }
     volley = { target, weaponHits, parried: 0, pending, closed: false };

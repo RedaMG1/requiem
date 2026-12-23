@@ -1,26 +1,28 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createGame, type Game } from '../game';
 import { ActionMenu } from './ActionMenu';
-import { BossBar, FeedbackLayer, Keys, Team, TurnOrder } from './Hud';
+import { BossBar, DefenseButtons, FeedbackLayer, Team, TurnOrder } from './Hud';
 import { Paused, Summary, Title } from './screens';
 
 type Status = { kind: 'loading' } | { kind: 'ready'; game: Game } | { kind: 'error'; message: string };
 
 function Interface({ game }: { game: Game }) {
-  const { phase, combat, menu, feedback, hints } = useSyncExternalStore(game.subscribe, game.view);
-  if (phase === 'title') return <Title game={game} />;
+  const { phase, combat, menu, feedback, hints, options } = useSyncExternalStore(game.subscribe, game.view);
+  if (phase === 'title') return <Title game={game} options={options} />;
   if (phase === 'end') return <Summary state={combat} game={game} />;
   return (
     <>
       <div className="hud" data-status={combat.status}>
+        {feedback.filter(f => f.kind === 'damage' && f.on !== 'boss').slice(-1).map(f => <div key={f.id} className="wound" />)}
         <TurnOrder order={combat.order} />
         <BossBar boss={combat.boss} />
         {menu && <ActionMenu menu={menu} game={game} />}
-        {hints && <Keys compact />}
+        {hints && <DefenseButtons game={game} />}
         <Team state={combat} />
         <FeedbackLayer items={feedback} />
       </div>
-      {phase === 'paused' && <Paused game={game} />}
+      <p className="rotate">Tourne ton téléphone pour voir le combat en entier.</p>
+      {phase === 'paused' && <Paused game={game} options={options} />}
     </>
   );
 }

@@ -3,7 +3,7 @@ import type { Combat, CombatEvent, Command } from '../core/combat';
 import { HERO_IDS, type ActorId, type DefenseKind, type HeroId } from '../core/types';
 import { BOSS_ATTACKS, type BossAttackId } from '../data/boss';
 import { candlesLit } from './candles';
-import { clipTimeAt, strikeAt, travelAt } from './clipSync';
+import { clipTimeAt, strikeAt, travelAt, WAVE_TRAVEL_MS } from './clipSync';
 import type { SceneRig } from './engine';
 
 export interface Director {
@@ -17,9 +17,6 @@ interface Move {
   /** Instant du geste où l'arme touche, en secondes. */
   contact: number;
 }
-
-/** L'onde part quand la lame frappe le sol, et met ce temps à atteindre les héros. */
-export const WAVE_TRAVEL_MS = 320;
 
 const DIAGONAL: Move = { clip: '1H_Melee_Attack_Slice_Diagonal', contact: 0.4 };
 const ACROSS: Move = { clip: '1H_Melee_Attack_Slice_Horizontal', contact: 0.27 };
@@ -47,7 +44,7 @@ const DEFENSE: Record<DefenseKind, { clip: string; ms: number; speed: number }> 
 
 /** Distance entre le boss et le héros qu'il frappe, puis entre un héros et le boss. */
 const BOSS_REACH = 3.9;
-const HERO_REACH = 2.5;
+const HERO_REACH = 3;
 
 interface Script {
   startedAt: number;
@@ -77,10 +74,10 @@ export function createDirector(rig: SceneRig, combat: Combat): Director {
   };
   const place = (id: ActorId, position: Vector3) => actor(id).root.position.copyFrom(position);
 
-  /** Va frapper le boss et revient. `end` compte le retour. */
+  /** Va frapper le boss là où il se trouve, et revient. `end` compte le retour. */
   const strikeBoss = (id: HeroId, move: Move, melee: boolean, impact: number, end: number) => {
     const home = rig.homes[id];
-    const goal = new Vector3(rig.homes.boss.x + (id === 'colossus' ? 0.7 : -0.25), 0, rig.homes.boss.z + HERO_REACH);
+    const goal = actor('boss').root.position.add(new Vector3(id === 'colossus' ? 0.5 : 0.15, 0, HERO_REACH));
     run(id, end, t => {
       actor(id).setClipTime(move.clip, clipTimeAt(t, impact, move.contact));
       if (melee) place(id, Vector3.Lerp(home, goal, travelAt(t, impact, end)));
@@ -182,16 +179,24 @@ export function createDirector(rig: SceneRig, combat: Combat): Director {
         return void run(event.hero, 1150, () => {});
       case 'counter': {
         const { counter, melee } = HERO_MOVES[event.hero];
-        rig.camera.blend('counter', event.hero, 260);
+        rig.camera.blend(melee ? 'counter' : 'heroAttack', event.hero, 260);
+        // Déséquilibré, il reste au contact jusqu'à ce que le coup parte.
+        scripts.delete('boss');
+        actor('boss').play('Hit_A', { fadeMs: 180, speed: 0.45 });
         return strikeBoss(event.hero, counter, melee, event.impactMs, event.endMs);
       }
       case 'bossDamaged':
         if (combat.state.boss.hp === 0) return;
         actor('boss').play('Hit_A', { fadeMs: 50 });
-        return void run('boss', 560, t => {
-          const home = rig.homes.boss;
-          place('boss', home.add(new Vector3(0, 0, -0.35 * Math.sin(Math.PI * Math.min(1, t / 560)))));
-        });
+        {
+          // Il recule sous le choc, puis reprend sa place s'il s'était avancé.
+          const from = actor('boss').root.position.clone();
+          const back = event.counter ? 680 : 560;
+          return void run('boss', back, t => {
+            const p = Math.min(1, t / back);
+            place('boss', Vector3.Lerp(from, rig.homes.boss, p * p * (3 - 2 * p)).add(new Vector3(0, 0, -0.35 * Math.sin(Math.PI * p))));
+          });
+        }
       case 'enrage':
         rig.camera.blend('enrage', 'boss', 700);
         actor('boss').play('Taunt_Longer', { fadeMs: 260 });

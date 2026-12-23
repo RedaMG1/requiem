@@ -65,6 +65,18 @@ describe('résolution', () => {
   test('rien ne se résout avant la fin de la tolérance', () => {
     expect(withHit().resolve(1040)).toEqual([]);
   });
+  test('une défense armée se résout à l’impact même, sans attendre la tolérance', () => {
+    const d = withHit();
+    d.press('parry', 940);
+    expect(d.resolve(999)).toEqual([]);
+    expect(d.resolve(1000)[0]).toMatchObject({ outcome: 'parried' });
+  });
+  test('une parade juste après l’impact se résout aussitôt', () => {
+    const d = withHit();
+    expect(d.resolve(1020)).toEqual([]);
+    expect(d.press('parry', 1025)).toBe('armed');
+    expect(d.resolve(1026)[0]).toMatchObject({ outcome: 'parried', offsetMs: 25 });
+  });
   test('parade réussie, avec son écart', () => {
     const d = withHit();
     d.press('parry', 940);

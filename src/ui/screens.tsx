@@ -1,21 +1,31 @@
 import type { CombatState } from '../core/combat';
 import { BOSS } from '../data/boss';
-import type { Game } from '../game';
+import type { Game, Options } from '../game';
 import { Keys } from './Hud';
 
-export function Title({ game }: { game: Game }) {
+function Settings({ game, options }: { game: Game; options: Options }) {
+  return (
+    <p className="settings">
+      <label><input type="checkbox" checked={options.sound} onChange={() => game.toggle('sound')} /> Son</label>
+      <label><input type="checkbox" checked={options.reduced} onChange={() => game.toggle('reduced')} /> Réduire les effets</label>
+    </p>
+  );
+}
+
+export function Title({ game, options }: { game: Game; options: Options }) {
   return (
     <section className="screen title">
       <h1>Requiem</h1>
       <p>Un gardien qui ne dort jamais. Choisis tes coups sans te presser, puis défends-toi au bon moment.</p>
       <button type="button" onClick={game.start}>Commencer</button>
       <Keys />
+      <Settings game={game} options={options} />
       <footer>Flèches et Entrée pour les menus. Une manette marche aussi : RB parade, B esquive, A saut.</footer>
     </section>
   );
 }
 
-export function Paused({ game }: { game: Game }) {
+export function Paused({ game, options }: { game: Game; options: Options }) {
   return (
     <section className="screen paused" role="dialog" aria-label="Pause">
       <h1>Pause</h1>
@@ -24,6 +34,7 @@ export function Paused({ game }: { game: Game }) {
         <button type="button" className="quiet" onClick={game.start}>Recommencer</button>
       </div>
       <Keys />
+      <Settings game={game} options={options} />
     </section>
   );
 }

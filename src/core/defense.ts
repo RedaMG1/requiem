@@ -22,7 +22,7 @@ export interface HitResult {
 export interface Defense {
   queue(hit: IncomingHit): void;
   press(kind: DefenseKind, at: number): PressResult;
-  /** Rend les coups dont la tolérance est écoulée. */
+  /** Rend les coups tombés : dès l'impact si une défense est armée, sinon une fois la tolérance écoulée. */
   resolve(now: number): HitResult[];
   clear(): void;
 }
@@ -79,7 +79,8 @@ export function createDefense(): Defense {
     },
     resolve(now) {
       const done: HitResult[] = [];
-      while (pending[0] && now > pending[0].impactAt + tuning.lateGrace) {
+      const isOver = (hit: IncomingHit) => (armed ? now >= hit.impactAt : now > hit.impactAt + tuning.lateGrace);
+      while (pending[0] && isOver(pending[0])) {
         done.push(settle(pending[0]));
         pending = pending.slice(1);
         armed = null;

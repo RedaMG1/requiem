@@ -1,4 +1,4 @@
-import type { PlacedFeedback } from '../game';
+import type { Game, PlacedFeedback } from '../game';
 import type { CombatState } from '../core/combat';
 import { HERO_IDS, type ActorId } from '../core/types';
 import { BOSS } from '../data/boss';
@@ -69,13 +69,33 @@ export function Team({ state }: { state: CombatState }) {
   );
 }
 
-export function Keys({ compact = false }: { compact?: boolean }) {
+const DEFENSES = [
+  { kind: 'parry', key: 'F', label: 'Parade', help: 'Timing serré. Aucun dégât et 1 PA gagné.' },
+  { kind: 'dodge', key: 'D', label: 'Esquive', help: 'Plus facile. Aucun dégât, rien gagné.' },
+  { kind: 'jump', key: 'Espace', label: 'Saut', help: 'Seule réponse à l’onde au sol.' },
+] as const;
+
+/** Rappel des touches, sur les écrans de titre et de pause. */
+export function Keys() {
   return (
-    <ul className={compact ? 'keys compact' : 'keys'}>
-      <li><kbd>F</kbd> Parade{!compact && <small>Timing serré. Aucun dégât et 1 PA gagné.</small>}</li>
-      <li><kbd>D</kbd> Esquive{!compact && <small>Plus facile. Aucun dégât, rien gagné.</small>}</li>
-      <li><kbd className="wide">Espace</kbd> Saut{!compact && <small>Seule réponse à l’onde au sol.</small>}</li>
+    <ul className="keys">
+      {DEFENSES.map(({ kind, key, label, help }) => (
+        <li key={kind}><kbd>{key}</kbd> {label}<small>{help}</small></li>
+      ))}
     </ul>
+  );
+}
+
+/** Mêmes touches pendant le combat, utilisables aussi au doigt ou à la souris. */
+export function DefenseButtons({ game }: { game: Game }) {
+  return (
+    <div className="defenses" role="group" aria-label="Défenses">
+      {DEFENSES.map(({ kind, key, label }) => (
+        <button key={kind} type="button" tabIndex={-1} onPointerDown={event => game.defend(kind, event.timeStamp)}>
+          <kbd>{key}</kbd> {label}
+        </button>
+      ))}
+    </div>
   );
 }
 

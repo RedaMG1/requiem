@@ -3,9 +3,13 @@ import type { ActorId, DefenseKind } from './core/types';
 import { createAutoplay } from './dev/autoplay';
 import { createClock } from './input/clock';
 import { createInput, type GameAction } from './input/input';
+import { createAudio } from './audio/audio';
 import type { Shot } from './scene/camera';
 import { createDirector, type Director } from './scene/director';
+import { createEffects } from './scene/effects';
 import { createScene } from './scene/engine';
+import { createSpectacle, type Spectacle } from './scene/spectacle';
+import { createTempo } from './scene/tempo';
 import { createFeedback, type Feedback, type FeedbackQueue } from './ui/feedback';
 import { createMenu, type Menu, type MenuView } from './ui/menu';
 
@@ -22,8 +26,15 @@ export interface GameView {
   combat: CombatState;
   menu: MenuView | null;
   feedback: PlacedFeedback[];
-  /** Rappel des touches, pendant les premiers tours du boss. */
+  /** Boutons de défense : pendant les premiers tours du boss, ou toujours sur un écran tactile. */
   hints: boolean;
+  options: Options;
+}
+
+export interface Options {
+  sound: boolean;
+  /** Coupe secousses, flashs, arrêts sur image et ralentis. */
+  reduced: boolean;
 }
 
 export interface Game {
@@ -33,6 +44,9 @@ export interface Game {
   resume(): void;
   choose(index: number): void;
   hover(index: number): void;
+  /** Défense demandée par un bouton à l'écran. `realMs` est l'heure de l'appui. */
+  defend(kind: DefenseKind, realMs: number): void;
+  toggle(option: keyof Options): void;
   dispose(): void;
 }
 
@@ -49,8 +63,28 @@ interface Session {
   menu: Menu;
   feedback: FeedbackQueue;
   director: Director;
+  spectacle: Spectacle;
   advance(dtMs: number): void;
   bossTurns: number;
+}
+
+const OPTIONS_KEY = 'requiem.options';
+
+/** Les réglages du joueur sont gardés dans son navigateur, quand il le permet. */
+function loadOptions(): Options {
+  const defaults = { sound: true, reduced: matchMedia('(prefers-reduced-motion: reduce)').matches };
+  try {
+    return { ...defaults, ...(JSON.parse(localStorage.getItem(OPTIONS_KEY) ?? '{}') as Partial<Options>) };
+  } catch {
+    return defaults;
+  }
+}
+function saveOptions(options: Options) {
+  try {
+    localStorage.setItem(OPTIONS_KEY, JSON.stringify(options));
+  } catch {
+    // Navigation privée ou stockage plein : le réglage vaut pour cette partie.
+  }
 }
 
 /** Relie l'horloge, les commandes, le moteur de combat, la scène et l'interface. */
@@ -59,13 +93,21 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<Game> {
   const clock = createClock();
   const input = createInput(window);
   const listeners = new Set<() => void>();
+  const touch = matchMedia('(pointer: coarse)').matches;
   const testing = import.meta.env.MODE !== 'production';
   const query = new URLSearchParams(testing ? location.search : '');
   const bot = query.get('bot');
   const speed = Number(query.get('speed') ?? 1);
 
+  const tempo = createTempo(clock, speed);
+  const effects = createEffects(rig);
+  const audio = createAudio();
+  let options = loadOptions();
+  audio.setMuted(!options.sound);
+
   let phase: Phase = 'title';
   let session = createSession();
+  audio.music(0);
   let endAt = Infinity;
   let dirty = true;
   let snapshot: GameView;
@@ -80,6 +122,7 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<Game> {
       feedback,
       menu: createMenu(combat),
       director: createDirector(rig, combat),
+      spectacle: createSpectacle({ combat, effects, audio, tempo, reduced: () => options.reduced, camera: rig.camera }),
       advance: bot ? createAutoplay(combat, bot, seed) : dt => combat.advance(dt),
       bossTurns: 0,
     };
@@ -98,13 +141,16 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<Game> {
   };
 
   const start = () => {
+    audio.unlock();
     session.director.dispose();
+    session.spectacle.dispose();
     rig.reset();
+    effects.clear();
+    tempo.reset();
     positions = new Map();
     endAt = Infinity;
     session = createSession();
     clock.resume(performance.now());
-    clock.setScale(speed);
     rig.camera.blend('heroMenu', 'duelist', 900);
     setPhase('fight');
   };
@@ -117,6 +163,17 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<Game> {
     if (phase !== 'paused') return;
     clock.resume(performance.now());
     setPhase('fight');
+  };
+
+  /** Fait bouger le menu, avec le son qui convient au résultat. */
+  const pickAction = (act: () => void, confirming: boolean) => {
+    const before = session.menu.view();
+    act();
+    const after = session.menu.view();
+    const accepted = after === null || after.question !== before?.question;
+    if (confirming) audio.play(accepted ? 'confirm' : 'refuse');
+    else if (after?.index !== before?.index) audio.play('move');
+    dirty = true;
   };
 
   const handle = (action: GameAction, realMs: number) => {
@@ -135,8 +192,7 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<Game> {
       // Heure de l'appui, ramenée au temps du combat.
       combat.press(action as DefenseKind, combat.now + (clock.toGame(realMs) - clock.now));
     } else if (combat.state.status === 'hero' && MENU_ACTIONS.includes(action)) {
-      menu.handle(action as 'up' | 'down' | 'confirm' | 'back');
-      dirty = true;
+      pickAction(() => menu.handle(action as 'up' | 'down' | 'confirm' | 'back'), action === 'confirm');
     }
   };
 
@@ -149,20 +205,24 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<Game> {
       combat: structuredClone(combat.state) as CombatState,
       menu: phase === 'fight' ? menu.view() : null,
       feedback: items.map(item => ({ ...item, ...positions.get(item.id)! })),
-      hints: combat.state.status === 'boss' && bossTurns <= HINT_TURNS,
+      hints: combat.state.status === 'boss' && (bossTurns <= HINT_TURNS || touch),
+      options,
     };
   };
   snapshot = takeSnapshot();
 
   const frame = (realNow: number) => {
     for (const { action, realMs } of input.drain()) handle(action, realMs);
+    tempo.update(realNow);
     const dt = clock.tick(realNow);
     if (phase === 'fight') {
       session.advance(dt);
       if (clock.now >= endAt) setPhase('end');
     }
     session.director.update();
+    session.spectacle.update();
     rig.update(dt, clock.now);
+    effects.update(dt, clock.now);
     rig.render();
     if (dirty || session.feedback.list(clock.now).length !== snapshot.feedback.length) {
       dirty = false;
@@ -188,16 +248,23 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<Game> {
     resume,
     choose(index) {
       if (phase !== 'fight') return;
-      session.menu.choose(index);
-      dirty = true;
+      pickAction(() => session.menu.choose(index), true);
     },
     hover(index) {
-      session.menu.hover(index);
+      if (session.menu.view()?.index !== index) pickAction(() => session.menu.hover(index), false);
+    },
+    defend: (kind, realMs) => handle(kind, realMs),
+    toggle(option) {
+      options = { ...options, [option]: !options[option] };
+      saveOptions(options);
+      audio.setMuted(!options.sound);
       dirty = true;
     },
     dispose() {
       input.dispose();
       session.director.dispose();
+      session.spectacle.dispose();
+      audio.dispose();
       rig.dispose();
     },
   };

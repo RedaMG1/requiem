@@ -77,3 +77,33 @@ test('quitter la fenêtre met en pause', async ({ page }) => {
   await page.evaluate(() => window.dispatchEvent(new Event('blur')));
   await expect(page.getByRole('dialog', { name: 'Pause' })).toBeVisible();
 });
+
+test('les boutons à l’écran défendent comme les touches', async ({ page }) => {
+  await open(page, 'seed=7');
+  await begin(page);
+  await page.getByRole('button', { name: /Taille/ }).click();
+  const parry = page.getByRole('group', { name: 'Défenses' }).getByRole('button', { name: /Parade/ });
+  await expect(parry).toBeVisible({ timeout: 30_000 });
+  await page.evaluate(() => {
+    const { session } = (window as any).requiem;
+    (window as any).presses = [];
+    session().combat.on((e: any) => e.type === 'press' && (window as any).presses.push(e.kind));
+  });
+  await parry.dispatchEvent('pointerdown');
+  await expect.poll(() => page.evaluate(() => (window as any).presses)).toEqual(['parry']);
+});
+
+test('les réglages restent après un rechargement, et tous les sons se chargent', async ({ page }) => {
+  const warnings: string[] = [];
+  page.on('console', message => ['warning', 'error'].includes(message.type()) && /son|audio/i.test(message.text()) && warnings.push(message.text()));
+  await open(page, 'seed=1');
+  await page.getByLabel('Réduire les effets').check();
+  await page.reload();
+  await expect(page.locator('main')).toHaveAttribute('data-status', 'ready', { timeout: 60_000 });
+  await expect(page.getByLabel('Réduire les effets')).toBeChecked();
+  const last = page.waitForResponse(/music2\.ogg/);
+  await begin(page);
+  expect((await last).status()).toBe(200);
+  await page.waitForTimeout(1500);
+  expect(warnings).toEqual([]);
+});

@@ -99,7 +99,7 @@ void main() {
   gl_FragColor = vec4(vec3(1.0, 0.40, 0.12) * glow * 0.30 * vLife * vFlicker, 1.0);
 }`;
 
-function glowMaterial(scene: Scene, name: string, vertexSource: string, fragmentSource: string): ShaderMaterial {
+export function glowMaterial(scene: Scene, name: string, vertexSource: string, fragmentSource: string): ShaderMaterial {
   const material = new ShaderMaterial(
     name,
     scene,
@@ -121,28 +121,59 @@ function animateFlames(material: ShaderMaterial, scene: Scene, nowMs: number): v
   material.setVector3('cameraRight', scene.activeCamera?.getDirection(Vector3.Right()) ?? Vector3.Right());
 }
 
+export interface Flames {
+  readonly mesh: Mesh;
+  /** Place une flamme et règle sa taille, de 0 à 1. */
+  set(index: number, x: number, y: number, z: number, life: number): void;
+  update(nowMs: number): void;
+}
+
+/** Flammes libres, déplaçables une par une. */
+export function createFlames(scene: Scene, count: number, size: number): Flames {
+  const mesh = CreatePlane('flames', { size: 1 }, scene);
+  const material = glowMaterial(scene, 'flames', FLAME_VERTEX, FLAME_FRAGMENT);
+  material.setFloat('size', size);
+  mesh.material = material;
+  mesh.alwaysSelectAsActiveMesh = true;
+  mesh.isPickable = false;
+  const matrices = new Float32Array(count * 16);
+  const life = new Float32Array(count);
+  for (let i = 0; i < count; i++) Matrix.IdentityReadOnly.copyToArray(matrices, i * 16);
+  mesh.thinInstanceSetBuffer('matrix', matrices, 16, false);
+  mesh.thinInstanceSetBuffer('life', life, 1, false);
+  mesh.thinInstanceSetBuffer('phase', Float32Array.from({ length: count }, (_, i) => (i * 0.37) % 1), 1, true);
+  let dirty = true;
+  return {
+    mesh,
+    set(index, x, y, z, value) {
+      matrices.set([x, y, z], index * 16 + 12);
+      life[index] = value;
+      dirty = true;
+    },
+    update(nowMs) {
+      animateFlames(material, scene, nowMs);
+      if (!dirty) return;
+      dirty = false;
+      mesh.thinInstanceBufferUpdated('matrix');
+      mesh.thinInstanceBufferUpdated('life');
+    },
+  };
+}
+
 /** Petites bougies fixées sur un personnage : elles bougent avec lui. */
 export function attachCandles(scene: Scene, parent: TransformNode, points: readonly Vector3[], size: number): { update(nowMs: number): void } {
   const wax = CreateCylinder('crownWax', { height: 0.2, diameterTop: 0.07, diameterBottom: 0.09, tessellation: 7 }, scene);
   wax.material = createWaxMaterial(scene);
-  const flame = CreatePlane('crownFlame', { size: 1 }, scene);
-  const material = glowMaterial(scene, 'crownFlame', FLAME_VERTEX, FLAME_FRAGMENT);
-  material.setFloat('size', size);
-  flame.material = material;
-  const matrices = (lift: number) => {
-    const buffer = new Float32Array(points.length * 16);
-    points.forEach((p, i) => Matrix.Translation(p.x, p.y + lift, p.z).copyToArray(buffer, i * 16));
-    return buffer;
-  };
-  for (const [mesh, lift] of [[wax, 0.1], [flame, 0.2]] as const) {
-    mesh.parent = parent;
-    mesh.thinInstanceSetBuffer('matrix', matrices(lift), 16, true);
-    mesh.alwaysSelectAsActiveMesh = true;
-    mesh.isPickable = false;
-  }
-  flame.thinInstanceSetBuffer('life', new Float32Array(points.length).fill(1), 1, true);
-  flame.thinInstanceSetBuffer('phase', Float32Array.from(points, (_, i) => (i * 0.37) % 1), 1, true);
-  return { update: nowMs => animateFlames(material, scene, nowMs) };
+  const matrices = new Float32Array(points.length * 16);
+  points.forEach((p, i) => Matrix.Translation(p.x, p.y + 0.1, p.z).copyToArray(matrices, i * 16));
+  wax.parent = parent;
+  wax.thinInstanceSetBuffer('matrix', matrices, 16, true);
+  wax.alwaysSelectAsActiveMesh = true;
+  wax.isPickable = false;
+  const flames = createFlames(scene, points.length, size);
+  flames.mesh.parent = parent;
+  points.forEach((p, i) => flames.set(i, p.x, p.y + 0.2, p.z, 1));
+  return flames;
 }
 
 export function createCandles(scene: Scene, spots: readonly Vector3[], rng: Rng): CandleField {

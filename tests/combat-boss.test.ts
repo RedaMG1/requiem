@@ -48,6 +48,16 @@ describe('taillade', () => {
   });
 });
 
+test('la parade est annoncée à l’impact, à la milliseconde près', () => {
+  const { combat } = bossTurn({ attack: 'slash' });
+  let at = -1;
+  combat.on(e => { if (e.type === 'hitResolved') at = combat.now; });
+  combat.advance(850);
+  combat.press('parry', 850);
+  combat.advance(500);
+  expect(at).toBe(900);
+});
+
 describe('enchaînement', () => {
   const PARRY_ALL: [number, 'parry'][] = [[750, 'parry'], [1250, 'parry'], [2150, 'parry']];
 

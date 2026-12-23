@@ -1,0 +1,119 @@
+const SOUND_IDS = [
+  'parry', 'dodge', 'jump', 'hit', 'down', 'snuff',
+  'windupSlash', 'windupChain', 'windupWave', 'windupFury', 'swing', 'swingHeavy', 'slam',
+  'slash', 'stab', 'cleave', 'ram', 'cast', 'castBig', 'spark', 'shatter', 'guard', 'heal', 'revive',
+  'counterStart', 'counter', 'enrage', 'crack', 'victory', 'defeat', 'move', 'confirm', 'refuse',
+] as const;
+const LAYERS = ['music0', 'music1', 'music2'] as const;
+
+export type SoundId = (typeof SOUND_IDS)[number];
+
+export interface Audio {
+  /** Les navigateurs n'autorisent le son qu'après un geste du joueur. */
+  unlock(): void;
+  play(id: SoundId, options?: { volume?: number; rate?: number }): void;
+  /** 0 : calme. 1 : combat. 2 : seconde moitié. */
+  music(intensity: 0 | 1 | 2): void;
+  setMuted(muted: boolean): void;
+  readonly muted: boolean;
+  dispose(): void;
+}
+
+/** Volume de chaque couche musicale, selon l'intensité. */
+const MIX: Record<0 | 1 | 2, readonly number[]> = { 0: [0.75, 0, 0], 1: [0.6, 0.6, 0], 2: [0.55, 0.75, 0.7] };
+const MUSIC_VOLUME = 0.5;
+const FADE_S = 1.6;
+
+/**
+ * Sons du jeu. Un son absent ou un navigateur muet n'empêche jamais de jouer :
+ * toutes les erreurs de chargement sont ignorées après un avertissement.
+ */
+export function createAudio(): Audio {
+  let context: AudioContext | null = null;
+  let master: GainNode | null = null;
+  let layers: GainNode[] = [];
+  let intensity: 0 | 1 | 2 = 0;
+  let muted = false;
+  const buffers = new Map<string, AudioBuffer>();
+
+  const applyMix = () => {
+    if (!context) return;
+    const now = context.currentTime;
+    layers.forEach((gain, i) => gain.gain.setTargetAtTime(MIX[intensity][i]! * MUSIC_VOLUME, now, FADE_S / 3));
+  };
+
+  const load = async (ctx: AudioContext, name: string) => {
+    const response = await fetch(`${import.meta.env.BASE_URL}audio/${name}.ogg`);
+    if (!response.ok) throw new Error(`${response.status} ${name}.ogg`);
+    buffers.set(name, await ctx.decodeAudioData(await response.arrayBuffer()));
+  };
+
+  const startMusic = (ctx: AudioContext, output: AudioNode) => {
+    // Les trois couches partent ensemble et restent calées : l'intensité ne fait que les mélanger.
+    const at = ctx.currentTime + 0.1;
+    layers = LAYERS.map(name => {
+      const gain = ctx.createGain();
+      gain.gain.value = 0;
+      gain.connect(output);
+      const buffer = buffers.get(name);
+      if (buffer) {
+        const source = ctx.createBufferSource();
+        source.buffer = buffer;
+        source.loop = true;
+        source.connect(gain);
+        source.start(at);
+      }
+      return gain;
+    });
+    applyMix();
+  };
+
+  return {
+    unlock() {
+      if (context) return void context.resume();
+      if (typeof AudioContext === 'undefined') return;
+      const ctx = new AudioContext({ latencyHint: 'interactive' });
+      const limiter = ctx.createDynamicsCompressor();
+      limiter.threshold.value = -8;
+      limiter.ratio.value = 8;
+      limiter.attack.value = 0.002;
+      limiter.connect(ctx.destination);
+      const output = ctx.createGain();
+      output.gain.value = muted ? 0 : 1;
+      output.connect(limiter);
+      context = ctx;
+      master = output;
+      void Promise.allSettled([...SOUND_IDS, ...LAYERS].map(name => load(ctx, name))).then(results => {
+        const failed = results.filter(r => r.status === 'rejected');
+        if (failed.length > 0) console.warn(`${failed.length} sons non chargés`, failed);
+        if (ctx.state !== 'closed') startMusic(ctx, output);
+      });
+    },
+    play(id, { volume = 1, rate = 1 } = {}) {
+      const buffer = buffers.get(id);
+      if (!context || !master || !buffer) return;
+      const source = context.createBufferSource();
+      source.buffer = buffer;
+      source.playbackRate.value = rate;
+      const gain = context.createGain();
+      gain.gain.value = volume;
+      source.connect(gain).connect(master);
+      source.start();
+    },
+    music(next) {
+      intensity = next;
+      applyMix();
+    },
+    setMuted(value) {
+      muted = value;
+      if (context && master) master.gain.setTargetAtTime(value ? 0 : 1, context.currentTime, 0.02);
+    },
+    get muted() {
+      return muted;
+    },
+    dispose() {
+      void context?.close();
+      context = null;
+    },
+  };
+}

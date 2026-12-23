@@ -25,24 +25,25 @@ const v = (x: number, y: number, z: number) => new Vector3(x, y, z);
 const SHOTS: Record<Shot, (at: Vector3, boss: Vector3) => Pose> = {
   title: () => ({ from: v(0.2, 1.0, 11.6), to: v(0, 4.0, -6), fov: 0.86 }),
   heroMenu: at => ({ from: at.add(v(1.35, 1.9, 4.2)), to: v(at.x * 0.3 - 0.25, 3.7, -3.4), fov: 0.92 }),
-  heroAttack: (at, boss) => {
-    // Vue de côté, à l'opposé du héros qui attaque, devant ses compagnons.
-    const side = at.x > 1 ? -1 : 1;
-    return { from: v(side * 5.6, 2.1, 1.5), to: v(side * -0.7, 2.9, boss.z + 0.7), fov: 0.95 };
-  },
-  bossTurn: at => ({ from: v(at.x * 0.55 + 0.85, 2.5, at.z + 6.1), to: v(at.x * 0.45 - 0.1, 2.75, -1.2), fov: 0.84 }),
-  counter: (_, boss) => ({ from: boss.add(v(3.7, 1.3, 4.9)), to: boss.add(v(-0.2, 3.1, 0.9)), fov: 0.84 }),
+  // Mêlée : plein profil, le héros à gauche et le boss à droite. Mage : derrière son épaule, pour suivre la braise.
+  heroAttack: (at, boss) =>
+    at.x < -1
+      ? { from: at.add(v(1.7, 2.0, 3.5)), to: v(-0.9, 3.1, boss.z + 1.4), fov: 0.9 }
+      : { from: v(6.3, 1.9, boss.z + 2.7), to: v(0, 2.75, boss.z + 1.75), fov: 1.0 },
+  bossTurn: at => ({ from: v(at.x * 0.55 + 0.9, 2.6, at.z + 6.9), to: v(at.x * 0.45 - 0.1, 3.25, -1.2), fov: 0.86 }),
+  // De profil aussi, du côté où aucune colonne ni aucun compagnon ne gêne.
+  counter: (_, boss) => ({ from: boss.add(v(boss.x > 1 ? -4.8 : 5.9, 1.6, 1.1)), to: boss.add(v(0, 2.8, 1.15)), fov: 1.0 }),
   enrage: (_, boss) => ({ from: boss.add(v(0.9, 3.9, 6.2)), to: boss.add(v(0, 5.75, 0.4)), fov: 0.7 }),
   end: () => ({ from: v(-4.4, 1.6, 9.4), to: v(0.4, 2.6, -2), fov: 0.8 }),
 };
 
 const ease = (t: number) => t * t * (3 - 2 * t);
 
-export function createCameraRig(scene: Scene, homeOf: (actor: ActorId) => Vector3): CameraRig {
+export function createCameraRig(scene: Scene, homeOf: (actor: ActorId) => Vector3, bossNow: () => Vector3): CameraRig {
   const camera = new TargetCamera('camera', new Vector3(0, 2, 12), scene);
   camera.minZ = 0.1;
   camera.maxZ = 60;
-  const pose = (shot: Shot, focus: ActorId) => SHOTS[shot](homeOf(focus), homeOf('boss'));
+  const pose = (shot: Shot, focus: ActorId) => SHOTS[shot](homeOf(focus), shot === 'counter' ? bossNow() : homeOf('boss'));
   let from = pose('title', 'duelist');
   let to = from;
   let progress = 1;

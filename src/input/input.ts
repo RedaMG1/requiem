@@ -39,7 +39,7 @@ const BUTTONS: [index: number, actions: GameAction[]][] = [
 ];
 
 const isTyping = (target: EventTarget | null) =>
-  target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));
+  target instanceof HTMLElement && (target.isContentEditable || target.matches('input:not([type=checkbox]), textarea, select'));
 
 export function createInput(target: Window): Input {
   let queue: TimedAction[] = [];

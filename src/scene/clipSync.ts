@@ -1,3 +1,6 @@
+/** L'onde part quand la lame frappe le sol, et met ce temps à atteindre les héros. */
+export const WAVE_TRAVEL_MS = 320;
+
 const STRIKE_MS = 250;
 /** Un geste se prolonge au plus de ce temps après son impact. */
 const FOLLOW_MS = 200;
