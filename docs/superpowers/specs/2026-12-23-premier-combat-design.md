@@ -82,13 +82,13 @@ Un géant au masque blanc, armé d’une grande lame : 1 400 PV, vitesse 16. Il 
 
 **Lisibilité :** chaque coup a son geste et son bruit de préparation. L’onde fait rougeoyer le sol avant de partir. Le boss choisit au hasard, mais jamais trois fois de suite le même coup.
 
-**Équilibre estimé** en simulant 3 000 combats par niveau de joueur, avec des taux de réussite supposés. Seul un vrai test le confirmera.
+**Équilibre estimé** en simulant 500 combats par niveau de joueur, avec des taux de réussite supposés. Seul un vrai test le confirmera.
 
 | Joueur | Parades réussies | Victoires | Durée d’une victoire |
 | --- | --- | --- | --- |
-| Débutant | 15 % | 10 % | 6 min |
-| Moyen | 40 % | 82 % | 5 min |
-| Bon | 65 % | 99 % | 4 min |
+| Débutant | 15 % | 4 % | 3 min |
+| Moyen | 40 % | 80 % | 3 min |
+| Bon | 65 % | 99 % | 2 min |
 
 ## Image et son
 
