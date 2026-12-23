@@ -1,0 +1,26 @@
+import type { ActorId, HeroId } from '../core/types';
+
+export interface HeroData {
+  name: string;
+  maxHp: number;
+  speed: number;
+  attackDamage: number;
+  attackName: string;
+  skillName: string;
+  skillCost: number;
+}
+
+export const HEROES: Record<HeroId, HeroData> = {
+  duelist: { name: 'Duelliste', maxHp: 100, speed: 12, attackDamage: 40, attackName: 'Taille', skillName: 'Estocade', skillCost: 3 },
+  colossus: { name: 'Colosse', maxHp: 160, speed: 7, attackDamage: 50, attackName: 'Hache', skillName: 'Coup de bélier', skillCost: 3 },
+  mage: { name: 'Mage', maxHp: 80, speed: 9, attackDamage: 25, attackName: 'Marque', skillName: 'Éclat', skillCost: 3 },
+};
+
+export const BOSS_SPEED = 16;
+
+export const SPEEDS: Record<ActorId, number> = {
+  duelist: HEROES.duelist.speed,
+  colossus: HEROES.colossus.speed,
+  mage: HEROES.mage.speed,
+  boss: BOSS_SPEED,
+};
