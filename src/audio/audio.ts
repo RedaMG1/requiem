@@ -1,3 +1,5 @@
+import { readFile } from '../files';
+
 const SOUND_IDS = [
   'parry', 'dodge', 'jump', 'hit', 'down', 'snuff',
   'windupSlash', 'windupChain', 'windupWave', 'windupFury', 'swing', 'swingHeavy', 'slam',
@@ -43,9 +45,8 @@ export function createAudio(): Audio {
   };
 
   const load = async (ctx: AudioContext, name: string) => {
-    const response = await fetch(`${import.meta.env.BASE_URL}audio/${name}.ogg`);
-    if (!response.ok) throw new Error(`${response.status} ${name}.ogg`);
-    buffers.set(name, await ctx.decodeAudioData(await response.arrayBuffer()));
+    const { buffer } = await readFile(`audio/${name}.ogg`);
+    buffers.set(name, await ctx.decodeAudioData(buffer));
   };
 
   const startMusic = (ctx: AudioContext, output: AudioNode) => {

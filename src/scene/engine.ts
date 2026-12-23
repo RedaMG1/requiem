@@ -41,6 +41,8 @@ export interface SceneRig {
   project(actor: ActorId): { x: number; y: number };
   /** Remet tout le monde en place pour un nouveau combat. */
   reset(): void;
+  /** Baisse la résolution : 1 est la pleine qualité. */
+  setQuality(scale: number): void;
   update(dtMs: number, nowMs: number): void;
   render(): void;
   dispose(): void;
@@ -101,7 +103,8 @@ export async function createScene(canvas: HTMLCanvasElement): Promise<SceneRig> 
   } catch (cause) {
     throw new SceneError('webgl', 'Ton navigateur ne peut pas afficher la 3D', { cause });
   }
-  engine.setHardwareScalingLevel(1 / Math.min(window.devicePixelRatio || 1, 1.5));
+  const sharpness = 1 / Math.min(window.devicePixelRatio || 1, 1.5);
+  engine.setHardwareScalingLevel(sharpness);
   MeshoptCompression.Configuration.decoder.url = `${import.meta.env.BASE_URL}lib/meshopt_decoder.js`;
   const scene = new Scene(engine);
   scene.useRightHandedSystem = true;
@@ -156,6 +159,7 @@ export async function createScene(canvas: HTMLCanvasElement): Promise<SceneRig> 
     await scene.whenReadyAsync();
     return {
       engine, scene, actors, costumes, candles, camera, homes, project, reset, update,
+      setQuality: scale => engine.setHardwareScalingLevel(sharpness * scale),
       render: () => scene.render(),
       dispose() {
         resize.disconnect();

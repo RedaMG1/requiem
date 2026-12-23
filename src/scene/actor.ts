@@ -7,6 +7,7 @@ import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
+import { readFile } from '../files';
 
 export interface PlayOptions {
   loop?: boolean;
@@ -64,10 +65,8 @@ interface Layer {
 const LYING = 0.25;
 const UPRIGHT = 0.6;
 
-export const asset = (name: string) => `${import.meta.env.BASE_URL}assets/${name}.glb`;
-
 export async function loadModel(scene: Scene, name: string) {
-  const container = await LoadAssetContainerAsync(asset(name), scene);
+  const container = await LoadAssetContainerAsync(await readFile(`assets/${name}.glb`), scene, { pluginExtension: '.glb' });
   container.addAllToScene();
   return container;
 }

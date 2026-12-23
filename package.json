@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
+    "build:share": "vite build --mode share --outDir dist-share && node scripts/pack.mjs",
     "build:test": "vite build --mode test --outDir dist-test",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",

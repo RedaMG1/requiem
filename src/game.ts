@@ -9,6 +9,7 @@ import { createDirector, type Director } from './scene/director';
 import { createEffects } from './scene/effects';
 import { createScene } from './scene/engine';
 import { createSpectacle, type Spectacle } from './scene/spectacle';
+import { createQuality } from './scene/quality';
 import { createTempo } from './scene/tempo';
 import { createFeedback, type Feedback, type FeedbackQueue } from './ui/feedback';
 import { createMenu, type Menu, type MenuView } from './ui/menu';
@@ -94,7 +95,7 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<Game> {
   const input = createInput(window);
   const listeners = new Set<() => void>();
   const touch = matchMedia('(pointer: coarse)').matches;
-  const testing = import.meta.env.MODE !== 'production';
+  const testing = import.meta.env.MODE === 'test' || import.meta.env.DEV;
   const query = new URLSearchParams(testing ? location.search : '');
   const bot = query.get('bot');
   const speed = Number(query.get('speed') ?? 1);
@@ -102,6 +103,7 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<Game> {
   const tempo = createTempo(clock, speed);
   const effects = createEffects(rig);
   const audio = createAudio();
+  const quality = createQuality();
   let options = loadOptions();
   audio.setMuted(!options.sound);
 
@@ -213,6 +215,7 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<Game> {
 
   const frame = (realNow: number) => {
     for (const { action, realMs } of input.drain()) handle(action, realMs);
+    if (quality.frame(realNow)) rig.setQuality(quality.scale);
     tempo.update(realNow);
     const dt = clock.tick(realNow);
     if (phase === 'fight') {

@@ -120,7 +120,7 @@ dd { font-size: 1.9em; font-weight: 700; line-height: 1.1; font-variant-numeric:
   .defenses { left: 3vw; right: 3vw; bottom: 4vh; translate: none; justify-content: space-between; z-index: 2; }
   .defenses button { flex: 1; justify-content: center; min-height: 64px; font-size: 1.35em; background: #0b0809b0; border: 1px solid #eadfcb80; }
   .defenses button:active { background: var(--bone); color: #1b110b; text-shadow: none; }
-  .defenses kbd, .title footer { display: none; }
+  .defenses kbd, .keys kbd, .title footer { display: none; }
   .hud[data-status=boss] .team { bottom: calc(4vh + 80px); }
 }
 /* Fenêtre étroite ou téléphone tenu à l'horizontale */
