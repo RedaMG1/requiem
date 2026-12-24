@@ -29,6 +29,8 @@
       .touch #stick { display: block; }
       #plan { position: absolute; top: calc(64px + env(safe-area-inset-top)); right: 10px; width: 176px; border: 1px solid rgb(138 106 60 / .6); border-radius: 6px; background: rgb(10 9 13 / .82); display: none; pointer-events: none; }
       #plan.on { display: block; }
+      #rest { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: grid; gap: 14px; justify-items: stretch; width: min(86vw, 20rem); padding: 24px; background: rgb(10 9 13 / .92); border: 1px solid #8a6a3c; border-radius: 8px; }
+      #rest[hidden] { display: none; } #rest h2 { margin: 0; font-size: 1.9rem; text-align: center; } #rest input { width: 100%; accent-color: #d6a65c; min-height: 28px; }
     </style>
   </head>
   <body>
@@ -39,6 +41,7 @@
     <div id="stick"><i></i></div>
     <canvas id="plan" width="352" height="520"></canvas>
     <div id="tools" hidden><button id="planBtn" type="button" aria-pressed="false">Plan</button><button id="soundBtn" type="button" aria-pressed="true">Son</button></div>
+    <div id="rest" role="dialog" aria-label="Pause" hidden><h2 class="title">Pause</h2><label for="speed">Vitesse de la souris</label><input id="speed" type="range" min="0.3" max="2.5" step="0.05" /><button id="back" type="button">Reprendre</button></div>
     <div id="veil"><h1 class="title">Requiem</h1><p id="hint">Chargement du lieu…</p><button id="go" type="button" hidden>Entrer</button></div>
     <script type="module" src="/src/map/main.ts"></script>
   </body>

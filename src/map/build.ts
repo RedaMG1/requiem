@@ -12,6 +12,8 @@ export class Builder {
   groups = new Map();
   constructor(scene, name) { this.scene = scene; this.name = name; }
   add(mesh, material, tint = 1, tile = 4) {
+    // Une couleur unie partage la même matière que les autres : la teinte est portée par les sommets.
+    if (material.base) { const k = Array.isArray(tint) ? tint : [tint, tint, tint]; tint = material.base.map((v, i) => v * k[i]); material = material.material; }
     mesh.computeWorldMatrix(true);
     mesh.bakeCurrentTransformIntoVertices();
     mesh.convertToUnIndexedMesh();

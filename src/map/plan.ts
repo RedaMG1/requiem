@@ -38,7 +38,49 @@ export function walkable(x: number, z: number, r: number, gateOpen: boolean): bo
   return Math.hypot(x - PLACE.x, z - PLACE.z) < PLACE.r - r || ZONES.some(area => inside(area, x, z, r));
 }
 
-export function groundAt(x: number, z: number): number {
+export function groundAt(_x: number, z: number): number {
   if (z > STAIRS.z0) return 0;
   return Math.min(1, (STAIRS.z0 - z) / (STAIRS.z0 - STAIRS.z1)) * STAIRS.top;
+}
+
+/** Distance qu'il reste avant le bord le plus proche. Négative : on est dans un mur. */
+export function room(x: number, z: number, gateOpen: boolean): number {
+  let best = PLACE.r - Math.hypot(x - PLACE.x, z - PLACE.z);
+  for (const { x0, x1, z0, z1 } of ZONES) best = Math.max(best, Math.min(x - x0, x1 - x, z - z0, z1 - z));
+  best = Math.min(best, Math.hypot(x - TREE.x, z - TREE.z) - TREE.r, outside(GARDEN, x, z));
+  for (const { x: ax, z: az } of ALTARS) best = Math.min(best, Math.hypot(x - ax, z - az) - 0.9);
+  if (!gateOpen) best = Math.min(best, outside(GATE, x, z));
+  return best;
+}
+const GATE = zone(-6, 6, GATE_Z - 0.4, GATE_Z + 0.4);
+/** Distance à un bloc vu de l'extérieur, coins arrondis compris. */
+function outside({ x0, x1, z0, z1 }: Zone, x: number, z: number): number {
+  const dx = Math.max(x0 - x, x - x1), dz = Math.max(z0 - z, z - z1);
+  return dx > 0 && dz > 0 ? Math.hypot(dx, dz) : Math.max(dx, dz);
+}
+
+export interface Body { x: number; z: number; vx: number; vz: number }
+
+/** Écarte le corps des murs, et ne lui retire que la vitesse qui poussait dedans : il glisse le long, sans jamais coller. */
+export function slide(body: Body, radius: number, gateOpen: boolean): void {
+  const h = 0.02;
+  for (let i = 0; i < 4; i++) {
+    const missing = radius - room(body.x, body.z, gateOpen);
+    if (missing <= 0) return;
+    let nx = room(body.x + h, body.z, gateOpen) - room(body.x - h, body.z, gateOpen);
+    let nz = room(body.x, body.z + h, gateOpen) - room(body.x, body.z - h, gateOpen);
+    const length = Math.hypot(nx, nz);
+    if (length < 1e-6) return;
+    nx /= length; nz /= length;
+    body.x += nx * missing; body.z += nz * missing;
+    const into = body.vx * nx + body.vz * nz;
+    if (into >= 0) continue;
+    body.vx -= nx * into; body.vz -= nz * into;
+    // Pile en face de l'arbre, rien ne la pousse d'un côté plutôt que de l'autre : on choisit pour elle.
+    const round = Math.hypot(body.x - TREE.x, body.z - TREE.z) < TREE.r + radius + 0.1;
+    if (round && Math.hypot(body.vx, body.vz) < -into * 0.3) {
+      body.vx -= nz * into * 0.5; body.vz += nx * into * 0.5;
+      body.x += nz * missing; body.z -= nx * missing;
+    }
+  }
 }

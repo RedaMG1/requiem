@@ -44,23 +44,26 @@ export function createWater(scene, noise, reflected) {
   const mirror = new MirrorTexture('water', { ratio: 0.5 }, scene, false, engine.getCaps().textureHalfFloatRender ? Constants.TEXTURETYPE_HALF_FLOAT : Constants.TEXTURETYPE_UNSIGNED_BYTE);
   mirror.mirrorPlane = new Plane(0, -1, 0, WATER_Y); mirror.renderList = reflected; mirror.renderParticles = false;
   const mesh = CreateGround('sea', { width: 700, height: 700 }, scene); mesh.position.set(0, WATER_Y, 60);
-  const m = new ShaderMaterial('sea', scene, { vertexSource: VERT, fragmentSource: `precision highp float; varying vec3 vWorld; uniform sampler2D mirror; uniform sampler2D noise; uniform vec2 screen; uniform vec3 eye; uniform float time;
+  const m = new ShaderMaterial('sea', scene, { vertexSource: VERT, fragmentSource: `precision highp float; varying vec3 vWorld; uniform sampler2D mirror; uniform sampler2D noise; uniform vec2 screen; uniform vec3 eye; uniform float time; uniform float live;
 void main() {
   vec2 uv = gl_FragCoord.xy / screen; float reach = distance(eye, vWorld);
   vec2 n = texture2D(noise, vWorld.xz * 0.11 + vec2(time * 0.012, time * 0.02)).rg + texture2D(noise, vWorld.xz * 0.37 - vec2(time * 0.03, time * 0.014)).gb - 1.0;
   float calm = 1.0 / (1.0 + reach * 0.035);
   vec2 bend = n * vec2(0.02, 0.055) * (0.35 + 0.65 * calm);
   vec3 r = texture2D(mirror, uv + bend).rgb * 0.4 + texture2D(mirror, uv + bend * 1.9 + vec2(0.0, 0.012)).rgb * 0.3 + texture2D(mirror, uv + bend * 1.4 - vec2(0.0, 0.016)).rgb * 0.3;
+  r = mix(vec3(0.05, 0.068, 0.1) * (0.6 + 0.8 * n.x), r, live);
   float view = clamp(normalize(eye - vWorld).y, 0.0, 1.0);
   float fresnel = 0.12 + 0.88 * pow(1.0 - view, 3.0);
   vec3 c = vec3(0.0022, 0.0045, 0.0065) + min(r, vec3(3.0)) * fresnel * 0.92;
   float f = 1.0 - exp(-pow(reach * 0.0052, 2.0));
-  gl_FragColor = vec4(mix(c, vec3(${HAZE.join(',')}), f), 1.0); }` }, { attributes: ['position'], uniforms: ['world', 'viewProjection', 'screen', 'eye', 'time'], samplers: ['mirror', 'noise'] });
+  gl_FragColor = vec4(mix(c, vec3(${HAZE.join(',')}), f), 1.0); }` }, { attributes: ['position'], uniforms: ['world', 'viewProjection', 'screen', 'eye', 'time', 'live'], samplers: ['mirror', 'noise'] });
   m.setTexture('mirror', mirror); m.setTexture('noise', noise); mesh.material = m; mesh.isPickable = false; mesh.alwaysSelectAsActiveMesh = true; mesh.freezeWorldMatrix();
-  const screen = new Vector2(); let on = false;
-  const enable = want => { if (want === on) return; on = want; const t = scene.customRenderTargets, i = t.indexOf(mirror); if (want && i < 0) t.push(mirror); if (!want && i >= 0) t.splice(i, 1); mesh.setEnabled(want); };
+  const screen = new Vector2(); let on = null, live = true;
+  // Le reflet redessine le décor : on ne le calcule que si l'eau est à l'écran, et si l'appareil suit.
+  const apply = () => { const t = scene.customRenderTargets, i = t.indexOf(mirror), want = on && live; if (want && i < 0) t.push(mirror); if (!want && i >= 0) t.splice(i, 1); mesh.setEnabled(on); m.setFloat('live', live ? 1 : 0); };
+  const enable = want => { if (want === on) return; on = want; apply(); };
   enable(true);
-  return { mesh, mirror, enable, update(eye, t) { screen.set(engine.getRenderWidth(), engine.getRenderHeight()); m.setVector2('screen', screen); m.setVector3('eye', eye); m.setFloat('time', t); } };
+  return { mesh, mirror, enable, reflect(want) { live = want; apply(); }, update(eye, t) { screen.set(engine.getRenderWidth(), engine.getRenderHeight()); m.setVector2('screen', screen); m.setVector3('eye', eye); m.setFloat('time', t); } };
 }
 
 /** Nappes de brume basse, sur tout le lieu. */
@@ -77,7 +80,7 @@ void main() {
   gl_FragColor = vec4(vec3(0.085, 0.115, 0.16) * density * fade * (0.36 + 0.9 * grave - 0.2 * sea), 1.0); }` }, { attributes: ['position'], uniforms: ['world', 'viewProjection', 'time', 'eye'], samplers: ['noise'], needAlphaBlending: true });
   m.alphaMode = Constants.ALPHA_ADD; m.backFaceCulling = false; m.disableDepthWrite = true; m.setTexture('noise', noise);
   mesh.material = m; mesh.isPickable = false; mesh.alwaysSelectAsActiveMesh = true; mesh.freezeWorldMatrix();
-  return { update(eye, t) { m.setFloat('time', t); m.setVector3('eye', eye); } };
+  return { setEnabled: on => mesh.setEnabled(on), update(eye, t) { m.setFloat('time', t); m.setVector3('eye', eye); } };
 }
 
 /** Toutes les bougies du lieu. Chacune s'allume seule quand on lui dit. */
@@ -96,7 +99,7 @@ export function createLights(scene, spots, name) {
     phase[i] = rng.next(); life[i] = goal[i] = s.lit ? 1 : 0;
   });
   for (const [mesh, mat, free] of [[wax, W, false], [flame, F, true], [pool, P, true]]) { mesh.thinInstanceSetBuffer('matrix', mat, 16, true); mesh.alwaysSelectAsActiveMesh = true; mesh.isPickable = false; if (free) { mesh.thinInstanceSetBuffer('life', life, 1, false); mesh.thinInstanceSetBuffer('phase', phase, 1, true); } }
-  let dirty = false;
+  let dirty = false; const right = new Vector3();
   return {
     wax, flame, pool, spots, life,
     light(i) { if (goal[i]) return false; goal[i] = 1; return true; },
@@ -104,7 +107,7 @@ export function createLights(scene, spots, name) {
     update(dt, t) {
       for (let i = 0; i < count; i++) if (life[i] < goal[i]) { life[i] = Math.min(1, life[i] + dt * 2.4); dirty = true; }
       if (dirty) { flame.thinInstanceBufferUpdated('life'); pool.thinInstanceBufferUpdated('life'); dirty = false; }
-      fm.setFloat('time', t * 1000); fm.setVector3('cameraRight', scene.activeCamera.getDirection(Vector3.Right())); pm.setFloat('time', t * 1000);
+      fm.setFloat('time', t * 1000); scene.activeCamera.getDirectionToRef(Vector3.RightReadOnly, right); fm.setVector3('cameraRight', right); pm.setFloat('time', t * 1000);
     },
   };
 }

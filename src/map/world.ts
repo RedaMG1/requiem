@@ -24,11 +24,12 @@ export function createWorld(scene) {
   const earth = pavingMaterial(scene, 'earth', [0.17, 0.18, 0.13], 22, 0.97);
   const slate = slateMaterial(scene);
   const far = wallMaterial(scene); far.name = 'far-wall';
-  const wood = plainMaterial(scene, 'wood', [0.13, 0.085, 0.06], 0.85);
+  const flat = plainMaterial(scene, 'flat', [1, 1, 1], 0.72);
+  const wood = { material: flat, base: [0.13, 0.085, 0.06] }, bars = { material: flat, base: [0.05, 0.048, 0.055] };
   const plaster = plasterMaterial(scene);
   const iron = plainMaterial(scene, 'ironwork', [0.09, 0.085, 0.09], 0.45, 0.8);
   const glow = plainMaterial(scene, 'window', [0, 0, 0], 1, 0, [2.6, 1.15, 0.34]);
-  const dim = plainMaterial(scene, 'window-off', [0.015, 0.02, 0.03], 0.25);
+  const dim = { material: flat, base: [0.015, 0.02, 0.03] };
   const meshes = [], casters = [];
   /** Emplacements de bougies : position, et vraies si elles brûlent déjà. */
   const candles = [];
@@ -53,7 +54,7 @@ export function createWorld(scene) {
     }
   }
   for (const s of [-1, 1]) {
-    for (let i = 0; i < 4; i++) b.cone(s * (5 + i * 2.1), 0, 13.3, 0.34, 0.42, 0.75, iron, 1, 8);
+    for (let i = 0; i < 4; i++) b.cone(s * (5 + i * 2.1), 0, 13.3, 0.34, 0.42, 0.75, bars, 1, 8);
     b.box(s * 9.4, 0, 9.6, 1.5, 1.1, 1.2, wood, R(0.8, 1.3), R(-0.4, 0.4)); b.box(s * 10.4, 0, 8, 1.1, 0.9, 1.1, wood, R(0.8, 1.3), R(-0.4, 0.4));
     cluster(s * 7.6, 0.02, 11.8, 6, 0.9);
   }
@@ -228,8 +229,8 @@ export function createWorld(scene) {
   const leaves = [-1, 1].map(s => {
     const leaf = new TransformNode('leaf', scene); leaf.position.set(s * 5, 0, GATE);
     const g = new Builder(scene, `gate${s}`);
-    for (let i = 0; i < 9; i++) { const x = -s * (0.25 + i * 0.56), h = 4.6 + 1.5 * Math.sin((i / 8) * 1.5); g.cone(x, 0.15, 0, 0.11, 0.11, h, iron, 1, 6); g.cone(x, h + 0.1, 0, 0.24, 0, 0.45, iron, 1, 4); }
-    for (const y of [0.4, 2.6, 4.4]) g.box(-s * 2.5, y, 0, 4.8, 0.12, 0.12, iron, 1);
+    for (let i = 0; i < 9; i++) { const x = -s * (0.25 + i * 0.56), h = 4.6 + 1.5 * Math.sin((i / 8) * 1.5); g.cone(x, 0.15, 0, 0.11, 0.11, h, bars, 1, 6); g.cone(x, h + 0.1, 0, 0.24, 0, 0.45, bars, 1, 4); }
+    for (const y of [0.4, 2.6, 4.4]) g.box(-s * 2.5, y, 0, 4.8, 0.12, 0.12, bars, 1);
     for (const m of g.build()) { m.unfreezeWorldMatrix(); m.doNotSyncBoundingInfo = false; m.parent = leaf; meshes.push(m); casters.push(m); }
     return leaf;
   });
