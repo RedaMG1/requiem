@@ -10,7 +10,7 @@ import type { Scene } from '@babylonjs/core/scene';
 import { readFile } from '../files';
 import type { ArmBones } from './garment';
 import { easeGaze, gazeTo } from './gaze';
-import { bakeClips, ClipPlayer, Pose, twistBone } from './pose';
+import { bakeClips, ClipPlayer, lookWith, Pose, twistBone } from './pose';
 import type { Weapon } from './weapons';
 
 export interface PlayOptions {
@@ -34,6 +34,8 @@ export interface ActorView {
   play(clip: string, options?: PlayOptions): void;
   /** Fige l'animation à un instant précis : c'est l'horloge du jeu qui la fait avancer. */
   setClipTime(clip: string, seconds: number, fadeMs?: number): void;
+  /** Annonce un nouveau geste : le prochain `setClipTime` part en fondu, même si le geste a le même nom. */
+  renew(): void;
   readonly clip: string;
   /** Fléchit le corps, de 0 à 1 : la robe reste au sol et le torse descend. */
   crouch: number;
@@ -170,10 +172,9 @@ export async function createActor(scene: Scene, def: ActorDef, made: Weapon | nu
       player.push(clip, { seconds: loop ? def.breath : 0, speed, loop, manual: false }, fade);
     },
     setClipTime(clip, seconds, fade = 90) {
-      const { top } = player;
-      if (top?.clip.name !== clip || !top.manual) player.push(clip, { seconds, speed: 1, loop: false, manual: true }, fade);
-      player.seek(seconds);
+      player.hold(clip, seconds, fade);
     },
+    renew: () => player.renew(),
     update(dtMs, watched) {
       player.update(dtMs);
       // Le coup part du bassin : les reins tournent, puis les épaules, et la tête reste sur sa cible.
@@ -193,6 +194,8 @@ export async function createActor(scene: Scene, def: ActorDef, made: Weapon | nu
       }
       const { yaw, pitch } = gazeTo(watched && seen);
       head.rotation.set(easeGaze(head.rotation.x, pitch, dtMs), easeGaze(head.rotation.y, yaw, dtMs), 0);
+      // Un modèle complet n'a pas de coiffe accrochée à `head` : c'est son crâne qui tourne.
+      if (def.held) lookWith(skull, head.rotation.y, head.rotation.x);
     },
   };
   view.play(def.idle, { loop: true, fadeMs: 0 });

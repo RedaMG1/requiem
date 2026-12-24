@@ -93,6 +93,25 @@ test('un geste relancé pendant qu’il joue repart en fondu, sans saut', () => 
   for (let t = 0; t < 200; t += 10) mixer.update(10);
   expect(angleOf(spine)).toBeCloseTo(0.21, 1);
 });
+test('un geste posé image par image : on le recale sans fondu, sauf si on annonce un nouveau départ', () => {
+  const { bones, clips } = bakeClips([strike(), idle()]);
+  const mixer = new ClipPlayer(clips, new Pose(bones));
+  mixer.hold('strike', 0.9, 60);
+  mixer.update(200);
+  mixer.hold('strike', 0.92, 60);
+  mixer.update(10);
+  expect(angleOf(spine)).toBeCloseTo(0.92);
+  // Une seconde parade : le même geste, depuis le début.
+  mixer.renew();
+  mixer.hold('strike', 0, 60);
+  mixer.update(10);
+  expect(angleOf(spine)).toBeGreaterThan(0.7);
+  for (let t = 0; t < 100; t += 10) {
+    mixer.hold('strike', 0, 60);
+    mixer.update(10);
+  }
+  expect(angleOf(spine)).toBeCloseTo(0);
+});
 test('les gestes d’origine ne servent plus : rien ne tourne en double', () => {
   const groups = [strike(), idle()];
   bakeClips(groups);

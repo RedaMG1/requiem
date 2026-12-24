@@ -163,6 +163,7 @@ interface Layer extends Playback {
 export class ClipPlayer {
   private readonly layers: Layer[] = [];
   private fadeMs = 1;
+  private renewed = false;
 
   constructor(private readonly clips: ReadonlyMap<string, Clip>, private readonly pose: Pose) {}
 
@@ -177,10 +178,17 @@ export class ClipPlayer {
     this.fadeMs = Math.max(1, fadeMs);
   }
 
-  /** Place le dernier geste à cet instant. */
-  seek(seconds: number): void {
+  /** Montre ce geste à cet instant précis. Il n'arrive en fondu que s'il est nouveau, ou annoncé par `renew`. */
+  hold(name: string, seconds: number, fadeMs: number): void {
     const top = this.layers.at(-1);
-    if (top) top.seconds = seconds;
+    if (this.renewed || top?.clip.name !== name || !top.manual) this.push(name, { seconds, speed: 1, loop: false, manual: true }, fadeMs);
+    else top.seconds = seconds;
+    this.renewed = false;
+  }
+
+  /** Le prochain geste est un nouveau départ, même s'il porte le même nom : il arrivera en fondu. */
+  renew(): void {
+    this.renewed = true;
   }
 
   update(dtMs: number): void {
@@ -212,4 +220,11 @@ export function twistBone({ rotationQuaternion }: TransformNode, yaw: number, pi
   if (!rotationQuaternion || (yaw === 0 && pitch === 0)) return;
   Quaternion.RotationYawPitchRollToRef(yaw, pitch, 0, extra);
   extra.multiplyToRef(rotationQuaternion, rotationQuaternion);
+}
+
+/** Tourne un os dans son propre repère : la tête, vers ce qu'elle regarde. */
+export function lookWith({ rotationQuaternion }: TransformNode, yaw: number, pitch: number): void {
+  if (!rotationQuaternion || (yaw === 0 && pitch === 0)) return;
+  Quaternion.RotationYawPitchRollToRef(yaw, pitch, 0, extra);
+  rotationQuaternion.multiplyToRef(extra, rotationQuaternion);
 }

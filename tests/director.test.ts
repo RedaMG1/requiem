@@ -10,20 +10,32 @@ import { bossTurn, defend, setup } from './helpers';
 
 const HOMES: Record<ActorId, Vector3> = { duelist: new Vector3(0, 0, 4), colossus: new Vector3(3.5, 0, 4.5), mage: new Vector3(-3, 0, 5.1), boss: new Vector3(0, 0, -3.4) };
 
+/** Leur fin rejoint leur début. */
+const LOOPS = new Set(['Running_A', 'Running_B', 'Blocking']);
+
 /** Scène sans image : des positions, et la liste de ce qu'on lui demande. */
 function fakeRig() {
   const actor = (id: ActorId) => {
     let clip = 'Idle';
+    let held: number | null = null;
+    let renewed = false;
+    const cuts: string[] = [];
     return {
+      /** Gestes qui changent d'instant d'un coup, sans avoir annoncé un nouveau départ. */
+      cuts,
+      renew: () => { renewed = true; },
       root: { position: HOMES[id].clone(), rotation: new Vector3(0, id === 'boss' ? 0 : Math.PI, 0) },
       crouch: 0,
       twist: 0,
       arch: 0,
       get clip() { return clip; },
-      play: vi.fn((name: string) => { clip = name; }),
+      play: vi.fn((name: string) => { clip = name; held = null; }),
       setClipTime: vi.fn((name: string, seconds: number) => {
         if (!Number.isFinite(seconds) || seconds < 0) throw new Error(`temps invalide ${seconds} pour ${name}`);
+        if (!renewed && !LOOPS.has(name) && held !== null && clip === name && Math.abs(seconds - held) > 0.1) cuts.push(`${name} ${held.toFixed(2)} → ${seconds.toFixed(2)}`);
+        renewed = false;
         clip = name;
+        held = seconds;
       }),
     };
   };
@@ -37,8 +49,14 @@ function fakeRig() {
 test.each(HERO_IDS)('ultime de %s : une coupe franche, la caméra ne traverse personne', id => {
   const { combat } = setup({ actor: id, ap: { [id]: 6 }, marks: 2 });
   const { rig, camera } = fakeRig();
-  createDirector(rig, combat, () => false);
+  const director = createDirector(rig, combat, () => false);
   combat.command({ type: 'ultimate' });
+  for (let t = 0; t < 500; t += 8) {
+    combat.advance(8);
+    director.update(8);
+    // La Duelliste part de sa place : on ne passe de profil que quand elle entre dans ce plan.
+    if (id === 'duelist' && t < 250) expect(camera.cut).not.toHaveBeenCalled();
+  }
   expect(camera.cut).toHaveBeenCalledWith('ultimate', id);
   expect(camera.blend.mock.calls.some(c => c[0] === 'ultimate')).toBe(false);
 });
@@ -367,6 +385,24 @@ describe('regards', () => {
     expect(combat.command({ type: 'revive', target: fallen })).toBe(true);
     for (let i = 0; i < 300; i++) combat.advance(10);
     expect(gaze[fallen]).toBe('boss');
+  });
+});
+
+describe('aucun geste ne change d’instant sans fondu', () => {
+  const cuts = (attack: BossAttackId, start: CombatStart, early: number) => {
+    const { combat } = bossTurn({ attack, target: 'duelist' }, start);
+    const { rig, actors } = fakeRig();
+    const director = createDirector(rig, combat, () => false);
+    const presses = BOSS_ATTACKS[attack].hits.map(({ at, kind }) => ({ at: at - early, kind: kind === 'wave' ? 'jump' : 'parry', done: false }) as const).map(p => ({ ...p, done: false }));
+    for (let t = 0; t < 9000; t += 8) {
+      for (const press of presses) if (!press.done && combat.now >= press.at) { press.done = true; combat.press(press.kind, combat.now); }
+      combat.advance(8);
+      director.update(8);
+    }
+    return Object.values(actors).flatMap(a => a.cuts);
+  };
+  test.each<[BossAttackId, CombatStart, number]>([['chain', {}, 140], ['fury', { enraged: true }, 40], ['fury', { enraged: true }, 140], ['sweep', {}, 40], ['slash', {}, 40]])('%s, tout paré', (attack, start, early) => {
+    expect(cuts(attack, start, early)).toEqual([]);
   });
 });
 

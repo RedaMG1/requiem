@@ -81,5 +81,5 @@ describe('la Duelliste joue chaque attaque d’un seul tenant', () => {
   });
 });
 test('un geste peut démarrer plus loin que son début', () => {
-  expect(actAt(150, [{ from: 100, clip: 'Taille', start: 1.5 }])).toEqual({ clip: 'Taille', seconds: 1.55 });
+  expect(actAt(150, [{ from: 100, clip: 'Taille', start: 1.5 }])).toEqual({ clip: 'Taille', seconds: 1.55, from: 100 });
 });

@@ -114,14 +114,15 @@ export function torsoAt(t: number, blows: readonly { move: Move; impact: number 
   return out;
 }
 
-/** Geste à montrer à l'instant `t`, et où il en est. */
-export function actAt(t: number, acts: readonly Act[]): { clip: string; seconds: number } {
+/** Geste à montrer à l'instant `t`, où il en est, et quand il a commencé. */
+export function actAt(t: number, acts: readonly Act[]): { clip: string; seconds: number; from: number } {
   let act = acts[0]!;
   for (const next of acts) if (next.from <= t) act = next;
-  const elapsed = Math.max(0, t - act.from);
-  if ('move' in act) return { clip: act.move.clip, seconds: clipSecond(act.move, elapsed, act.impact - act.from) };
+  const { from } = act;
+  const elapsed = Math.max(0, t - from);
+  if ('move' in act) return { clip: act.move.clip, seconds: clipSecond(act.move, elapsed, act.impact - from), from };
   const seconds = (act.start ?? 0) + (elapsed / 1000) * (act.speed ?? 1);
-  return { clip: act.clip, seconds: act.cycle ? seconds % act.cycle : seconds };
+  return { clip: act.clip, seconds: act.cycle ? seconds % act.cycle : seconds, from };
 }
 
 // --- Gestes ---

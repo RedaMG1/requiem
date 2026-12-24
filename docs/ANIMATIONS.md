@@ -18,7 +18,7 @@ Le chantier en cours. Une attaque réussie se **sent** : on voit le corps se cha
 2. **Deux coups qui se suivent partent de côtés opposés.** Le second repart d'où le premier a fini.
 3. **Un tour sur soi-même se fait dans le sens du dernier coup.** Pour les héros, c'est la mise en scène qui tourne le corps, jamais le geste.
 4. **Le boss encaisse dans le sens de la lame.**
-5. **Rien ne saute d'une image à l'autre.** `tests/director.test.ts` joue des combats entiers et le vérifie.
+5. **Rien ne saute d'une image à l'autre.** `tests/director.test.ts` joue des combats entiers et le vérifie. Un nouveau geste s'annonce (`renew`), et arrive toujours en fondu.
 6. **Un choc dure autant pour le joueur au ralenti.** La secousse se compte en temps réel.
 7. **Les gestes du boss se lisent.** On ne touche jamais à l'instant d'un impact pour faire plus joli.
 
@@ -43,7 +43,7 @@ En ms depuis le début. En gras, le coup le plus fort, celui qui porte le cercle
 
 ## Les animations d'un seul tenant
 
-Chaque attaque de la Duelliste est **une seule animation**, faite par Astra et jouée à sa vitesse, sans posture ajoutée par le code. Le jeu ne règle que le trajet, les bonds, les tours et la caméra.
+Chaque attaque de la Duelliste est **une seule animation**, faite par Astra et jouée à sa vitesse, sans posture ajoutée par le code. Seul le contre à trois en reprend un morceau : la première entaille de `Taille`, puis son bond en arrière. Le jeu ne règle que le trajet, les bonds, les tours et la caméra.
 
 | Animation | Durée | Coups | Côté où part la lame |
 | --- | --- | --- | --- |

@@ -30,6 +30,7 @@ const BOSS_MOVES: Record<BossAttackId, readonly Move[]> = {
 const DANCE: readonly { x: number; z: number }[] = [{ x: -0.5, z: 3.9 }, { x: 2.5, z: 3 }, { x: 0.3, z: 3.9 }, { x: 1.3, z: 3.5 }];
 /** Elle fait un tour sur elle-même avant ce coup-là. */
 const DANCE_SPIN = 2;
+const DANCE_PROFILE_MS = 330;
 /** Elle quitte le boss d'un bond : départ et retombée, en ms après le dernier coup. */
 const DANCE_LEAVE = { from: 430, to: 830, high: 0.75 };
 
@@ -39,7 +40,9 @@ const DEFENSE: Record<DefenseKind, { clip: string; ms: number; speed: number }> 
   jump: { clip: 'Jump_Full_Short', ms: 640, speed: 1.75 },
 };
 
-/** Gestes propres à la Duelliste : ils portent déjà leur flexion et leur cambrure. */
+/** Les gestes que la Duelliste emprunte tiennent l'épée tout autrement : son bras a besoin d'un peu plus de temps pour y passer. */
+const BORROWED_FADE_MS = 85;
+/** Ses gestes à elle portent déjà leur flexion et leur cambrure. */
 const PARRY = { clip: 'Parade', ms: 420 };
 const DODGE = { clip: 'Esquive', ms: 480, speed: 1 };
 
@@ -101,7 +104,11 @@ export function createDirector(rig: SceneRig, combat: Combat, reduced: () => boo
   let finaleAt = Infinity;
 
   const actor = (id: ActorId) => rig.actors[id];
-  const run = (id: ActorId, ms: number, frame: Script['frame']) => scripts.set(id, { startedAt: now(), ms, frame });
+  const run = (id: ActorId, ms: number, frame: Script['frame']) => {
+    scripts.set(id, { startedAt: now(), ms, frame });
+    // Même geste que le précédent, une seconde parade par exemple : il repart en fondu.
+    actor(id).renew();
+  };
   const standing = (id: ActorId) => id === 'boss' || combat.state.heroes[id].hp > 0;
   const shake = (power: number) => reduced() || rig.camera.shake(power);
 
@@ -196,12 +203,15 @@ export function createDirector(rig: SceneRig, combat: Combat, reduced: () => boo
     const blows = scene.acts.filter(act => 'move' in act);
     swings.set(id, { startedAt: now(), blows: blowsOf(scene) });
     let shown = 0;
+    let act = 0;
     run(id, end, t => {
       for (let next = scene.shots[shown]; next && next.at <= t; next = scene.shots[++shown]) {
         if (next.ms > 0) rig.camera.blend(next.shot, id, next.ms);
         else rig.camera.cut(next.shot, id);
       }
-      const { clip, seconds } = actAt(t, scene.acts);
+      const { clip, seconds, from } = actAt(t, scene.acts);
+      if (from !== act) actor(id).renew();
+      act = from;
       actor(id).setClipTime(clip, seconds);
       const position = Vector3.Lerp(home, goal, track(t, scene.reach)).addInPlace(drift(t));
       position.x += track(t, scene.side);
@@ -221,8 +231,13 @@ export function createDirector(rig: SceneRig, combat: Combat, reduced: () => boo
     const last = impacts.at(-1)!;
     const [spinFrom, spinTo] = [impacts[DANCE_SPIN - 1]! + 90, impacts[DANCE_SPIN]!];
     swings.set('duelist', { startedAt: now(), blows: wholeSwings('ultimate', impacts) });
-    rig.camera.cut('ultimate', 'duelist');
+    let profile = false;
     run('duelist', end, t => {
+      // Elle part de sa place : de profil seulement quand elle entre dans ce plan.
+      if (!profile && t >= DANCE_PROFILE_MS) {
+        profile = true;
+        rig.camera.cut('ultimate', 'duelist');
+      }
       actor('duelist').setClipTime(WHOLE.ultimate.clip, t / 1000);
       const { index, elapsed, impact } = strikeAt(t, impacts);
       const from = index === 0 ? home : spots[index - 1]!;
@@ -363,7 +378,7 @@ export function createDirector(rig: SceneRig, combat: Combat, reduced: () => boo
   const parry = (struck: boolean) => {
     const drift = driftOf('duelist');
     run('duelist', PARRY.ms, t => {
-      actor('duelist').setClipTime(PARRY.clip, struck ? t / 1000 : 0, 45);
+      actor('duelist').setClipTime(PARRY.clip, struck ? t / 1000 : 0, 60);
       place('duelist', rig.homes.duelist.add(drift(t)).add(new Vector3(0, 0, struck ? 0.22 * burstAt(t, 70, PARRY.ms) : 0)));
       bend('duelist', 0, 0);
     });
@@ -376,7 +391,7 @@ export function createDirector(rig: SceneRig, combat: Combat, reduced: () => boo
     const home = rig.homes[id];
     // On esquive tantôt à gauche, tantôt à droite, sauf face à un coup qui balaie toute la nef.
     const side = kind === 'dodge' && !group ? (steps++ % 2 ? 1 : -1) : 0;
-    actor(id).play(clip, { fadeMs: 45, speed });
+    actor(id).play(clip, { fadeMs: id === 'duelist' && !own ? BORROWED_FADE_MS : 45, speed });
     const drift = driftOf(id);
     run(id, ms, t => {
       const arc = Math.sin(Math.PI * Math.min(1, t / ms));
@@ -469,7 +484,7 @@ export function createDirector(rig: SceneRig, combat: Combat, reduced: () => boo
         const home = rig.homes[event.hero];
         shake(0.7);
         if (standing(event.hero)) {
-          actor(event.hero).play('Hit_A', { fadeMs: 40, speed: 1.3 });
+          actor(event.hero).play('Hit_A', { fadeMs: event.hero === 'duelist' ? BORROWED_FADE_MS : 40, speed: 1.3 });
           const drift = driftOf(event.hero);
           run(event.hero, 480, t => {
             const arc = burstAt(t, RECOIL_RISE_MS, 480);
