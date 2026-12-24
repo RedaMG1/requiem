@@ -3,6 +3,7 @@ import type { Audio, SoundId } from '../audio/audio';
 import type { Combat, CombatEvent, Command } from '../core/combat';
 import type { HeroId } from '../core/types';
 import { ANSWERS, BOSS_ATTACKS, type BossAttackId } from '../data/boss';
+import type { Haptics } from '../input/haptics';
 import type { CameraRig } from './camera';
 import { WAVE_TRAVEL_MS } from './clipSync';
 import type { Effects } from './effects';
@@ -21,6 +22,7 @@ interface Setup {
   audio: Audio;
   tempo: Tempo;
   camera: Pick<CameraRig, 'shake' | 'punch'>;
+  haptics: Haptics;
   /** Vrai si le joueur a demandé moins d'effets. */
   reduced(): boolean;
 }
@@ -52,7 +54,7 @@ const STRIKE_SOUND: Record<HeroId, { attack: SoundId; skill: SoundId; ultimate: 
 };
 
 /** Lumières, chocs, ralentis et sons du combat. Ne change jamais l'état du combat. */
-export function createSpectacle({ combat, effects, audio, tempo, camera, reduced }: Setup): Spectacle {
+export function createSpectacle({ combat, effects, audio, tempo, camera, haptics, reduced }: Setup): Spectacle {
   let cues: Cue[] = [];
   let lastCommand: Command['type'] = 'attack';
   let lastHitId = -1;
@@ -62,6 +64,7 @@ export function createSpectacle({ combat, effects, audio, tempo, camera, reduced
   const shake = (power: number) => reduced() || camera.shake(power);
   const flash: Effects['flash'] = (on, size) => reduced() || effects.flash(on, size);
   const hitStop = (ms: number) => reduced() || tempo.hitStop(ms);
+  const pulse: Haptics['pulse'] = (strength, ms) => reduced() || haptics.pulse(strength, ms);
   const slowMo = (scale: number, ms: number) => reduced() || tempo.slowMo(scale, ms);
 
   const heroAction = (hero: HeroId, command: Command, impacts: readonly number[]) => {
@@ -154,6 +157,7 @@ export function createSpectacle({ combat, effects, audio, tempo, camera, reduced
           flash(event.hero, perfect ? 1.3 : 0.8);
           if (!reduced()) effects.clash(event.hero, perfect ? 1.5 : 0.9);
           hitStop(perfect ? 130 : 80);
+          pulse(perfect ? 0.8 : 0.45, perfect ? 70 : 35);
           if (!reduced()) camera.punch(perfect ? 1 : 0.5);
           return shake(perfect ? 0.42 : 0.3);
         }
@@ -162,6 +166,7 @@ export function createSpectacle({ combat, effects, audio, tempo, camera, reduced
         if (!first) return;
         audio.play('hit');
         audio.play('snuff', { volume: 0.5 });
+        pulse(1, 140);
         hitStop(50);
         return shake(0.7);
       }
@@ -187,6 +192,7 @@ export function createSpectacle({ combat, effects, audio, tempo, camera, reduced
         flash('boss', (strong ? 1.8 : 1) * (event.timed ? 1.3 : 1));
         hitStop(event.counter ? 110 : event.timed ? 95 : strong ? 80 : 45);
         if (strong || event.timed) shake(0.5);
+        if (strong || event.timed) pulse(strong ? 0.7 : 0.4, strong ? 90 : 40);
         if (event.timed && !reduced()) camera.punch(0.7);
         if (combat.state.boss.hp === 0) slowMo(0.25, 1500);
         return;

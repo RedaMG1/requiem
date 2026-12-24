@@ -68,19 +68,19 @@ export interface SceneRig {
 
 export const ACTORS: Record<ActorId, ActorDef> = {
   duelist: {
-    model: 'duelist', idle: 'Idle', position: new Vector3(0, 0, 4), facing: Math.PI,
+    model: 'duelist', breath: 0, idle: 'Idle', position: new Vector3(0, 0, 4), facing: Math.PI,
     scale: 1.05, lift: 0.78, reach: 1.75, armScale: 0.74, tint: new Color3(0.16, 0.1, 0.1),
   },
   colossus: {
-    model: 'colossus', idle: '2H_Melee_Idle', position: new Vector3(3.5, 0, 4.5), facing: Math.PI + 0.28,
+    model: 'colossus', breath: 0.7, idle: '2H_Melee_Idle', position: new Vector3(3.5, 0, 4.5), facing: Math.PI + 0.28,
     scale: 1.26, lift: 0.78, reach: 1.6, armScale: 0.86, tint: new Color3(0.2, 0.16, 0.14),
   },
   mage: {
-    model: 'mage', idle: 'Idle', position: new Vector3(-3, 0, 5.1), facing: Math.PI - 0.24,
+    model: 'mage', breath: 0.45, idle: 'Idle', position: new Vector3(-3, 0, 5.1), facing: Math.PI - 0.24,
     scale: 1.0, lift: 0.86, reach: 1.75, armScale: 0.72, tint: new Color3(0.14, 0.13, 0.16), weaponTilt: -Math.PI / 2,
   },
   boss: {
-    model: 'boss', idle: 'Idle_Combat', position: new Vector3(0, 0, -3.4), facing: 0,
+    model: 'boss', breath: 0.2, idle: 'Idle_Combat', position: new Vector3(0, 0, -3.4), facing: 0,
     scale: 2.3, lift: 1.35, reach: 2.0, armScale: 0.85, tint: new Color3(0.15, 0.115, 0.095),
   },
 };

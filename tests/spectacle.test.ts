@@ -15,8 +15,9 @@ function watch(run: ReturnType<typeof setup>, reduced = false) {
   const audio = { ready: Promise.resolve(), unlock: vi.fn(), play: vi.fn(), music: vi.fn(), muffle: vi.fn(), setMuted: vi.fn(), muted: false, dispose: vi.fn() } satisfies Audio;
   const tempo = { hitStop: vi.fn(), slowMo: vi.fn(), focus: vi.fn(), update: vi.fn(), reset: vi.fn() };
   const camera = { shake: vi.fn(), punch: vi.fn() };
-  const spectacle = createSpectacle({ combat: run.combat, effects, audio, tempo, camera, reduced: () => reduced });
-  return { ...run, effects, audio, tempo, camera, spectacle, sounds: () => audio.play.mock.calls.map(c => c[0] as string) };
+  const haptics = { pulse: vi.fn() };
+  const spectacle = createSpectacle({ combat: run.combat, effects, audio, tempo, camera, haptics, reduced: () => reduced });
+  return { ...run, haptics, effects, audio, tempo, camera, spectacle, sounds: () => audio.play.mock.calls.map(c => c[0] as string) };
 }
 /** L'attaque du boss est annoncée avant qu'on puisse écouter : on rejoue depuis le tour précédent. */
 function beforeBoss(attack: BossAttackId, start: CombatStart = {}) {
@@ -158,5 +159,30 @@ describe('braises de la colère', () => {
     play(run.combat, { type: 'attack' });
     expect(run.combat.state.status).toBe('victory');
     expect(run.effects.aura).toHaveBeenLastCalledWith(false);
+  });
+});
+
+describe('vibrations', () => {
+  const strongest = (run: ReturnType<typeof watch>) => Math.max(0, ...run.haptics.pulse.mock.calls.map(c => c[0] as number));
+  test('une parade se sent, une parade parfaite et un coup reçu encore plus', () => {
+    const at = (press: number | null) => {
+      const run = watch(bossTurn({ attack: 'slash', target: 'mage' }));
+      defend(run.combat, press === null ? [] : [[press, 'parry']]);
+      return strongest(run);
+    };
+    const [parry, perfect, hit] = [at(780), at(890), at(null)];
+    expect(parry).toBeGreaterThan(0);
+    expect(perfect).toBeGreaterThan(parry);
+    expect(hit).toBeGreaterThan(parry);
+  });
+  test('un coup sur toute l’équipe ne vibre qu’une fois', () => {
+    const run = watch(bossTurn({ attack: 'sweep' }));
+    defend(run.combat, []);
+    expect(run.haptics.pulse).toHaveBeenCalledTimes(1);
+  });
+  test('« Réduire les effets » coupe les vibrations', () => {
+    const run = watch(bossTurn({ attack: 'slash', target: 'mage' }), true);
+    defend(run.combat, [[820, 'parry']]);
+    expect(run.haptics.pulse).not.toHaveBeenCalled();
   });
 });

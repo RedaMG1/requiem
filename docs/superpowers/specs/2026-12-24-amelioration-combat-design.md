@@ -97,6 +97,7 @@ Limites vérifiées par `scripts/perf`, sur le combat complet : 90 dessins par i
 | C | toute autre victoire | |
 
 - **Record :** le meilleur combat de chaque niveau est gardé dans le navigateur : d'abord le rang, puis la durée. L'écran titre le montre sous le niveau choisi, et le bilan annonce un nouveau record. L'entraînement ne compte pas, ni un combat dont les réglages ont été changés avec T. Si le niveau a changé en route, le combat compte pour le plus facile des niveaux joués.
+- **Vibrations :** à la manette et sur un téléphone qui sait vibrer, on sent les parades, les coups reçus et les coups forts. « Réduire les effets » les coupe.
 - **Téléphone tenu droit :** le cadre s'élargit pour garder le héros visé à l'image. Le conseil de tourner le téléphone s'efface après quelques secondes. Les lignes du menu font au moins 44 px de haut au doigt, et un bouton met le combat en pause.
 
 ## Hors de cette passe

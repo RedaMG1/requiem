@@ -62,6 +62,8 @@ export interface ActorDef {
   reach: number;
   /** Épaisseur des bras et des mains. */
   armScale: number;
+  /** Avance dans sa boucle de repos, en secondes, pour que tous ne respirent pas ensemble. */
+  breath: number;
   /** Incline l'arme dans la main, en radians. */
   weaponTilt?: number;
 }
@@ -184,7 +186,7 @@ export async function createActor(scene: Scene, def: ActorDef, weapon: Weapon): 
       }
     },
     play(clip, { loop = false, fadeMs: fade = 140, speed = 1 } = {}) {
-      push(clip, { seconds: 0, speed, loop, manual: false }, fade);
+      push(clip, { seconds: loop ? def.breath : 0, speed, loop, manual: false }, fade);
     },
     setClipTime(clip, seconds, fade = 90) {
       const top = layers.at(-1);

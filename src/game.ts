@@ -6,6 +6,7 @@ import { rankOf, type Best, type Rank } from './core/rank';
 import { DIFFICULTIES, DIFFICULTY_IDS, isFactory, type DifficultyId } from './data/difficulty';
 import { createAutoplay } from './dev/autoplay';
 import { createClock } from './input/clock';
+import { createHaptics } from './input/haptics';
 import { createInput, type Device, type GameAction } from './input/input';
 import { createAudio } from './audio/audio';
 import type { Shot } from './scene/camera';
@@ -133,6 +134,7 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<Game> {
   await Promise.all([rehearse(), audio.ready]);
   // Seulement maintenant : un appui pendant le chargement ne doit rien lancer.
   const input = createInput(window, { surface: canvas, wake: () => respond(), device: touch ? 'touch' : 'keyboard' });
+  const haptics = createHaptics(() => input.device);
   const saves = createSaves({ getItem: key => localStorage.getItem(key), setItem: (key, value) => localStorage.setItem(key, value) });
   // Préparer le son prend quelques dizaines de ms : autant le faire au premier appui, avant même le clic.
   const listening = new AbortController();
@@ -203,7 +205,7 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<Game> {
       feedback,
       menu: createMenu(combat),
       director: createDirector(rig, combat, () => options.reduced),
-      spectacle: createSpectacle({ combat, effects, audio, tempo, reduced: () => options.reduced, camera: rig.camera }),
+      spectacle: createSpectacle({ combat, effects, audio, tempo, reduced: () => options.reduced, camera: rig.camera, haptics }),
       advance: bot ? createAutoplay(combat, bot, seed) : dt => combat.advance(dt),
       bossTurns: 0,
       heroStrikes: 0,
