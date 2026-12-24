@@ -129,6 +129,10 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<Game> {
   // Seulement maintenant : un appui pendant le chargement ne doit rien lancer.
   const input = createInput(window, { surface: canvas, wake: () => respond(), device: touch ? 'touch' : 'keyboard' });
   const saves = createSaves({ getItem: key => localStorage.getItem(key), setItem: (key, value) => localStorage.setItem(key, value) });
+  // Préparer le son prend quelques dizaines de ms : autant le faire au premier appui, avant même le clic.
+  const listening = new AbortController();
+  for (const gesture of ['pointerdown', 'keydown']) window.addEventListener(gesture, () => audio.unlock(), { capture: true, once: true, signal: listening.signal });
+  window.addEventListener('resize', () => quality.settle(), { signal: listening.signal });
   let options = saves.options(matchMedia('(prefers-reduced-motion: reduce)').matches);
   rig.setBrightness(options.brightness);
   audio.setMuted(!options.sound);
@@ -288,6 +292,8 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<Game> {
   };
   const resume = () => {
     if (phase !== 'paused') return;
+    // Un appel ou un changement d'application a pu couper le son.
+    audio.unlock();
     clock.resume(performance.now());
     setPhase('fight');
   };
@@ -504,6 +510,7 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<Game> {
       publish();
     },
     dispose() {
+      listening.abort();
       input.dispose();
       session.director.dispose();
       session.spectacle.dispose();

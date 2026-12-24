@@ -32,7 +32,8 @@ Toutes les durées sont en temps du jeu, sauf mention contraire : pendant un ral
 
 - Tous les effets, tous les sons et tous les niveaux de qualité sont préparés pendant le chargement. Rien n'est compilé ni téléchargé pendant le combat. (Si le réseau est très lent, le jeu n'attend pas les sons plus de 8 s.)
 - Les pièces fixes d'un personnage sont fusionnées par matière.
-- Cinq niveaux de qualité : haute, moyenne, légère, basse, minimale. Un ordinateur commence en haute, un écran tactile en moyenne. Sous 56 images par seconde pendant 2 s, on descend d'un cran, seulement quand c'est au joueur de choisir ou hors combat. Un niveau qui a ramé n'est jamais réessayé. Si le plus léger ne change rien, l'écran est bridé : on revient à la belle image.
+- Cinq niveaux de qualité : haute, moyenne, légère, basse, minimale. Un ordinateur commence en haute, un écran tactile en moyenne. Sous 56 images par seconde pendant 2 s, on descend d'un cran, seulement quand c'est au joueur de choisir ou hors combat. Après une minute sans accroc, on redonne sa chance au niveau quitté. Un écran rapide, au-dessus de 90 images par seconde, remonte après 12 s. Un niveau qui a ramé deux fois n'est plus jamais proposé. Les trois premières secondes, et celles qui suivent un changement de taille ou une absence, ne comptent pas. Si le plus léger ne change rien, l'écran est bridé : on revient à la belle image.
+- Si le téléphone vide la carte graphique pendant qu'on est dans une autre application, le jeu refait son image au retour.
 - L'interface et les sons répondent à l'appui lui-même, sans attendre l'image suivante.
 
 Limites vérifiées par `scripts/perf`, sur le combat complet : 90 dessins par image au plus, ombres et reflets compris ; 150 000 triangles ; 150 Ko de mémoire jetée par image ; aucun programme graphique ni aucune texture créés pendant le combat.

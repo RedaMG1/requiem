@@ -81,6 +81,8 @@ export const ACTORS: Record<ActorId, ActorDef> = {
   },
 };
 
+const RESIZE_MS = 150;
+
 function createPipeline(scene: Scene): DefaultRenderingPipeline {
   const pipeline = new DefaultRenderingPipeline('image', true, scene, scene.cameras);
   pipeline.bloomEnabled = true;
@@ -156,11 +158,14 @@ export async function createScene(canvas: HTMLCanvasElement): Promise<SceneRig> 
     const watchedBy = (id: ActorId) => (gaze[id] ? faceOf(gaze[id]) : null);
     const camera = createCameraRig(scene, id => homes[id], () => actors.boss.root.position.clone());
     scene.activeCamera = camera.camera;
-    // Un plus, pas une nécessité : sans ces reflets, le jeu reste jouable.
-    await captureSurroundings(scene, [...arena.stones, ...arena.backdrop, candles.flames, candles.wax]).catch((error: unknown) => console.warn('Reflets de la nef indisponibles', error));
-    scene.environmentIntensity = 0.9;
+    // Avant la prise de vue : la chaîne d'image change les programmes de toutes les matières.
     const wet = createWetFloor(scene, noise, reflected);
     const pipeline = createPipeline(scene);
+    // Un plus, pas une nécessité : sans ces reflets, le jeu reste jouable.
+    const reflectNave = () =>
+      captureSurroundings(scene, [...arena.stones, ...arena.backdrop, candles.flames, candles.wax]).catch((error: unknown) => console.warn('Reflets de la nef indisponibles', error));
+    await reflectNave();
+    scene.environmentIntensity = 0.9;
     const image = pipeline.imageProcessing;
     let brightness = 1;
     const setQuality = (index: number) => {
@@ -171,10 +176,25 @@ export async function createScene(canvas: HTMLCanvasElement): Promise<SceneRig> 
       wet.setEnabled(level.reflections);
       mist.setEnabled(level.mist);
       if (arena.shadows.mapSize !== level.shadows) arena.shadows.mapSize = level.shadows;
+      if ((cloth.bumpTexture !== null) === level.weave) return;
+      cloth.unfreeze();
+      cloth.bumpTexture = level.weave ? weave : null;
+      scene.onAfterRenderObservable.addOnce(() => cloth.freeze());
     };
 
-    const resize = new ResizeObserver(() => engine.resize());
+    // Chaque changement de taille refait toutes les images intermédiaires : on attend que la fenêtre ne bouge plus.
+    let resizing: ReturnType<typeof setTimeout> | undefined;
+    const resize = new ResizeObserver(() => {
+      clearTimeout(resizing);
+      resizing = setTimeout(() => engine.resize(), RESIZE_MS);
+    });
     resize.observe(canvas);
+    // Un téléphone peut vider la carte graphique quand on change d'application.
+    engine.onContextRestoredObservable.add(() => {
+      crown.restore();
+      candles.restore();
+      void reflectNave();
+    });
     const update = (dtMs: number, nowMs: number) => {
       for (const id of ids) {
         actors[id].update(dtMs, watchedBy(id));
@@ -214,6 +234,7 @@ export async function createScene(canvas: HTMLCanvasElement): Promise<SceneRig> 
       }
       candles.setLit(CANDLE_COUNT);
     };
+    for (const id of ids) actors[id].rehearse();
     reset();
     update(0, 0);
     await scene.whenReadyAsync();
@@ -229,6 +250,7 @@ export async function createScene(canvas: HTMLCanvasElement): Promise<SceneRig> 
       render: () => scene.render(),
       dispose() {
         resize.disconnect();
+        clearTimeout(resizing);
         engine.dispose();
       },
     };

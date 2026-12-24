@@ -40,6 +40,8 @@ export interface ActorView {
   /** Fléchit le corps, de 0 à 1 : la robe reste au sol et le torse descend. */
   crouch: number;
   duration(clip: string): number;
+  /** Joue quelques images de chaque geste, pour que le premier du combat ne coûte pas plus que les suivants. */
+  rehearse(): void;
   /** `watched` : ce que le personnage suit des yeux. */
   update(dtMs: number, watched: Vector3 | null): void;
 }
@@ -172,6 +174,12 @@ export async function createActor(scene: Scene, def: ActorDef, weapon: Weapon): 
     duration: clip => {
       const group = groups.get(clip);
       return group ? lengthOf(group) : 0;
+    },
+    rehearse() {
+      for (const clip of groups.keys()) {
+        view.play(clip, { fadeMs: 40 });
+        for (let i = 0; i < 4; i++) view.update(16, null);
+      }
     },
     play(clip, { loop = false, fadeMs: fade = 140, speed = 1 } = {}) {
       push(clip, { seconds: 0, speed, loop, manual: false }, fade);

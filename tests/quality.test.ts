@@ -19,6 +19,7 @@ describe('niveau de départ', () => {
       expect(lighter.scale).toBeGreaterThanOrEqual(better.scale);
       expect(Number(lighter.reflections)).toBeLessThanOrEqual(Number(better.reflections));
       expect(lighter.shadows).toBeLessThanOrEqual(better.shadows);
+      expect(Number(lighter.weave)).toBeLessThanOrEqual(Number(better.weave));
     }
   });
 });
@@ -49,16 +50,40 @@ test('écran bloqué à 30 images/s (économie d’énergie) : alléger ne sert 
   expect(q.level).toBe(1);
   expect(play(q, 1e6, 3000, () => 33).changes).toBe(0);
 });
-test('ne remonte jamais vers un niveau qui a déjà ramé : pas d’aller-retour', () => {
+test('un niveau qui rame vraiment n’est réessayé qu’une fois, après une minute sans accroc', () => {
   const q = createQuality(0);
   // Rame au niveau 0, fluide en dessous.
+  const seen: [at: number, level: number][] = [];
   let t = 0;
-  let changes = 0;
-  for (let i = 0; i < 20000; i++) if (q.frame((t += q.level === 0 ? 22 : 16.6), true)) changes += 1;
-  expect(q.level).toBe(1);
-  expect(changes).toBe(1);
+  for (let i = 0; i < 30000; i++) if (q.frame((t += q.level === 0 ? 22 : 16.6), true)) seen.push([t, q.level]);
+  expect(seen.map(([, level]) => level)).toEqual([1, 0, 1]);
+  expect(seen[1]![0] - seen[0]![0]).toBeGreaterThanOrEqual(60_000);
 });
-test('un ralentissement passager laisse remonter une fois le calme revenu', () => {
+test('un trou passager ne coûte pas la belle image pour toute la partie', () => {
+  const q = createQuality(0);
+  const { t } = play(q, 0, 600, () => 16.7);
+  const dip = play(q, t, 200, () => 20);
+  expect(q.level).toBe(1);
+  play(q, dip.t, 4000, () => 16.7);
+  expect(q.level).toBe(0);
+});
+test('les trois premières secondes ne comptent pas : le navigateur finit de s’installer', () => {
+  const q = createQuality(0);
+  const { t } = play(q, 0, 100, () => 29);
+  expect(play(q, t, 600, () => 16.7).changes).toBe(0);
+});
+test('changer la taille de la fenêtre ne compte pas non plus', () => {
+  const q = createQuality(0);
+  const { t } = play(q, 0, 600, () => 16.7);
+  q.settle();
+  const resized = play(q, t, 100, () => 29);
+  expect(play(q, resized.t, 600, () => 16.7).changes + resized.changes).toBe(0);
+});
+test('à 60 images/s, un téléphone ne tente pas mieux que son niveau de départ : rien ne dit qu’il le tiendrait', () => {
+  const q = createQuality(1);
+  expect(play(q, 0, 12000, () => 16.7).changes).toBe(0);
+});
+test('un écran rapide laisse remonter plus vite', () => {
   const q = createQuality(1);
   play(q, 0, 2400, () => 8);
   expect(q.level).toBe(0);

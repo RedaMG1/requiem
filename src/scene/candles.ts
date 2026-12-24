@@ -33,6 +33,8 @@ export interface CandleField {
   readonly glow: number;
   readonly flames: Mesh;
   readonly wax: Mesh;
+  /** Renvoie tout à la carte graphique, quand elle a perdu la mémoire. */
+  restore(): void;
   update(dtMs: number, nowMs: number): void;
 }
 
@@ -129,6 +131,7 @@ export interface Flames {
   readonly mesh: Mesh;
   /** Place une flamme et règle sa taille, de 0 à 1. */
   set(index: number, x: number, y: number, z: number, life: number): void;
+  restore(): void;
   update(nowMs: number): void;
 }
 
@@ -152,6 +155,9 @@ export function createFlames(scene: Scene, count: number, size: number): Flames 
     set(index, x, y, z, value) {
       matrices.set([x, y, z], index * 16 + 12);
       life[index] = value;
+      dirty = true;
+    },
+    restore() {
       dirty = true;
     },
     update(nowMs) {
@@ -230,17 +236,22 @@ export function createCandles(scene: Scene, spots: readonly Vector3[], rng: Rng)
   let shown = count;
   let wait = 0;
 
+  const upload = () => {
+    flame.thinInstanceBufferUpdated('life');
+    pool.thinInstanceBufferUpdated('life');
+  };
+
   return {
     flames: flame,
     wax,
+    restore: upload,
     setLit(lit) {
       target = Math.max(0, Math.min(count, lit));
     },
     snuff() {
       life.fill(0);
       shown = target = 0;
-      flame.thinInstanceBufferUpdated('life');
-      pool.thinInstanceBufferUpdated('life');
+      upload();
     },
     get glow() {
       return life.reduce((sum, v) => sum + v, 0) / count;
@@ -261,10 +272,7 @@ export function createCandles(scene: Scene, spots: readonly Vector3[], rng: Rng)
         life[candle] = goal > current ? Math.min(1, current + step) : Math.max(0, current - step);
         changed = true;
       });
-      if (changed) {
-        flame.thinInstanceBufferUpdated('life');
-        pool.thinInstanceBufferUpdated('life');
-      }
+      if (changed) upload();
       animateFlames(flameMaterial, scene, nowMs);
       poolMaterial.setFloat('time', nowMs);
     },

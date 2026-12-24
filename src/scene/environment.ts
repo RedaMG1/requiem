@@ -16,7 +16,16 @@ import { ReflectionProbe } from '@babylonjs/core/Probes/reflectionProbe';
 import type { Scene } from '@babylonjs/core/scene';
 import { createRng } from '../core/rng';
 
-const READBACK_MS = 2500;
+/** Au-delà, l'appareil ne sait pas préparer ces reflets : on s'en passe. */
+const PATIENCE_MS = 2500;
+
+async function until(ready: () => boolean, patienceMs: number, what: string): Promise<void> {
+  const deadline = performance.now() + patienceMs;
+  while (!ready()) {
+    if (performance.now() > deadline) throw new Error(what);
+    await new Promise(done => setTimeout(done, 10));
+  }
+}
 
 /**
  * Photographie la nef une fois au chargement, pour que le métal, la cire et la porcelaine
@@ -27,7 +36,8 @@ export async function captureSurroundings(scene: Scene, meshes: readonly Abstrac
   probe.position = new Vector3(0, 2.6, 0.5);
   probe.renderList!.push(...meshes);
   probe.refreshRate = RenderTargetTexture.REFRESHRATE_RENDER_ONCE;
-  await scene.whenReadyAsync();
+  // Seulement ce que l'appareil photographie : attendre toute la scène préparerait des programmes jamais utilisés.
+  await until(() => probe.cubeTexture.isReadyForRendering(), 20_000, 'la nef n’est pas prête');
   probe.cubeTexture.render();
   const filter = new HDRFiltering(scene.getEngine(), { quality: Constants.TEXTURE_FILTERING_QUALITY_MEDIUM });
   await filter.prefilter(probe.cubeTexture);
@@ -39,11 +49,7 @@ export async function captureSurroundings(scene: Scene, meshes: readonly Abstrac
   scene.reflectionProbes?.splice(scene.reflectionProbes.indexOf(probe), 1);
   scene.textures.splice(scene.textures.indexOf(probe.cubeTexture), 1);
   // La lumière moyenne se calcule en relisant l'image. Certains téléphones ne savent pas le faire : on n'attend pas sans fin.
-  const deadline = performance.now() + READBACK_MS;
-  while (!picture.sphericalPolynomial) {
-    if (performance.now() > deadline) throw new Error('lecture de l’environnement impossible');
-    await new Promise(done => setTimeout(done, 10));
-  }
+  await until(() => picture.sphericalPolynomial !== null, PATIENCE_MS, 'lecture de l’environnement impossible');
   scene.environmentTexture = picture;
 }
 
