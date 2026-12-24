@@ -200,6 +200,10 @@ dd { font-size: 1.9em; font-weight: 700; line-height: 1.1; font-variant-numeric:
   .screen { padding: 3vh 4vw; gap: 1vh; } .screen h1 { font-size: 48px; }
   .screen .keys small { display: none; }
 }
+@media (max-height: 370px) {
+  .menu:not(.training) { width: min(56vw, 400px); }
+  .menu:not(.training) ul { display: grid; grid-template-columns: 1fr 1fr; }
+}
 @media (max-height: 480px) {
   .training { top: 3vh; width: min(48vw, 420px); }
   .training ul { display: grid; grid-template-columns: 1fr 1fr; }

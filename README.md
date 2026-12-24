@@ -11,7 +11,11 @@ Jeu d'aventure au tour par tour, en 3D, dans le navigateur. Pendant le tour de l
 | Saut | Espace | A | Bouton |
 | Frappe juste, pendant ses attaques | F, Espace ou Entrée | RB ou A | Toucher la scène |
 | Menus | Flèches, Entrée, Retour arrière | Croix, A, B | Toucher |
-| Pause | Échap | Start | |
+| Pause | Échap | Start | Bouton |
+
+- **Entraînement** (écran titre) : le boss attaque sans fin, sans danger, et une ligne montre de combien chaque appui a manqué.
+- **Touche T** : images par seconde, qualité en cours, et réglage en direct des fenêtres de défense.
+- Les réglages et le meilleur combat de chaque niveau sont gardés dans le navigateur.
 
 ## Lancer
 

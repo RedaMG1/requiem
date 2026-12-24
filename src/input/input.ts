@@ -25,6 +25,8 @@ export interface InputOptions {
   wake?: () => void;
   /** Zone dont un clic ou un toucher compte comme une action : la scène, sans l'interface. */
   surface?: HTMLElement;
+  /** Vrai devant un menu à boutons, faux en plein combat, où toutes les touches sont au jeu. */
+  menus?: () => boolean;
 }
 
 /** Touches physiques : F, D et Espace sont au même endroit en AZERTY et en QWERTY. */
@@ -65,7 +67,12 @@ const isTyping = (target: EventTarget | null) =>
 const isSliding = (target: EventTarget | null, code: string) =>
   code.startsWith('Arrow') && target instanceof HTMLElement && target.matches('input[type=range]');
 
-export function createInput(target: Window, { wake, surface, device: guess = 'keyboard' }: InputOptions = {}): Input {
+/** Entrée active un bouton choisi, Espace aussi, et coche une case. */
+const activates = (target: EventTarget | null, code: string) =>
+  target instanceof HTMLElement &&
+  ((code === 'Space' && target.matches('button, input[type=checkbox], input[type=radio]')) || (code.endsWith('Enter') && target.matches('button')));
+
+export function createInput(target: Window, { wake, surface, menus = () => false, device: guess = 'keyboard' }: InputOptions = {}): Input {
   let queue: TimedAction[] = [];
   const held = new Set<number>();
   const listening = new AbortController();
@@ -81,6 +88,7 @@ export function createInput(target: Window, { wake, surface, device: guess = 'ke
     event => {
       const actions = KEYS[event.code];
       if (!actions || event.ctrlKey || event.metaKey || event.altKey || isTyping(event.target) || isSliding(event.target, event.code)) return;
+      if (menus() && activates(event.target, event.code)) return;
       event.preventDefault();
       device = 'keyboard';
       if (event.repeat) return;

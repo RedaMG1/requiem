@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { clipTimeAt, reboundAt, strikeAt, travelAt, weightAt } from '../src/scene/clipSync';
+import { burstAt, clipTimeAt, reboundAt, strikeAt, travelAt, weightAt, weightOver } from '../src/scene/clipSync';
 
 describe('clipTimeAt : la lame touche à l’impact', () => {
   test.each([[0, 0], [650, 0.18], [900, 0.43], [1000, 0.53]])('à %i ms → %f s', (t, seconds) => {
@@ -69,4 +69,31 @@ test('weightAt : tout le poids du corps est dans la lame à l’impact, puis il 
   expect(weightAt(1000, 900)).toBe(1);
   expect(weightAt(1200, 900)).toBeLessThan(1);
   expect(weightAt(1700, 900)).toBe(0);
+});
+
+describe('weightOver : dans un enchaînement, le corps passe d’un coup à l’autre sans à-coup', () => {
+  const impacts = [800, 1300, 2200];
+  test('tout le poids à chaque impact', () => {
+    for (const impact of impacts) expect(weightOver(impact, impacts, [1, 1, 1])).toBe(1);
+  });
+  test('l’inclinaison suit celle du coup en cours', () => {
+    expect(weightOver(800, impacts, [0.2, 0.3, 0.4])).toBeCloseTo(0.2);
+    expect(weightOver(2200, impacts, [0.2, 0.3, 0.4])).toBeCloseTo(0.4);
+  });
+  test('jamais de saut d’une image à l’autre', () => {
+    let before = 0;
+    for (let t = 0; t < 3200; t += 8) {
+      const now = weightOver(t, impacts, [1, 0.7, 1]);
+      expect(Math.abs(now - before)).toBeLessThan(0.06);
+      before = now;
+    }
+  });
+});
+
+test('burstAt : un départ vif mais lisible, puis un retour plus lent', () => {
+  expect(burstAt(0, 130, 480)).toBe(0);
+  expect(burstAt(130, 130, 480)).toBe(1);
+  expect(burstAt(480, 130, 480)).toBeCloseTo(0);
+  // À 60 images par seconde, un bond de 1,5 m ne parcourt jamais plus d'un quart du trajet en une image.
+  for (let t = 0; t < 480; t += 4) expect(Math.abs(burstAt(t + 16.7, 130, 480) - burstAt(t, 130, 480))).toBeLessThan(0.25);
 });

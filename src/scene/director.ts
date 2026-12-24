@@ -3,7 +3,7 @@ import type { Combat, CombatEvent, Command } from '../core/combat';
 import { HERO_IDS, type ActorId, type DefenseKind, type HeroId } from '../core/types';
 import { BOSS_ATTACKS, HITS_EVERYONE, type BossAttackId } from '../data/boss';
 import { candlesLit } from './candles';
-import { clipTimeAt, reboundAt, strikeAt, travelAt, WAVE_TRAVEL_MS, weightAt } from './clipSync';
+import { burstAt, clipTimeAt, reboundAt, strikeAt, travelAt, WAVE_TRAVEL_MS, weightAt, weightOver } from './clipSync';
 import type { SceneRig } from './engine';
 
 export interface Director {
@@ -67,6 +67,12 @@ const HERO_REACH = 3.35;
 /** Une lame parée repart de ce temps en arrière dans son geste, et repousse le boss. */
 const REBOUND_SEC = 0.2;
 const REBOUND_PUSH = 0.55;
+/** Vitesses les plus vives d'un corps qui se fléchit ou se penche, par ms. */
+const CROUCH_RATE = 0.012;
+const LEAN_RATE = 0.008;
+/** Montée d'un bond, puis d'un recul sous un coup. */
+const DODGE_RISE_MS = 130;
+const RECOIL_RISE_MS = 110;
 /** On regarde le boss tomber avant de changer de plan. */
 const FINALE_MS = 950;
 
@@ -83,6 +89,9 @@ interface Volley {
   target: HeroId;
   slams: number[];
   moves: Move[];
+  /** Poids et inclinaison du corps à chaque impact. */
+  full: number[];
+  leans: number[];
   isGroup: boolean[];
   startedAt: number;
   parriedAt: number;
@@ -117,11 +126,24 @@ export function createDirector(rig: SceneRig, combat: Combat, reduced: () => boo
     if (actor(id).clip !== idleOf(id)) actor(id).play(idleOf(id), { loop: true, fadeMs: 220 });
   };
   const place = (id: ActorId, position: Vector3) => actor(id).root.position.copyFrom(position);
+  /** Posture voulue. Le corps la rejoint à une vitesse humaine : aucun geste ne le redresse d'un coup. */
+  const postures = Object.fromEntries((['boss', ...HERO_IDS] as const).map(id => [id, { crouch: 0, lean: 0, roll: 0 }])) as Record<ActorId, { crouch: number; lean: number; roll: number }>;
   /** Fléchit et incline le corps. */
-  const bend = (id: ActorId, crouch: number, lean: number) => {
-    actor(id).crouch = crouch;
-    actor(id).root.rotation.x = lean;
-    actor(id).root.rotation.z = 0;
+  const bend = (id: ActorId, crouch: number, lean: number, roll = 0) => Object.assign(postures[id], { crouch, lean, roll });
+  const settlePostures = (dtMs: number) => {
+    const reach = (from: number, to: number, rate: number) => from + Math.min(rate * dtMs, Math.max(-rate * dtMs, to - from));
+    for (const id of Object.keys(postures) as ActorId[]) {
+      const { crouch, lean, roll } = postures[id];
+      const { rotation } = actor(id).root;
+      actor(id).crouch = reach(actor(id).crouch, crouch, CROUCH_RATE);
+      rotation.x = reach(rotation.x, lean, LEAN_RATE);
+      rotation.z = reach(rotation.z, roll, LEAN_RATE);
+    }
+  };
+  /** Écart avec sa place au début d'un geste, qui s'efface pendant ses premiers instants. */
+  const driftOf = (id: ActorId) => {
+    const offset = actor(id).root.position.subtract(rig.homes[id]);
+    return (tMs: number) => offset.scale(1 - ease(clamp(tMs / 140)));
   };
   const face = (id: ActorId, turn: number) => {
     actor(id).root.rotation.y = rig.facing(id) + turn;
@@ -147,15 +169,14 @@ export function createDirector(rig: SceneRig, combat: Combat, reduced: () => boo
   };
   /** Ramène un personnage à sa place en douceur, d'où qu'il soit. */
   const goHome = (id: ActorId, ms: number) => {
-    const { root, crouch } = actor(id);
+    const { root } = actor(id);
     const from = root.position.clone();
     const turn = root.rotation.y - rig.facing(id);
-    const lean = root.rotation.x;
+    bend(id, 0, 0);
     run(id, ms, t => {
       const p = ease(clamp(t / ms));
       place(id, Vector3.Lerp(from, rig.homes[id], p));
       face(id, turn * (1 - p));
-      bend(id, crouch * (1 - p), lean * (1 - p));
     });
   };
 
@@ -184,11 +205,12 @@ export function createDirector(rig: SceneRig, combat: Combat, reduced: () => boo
     const center = actor('boss').root.position.clone();
     const spots = DANCE.map(({ x, z }) => center.add(new Vector3(x, 0, z)));
     const last = impacts.at(-1)!;
+    const full = impacts.map(() => 1);
+    const leans = DANCE.map(({ move }) => move.lean ?? 0);
     rig.camera.blend('ultimate', 'duelist', 520);
     run('duelist', end, t => {
       const { index, elapsed, impact } = strikeAt(t, impacts);
-      const { move } = DANCE[index]!;
-      const weight = gesture('duelist', move, elapsed, impact);
+      gesture('duelist', DANCE[index]!.move, elapsed, impact);
       const from = index === 0 ? home : spots[index - 1]!;
       const dash = ease(clamp(elapsed / (impact * 0.72)));
       const position = Vector3.Lerp(from, spots[index]!, dash);
@@ -197,9 +219,9 @@ export function createDirector(rig: SceneRig, combat: Combat, reduced: () => boo
       const leave = ease(clamp((t - last - 260) / (end - last - 260)));
       if (leave > 0) Vector3.LerpToRef(position, home, leave, position);
       place('duelist', position);
-      const spot = spots[index]!;
-      face('duelist', Math.atan2(center.x - spot.x, spot.z - center.z) * -1 * dash * (1 - leave));
-      bend('duelist', weight * 0.4, Math.max(weight * (move.lean ?? 0), 0.3 * Math.sin(Math.PI * dash) * (1 - leave)));
+      const turnAt = (i: number) => (i < 0 ? 0 : -Math.atan2(center.x - spots[i]!.x, spots[i]!.z - center.z));
+      face('duelist', (turnAt(index - 1) + (turnAt(index) - turnAt(index - 1)) * dash) * (1 - leave));
+      bend('duelist', weightOver(t, impacts, full) * 0.4, Math.max(weightOver(t, impacts, leans), 0.3 * Math.sin(Math.PI * dash) * (1 - leave)));
     });
   };
 
@@ -265,6 +287,8 @@ export function createDirector(rig: SceneRig, combat: Combat, reduced: () => boo
       // La lame s'abat avant que l'onde n'atteigne les héros.
       slams: hits.map(h => (h.kind === 'wave' ? h.at - WAVE_TRAVEL_MS : h.at)),
       moves: [...BOSS_MOVES[attack]],
+      full: hits.map(() => 1),
+      leans: BOSS_MOVES[attack].map(move => move.lean ?? 0),
       isGroup: hits.map(h => HITS_EVERYONE[h.kind]),
       startedAt: combat.now,
       parriedAt: Infinity,
@@ -273,6 +297,8 @@ export function createDirector(rig: SceneRig, combat: Combat, reduced: () => boo
     rig.camera.blend('bossTurn', target, 480);
 
     const home = rig.homes.boss;
+    // Il joue parfois deux fois de suite, avant d'avoir regagné sa place.
+    const from = actor('boss').root.position.clone();
     const prey = rig.homes[target];
     const side = attack === 'pierce' ? 0.9 : 0;
     const goal = attack === 'wave' ? home : new Vector3(prey.x * 0.86 + side, 0, prey.z - BOSS_REACH[attack]);
@@ -280,16 +306,17 @@ export function createDirector(rig: SceneRig, combat: Combat, reduced: () => boo
       const { index, elapsed, impact } = strikeAt(t, current.slams);
       const move = current.moves[index]!;
       const rebound = reboundAt(now() - current.parriedAt);
-      const weight = gesture('boss', move, elapsed, impact, rebound * REBOUND_SEC) * (1 - rebound);
+      gesture('boss', move, elapsed, impact, rebound * REBOUND_SEC);
+      const weight = weightOver(t, current.slams, current.full) * (1 - rebound);
+      const lean = weightOver(t, current.slams, current.leans) * (1 - rebound);
       const last = current.slams.at(-1)!;
       const arrive = Math.min(1, t / (current.slams[0]! * 0.7));
       const leave = Math.min(1, Math.max(0, (t - last - 260) / 600));
-      const near = ease(arrive) * (1 - ease(leave));
-      const position = Vector3.Lerp(home, goal, near);
+      const position = leave > 0 ? Vector3.Lerp(goal, home, ease(leave)) : Vector3.Lerp(from, goal, ease(arrive));
       // Il se jette dans chaque coup, et une parade le renvoie en arrière.
       position.z += weight * 0.45 - rebound * REBOUND_PUSH;
       place('boss', position);
-      bend('boss', weight * 0.75, weight * (move.lean ?? 0) - rebound * 0.1);
+      bend('boss', weight * 0.75, lean - rebound * 0.1);
     });
   };
 
@@ -298,6 +325,7 @@ export function createDirector(rig: SceneRig, combat: Combat, reduced: () => boo
     const elapsed = combat.now - current.startedAt;
     const keep = current.slams.map((at, i) => at <= elapsed || current.isGroup[i]!);
     current.moves = current.moves.filter((_, i) => keep[i]);
+    current.leans = current.leans.filter((_, i) => keep[i]);
     current.slams.splice(0, current.slams.length, ...current.slams.filter((_, i) => keep[i]));
     current.isGroup = current.isGroup.filter((_, i) => keep[i]);
   };
@@ -309,19 +337,20 @@ export function createDirector(rig: SceneRig, combat: Combat, reduced: () => boo
     const side = kind === 'dodge' && !group ? (steps++ % 2 ? 1 : -1) : 0;
     const sideClip = side > 0 ? 'Dodge_Right' : 'Dodge_Left';
     actor(id).play(side !== 0 && actor(id).has(sideClip) ? sideClip : clip, { fadeMs: 45, speed });
+    const drift = driftOf(id);
     run(id, ms, t => {
-      const p = Math.min(1, t / ms);
-      const arc = Math.sin(Math.PI * p);
-      // Départ vif, retour plus lent.
-      const burst = Math.sin(Math.PI * Math.sqrt(p));
+      const arc = Math.sin(Math.PI * Math.min(1, t / ms));
+      const start = home.add(drift(t));
       if (kind === 'dodge') {
-        place(id, home.add(new Vector3(1.35 * side * burst, 0, (side ? 0.5 : 1.5) * burst)));
-        bend(id, 0.35 * burst, -0.18 * burst);
-        actor(id).root.rotation.z = 0.2 * side * burst;
+        // Départ vif, retour plus lent.
+        const burst = burstAt(t, DODGE_RISE_MS, ms);
+        place(id, start.add(new Vector3(1.35 * side * burst, 0, (side ? 0.5 : 1.5) * burst)));
+        bend(id, 0.35 * burst, -0.18 * burst, 0.2 * side * burst);
       } else if (kind === 'jump') {
-        place(id, home.add(new Vector3(0, 1.4 * arc, 0)));
+        place(id, start.add(new Vector3(0, 1.4 * arc, 0)));
+        bend(id, 0, 0);
       } else {
-        place(id, home.add(new Vector3(0, 0, 0.16 * arc)));
+        place(id, start.add(new Vector3(0, 0, 0.16 * arc)));
         bend(id, 0.3 * arc, 0.08 * arc);
       }
     });
@@ -371,19 +400,18 @@ export function createDirector(rig: SceneRig, combat: Combat, reduced: () => boo
         shake(0.7);
         if (standing(event.hero)) {
           actor(event.hero).play('Hit_A', { fadeMs: 40, speed: 1.3 });
+          const drift = driftOf(event.hero);
           run(event.hero, 480, t => {
-            const arc = Math.sin(Math.PI * Math.sqrt(clamp(t / 480)));
-            place(event.hero, home.add(new Vector3(0, 0, 0.65 * arc)));
+            const arc = burstAt(t, RECOIL_RISE_MS, 480);
+            place(event.hero, home.add(drift(t)).add(new Vector3(0, 0, 0.65 * arc)));
             bend(event.hero, 0.4 * arc, -0.22 * arc);
           });
         }
         return;
       }
       case 'down':
-        scripts.delete(event.hero);
         rig.gaze[event.hero] = null;
-        place(event.hero, rig.homes[event.hero]);
-        bend(event.hero, 0, 0);
+        goHome(event.hero, 220);
         actor(event.hero).play('Death_A', { fadeMs: 60 });
         if (volley?.target === event.hero) cancelStrikes(volley);
         return;
@@ -473,6 +501,7 @@ export function createDirector(rig: SceneRig, combat: Combat, reduced: () => boo
         scripts.delete(id);
         settle(id);
       }
+      settlePostures(dtMs);
     },
     dispose: off,
   };

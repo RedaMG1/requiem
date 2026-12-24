@@ -107,3 +107,19 @@ test('donne le rythme mesuré, pour le panneau d’essai', () => {
   play(q, 0, 200, () => 20);
   expect(q.fps).toBeCloseTo(50, 0);
 });
+
+test('un gros ralentissement passager n’empêche pas de s’adapter ensuite', () => {
+  const q = createQuality(0);
+  // Rien n'aide pendant 25 s : un autre programme occupe la machine.
+  const trouble = play(q, 0, 500, () => 50);
+  expect(q.level).toBe(0);
+  let { t } = trouble;
+  for (let i = 0; i < 1500; i++) q.frame((t += q.level === 0 ? 22 : 16.7), true);
+  expect(q.level).toBe(1);
+});
+test('un écran bridé à 30 images par seconde, avec de petites variations, ne relance pas les essais', () => {
+  const q = createQuality(0);
+  const { t } = play(q, 0, 900, () => 33);
+  expect(play(q, t, 9000, i => (i % 300 < 30 ? 37 : 33)).changes).toBe(0);
+  expect(q.level).toBe(0);
+});

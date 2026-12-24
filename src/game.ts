@@ -133,7 +133,7 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<Game> {
   const quality = createQuality(Number(query.get('level') ?? startLevel(touch)));
   await Promise.all([rehearse(), audio.ready]);
   // Seulement maintenant : un appui pendant le chargement ne doit rien lancer.
-  const input = createInput(window, { surface: canvas, wake: () => respond(), device: touch ? 'touch' : 'keyboard' });
+  const input = createInput(window, { surface: canvas, wake: () => respond(), menus: () => phase !== 'fight' && phase !== 'intro', device: touch ? 'touch' : 'keyboard' });
   const haptics = createHaptics(() => input.device);
   const saves = createSaves({ getItem: key => localStorage.getItem(key), setItem: (key, value) => localStorage.setItem(key, value) });
   // Préparer le son prend quelques dizaines de ms : autant le faire au premier appui, avant même le clic.
@@ -218,6 +218,8 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<Game> {
     combat.on(event => {
       dirty = true;
       feedback.push(event, clock.now);
+      // Un niveau compte dès qu'un coup s'y joue, pas quand on le regarde dans le menu de pause.
+      if (event.type !== 'turn' && DIFFICULTY_IDS.indexOf(combat.difficulty) < DIFFICULTY_IDS.indexOf(created.easiest)) created.easiest = combat.difficulty;
       created.tuned ||= !isFactory(combat.difficulty);
       if (event.type === 'bossAttack') {
         created.bossTurns += 1;
@@ -378,7 +380,6 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<Game> {
   const setDifficulty = (level: DifficultyId) => {
     change({ difficulty: level });
     session.combat.setDifficulty(level);
-    if (DIFFICULTY_IDS.indexOf(level) < DIFFICULTY_IDS.indexOf(session.easiest)) session.easiest = level;
   };
   const shiftDifficulty = (step: number) => {
     const next = DIFFICULTY_IDS[DIFFICULTY_IDS.indexOf(options.difficulty) + step];
@@ -431,7 +432,8 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<Game> {
   const frame = (realNow: number) => {
     drain();
     // Un changement de qualité se voit : jamais pendant un coup.
-    const calm = phase !== 'fight' || session.combat.state.status === 'hero';
+    const { state, cue } = session.combat;
+    const calm = phase !== 'fight' || state.status === 'hero' || (drill !== null && cue === null);
     if (quality.frame(realNow, calm)) rig.setQuality(quality.level);
     if (tuningOpen && Math.round(quality.fps) !== snapshot.tuning?.fps) dirty = true;
     const { combat } = session;

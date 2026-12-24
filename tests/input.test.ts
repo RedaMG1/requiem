@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { createInput, type Input } from '../src/input/input';
 
 let input: Input;
@@ -159,4 +159,39 @@ test('un curseur choisi garde les flèches pour lui, et rien d’autre', () => {
   expect(press('Escape')).toBe(true);
   expect(actions()).toEqual(['parry', 'pause']);
   slider.remove();
+});
+
+describe('un bouton choisi au clavier, dans un menu', () => {
+  let menus = true;
+  const press = (element: HTMLElement, code: string) => {
+    const event = new KeyboardEvent('keydown', { code, bubbles: true, cancelable: true });
+    document.body.appendChild(element).dispatchEvent(event);
+    element.remove();
+    return event.defaultPrevented;
+  };
+  const button = () => document.createElement('button');
+  const box = (type: string) => Object.assign(document.createElement('input'), { type });
+  beforeEach(() => {
+    menus = true;
+    input.dispose();
+    input = createInput(window, { menus: () => menus });
+  });
+  test('Entrée et Espace lui reviennent : c’est lui qu’on veut activer', () => {
+    expect([press(button(), 'Enter'), press(button(), 'Space')]).toEqual([false, false]);
+    expect(actions()).toEqual([]);
+  });
+  test('Espace coche une case, mais Entrée lance le jeu : une case n’en fait rien', () => {
+    expect([press(box('checkbox'), 'Space'), press(box('radio'), 'Space')]).toEqual([false, false]);
+    expect([press(box('checkbox'), 'Enter'), press(box('radio'), 'Enter')]).toEqual([true, true]);
+    expect(actions()).toEqual(['confirm', 'confirm']);
+  });
+  test('Échap reste au jeu', () => {
+    expect(press(button(), 'Escape')).toBe(true);
+    expect(actions()).toEqual(['pause']);
+  });
+  test('en plein combat, toutes les touches sont au jeu', () => {
+    menus = false;
+    expect([press(button(), 'Space'), press(button(), 'Enter')]).toEqual([true, true]);
+    expect(actions()).toEqual(['jump', 'confirm']);
+  });
 });

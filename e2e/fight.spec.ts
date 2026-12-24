@@ -136,6 +136,33 @@ test('le record et la luminosité restent, et les flèches règlent le curseur c
   await expect(page.getByText(/Ton record/)).toHaveCount(0);
 });
 
+test('regarder un autre niveau en pause ne change pas où va le record', async ({ page }) => {
+  await open(page, 'seed=1&bossHp=30');
+  await begin(page);
+  await page.keyboard.press('Escape');
+  await page.getByRole('radio', { name: 'Histoire' }).check({ force: true });
+  await page.getByRole('radio', { name: 'Normal' }).check({ force: true });
+  await page.getByRole('button', { name: 'Reprendre' }).click();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog', { name: 'Victoire' })).toBeVisible({ timeout: 40_000 });
+  expect(await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('requiem.records')!)))).toEqual(['normal']);
+});
+
+test('tout au clavier : Tab puis Entrée active le bouton choisi, Espace coche', async ({ page }) => {
+  await open(page, 'seed=1');
+  const sound = page.getByRole('checkbox', { name: 'Son' });
+  await sound.focus();
+  await page.keyboard.press('Space');
+  await expect(sound).not.toBeChecked();
+  await page.getByRole('button', { name: 'S’entraîner à parer' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('navigation', { name: 'Entraînement' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Arrêter l’entraînement' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: 'Requiem' })).toBeVisible();
+});
+
 test('le niveau se choisit aux flèches ou à la souris, et reste après un rechargement', async ({ page }) => {
   await open(page, 'seed=1');
   await expect(page.getByRole('radio', { name: 'Normal' })).toBeChecked();

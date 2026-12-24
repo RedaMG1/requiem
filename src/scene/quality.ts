@@ -38,6 +38,8 @@ const SETTLE_MS = 3000;
 /** Le temps que la carte graphique refasse ses images après un changement de niveau. */
 const CHANGE_MS = 1000;
 const USEFUL_GAIN = 1.12;
+/** Rien n'aidait, puis le rythme change nettement pendant ce temps : la cause a changé, on peut de nouveau s'adapter. */
+const SHIFT = { ratio: 1.25, afterMs: 2000 };
 
 export interface Quality {
   /** Rang dans `LEVELS`. */
@@ -53,10 +55,12 @@ export interface Quality {
 /** Mesure la fluidité par tranches d'une seconde, et allège l'image quand elle ne suit pas. */
 export function createQuality(start: number): Quality {
   let level = start;
-  const failures = LEVELS.map(() => 0);
+  let failures = LEVELS.map(() => 0);
   /** Rythme au premier ralentissement, pour savoir si alléger a servi. */
   let before: number | null = null;
-  let locked = false;
+  /** Rythme au moment où l'on a constaté qu'alléger ne servait à rien. */
+  let lockedFps: number | null = null;
+  let shiftedMs = 0;
   let last: number | null = null;
   let windowMs = 0;
   let frames = 0;
@@ -73,8 +77,16 @@ export function createQuality(start: number): Quality {
   };
   restart(SETTLE_MS);
 
+  const unlockIfShifted = (elapsed: number) => {
+    if (lockedFps === null) return;
+    const shifted = Math.max(fps / lockedFps, lockedFps / fps) >= SHIFT.ratio;
+    shiftedMs = shifted ? shiftedMs + elapsed : 0;
+    if (shiftedMs < SHIFT.afterMs) return;
+    lockedFps = before = null;
+    failures = LEVELS.map(() => 0);
+  };
   const wanted = (): number => {
-    if (locked) return level;
+    if (lockedFps !== null) return level;
     if (trend === 'slow' && trendMs >= SLOW.afterMs) {
       if (level < LEVELS.length - 1) return level + 1;
       // Au plus léger et toujours aussi lent : c'est l'écran ou le processeur qui limite. Autant garder la belle image.
@@ -108,6 +120,7 @@ export function createQuality(start: number): Quality {
           trendMs = now === trend ? trendMs + windowMs : windowMs;
           steadyMs = now === 'slow' ? 0 : steadyMs + windowMs;
           trend = now;
+          unlockIfShifted(windowMs);
         }
         windowMs = frames = 0;
       }
@@ -116,7 +129,7 @@ export function createQuality(start: number): Quality {
       if (next > level) {
         failures[level]! += 1;
         before ??= fps;
-      } else if (trend === 'slow') locked = true;
+      } else if (trend === 'slow') lockedFps = fps;
       level = next;
       restart(CHANGE_MS);
       return true;

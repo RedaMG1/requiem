@@ -62,3 +62,19 @@ export function weightAt(tMs: number, impactMs: number): number {
   if (tMs <= impactMs) return ease(clamp((tMs - impactMs + LEAN_MS) / LEAN_MS));
   return 1 - ease(clamp((tMs - impactMs - HOLD_MS) / RISE_MS));
 }
+
+/**
+ * Poids porté à cet instant d'un enchaînement, chaque coup ayant le sien : `strengths[i]` à l'impact `i`.
+ * On garde le plus fort des coups voisins, pour que le corps passe de l'un à l'autre sans se redresser d'un coup.
+ */
+export function weightOver(tMs: number, impacts: readonly number[], strengths: readonly number[]): number {
+  let most = 0;
+  for (let i = 0; i < impacts.length; i++) most = Math.max(most, weightAt(tMs, impacts[i]!) * strengths[i]!);
+  return most;
+}
+
+/** Bond ou recul : 0, puis 1 après `riseMs`, puis retour à 0 à `totalMs`. */
+export function burstAt(tMs: number, riseMs: number, totalMs: number): number {
+  if (tMs <= riseMs) return Math.sin((Math.max(0, tMs) / riseMs) * (Math.PI / 2));
+  return 1 - ease(clamp((tMs - riseMs) / (totalMs - riseMs)));
+}

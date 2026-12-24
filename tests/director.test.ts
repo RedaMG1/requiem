@@ -100,6 +100,39 @@ describe('pas de saut d’une image à l’autre', () => {
     expect(rig.crown.snuff).toHaveBeenCalledTimes(1);
     expect(rig.setDawn).toHaveBeenCalledWith(1);
   });
+  /** Ce qu'un corps peut faire en 8 ms sans qu'on voie un saut : mètres, radians, flexion. */
+  const LIMITS = { x: 0.24, y: 0.24, z: 0.24, lean: 0.08, turn: 0.12, roll: 0.08, crouch: 0.12 };
+  test.each(['average', 'expert', 'none'])('des combats entiers joués par « %s » : personne ne se téléporte ni ne se redresse d’un coup', profile => {
+    const jumps: Record<string, number> = {};
+    for (let seed = 1; seed <= 8; seed++) {
+      const combat = createCombat({ seed });
+      let last = '';
+      combat.on(e => { last = e.type; });
+      const { rig, actors } = fakeRig();
+      const director = createDirector(rig, combat, () => false);
+      const advance = createAutoplay(combat, profile, seed);
+      const pose = (id: ActorId) => {
+        const { root: { position, rotation }, crouch } = actors[id];
+        return { x: position.x, y: position.y, z: position.z, lean: rotation.x, turn: rotation.y, roll: rotation.z, crouch };
+      };
+      const ids = Object.keys(actors) as ActorId[];
+      const before = Object.fromEntries(ids.map(id => [id, pose(id)])) as Record<ActorId, ReturnType<typeof pose>>;
+      for (let i = 0, over = 0; i < 40000 && over < 200; i++) {
+        if (['victory', 'defeat'].includes(combat.state.status)) over += 1;
+        else advance(8);
+        director.update(8);
+        for (const id of ids) {
+          const now = pose(id);
+          for (const key of Object.keys(LIMITS) as (keyof typeof LIMITS)[]) {
+            const step = Math.abs(now[key] - before[id][key]);
+            if (step > LIMITS[key]) jumps[`${id} ${key} après ${last}`] = Math.max(jumps[`${id} ${key} après ${last}`] ?? 0, step);
+          }
+          before[id] = now;
+        }
+      }
+    }
+    expect(jumps).toEqual({});
+  });
   test('défaite : le boss recule sans se téléporter', () => {
     const { worst, combat } = largestStep({ actor: 'boss', hp: { duelist: 10, colossus: 10, mage: 10 } }, ['sweep'], () => {});
     expect(combat.state.status).toBe('defeat');
