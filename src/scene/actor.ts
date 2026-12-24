@@ -9,6 +9,7 @@ import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
 import { readFile } from '../files';
+import { completeClips } from './clips';
 import type { ArmBones } from './garment';
 import { easeGaze, gazeTo } from './gaze';
 import type { Weapon } from './weapons';
@@ -138,6 +139,7 @@ export async function createActor(scene: Scene, def: ActorDef, weapon: Weapon): 
 
   const groups = new Map(body.animationGroups.map(group => [group.name, group]));
   for (const group of groups.values()) group.stop();
+  completeClips(body.animationGroups);
   const layers: Layer[] = [];
   let fadeMs = 1;
 
