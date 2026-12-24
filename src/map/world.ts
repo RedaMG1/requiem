@@ -1,0 +1,268 @@
+// @ts-nocheck
+import { Constants } from '@babylonjs/core/Engines/constants';
+import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
+import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture';
+import { Color3 } from '@babylonjs/core/Maths/math.color';
+import { Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder';
+import { CreateLathe } from '@babylonjs/core/Meshes/Builders/latheBuilder';
+import { CreatePlane } from '@babylonjs/core/Meshes/Builders/planeBuilder';
+import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder';
+import { Mesh } from '@babylonjs/core/Meshes/mesh';
+import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
+import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
+import { createRng } from '../core/rng';
+import { createRoseWindow } from '../scene/arena';
+import { Builder } from './build';
+import { GARDEN, PLACE, STAIRS } from './plan';
+import { pavingMaterial, plainMaterial, plasterMaterial, slateMaterial, wallMaterial } from './stone';
+
+export function createWorld(scene) {
+  const rng = createRng(2024), R = (a, b) => a + (b - a) * rng.next();
+  const wall = wallMaterial(scene);
+  const paving = pavingMaterial(scene, 'paving', [0.46, 0.43, 0.43]);
+  const earth = pavingMaterial(scene, 'earth', [0.17, 0.18, 0.13], 22, 0.97);
+  const slate = slateMaterial(scene);
+  const far = wallMaterial(scene); far.name = 'far-wall';
+  const wood = plainMaterial(scene, 'wood', [0.13, 0.085, 0.06], 0.85);
+  const plaster = plasterMaterial(scene);
+  const iron = plainMaterial(scene, 'ironwork', [0.09, 0.085, 0.09], 0.45, 0.8);
+  const glow = plainMaterial(scene, 'window', [0, 0, 0], 1, 0, [2.6, 1.15, 0.34]);
+  const dim = plainMaterial(scene, 'window-off', [0.015, 0.02, 0.03], 0.25);
+  const meshes = [], casters = [];
+  /** Emplacements de bougies : position, et vraies si elles brûlent déjà. */
+  const candles = [];
+  const candle = (x, y, z, lit = false, size = 1) => candles.push({ x, y, z, lit, size });
+  const cluster = (x, y, z, n, spread, lit = false) => { for (let i = 0; i < n; i++) { const a = R(0, 6.28), r = Math.sqrt(rng.next()) * spread; candle(x + Math.cos(a) * r, y, z + Math.sin(a) * r, lit, R(0.7, 1.35)); } };
+  const finish = (b, shadow = true) => { const out = b.build(); meshes.push(...out); if (shadow) casters.push(...out); return out; };
+
+  // --- Sol, quai et jetée ---
+  let b = new Builder(scene, 'ground');
+  b.box(0, -6, -32, 124, 6, 66, paving, 0.9, 0, 0, 5.5);
+  b.box(0, -6, 7.6, 25, 6, 13.6, paving, 1, 0, 0, 5.5);
+  b.box(0, -1.2, 30.5, 5, 1.2, 33.5, paving, 1.05, 0, 0, 5.5);
+  finish(b, false);
+  b = new Builder(scene, 'quay');
+  for (let i = 0; i < 9; i++) {
+    const z = 45.4 - i * 3.9;
+    for (const s of [-1, 1]) {
+      b.box(s * 2.62, -1.4, z, 0.5, 2.3, 0.62, wall, R(0.75, 1));
+      b.box(s * 2.62, 0.9, z, 0.66, 0.14, 0.78, wall, 0.95);
+      candle(s * 2.62, 1.04, z);
+      if (i < 8 && rng.next() < 0.72) b.box(s * 2.62, -1.2, z - 1.95, 0.34, R(1.45, 1.75), 3.2, wall, R(0.6, 0.85));
+    }
+  }
+  for (const s of [-1, 1]) {
+    for (let i = 0; i < 4; i++) b.cone(s * (5 + i * 2.1), 0, 13.3, 0.34, 0.42, 0.75, iron, 1, 8);
+    b.box(s * 9.4, 0, 9.6, 1.5, 1.1, 1.2, wood, R(0.8, 1.3), R(-0.4, 0.4)); b.box(s * 10.4, 0, 8, 1.1, 0.9, 1.1, wood, R(0.8, 1.3), R(-0.4, 0.4));
+    cluster(s * 7.6, 0.02, 11.8, 6, 0.9);
+  }
+  // Barques.
+  for (const [x, z, a] of [[-6.5, 17, 0.5], [6.8, 19, -0.7], [-8, 26, 1.9], [9, 31, 0.3]]) {
+    const hull = Array.from({ length: 9 }, (_, i) => { const t = i / 8 * 2 - 1; return [x + Math.sin(a) * t * 2.4, -0.72 + 0.42 * t * t, z + Math.cos(a) * t * 2.4]; });
+    b.tube(hull, t => 0.12 + 0.62 * Math.sqrt(Math.max(0, 1 - (t * 2 - 1) ** 2)), wood, 0.8, 8);
+  }
+  finish(b);
+
+  // --- Maisons ---
+  const lamps = [];
+  const house = (h, x, z, w, d, height, turn, y = 0, alive = 0.35, steep = R(0.62, 0.85)) => {
+    const c = Math.cos(turn), s = Math.sin(turn), at = (lx, lz) => [x + lx * c + lz * s, z - lx * s + lz * c];
+    const storey = 3.7, lower = Math.min(storey, height), tone = R(0.7, 1.05);
+    h.box(x, y - 0.5, z, w, lower + 0.5, d, wall, tone, turn);
+    if (height > storey) {
+      h.box(x, y + storey, z, w + 0.7, height - storey, d + 0.7, plaster, R(0.6, 1), turn);
+      // Colombages, sur la façade tournée vers la rue.
+      for (let k = 0; k <= 4; k++) { const [px, pz] = at((k / 4 - 0.5) * (w + 0.7), d / 2 + 0.38); h.box(px, y + storey, pz, 0.2, height - storey, 0.12, wood, 1, turn); }
+      for (const e of [-1, 1]) {
+        for (let k = 0; k <= 3; k++) { const [px, pz] = at(e * (w / 2 + 0.38), (k / 3 - 0.5) * (d + 0.7)); h.box(px, y + storey, pz, 0.12, height - storey, 0.2, wood, 1, turn); }
+        for (const q of [0, 0.5, 1]) { const [px, pz] = at(e * (w / 2 + 0.39), 0); h.box(px, y + storey + q * (height - storey - 0.22), pz, 0.14, 0.22, d + 0.8, wood, 1, turn); }
+      }
+      for (const q of [0, 0.5, 1]) { const [px, pz] = at(0, d / 2 + 0.39); h.box(px, y + storey + q * (height - storey - 0.22), pz, w + 0.8, 0.22, 0.14, wood, 1, turn); }
+    }
+    h.roof(x, y + height, z, w + 1.7, w * steep, d + 1.6, slate, R(0.75, 1.15), turn);
+    const [cx, cz] = at(w * 0.28, -d * 0.2); h.box(cx, y + height, cz, 0.8, w * 0.8, 0.8, wall, 0.7, turn);
+    const [dx, dz] = at(-w * 0.2, d / 2 + 0.04); h.box(dx, y, dz, 1.35, 2.9, 0.14, wood, 0.9, turn);
+    for (let row = 0; y + 1.7 + row * storey < y + height - 1; row++) for (const k of [-0.28, 0.06, 0.32]) {
+      if (row === 0 && k < 0) continue;
+      const out = d / 2 + (row ? 0.4 : 0.03), [px, pz] = at(k * w, out), on = rng.next() < alive;
+      h.box(px, y + 1.55 + row * storey, pz, 0.92, 1.4, 0.07, on ? glow : dim, 1, turn);
+      const [qx, qz] = at(k * w, out + 0.03);
+      h.box(qx, y + 1.55 + row * storey, qz, 0.08, 1.4, 0.08, wood, 1, turn); h.box(qx, y + 2.2 + row * storey, qz, 0.92, 0.08, 0.08, wood, 1, turn);
+    }
+  };
+  b = new Builder(scene, 'alley');
+  // Façades du quai et de la ruelle : elles cachent la place jusqu'au dernier moment.
+  house(b, -11.2, -3.6, 8, 8.4, 7.2, 0, 0, 0.6, 0.6); house(b, 3.2, -4.2, 8.6, 8.6, 3.75, 0, 0, 0.6, 0.55); house(b, 12, -3.8, 8, 8.4, 6.6, 0); house(b, 21, -4.5, 8.6, 9, 8.2, 0); house(b, -20, -4.2, 8, 9, 8.6, 0);
+  house(b, -10.4, -14.6, 9, 7.4, 8.8, Math.PI / 2); house(b, -6.6, -24.6, 9.4, 7.6, 9.2, Math.PI / 2, 0, 0.5);
+  house(b, 6.6, -14.4, 9, 7.6, 7.4, -Math.PI / 2, 0, 0.5, 0.55); house(b, 6.6, -24.4, 9.4, 7.6, 9.6, -Math.PI / 2);
+  // Un porche au bout de la ruelle : il cadre la cathédrale.
+  for (const s of [-1, 1]) { b.box(s * 2.75, 0, -31, 1.1, 6.2, 1.6, wall, 0.95); b.box(s * 2.75, 6.2, -31, 1.4, 0.4, 1.9, wall, 1.1); }
+  b.arch(-2.4, -31, 2.4, -31, 5.4, 2.6, 0.34, wall, 1); b.box(0, 8.1, -31, 7, 1.6, 1.5, wall, 0.9);
+  for (const [x, z] of [[-6.2, -3], [-1.8, -9], [-2.2, -18], [2.2, -23], [-2.2, -28]]) cluster(x, 0.02, z, 3, 0.25);
+  finish(b);
+  // Autour de la place.
+  b = new Builder(scene, 'square');
+  for (const deg of [32, 60, 120, 148, 212, 240, 300, 328]) {
+    const a = deg * Math.PI / 180, w = R(7.6, 8.8), r = PLACE.r + 4.6;
+    house(b, PLACE.x + Math.sin(a) * r, PLACE.z + Math.cos(a) * r, w, 8, R(6.8, 9.8), a + Math.PI, 0, 0.45);
+  }
+  finish(b);
+  // La ville plus loin, jusqu'aux pentes de la cathédrale.
+  b = new Builder(scene, 'town');
+  for (let i = 0; i < 44; i++) {
+    const s = i % 2 ? 1 : -1, z = R(-100, -8), x = s * R(52, 74) + (z < -62 ? -s * R(4, 24) : 0);
+    house(b, x, z, R(6.5, 9), R(7, 9), R(6, 11), R(-0.4, 0.4) + (rng.next() < 0.5 ? 0 : -s * Math.PI / 2), z < -62 ? R(0, 7) : 0, 0.3);
+  }
+  for (const [x, z] of [[-30, -12], [-38, -22], [-28, -22], [30, -14], [38, -20], [27, -23], [-46, -14], [47, -12]]) house(b, x, z, R(7, 9), 8, R(6, 10), R(-0.2, 0.2), 0, 0.35);
+  finish(b, false);
+
+  // --- Arbre de la place, chargé de bougies ---
+  b = new Builder(scene, 'tree');
+  const branch = (x, y, z, dx, dy, dz, length, thick, depth) => {
+    const pts = [[x, y, z]]; let [px, py, pz] = [x, y, z];
+    for (let i = 0; i < 5; i++) { dx += R(-0.22, 0.22); dz += R(-0.22, 0.22); dy += R(-0.12, 0.14); const l = Math.hypot(dx, dy, dz); px += dx / l * length / 5; py += dy / l * length / 5; pz += dz / l * length / 5; pts.push([px, py, pz]); }
+    b.tube(pts, t => thick * (1 - 0.55 * t), wood, 0.75, 6);
+    if (depth === 0) { if (rng.next() < 0.8) candle(px, py, pz, false, 0.7); return; }
+    for (let k = 0; k < (depth > 1 ? 3 : 2); k++) { const a = R(0, 6.28); branch(px, py, pz, Math.cos(a) * 0.95, R(0.15, 0.8), Math.sin(a) * 0.95, length * R(0.6, 0.78), thick * 0.5, depth - 1); }
+  };
+  b.cone(0, 0, PLACE.z, 3.9, 3.7, 0.55, wall, 1, 14); b.cone(0, 0.5, PLACE.z, 3.3, 3.2, 0.12, earth, 0.7, 14);
+  branch(0, 0.5, PLACE.z, 0.05, 1, 0.04, 4.6, 0.5, 3);
+  for (let i = 0; i < 16; i++) { const a = i / 16 * 6.28; candle(Math.sin(a) * 1.75, 0.55, PLACE.z + Math.cos(a) * 1.75); }
+  finish(b);
+
+  // --- Cloître ---
+  b = new Builder(scene, 'cloister');
+  const wallRun = (x0, z0, x1, z1, h, t = 0.8) => { const l = Math.hypot(x1 - x0, z1 - z0); b.box((x0 + x1) / 2, 0, (z0 + z1) / 2, l, h, t, wall, R(0.75, 0.95), -Math.atan2(z1 - z0, x1 - x0)); };
+  wallRun(-46.4, -56.4, -21.6, -56.4, 6.4); wallRun(-46.4, -31.6, -21.6, -31.6, 6.4); wallRun(-46.4, -56.4, -46.4, -31.6, 6.4); wallRun(-21.6, -56.4, -21.6, -46.6, 6.4); wallRun(-21.6, -41.4, -21.6, -31.6, 6.4);
+  const [gx0, gx1, gz0, gz1] = [GARDEN.x0 + 0.4, GARDEN.x1 - 0.4, GARDEN.z0 + 0.4, GARDEN.z1 - 0.4], N = 4;
+  for (let i = 0; i < N; i++) for (const [ax, az, bx, bz] of [[gx0, gz0, gx1, gz0], [gx0, gz1, gx1, gz1], [gx0, gz0, gx0, gz1], [gx1, gz0, gx1, gz1]]) {
+    const p = k => [ax + (bx - ax) * k / N, az + (bz - az) * k / N], [x0, z0] = p(i), [x1, z1] = p(i + 1);
+    for (const [x, z] of i === N - 1 ? [p(i), p(i + 1)] : [p(i)]) { b.box(x, 0, z, 0.8, 0.9, 0.8, wall, 0.95); b.cone(x, 0.9, z, 0.42, 0.38, 2.3, wall, 1.1, 10); b.cone(x, 3.2, z, 0.42, 0.85, 0.35, wall, 1.1, 8); }
+    b.arch(x0, z0, x1, z1, 3.5, 1.5, 0.17, wall, 1.05);
+    const along = Math.abs(bx - ax) > 1; b.box((x0 + x1) / 2, 5.05, (z0 + z1) / 2, along ? Math.abs(x1 - x0) + 0.4 : 0.6, 0.9, along ? 0.6 : Math.abs(z1 - z0) + 0.4, wall, 0.95);
+    if (i !== 1) b.box((x0 + x1) / 2, 0, (z0 + z1) / 2, along ? 2.3 : 0.5, 0.75, along ? 0.5 : 2.3, wall, 0.8);
+  }
+  b.box((gx0 + gx1) / 2, -0.02, (gz0 + gz1) / 2, gx1 - gx0, 0.06, gz1 - gz0, earth, [0.75, 0.95, 0.7], 0, 0, 5);
+  // Toiture des galeries, inclinée vers le jardin.
+  for (const [x, z, l, turn] of [[-34, -53, 25, 0], [-34, -35, 25, Math.PI], [-43, -44, 25, Math.PI / 2], [-25, -44, 25, -Math.PI / 2]]) { const n = new TransformNode('n', scene); n.position.set(x, 6.35, z); n.rotation.y = turn; addSlab(b, n, l, slate); }
+  cluster(-24, 0.02, -39.6, 4, 0.5); cluster(-24, 0.02, -48.6, 4, 0.5); cluster(-44.6, 0.02, -34, 5, 0.7); cluster(-44.6, 0.02, -54, 5, 0.7);
+  finish(b);
+
+  // --- Cimetière ---
+  b = new Builder(scene, 'graves');
+  b.box(34, -0.03, -44, 24, 0.07, 28, earth, 0.85, 0, 0, 5);
+  wallRun(21.6, -58.4, 46.4, -58.4, 2.7); wallRun(21.6, -29.6, 46.4, -29.6, 2.7); wallRun(46.4, -58.4, 46.4, -29.6, 2.7); wallRun(21.6, -58.4, 21.6, -46.6, 2.7); wallRun(21.6, -41.4, 21.6, -29.6, 2.7);
+  for (const s of [-46.8, -41.2]) { b.box(21.6, 0, s, 1.3, 4.3, 1.3, wall, 1); b.cone(21.6, 4.3, s, 1.8, 0, 1.2, wall, 0.9, 4, Math.PI / 4); }
+  for (let i = 0; i < 6; i++) for (let j = 0; j < 7; j++) {
+    const x = 25.4 + i * 3.5 + R(-0.5, 0.5), z = -56 + j * 4 + R(-0.6, 0.6), free = Math.abs(z + 44) > 2.6 && Math.hypot(x - 41.5, z + 35) > 3.4;
+    if (!free || rng.next() < 0.14) continue;
+    const t = R(0.65, 1.05), tilt = R(-0.14, 0.14), kind = rng.next();
+    b.box(x, -0.1, z, 1.15, 0.28, 0.6, wall, t);
+    if (kind < 0.45) { b.box(x, 0.1, z, 0.85, R(1.1, 1.7), 0.2, wall, t, R(-0.12, 0.12), tilt); }
+    else if (kind < 0.8) { b.box(x, 0.1, z, 0.2, 1.9, 0.2, wall, t, 0, tilt); b.box(x - tilt * 1.2, 1.25, z, 1.0, 0.2, 0.2, wall, t, 0, tilt); }
+    else { b.cone(x, 0.1, z, 0.75, 0.4, 2.2, wall, t, 4, 0.78); b.cone(x, 2.3, z, 0.62, 0, 0.5, wall, t, 4, 0.78); }
+    if (rng.next() < 0.45) cluster(x, 0.14, z + 0.65, 1 + Math.floor(rng.next() * 2), 0.25, rng.next() < 0.45);
+  }
+  for (const [x, z] of [[25, -33], [43.5, -54], [44, -45]]) branch(x, 0, z, R(-0.1, 0.1), 1, R(-0.1, 0.1), 3.6, 0.32, 2);
+  finish(b);
+
+  // --- Autels des deux flammes ---
+  b = new Builder(scene, 'altars');
+  for (const [x, z] of [[-43.6, -44], [41.5, -35]]) { b.cone(x, 0, z, 2.2, 2.0, 0.35, wall, 1, 8); b.cone(x, 0.35, z, 0.85, 0.65, 1.0, wall, 1.1, 8); b.cone(x, 1.35, z, 0.8, 1.7, 0.4, wall, 1.1, 10); }
+  finish(b);
+
+  // --- Remparts, grille et grand escalier ---
+  b = new Builder(scene, 'stairs');
+  for (const s of [-1, 1]) {
+    b.box(s * 32, -1, -62.6, 53, 8.6, 1.8, wall, 0.75);
+    for (let i = 0; i < 6; i++) b.box(s * (10 + i * 9), 0, -61.4, 1.5, 7, 1.6, wall, 0.85);
+    b.box(s * 5.9, 0, GATE, 1.7, 7.2, 1.9, wall, 1); b.box(s * 5.9, 7.2, GATE, 2.1, 0.45, 2.3, wall, 1.1); b.cone(s * 5.9, 7.6, GATE, 2.3, 0, 2.4, wall, 0.95, 4, Math.PI / 4);
+    b.box(s * 7.1, -1, -75.5, 1.7, 11.4, 23, wall, 0.8);
+    // Rampe en gradins.
+    for (let i = 0; i < 6; i++) { const z = -66.5 - i * 3.6, y = (i + 1) / 6 * STAIRS.top; b.box(s * 6.55, y - 2.2, z, 1.2, 3.3, 1.3, wall, 1); candle(s * 6.55, y + 1.1, z, false, 1.3); }
+    b.box(s * 24, 0, -92, 33, STAIRS.top, 60, wall, 0.62);
+  }
+  b.arch(-5.1, GATE, 5.1, GATE, 6.4, 3.2, 0.36, wall, 1.05);
+  for (let i = 0; i < 24; i++) b.box(0, -0.4, STAIRS.z0 - (i + 0.5) * 21 / 24, 13, (i + 1) * STAIRS.top / 24 + 0.4, 21 / 24 + 0.02, paving, i % 2 ? 1.05 : 0.9, 0, 0, 5.5);
+  b.box(0, 0, -103, 40, STAIRS.top, 34, paving, 1, 0, 0, 5.5);
+  finish(b);
+
+  // --- Cathédrale ---
+  b = new Builder(scene, 'cathedral');
+  const Y = STAIRS.top, F = -100;
+  b.box(0, Y, F - 22, 27, 33, 42, far, 0.8); b.roof(0, Y + 33, F - 22, 28, 13, 43, slate, 0.8);
+  b.box(0, Y, F + 0.2, 17, 12.4, 3.2, far, 0.95); b.roof(0, Y + 12.4, F + 0.4, 9, 6.4, 3.2, far, 1);
+  b.roof(0, Y + 33, F - 0.6, 16, 9, 1.6, far, 0.95); b.cone(0, Y + 42, F - 0.6, 0.5, 0.3, 3.4, far, 1, 4);
+  for (const s of [-1, 1]) {
+    const x = s * 13.4;
+    b.box(x, Y, F - 3.4, 9.6, 47, 9.6, far, 0.88);
+    for (const [cx, cz] of [[-4.6, 4.6], [4.6, 4.6], [-4.6, -4.6], [4.6, -4.6]]) { b.box(x + cx, Y, F - 3.4 + cz, 1.9, 38, 1.9, far, 0.98); b.cone(x + cx, Y + 38, F - 3.4 + cz, 2.4, 0, 6, far, 0.95, 4, Math.PI / 4); b.cone(x + cx, Y + 47, F - 3.4 + cz, 1.5, 0, 6.5, far, 1, 8); }
+    for (const y of [12.4, 24, 35.6, 46]) b.box(x, Y + y, F - 3.4, 11.4, 0.7, 11.4, far, 1.12);
+    b.cone(x, Y + 47, F - 3.4, 9.6, 0, s < 0 ? 26 : 15, slate, 0.85, 8, Math.PI / 8);
+    // Baies hautes : vides et noires, sauf une qui brille.
+    for (const [y, h] of [[14.4, 7.6], [26, 7.6], [37.4, 7]]) for (const k of [-1.7, 1.7]) { b.box(x + k, Y + y, F + 1.45, 1.7, h, 0.12, dim, 1); b.arch(x + k - 0.95, F + 1.5, x + k + 0.95, F + 1.5, Y + y + h - 0.6, 1.7, 0.2, far, 1.15); for (const q of [-0.95, 0.95]) b.cone(x + k + q, Y + y, F + 1.5, 0.34, 0.34, h - 0.4, far, 1.1, 6); }
+    // Contreforts et arcs-boutants.
+    for (let i = 0; i < 4; i++) { const z = F - 13 - i * 8.5; b.box(s * 22, Y, z, 2, 19, 2.6, far, 0.8); b.cone(s * 22, Y + 19, z, 2.8, 0, 6, far, 0.9, 4, Math.PI / 4); b.tube([[s * 22, Y + 17.5, z], [s * 19.4, Y + 21.5, z], [s * 16.6, Y + 24, z], [s * 13.4, Y + 25, z]], 0.55, far, 0.85, 6); }
+  }
+  // Portails : trois voussures emboîtées, et la porte centrale entrouverte sur la lumière.
+  for (const [x, w, h] of [[0, 5.2, 6.6], [-6.4, 3, 4.6], [6.4, 3, 4.6]]) {
+    for (let k = 0; k < 3; k++) { const g = k * 0.42; b.arch(x - w / 2 - g, F + 1.9 + k * 0.28, x + w / 2 + g, F + 1.9 + k * 0.28, Y + h * 0.62, h * 0.55 + g, 0.24, far, 1.15); for (const q of [-1, 1]) b.cone(x + q * (w / 2 + g), Y, F + 1.9 + k * 0.28, 0.46, 0.42, h * 0.64, far, 1.15, 8); }
+    b.box(x, Y, F + 1.82, w, h * 0.66, 0.1, wood, 0.55); b.box(x, Y + h * 0.66, F + 1.82, w * 0.72, h * 0.3, 0.1, far, 0.5);
+  }
+  b.box(0, Y, F + 1.9, 0.5, 4.3, 0.1, glow, 1);
+  // Galerie de colonnettes sous la rosace.
+  for (let i = 0; i < 11; i++) b.cone(-7.5 + i * 1.5, Y + 13, F + 0.75, 0.34, 0.34, 3.3, far, 1.15, 6);
+  b.box(0, Y + 16.3, F + 0.6, 17, 0.6, 1.3, far, 1.1);
+  { const disc = CreateCylinder('disc', { height: 0.1, diameter: 14.6, tessellation: 40 }, scene); disc.rotation.x = Math.PI / 2; disc.position.set(0, Y + 25, F - 0.95); b.add(disc, dim, 0.4); }
+  // Cercle de pierre de la rosace.
+  for (const [r, t] of [[7.4, 0.55], [8.1, 0.4]]) b.tube(Array.from({ length: 41 }, (_, i) => [Math.sin(i / 40 * 6.2832) * r, Y + 25 + Math.cos(i / 40 * 6.2832) * r, F - 0.85]), t, far, 1.15, 6);
+  for (const s of [-1, 1]) { cluster(s * 4.2, Y + 0.02, F + 4.2, 9, 1.1); cluster(s * 10.5, Y + 0.02, F + 3.8, 7, 1.0); }
+  const minster = finish(b, false);
+  const rose = createRoseWindow(scene);
+  rose.unfreezeWorldMatrix(); rose.position.set(0, Y + 25, F - 0.72); rose.scaling.setAll(14.4 / 15); rose.computeWorldMatrix(true); rose.freezeWorldMatrix();
+  rose.material.emissiveTexture.level = 1.7;
+  meshes.push(rose);
+
+  // --- La grille : deux vantaux de fer ---
+  const leaves = [-1, 1].map(s => {
+    const leaf = new TransformNode('leaf', scene); leaf.position.set(s * 5, 0, GATE);
+    const g = new Builder(scene, `gate${s}`);
+    for (let i = 0; i < 9; i++) { const x = -s * (0.25 + i * 0.56), h = 4.6 + 1.5 * Math.sin((i / 8) * 1.5); g.cone(x, 0.15, 0, 0.11, 0.11, h, iron, 1, 6); g.cone(x, h + 0.1, 0, 0.24, 0, 0.45, iron, 1, 4); }
+    for (const y of [0.4, 2.6, 4.4]) g.box(-s * 2.5, y, 0, 4.8, 0.12, 0.12, iron, 1);
+    for (const m of g.build()) { m.unfreezeWorldMatrix(); m.doNotSyncBoundingInfo = false; m.parent = leaf; meshes.push(m); casters.push(m); }
+    return leaf;
+  });
+
+  return { meshes, casters, candles, rose, leaves, minster, materials: { wall, iron, wood }, kinds: { glow, slate, paving, wall } };
+}
+const GATE = -61;
+
+/** Pan de toit incliné, le côté bas vers +z avant rotation. */
+function addSlab(b, node, length, material) {
+  const m = b.box(0, 0, 0, length, 0.24, 7.6, material, 0.8); const list = b.groups.get(material); list.pop();
+  m.position.set(0, 0, 0); m.rotation.set(0.24, 0, 0); m.bakeCurrentTransformIntoVertices();
+  m.parent = node; m.computeWorldMatrix(true); const w = m.getWorldMatrix().clone(); m.parent = null; m.bakeTransformIntoVertices(w); list.push(m); node.dispose();
+}
+
+/** Le Veilleur errant : longue robe, capuche vide, lanterne au bout du bras. */
+export function createWanderer(scene, materials) {
+  const root = new TransformNode('wanderer', scene);
+  const cloth = plainMaterial(scene, 'shroud', [0.05, 0.046, 0.055], 0.8);
+  cloth.backFaceCulling = false; cloth.twoSidedLighting = true;
+  const profile = [[0.95, 0], [0.8, 0.5], [0.62, 1.2], [0.5, 2.0], [0.56, 2.5], [0.42, 2.85], [0.2, 3.05]];
+  const robe = CreateLathe('robe', { shape: profile.map(([x, y]) => new Vector3(x, y, 0)), tessellation: 26 }, scene);
+  const p = robe.getVerticesData('position');
+  for (let i = 0; i < p.length; i += 3) { const a = Math.atan2(p[i], p[i + 2]), k = Math.max(0, 1 - p[i + 1] / 2.4), f = 1 + k * 0.16 * Math.sin(a * 9); p[i] *= f; p[i + 2] *= f * 0.9; if (p[i + 1] < 0.1) p[i + 1] += 0.1 * Math.sin(a * 5); }
+  robe.setVerticesData('position', p); const n = []; VertexData.ComputeNormals(p, robe.getIndices(), n, { useRightHandedSystem: true }); robe.setVerticesData('normal', n);
+  // Capuche pointue, ouverte sur du vide.
+  const hood = CreateLathe('hood', { shape: [[0.5, -0.42], [0.58, -0.1], [0.55, 0.22], [0.42, 0.55], [0.22, 0.85], [0, 1.08]].map(([x, y]) => new Vector3(x, y, 0)), tessellation: 22 }, scene); hood.position.set(0, 3.02, 0); hood.rotation.x = -0.16;
+  const hollow = CreateSphere('hollow', { diameter: 0.66, segments: 10 }, scene); hollow.position.set(0, 3.06, 0.3); hollow.scaling.set(1, 1.35, 0.95);
+  hollow.material = plainMaterial(scene, 'void', [0, 0, 0], 1);
+  const b = new Builder(scene, 'arm'); b.tube([[0.4, 2.55, 0.1], [0.62, 2.2, 0.5], [0.55, 2.15, 1.0]], t => 0.2 - 0.06 * t, cloth, 1, 7); b.tube([[0.55, 2.1, 1.05], [0.55, 1.75, 1.05]], 0.02, materials.iron, 1, 5);
+  const lamp = CreateSphere('lamp', { diameter: 0.24, segments: 8 }, scene); lamp.position.set(0.55, 1.62, 1.05); lamp.material = plainMaterial(scene, 'ember-lamp', [0, 0, 0], 1, 0, [3.2, 1.3, 0.35]);
+  const parts = [robe, hood, hollow, lamp, ...b.build()];
+  for (const m of [robe, hood]) m.material = cloth;
+  for (const m of parts) { m.unfreezeWorldMatrix?.(); m.doNotSyncBoundingInfo = false; m.parent = root; m.isPickable = false; m.receiveShadows = false; }
+  return { root, parts, lamp, robe };
+}

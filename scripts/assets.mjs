@@ -26,7 +26,7 @@ const CHARACTERS = [
     out: 'duelist', pack: 'adv', file: 'Rogue_Hooded',
     // Corps, habits, rapière et attaques d'Astra. Elle n'emprunte au pack que ces gestes-là.
     body: 'art/duelist.glb',
-    clips: ['Hit_A', 'Death_A', 'Lie_StandUp', 'Use_Item', 'Jump_Full_Short'],
+    clips: ['Hit_A', 'Death_A', 'Lie_StandUp', 'Use_Item', 'Jump_Full_Short', 'Idle', 'Walking_A', 'Running_A'],
   },
   {
     out: 'colossus', pack: 'adv', file: 'Barbarian',

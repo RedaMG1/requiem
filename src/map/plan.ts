@@ -1,0 +1,44 @@
+/** Le plan du lieu, en mètres. C'est lui que suivent à la fois la carte de dev, les collisions et le décor. */
+export interface Zone { x0: number; x1: number; z0: number; z1: number; name?: string }
+const zone = (x0: number, x1: number, z0: number, z1: number, name?: string): Zone => ({ x0, x1, z0, z1, name });
+
+export const ZONES: Zone[] = [
+  zone(-2.3, 2.3, 11, 47, 'La jetée'),
+  zone(-12, 12, 1, 14, 'Le quai'),
+  zone(-6.4, -1.6, -13, 3, 'La ruelle'),
+  zone(-6.4, 2.4, -16.4, -11.6),
+  zone(-2.4, 2.4, -32, -12),
+  zone(-24, -11, -46.4, -41.6),
+  zone(-46, -22, -56, -32, 'Le cloître'),
+  zone(11, 24, -46.4, -41.6),
+  zone(22, 46, -58, -30, 'Le cimetière'),
+  zone(-5, 5, -67, -55),
+  zone(-6, 6, -87, -65, 'Le grand escalier'),
+  zone(-16, 16, -98, -85, 'La cathédrale'),
+];
+export const PLACE = { x: 0, z: -44, r: 14, name: 'La place' };
+/** Ce qu'on contourne : jardin du cloître, arbre de la place. */
+export const GARDEN = zone(-39.5, -28.5, -49.5, -38.5);
+export const TREE = { x: 0, z: -44, r: 1.9 };
+export const GATE_Z = -61;
+export const STAIRS = { z0: -65, z1: -86, top: 9 };
+export const ALTARS = [{ x: -43.6, z: -44 }, { x: 41.5, z: -35 }];
+export const FOES: { path: [number, number][] }[] = [
+  { path: [[0, -20], [0, -30]] },
+  { path: [[-42.5, -35.5], [-25.5, -35.5], [-25.5, -52.5], [-42.5, -52.5]] },
+  { path: [[27, -50], [40, -53], [41, -42], [29, -38]] },
+];
+
+const inside = ({ x0, x1, z0, z1 }: Zone, x: number, z: number, r: number) => x > x0 + r && x < x1 - r && z > z0 + r && z < z1 - r;
+
+export function walkable(x: number, z: number, r: number, gateOpen: boolean): boolean {
+  if (x > GARDEN.x0 - r && x < GARDEN.x1 + r && z > GARDEN.z0 - r && z < GARDEN.z1 + r) return false;
+  if (Math.hypot(x - TREE.x, z - TREE.z) < TREE.r + r) return false;
+  if (!gateOpen && Math.abs(x) < 6 && Math.abs(z - GATE_Z) < 0.4 + r) return false;
+  return Math.hypot(x - PLACE.x, z - PLACE.z) < PLACE.r - r || ZONES.some(area => inside(area, x, z, r));
+}
+
+export function groundAt(x: number, z: number): number {
+  if (z > STAIRS.z0) return 0;
+  return Math.min(1, (STAIRS.z0 - z) / (STAIRS.z0 - STAIRS.z1)) * STAIRS.top;
+}

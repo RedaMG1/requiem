@@ -88,7 +88,7 @@ async function scatter(scene: Scene, model: string, places: readonly Placement[]
 }
 
 /** Rosace du fond, dessinée par le code : verre pâle, plombs noirs. */
-function createRoseWindow(scene: Scene): Mesh {
+export function createRoseWindow(scene: Scene): Mesh {
   const size = 1024;
   const texture = new DynamicTexture('rose', { width: size, height: size }, scene, true);
   const ctx = texture.getContext() as unknown as CanvasRenderingContext2D;
@@ -153,7 +153,7 @@ function createRoseWindow(scene: Scene): Mesh {
 }
 
 /** Rais de lumière pâle, de la rosace jusqu’au sol de la nef. Un seul dessin. Rend de quoi les faire vivre. */
-function createShafts(scene: Scene, rng: Rng): (dawn: number, nowMs: number) => void {
+export function createShafts(scene: Scene, rng: Rng): (dawn: number, nowMs: number) => void {
   const texture = new DynamicTexture('shaft', { width: 32, height: 256 }, scene, true);
   const ctx = texture.getContext() as unknown as CanvasRenderingContext2D;
   for (let x = 0; x < 32; x++) {

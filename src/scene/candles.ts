@@ -57,7 +57,7 @@ varying float vFlicker;
 #include<instancesDeclaration>
 `;
 
-const FLAME_VERTEX = `${VERTEX_HEAD}
+export const FLAME_VERTEX = `${VERTEX_HEAD}
 uniform vec3 cameraRight;
 uniform float size;
 void main() {
@@ -72,7 +72,7 @@ void main() {
   vUV = uv; vLife = life;
 }`;
 
-const FLAME_FRAGMENT = `
+export const FLAME_FRAGMENT = `
 precision highp float;
 varying vec2 vUV; varying float vLife; varying float vFlicker;
 void main() {
@@ -87,7 +87,7 @@ void main() {
   gl_FragColor = vec4(color * vLife * vFlicker, 1.0);
 }`;
 
-const POOL_VERTEX = `${VERTEX_HEAD}
+export const POOL_VERTEX = `${VERTEX_HEAD}
 void main() {
   #include<instancesVertex>
   float t = time * 0.001 + phase * 40.0;
@@ -96,7 +96,7 @@ void main() {
   vUV = uv; vLife = life;
 }`;
 
-const POOL_FRAGMENT = `
+export const POOL_FRAGMENT = `
 precision highp float;
 varying vec2 vUV; varying float vLife; varying float vFlicker;
 void main() {
@@ -118,7 +118,7 @@ export function glowMaterial(scene: Scene, name: string, vertexSource: string, f
   return material;
 }
 
-const createWaxMaterial = (scene: Scene) =>
+export const createWaxMaterial = (scene: Scene) =>
   createMaterial(scene, 'wax', { color: new Color3(0.5, 0.36, 0.22), roughness: 0.7, emissive: new Color3(0.05, 0.02, 0.006) });
 
 /** Oriente les flammes vers la caméra et les fait vaciller. */

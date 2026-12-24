@@ -89,7 +89,7 @@ export const ACTORS: Record<ActorId, ActorDef> = {
 const RESIZE_MS = 150;
 const DAWN_MS = 2600;
 
-function createPipeline(scene: Scene): DefaultRenderingPipeline {
+export function createPipeline(scene: Scene): DefaultRenderingPipeline {
   const pipeline = new DefaultRenderingPipeline('image', true, scene, scene.cameras);
   pipeline.bloomEnabled = true;
   pipeline.bloomThreshold = 0.62;

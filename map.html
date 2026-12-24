@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#07080c" />
+    <title>Requiem, un lieu à explorer</title>
+    <meta name="claude:search" content="Requiem, essai d'un lieu à explorer en 3D : jetée, ruelle, place, cloître, cimetière et cathédrale la nuit. On marche avec la Duelliste, on allume des bougies et on évite les veilleurs. Jeu, exploration, map, ambiance sombre." />
+    <style>
+      :root { color-scheme: dark; }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; height: 100%; background: #07080c; color: #e9dfcd; overflow: hidden; font-family: 'Alegreya Sans', Georgia, serif; -webkit-user-select: none; user-select: none; }
+      canvas#view { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; outline: none; }
+      .title { font-family: 'IM Fell English', Georgia, serif; font-weight: 400; }
+      #veil { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 18px; text-align: center; padding: 24px; background: #07080c; transition: opacity 1.4s; }
+      #veil.clear { opacity: 0; pointer-events: none; }
+      #veil h1 { font-size: clamp(2.4rem, 9vw, 4.2rem); margin: 0; }
+      #veil p { margin: 0; max-width: 34ch; line-height: 1.5; color: #b8ac98; font-size: 1.05rem; }
+      button { font: inherit; font-size: 1.05rem; color: #e9dfcd; background: rgb(16 15 20 / .72); border: 1px solid #8a6a3c; border-radius: 6px; padding: 11px 20px; min-height: 44px; cursor: pointer; }
+      button:hover { border-color: #d6a65c; } button:focus-visible { outline: 2px solid #ffcf7a; outline-offset: 2px; }
+      #tools { position: absolute; top: calc(10px + env(safe-area-inset-top)); right: 10px; display: flex; gap: 8px; }
+      #tools button { font-size: .95rem; padding: 8px 14px; }
+      #place { position: absolute; top: 16%; left: 0; right: 0; text-align: center; font-size: clamp(1.7rem, 6vw, 2.8rem); opacity: 0; transition: opacity 1.1s; pointer-events: none; text-shadow: 0 2px 18px #000; }
+      #say { position: absolute; left: 50%; bottom: calc(26px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: max-content; max-width: min(92vw, 34rem); padding: 9px 18px; border-radius: 8px; background: rgb(7 8 12 / .66); text-align: center; font-size: 1.12rem; line-height: 1.4; opacity: 0; transition: opacity .5s; pointer-events: none; text-shadow: 0 1px 10px #000, 0 0 3px #000; }
+      .touch #say { bottom: calc(190px + env(safe-area-inset-bottom)); }
+      #flash { position: absolute; inset: 0; background: radial-gradient(circle, transparent 20%, #6d0f14 130%); opacity: 0; pointer-events: none; }
+      #stick { position: absolute; left: 24px; bottom: calc(34px + env(safe-area-inset-bottom)); width: 124px; height: 124px; border: 1px solid rgb(233 223 205 / .35); border-radius: 50%; pointer-events: none; display: none; }
+      #stick i { position: absolute; left: 38px; top: 38px; width: 46px; height: 46px; border-radius: 50%; background: rgb(233 223 205 / .3); }
+      .touch #stick { display: block; }
+      #plan { position: absolute; top: calc(64px + env(safe-area-inset-top)); right: 10px; width: 176px; border: 1px solid rgb(138 106 60 / .6); border-radius: 6px; background: rgb(10 9 13 / .82); display: none; pointer-events: none; }
+      #plan.on { display: block; }
+    </style>
+  </head>
+  <body>
+    <canvas id="view" tabindex="0" aria-label="Le lieu en 3D"></canvas>
+    <div id="flash"></div>
+    <div id="place" class="title" aria-live="polite"></div>
+    <div id="say" aria-live="polite"></div>
+    <div id="stick"><i></i></div>
+    <canvas id="plan" width="352" height="520"></canvas>
+    <div id="tools" hidden><button id="planBtn" type="button" aria-pressed="false">Plan</button><button id="soundBtn" type="button" aria-pressed="true">Son</button></div>
+    <div id="veil"><h1 class="title">Requiem</h1><p id="hint">Chargement du lieu…</p><button id="go" type="button" hidden>Entrer</button></div>
+    <script type="module" src="/src/map/main.ts"></script>
+  </body>
+</html>
