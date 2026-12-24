@@ -1,5 +1,7 @@
 # Requiem, premier combat : plan de développement
 
+> Gardé pour mémoire. L'état actuel du jeu est décrit dans `docs/GAMEPLAY.md` et les documents cités par le `README.md`.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** un combat complet, 3 héros contre 1 boss, jouable de l'écran titre au bilan dans un navigateur PC.

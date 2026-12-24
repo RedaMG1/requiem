@@ -16,7 +16,8 @@ export interface CameraRig {
   punch(power: number): void;
   /** Assombrit l'image autour des lames pendant ce temps de jeu. */
   dim(ms: number): void;
-  update(dtMs: number, nowMs: number): void;
+  /** `realMs` : temps écoulé pour le joueur. Un choc dure autant pour lui, même quand le jeu ralentit. */
+  update(dtMs: number, nowMs: number, realMs?: number): void;
   /** Ce que le cadre ressent, de 0 à 1 : l'attente d'un coup, et le choc. */
   readonly tension: number;
   readonly jolt: number;
@@ -98,6 +99,8 @@ export function createCameraRig(scene: Scene, homeOf: (actor: ActorId) => Vector
   let tight = 0;
   let gloomMs = 0;
   let kick = 0;
+  /** Temps réel, en secondes, pour la secousse. */
+  let felt = 0;
 
   const mix = (): Pose => {
     const t = ease(progress);
@@ -134,18 +137,19 @@ export function createCameraRig(scene: Scene, homeOf: (actor: ActorId) => Vector
     dim(ms) {
       gloomMs = ms;
     },
-    update(dtMs, nowMs) {
+    update(dtMs, nowMs, realMs = dtMs) {
       gloomMs -= dtMs;
       tight += (Math.max(wanted, gloomMs > 0 ? 1 : 0) - tight) * (1 - Math.exp(-dtMs / 90));
-      kick = Math.max(0, kick - dtMs / 240);
+      kick = Math.max(0, kick - realMs / 240);
       progress = Math.min(1, progress + dtMs / duration);
-      trauma = Math.max(0, trauma - dtMs / 450);
+      trauma = Math.max(0, trauma - realMs / 450);
+      felt += realMs * 0.001;
       const current = mix();
       const t = nowMs * 0.001;
       // Respiration lente en permanence, secousse seulement après un choc.
       const drift = v(Math.sin(t * 0.31) * 0.07, Math.sin(t * 0.47) * 0.05, 0);
       const jolt = trauma * trauma * 0.32;
-      const shake = v(Math.sin(t * 61) * jolt, Math.sin(t * 73 + 1) * jolt, 0);
+      const shake = v(Math.sin(felt * 61) * jolt, Math.sin(felt * 73 + 1) * jolt, 0);
       camera.position.copyFrom(current.from).addInPlace(drift).addInPlace(shake);
       camera.setTarget(current.to.add(shake.scale(0.5)));
       camera.fov = frameFov(current.fov * (1 - 0.055 * tight - 0.05 * kick * kick), scene.getEngine().getScreenAspectRatio());

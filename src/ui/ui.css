@@ -187,6 +187,10 @@ dd { font-size: 1.9em; font-weight: 700; line-height: 1.1; font-variant-numeric:
   .attack { bottom: calc(4vh + 84px); max-width: 40vw; }
 }
 /* Fenêtre étroite ou téléphone tenu à l'horizontale */
+/* La vie du boss commence au tiers de l’écran : l’ordre des tours s’arrête avant. */
+@media (max-width: 1250px) {
+  .order { font-size: .82em; }
+}
 @media (max-width: 900px), (max-height: 480px) {
   :root { font-size: 13px; }
   .boss { left: auto; right: 3vw; translate: none; width: 42vw; }

@@ -69,3 +69,20 @@ export function burstAt(tMs: number, riseMs: number, totalMs: number): number {
   if (tMs <= riseMs) return Math.sin((Math.max(0, tMs) / riseMs) * (Math.PI / 2));
   return 1 - ease(clamp((tMs - riseMs) / (totalMs - riseMs)));
 }
+
+/** Le buste se déroule en ce temps, et passe droit devant juste au moment du coup. */
+const UNWIND_MS = 100;
+const OVER_MS = 70;
+const KEEP_MS = 60;
+const RELAX_MS = 320;
+/** Jusqu'où il dépasse, par rapport à ce qu'il s'était armé. */
+const OVERSHOOT = 0.85;
+/** Temps qu'il met à s'armer, sauf avis contraire du geste. */
+export const WIND_MS = 260;
+
+/** Buste autour d'un coup : 0 au repos, −1 quand il est armé, puis il se déroule et dépasse de l'autre côté. */
+export function coilAt(sinceMs: number, windMs = WIND_MS): number {
+  if (sinceMs <= -UNWIND_MS) return -ease(clamp((sinceMs + UNWIND_MS + windMs) / windMs));
+  if (sinceMs <= OVER_MS) return -1 + (1 + OVERSHOOT) * ease((sinceMs + UNWIND_MS) / (UNWIND_MS + OVER_MS));
+  return OVERSHOOT * (1 - ease(clamp((sinceMs - OVER_MS - KEEP_MS) / RELAX_MS)));
+}

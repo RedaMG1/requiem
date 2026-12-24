@@ -17,6 +17,8 @@ function fakeRig() {
     return {
       root: { position: HOMES[id].clone(), rotation: new Vector3(0, id === 'boss' ? 0 : Math.PI, 0) },
       crouch: 0,
+      twist: 0,
+      arch: 0,
       get clip() { return clip; },
       has: () => true,
       play: vi.fn((name: string) => { clip = name; }),
@@ -101,7 +103,7 @@ describe('pas de saut d’une image à l’autre', () => {
     expect(rig.setDawn).toHaveBeenCalledWith(1);
   });
   /** Ce qu'un corps peut faire en 8 ms sans qu'on voie un saut : mètres, radians, flexion. Une pirouette tourne vite. */
-  const LIMITS = { x: 0.24, y: 0.24, z: 0.32, lean: 0.08, turn: 0.3, roll: 0.08, crouch: 0.12 };
+  const LIMITS = { x: 0.24, y: 0.24, z: 0.32, lean: 0.08, turn: 0.3, roll: 0.08, crouch: 0.12, twist: 0.13, arch: 0.13 };
   test.each(['average', 'expert', 'none'])('des combats entiers joués par « %s » : personne ne se téléporte ni ne se redresse d’un coup', profile => {
     const jumps: Record<string, number> = {};
     for (let seed = 1; seed <= 8; seed++) {
@@ -112,8 +114,8 @@ describe('pas de saut d’une image à l’autre', () => {
       const director = createDirector(rig, combat, () => false);
       const advance = createAutoplay(combat, profile, seed);
       const pose = (id: ActorId) => {
-        const { root: { position, rotation }, crouch } = actors[id];
-        return { x: position.x, y: position.y, z: position.z, lean: rotation.x, turn: rotation.y, roll: rotation.z, crouch };
+        const { root: { position, rotation }, crouch, twist, arch } = actors[id];
+        return { x: position.x, y: position.y, z: position.z, lean: rotation.x, turn: rotation.y, roll: rotation.z, crouch, twist, arch };
       };
       const ids = Object.keys(actors) as ActorId[];
       const before = Object.fromEntries(ids.map(id => [id, pose(id)])) as Record<ActorId, ReturnType<typeof pose>>;
@@ -227,6 +229,22 @@ describe('contre-attaque', () => {
     expect(camera.blend.mock.calls.some(c => c[0] === 'together')).toBe(true);
     for (const id of HERO_IDS) expect(Vector3.Distance(actors[id].root.position, HOMES[id])).toBeLessThan(0.02);
   });
+});
+
+test('le boss encaisse dans le sens de la lame : d’un côté, puis de l’autre', () => {
+  const combat = createCombat({ seed: 1, start: { actor: 'duelist' } });
+  const { rig, actors } = fakeRig();
+  const director = createDirector(rig, combat, () => false);
+  combat.advance(0);
+  combat.command({ type: 'attack' });
+  const twists: number[] = [];
+  for (let t = 0; t < 1100; t += 8) {
+    combat.advance(8);
+    director.update(8);
+    twists.push(actors.boss.twist);
+  }
+  expect(Math.max(...twists.slice(70, 100))).toBeGreaterThan(0.08);
+  expect(Math.min(...twists.slice(100))).toBeLessThan(-0.08);
 });
 
 test('une parade renvoie le boss en arrière', () => {

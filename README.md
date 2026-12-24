@@ -18,6 +18,20 @@ Jeu d'aventure au tour par tour, en 3D, dans le navigateur. Pendant le tour de l
 - **Touche T** : images par seconde, qualité en cours, et réglage en direct des fenêtres de défense.
 - Les réglages et le meilleur combat de chaque niveau sont gardés dans le navigateur.
 
+## Documents
+
+| Document | Pour quoi |
+| --- | --- |
+| [Feuille de route](docs/FEUILLE-DE-ROUTE.md) | Où on en est, ce qui vient, ce qui est décidé |
+| [Gameplay](docs/GAMEPLAY.md) | Toutes les règles et tous les chiffres |
+| [Animations](docs/ANIMATIONS.md) | Comment une attaque est faite, et comment la changer |
+| [Histoire](docs/HISTOIRE.md) | Ce qui est posé, trois pistes, ce qu'il reste à décider |
+| [Contenu](docs/CONTENU.md) | Ce qui existe, ce qui manque, comment en ajouter |
+| [Direction artistique](docs/DIRECTION-ARTISTIQUE.md) | Lumière, couleurs, personnages, caméra |
+| [Technique](docs/TECHNIQUE.md) | Organisation du code, limites, vérifications |
+
+`docs/superpowers` garde les premières conceptions, pour mémoire. En cas de désaccord, les documents ci-dessus l'emportent.
+
 ## Lancer
 
 ```bash
@@ -51,6 +65,6 @@ Pour essayer une situation précise en développement, dans l'adresse : `?open=p
 - `src/audio` : sons et musique
 - `src/input` : horloge du jeu, clavier, manette
 - `src/ui` : interface React
-- `docs/superpowers` : conception et plan
+- `docs` : les documents du jeu
 
 Voir `CREDITS.md` pour les modèles.

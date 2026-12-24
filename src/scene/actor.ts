@@ -1,4 +1,3 @@
-import type { AnimationGroup } from '@babylonjs/core/Animations/animationGroup';
 import '@babylonjs/core/Animations/animatable';
 import { LoadAssetContainerAsync } from '@babylonjs/core/Loading/sceneLoader';
 import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
@@ -8,9 +7,9 @@ import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
 import { readFile } from '../files';
-import { completeClips } from './clips';
 import type { ArmBones } from './garment';
 import { easeGaze, gazeTo } from './gaze';
+import { bakeClips, Pose, twistBone, type Clip } from './pose';
 import type { Weapon } from './weapons';
 
 export interface PlayOptions {
@@ -39,9 +38,11 @@ export interface ActorView {
   has(clip: string): boolean;
   /** Fléchit le corps, de 0 à 1 : la robe reste au sol et le torse descend. */
   crouch: number;
+  /** Torsion du buste, en radians : positive, il se tourne vers sa gauche. */
+  twist: number;
+  /** Buste qui se ferme vers l'avant, en radians. Négatif, il se cambre. */
+  arch: number;
   duration(clip: string): number;
-  /** Joue quelques images de chaque geste, pour que le premier du combat ne coûte pas plus que les suivants. */
-  rehearse(): void;
   /** `watched` : ce que le personnage suit des yeux. */
   update(dtMs: number, watched: Vector3 | null): void;
 }
@@ -68,7 +69,7 @@ export interface ActorDef {
 }
 
 interface Layer {
-  group: AnimationGroup;
+  clip: Clip;
   seconds: number;
   speed: number;
   loop: boolean;
@@ -81,6 +82,8 @@ const LYING = 0.25;
 const UPRIGHT = 0.6;
 /** Part de la hauteur ajoutée que le corps perd en se fléchissant complètement. */
 const CROUCH_DEPTH = 0.62;
+/** Retard des épaules sur les reins dans une torsion. */
+const FOLLOW_MS = 38;
 
 export async function loadModel(scene: Scene, name: string) {
   const container = await LoadAssetContainerAsync(await readFile(`assets/${name}.glb`), scene, { pluginExtension: '.glb' });
@@ -130,27 +133,27 @@ export async function createActor(scene: Scene, def: ActorDef, weapon: Weapon): 
   weapon.node.rotation.set(0, Math.PI, def.weaponTilt ?? 0);
   const armOf = (side: 'l' | 'r'): ArmBones => ({ shoulder: find(`upperarm.${side}`), elbow: find(`lowerarm.${side}`), wrist: find(`wrist.${side}`) });
 
-  const groups = new Map(body.animationGroups.map(group => [group.name, group]));
-  for (const group of groups.values()) group.stop();
-  completeClips(body.animationGroups);
+  const spine = find('spine');
+  const { bones, clips } = bakeClips(body.animationGroups);
+  const pose = new Pose(bones);
   const layers: Layer[] = [];
   let fadeMs = 1;
+  /** Torsion et cambrure du haut du buste : elles suivent celles du bas avec un temps de retard. */
+  let followTwist = 0;
+  let followArch = 0;
 
-  const start = (clip: string): AnimationGroup => {
-    const group = groups.get(clip);
-    if (!group) throw new Error(`${def.model} : animation « ${clip} » absente`);
-    group.start(false);
-    group.pause();
-    return group;
+  const clipOf = (name: string): Clip => {
+    const clip = clips.get(name);
+    if (!clip) throw new Error(`${def.model} : animation « ${name} » absente`);
+    return clip;
   };
-  const push = (clip: string, layer: Omit<Layer, 'group' | 'weight'>, fade: number) => {
-    // Une animation relancée reprend sa place : deux couches du même groupe se contrediraient.
-    const existing = layers.findIndex(l => l.group.name === clip);
+  const push = (name: string, layer: Omit<Layer, 'clip' | 'weight'>, fade: number) => {
+    // Une animation relancée reprend sa place : deux couches du même geste se contrediraient.
+    const existing = layers.findIndex(l => l.clip.name === name);
     if (existing >= 0) layers.splice(existing, 1);
-    layers.push({ ...layer, group: start(clip), weight: layers.length === 0 || fade <= 0 ? 1 : 0 });
+    layers.push({ ...layer, clip: clipOf(name), weight: layers.length === 0 || fade <= 0 ? 1 : 0 });
     fadeMs = Math.max(1, fade);
   };
-  const lengthOf = (group: AnimationGroup) => (group.to - group.from) / (group.targetedAnimations[0]?.animation.framePerSecond ?? 60);
 
   const view: ActorView = {
     root,
@@ -162,26 +165,19 @@ export async function createActor(scene: Scene, def: ActorDef, weapon: Weapon): 
     limbs,
     meshes: [...limbs, ...weapon.meshes],
     crouch: 0,
+    twist: 0,
+    arch: 0,
     get clip() {
-      return layers.at(-1)?.group.name ?? '';
+      return layers.at(-1)?.clip.name ?? '';
     },
-    has: clip => groups.has(clip),
-    duration: clip => {
-      const group = groups.get(clip);
-      return group ? lengthOf(group) : 0;
-    },
-    rehearse() {
-      for (const clip of groups.keys()) {
-        view.play(clip, { fadeMs: 40 });
-        for (let i = 0; i < 4; i++) view.update(16, null);
-      }
-    },
+    has: clip => clips.has(clip),
+    duration: clip => clips.get(clip)?.seconds ?? 0,
     play(clip, { loop = false, fadeMs: fade = 140, speed = 1 } = {}) {
       push(clip, { seconds: loop ? def.breath : 0, speed, loop, manual: false }, fade);
     },
     setClipTime(clip, seconds, fade = 90) {
       const top = layers.at(-1);
-      if (top?.group.name !== clip || !top.manual) push(clip, { seconds, speed: 1, loop: false, manual: true }, fade);
+      if (top?.clip.name !== clip || !top.manual) push(clip, { seconds, speed: 1, loop: false, manual: true }, fade);
       layers.at(-1)!.seconds = seconds;
     },
     update(dtMs, watched) {
@@ -194,17 +190,22 @@ export async function createActor(scene: Scene, def: ActorDef, weapon: Weapon): 
         layer.weight = Math.min(layer.weight, rest);
         rest = Math.max(0, rest - layer.weight);
         if (layer.weight > 0.001) continue;
-        layer.group.stop();
         layers.splice(i, 1);
       }
+      pose.clear();
       for (const layer of layers) {
-        const length = lengthOf(layer.group);
+        const { seconds: length } = layer.clip;
         if (!layer.manual) layer.seconds += (dtMs / 1000) * layer.speed;
-        const at = layer.loop && length > 0 ? layer.seconds % length : Math.min(Math.max(0, layer.seconds), length);
-        const fps = layer.group.targetedAnimations[0]?.animation.framePerSecond ?? 60;
-        layer.group.setWeightForAllAnimatables(layer.weight);
-        layer.group.goToFrame(layer.group.from + at * fps, layers.length > 1);
+        pose.add(layer.clip, layer.loop && length > 0 ? layer.seconds % length : layer.seconds, layer.weight);
       }
+      pose.apply();
+      // Le coup part du bassin : les reins tournent, puis les épaules, et la tête reste sur sa cible.
+      const catchUp = 1 - Math.exp(-dtMs / FOLLOW_MS);
+      followTwist += (view.twist - followTwist) * catchUp;
+      followArch += (view.arch - followArch) * catchUp;
+      twistBone(spine, view.twist * 0.5, view.arch * 0.45);
+      twistBone(chest, followTwist * 0.5, followArch * 0.55);
+      twistBone(skull, (view.twist + followTwist) * -0.35, (view.arch + followArch) * -0.3);
       // Debout, le corps est rehaussé. À terre, il redescend au sol.
       const height = Vector3.Distance(chest.getAbsolutePosition(), posture.getAbsolutePosition()) / def.scale;
       const standing = Math.min(1, Math.max(0, (chest.getAbsolutePosition().y / def.scale - posture.position.y - LYING) / (UPRIGHT - LYING)));

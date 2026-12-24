@@ -1,0 +1,56 @@
+# Contenu
+
+Ce qui existe, ce qui manque, et comment en ajouter.
+
+## Ce qui existe
+
+| Quoi | Combien | Détail |
+| --- | --- | --- |
+| Combats | 1 | Le Veilleur, dans la nef |
+| Héros | 3 | Duelliste, Colosse, Mage |
+| Actions de héros | 9 + 3 contres | Attaque, compétence, ultime et contre-attaque chacun |
+| Coups de boss | 6 | Taillade, Enchaînement, Onde, Fauche, Saignée, Fureur |
+| Lieux | 1 | La cathédrale aux cent bougies |
+| Musiques | 3 intensités | Titre et calme, combat, colère |
+| Sons | 42 | Tous fabriqués par `scripts/make-sounds.mjs` |
+| Modes | 2 | Combat et entraînement |
+| Niveaux | 3 | Histoire, Normal, Maître |
+| Écrans | 5 | Titre, combat, pause, bilan, réglages d'essai |
+
+## Ce qu'il faudra pour l'aventure
+
+Rien de cette liste n'est commencé. Elle attend la validation du combat, et beaucoup dépend de l'histoire.
+
+| Quoi | Première version | Dépend de |
+| --- | --- | --- |
+| Une carte à explorer | 1 lieu, 15 à 20 minutes | L'histoire |
+| Ennemis ordinaires | 3, avec 2 ou 3 coups chacun | La carte |
+| Un deuxième boss | 1 | L'histoire |
+| Dialogues | Avant et après chaque combat | L'histoire |
+| Campement | 1 lieu calme pour se parler et se soigner | L'histoire |
+| Progression | Une amélioration à choisir après chaque combat | Le gameplay |
+| Sauvegarde | Automatique, à chaque combat gagné | La carte |
+
+**Règle :** un petit nombre de choses très bien faites. Un ennemi de plus ne sert à rien s'il se combat comme un autre.
+
+## Un bon ennemi
+
+Avant d'en créer un, répondre à trois questions :
+
+1. **Qu'apprend-il au joueur ?** Un rythme, une feinte, une réponse nouvelle.
+2. **À quoi le reconnaît-on en ombre ?**
+3. **Quel est son coup signature ?** Celui dont on parle après.
+
+## Ajouter un coup de boss
+
+1. `src/data/boss.ts` : le nom, le conseil, les impacts et les dégâts.
+2. `src/scene/director.ts` : le geste de chaque impact, dans `BOSS_MOVES`, et la distance dans `BOSS_REACH`.
+3. `scripts/make-sounds.mjs` : son bruit d'annonce, différent de tous les autres.
+4. `docs/GAMEPLAY.md` : sa ligne dans le tableau. Le test échoue tant qu'elle manque.
+5. `npm run balance`, puis le jouer à l'entraînement, dans les trois niveaux.
+
+## Ajouter une attaque de héros
+
+1. `src/data/actions.ts` : ses impacts, la part de chacun et la durée.
+2. `src/scene/choreography.ts` : sa mise en scène. Voir `ANIMATIONS.md`.
+3. `docs/GAMEPLAY.md` et `docs/ANIMATIONS.md`.

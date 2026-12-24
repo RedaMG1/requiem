@@ -1,5 +1,5 @@
 import type { HeroId } from '../core/types';
-import { clipTimeAt } from './clipSync';
+import { clipTimeAt, coilAt } from './clipSync';
 import type { Shot } from './camera';
 
 export interface Move {
@@ -10,6 +10,14 @@ export interface Move {
   follow?: number;
   /** Inclinaison du corps vers l'avant à l'impact, en radians. */
   lean?: number;
+  /** Joué à l'envers à partir de cet instant : la lame revient par où elle est passée. */
+  from?: number;
+  /** Torsion du buste, en radians. Positive, il se déroule vers sa gauche ; négative, vers sa droite. */
+  coil?: number;
+  /** Buste qui se cambre en s'armant, puis se ferme sur le coup, en radians. */
+  whip?: number;
+  /** Temps pris pour s'armer, en ms. */
+  wind?: number;
 }
 
 /** Façon d'arriver à une étape : posée, en prenant de l'élan, en s'amortissant, ou régulière. */
@@ -76,31 +84,54 @@ export function track(t: number, keys: Keys | undefined): number {
 
 const FOLLOW_SEC = 0.4;
 
+/** Instant du geste à montrer, `elapsed` ms après son départ, pour toucher à `impact`. `rebound` : recul d'une lame parée, en secondes. */
+export function clipSecond({ contact, follow = FOLLOW_SEC, from }: Move, elapsed: number, impact: number, rebound = 0): number {
+  const length = from === undefined ? contact : from - contact;
+  const seconds = Math.max(0, clipTimeAt(elapsed, impact, length, undefined, follow) - rebound);
+  return from === undefined ? seconds : Math.max(0, from - seconds);
+}
+
+export interface Torso { twist: number; arch: number }
+
+/** Torsion et cambrure du buste à l'instant `t` d'un enchaînement. Entre deux coups, le plus fort des deux l'emporte. */
+export function torsoAt(t: number, blows: readonly { move: Move; impact: number }[], out: Torso): Torso {
+  out.twist = out.arch = 0;
+  for (const { move: { coil = 0, whip = 0, wind }, impact } of blows) {
+    const amount = coilAt(t - impact, wind);
+    if (Math.abs(coil * amount) > Math.abs(out.twist)) out.twist = coil * amount;
+    if (Math.abs(whip * amount) > Math.abs(out.arch)) out.arch = whip * amount;
+  }
+  return out;
+}
+
 /** Geste à montrer à l'instant `t`, et où il en est. */
 export function actAt(t: number, acts: readonly Act[]): { clip: string; seconds: number } {
   let act = acts[0]!;
   for (const next of acts) if (next.from <= t) act = next;
   const elapsed = Math.max(0, t - act.from);
-  if ('move' in act) {
-    const { clip, contact, follow = FOLLOW_SEC } = act.move;
-    return { clip, seconds: Math.max(0, clipTimeAt(elapsed, act.impact - act.from, contact, undefined, follow)) };
-  }
+  if ('move' in act) return { clip: act.move.clip, seconds: clipSecond(act.move, elapsed, act.impact - act.from) };
   const seconds = (elapsed / 1000) * (act.speed ?? 1);
   return { clip: act.clip, seconds: act.cycle ? seconds % act.cycle : seconds };
 }
 
 // --- Gestes ---
 
-export const DIAGONAL: Move = { clip: '1H_Melee_Attack_Slice_Diagonal', contact: 0.4, lean: 0.24 };
-export const ACROSS: Move = { clip: '1H_Melee_Attack_Slice_Horizontal', contact: 0.27, lean: 0.2 };
-export const CHOP: Move = { clip: '2H_Melee_Attack_Chop', contact: 0.83, lean: 0.3 };
-export const SWEEP: Move = { clip: '2H_Melee_Attack_Slice', contact: 0.43, lean: 0.26 };
-const CUT_DOWN: Move = { clip: '1H_Melee_Attack_Chop', contact: 0.5, lean: 0.3 };
-const STAB: Move = { clip: '1H_Melee_Attack_Stab', contact: 0.48, follow: 0.16 };
-const TEAR: Move = { clip: '2H_Melee_Attack_Spinning', contact: 0.62, follow: 0.04 };
-const SHOVE: Move = { clip: 'Block_Attack', contact: 0.33, follow: 0.2 };
-const SHOOT: Move = { clip: 'Spellcast_Shoot', contact: 0.45, follow: 0.3 };
-const INVOKE: Move = { clip: 'Spellcast_Long', contact: 1.5, follow: 0.5 };
+// Chaque `contact` est mesuré sur la lame : `tests/moves.test.ts` vérifie qu'elle est bien sur la cible à cet instant.
+
+/** De haut en bas, de sa gauche vers sa droite. */
+export const DIAGONAL: Move = { clip: '1H_Melee_Attack_Slice_Diagonal', contact: 0.4, lean: 0.24, coil: -0.5, whip: 0.16 };
+/** À l'horizontale, dans le même sens. */
+export const ACROSS: Move = { clip: '1H_Melee_Attack_Slice_Horizontal', contact: 0.27, lean: 0.2, coil: -0.5, whip: 0.08 };
+/** Le retour : de sa droite vers sa gauche, à partir de là où une première entaille l'a laissée. */
+export const BACK_ACROSS: Move = { clip: '1H_Melee_Attack_Slice_Horizontal', from: 0.44, contact: 0.27, follow: 0.09, lean: 0.2, coil: 0.55, whip: 0.08 };
+export const CHOP: Move = { clip: '2H_Melee_Attack_Chop', contact: 0.83, lean: 0.3, coil: -0.35, whip: 0.32, wind: 340 };
+export const SWEEP: Move = { clip: '2H_Melee_Attack_Slice', contact: 0.43, lean: 0.26, coil: -0.55, whip: 0.1, wind: 320 };
+export const CUT_DOWN: Move = { clip: '1H_Melee_Attack_Chop', contact: 0.6, lean: 0.3, coil: 0.12, whip: 0.42 };
+export const STAB: Move = { clip: '1H_Melee_Attack_Stab', contact: 0.45, follow: 0.16, coil: 0.6, whip: 0.14, wind: 460 };
+const TEAR: Move = { clip: '2H_Melee_Attack_Spinning', contact: 0.62, follow: 0.04, coil: 0.3 };
+const SHOVE: Move = { clip: 'Block_Attack', contact: 0.33, follow: 0.2, coil: 0.3, whip: 0.2 };
+const SHOOT: Move = { clip: 'Spellcast_Shoot', contact: 0.45, follow: 0.3, coil: 0.4, whip: 0.3 };
+const INVOKE: Move = { clip: 'Spellcast_Long', contact: 1.5, follow: 0.5, whip: 0.36, wind: 420 };
 
 const TURN = Math.PI * 2;
 /** Temps de vol de la braise de la mage. */
@@ -108,7 +139,8 @@ export const BOLT_MS = 260;
 
 const RUN = { clip: 'Running_A', cycle: 0.8 };
 const HEAVY_RUN = { clip: 'Running_B', cycle: 1.067 };
-const WHIRL = { clip: '2H_Melee_Attack_Spinning', cycle: 0.667 };
+/** Lame tendue sur le côté : c'est `turn` qui fait la pirouette. */
+const WHIRL = { clip: '2H_Melee_Attack_Spinning' };
 const HOP_BACK = 'Dodge_Backward';
 
 type Scene = (impacts: readonly number[], end: number) => Choreography;
@@ -119,15 +151,15 @@ const slashes: Scene = ([a = 0, b = 0, c = 0], end) => ({
   acts: [
     { from: 0, ...RUN, speed: 1.5 },
     { from: 270, move: DIAGONAL, impact: a },
-    { from: a + 70, move: ACROSS, impact: b },
-    { from: b + 100, ...WHIRL, speed: 1.6 },
+    { from: a + 70, move: BACK_ACROSS, impact: b },
+    { from: b + 100, ...WHIRL },
     { from: c - 250, move: CUT_DOWN, impact: c },
     { from: c + 300, clip: HOP_BACK, speed: 0.75 },
   ],
   reach: [[0, 0], [100, -0.05, 'land'], [a - 70, 1], [b, 1.04], [b + 120, 0.96], [c, 1.05, 'dash'], [c + 300, 1.05], [end - 90, 0]],
   side: [[0, 0], [a, -0.45], [b, 0.5], [c, 0], [end - 90, 0]],
   high: [[b + 90, 0], [c - 210, 1.1, 'land'], [c, 0, 'dash'], [c + 310, 0], [c + 520, 0.75, 'land'], [end - 90, 0, 'dash']],
-  turn: [[a - 60, 0], [a, 0.3], [b, -0.35], [b + 40, -0.35], [c - 70, TURN], [end, TURN]],
+  turn: [[a - 220, 0], [a - 80, 0.3], [a + 70, -0.3], [b - 80, -0.35], [b + 60, 0.35], [c - 70, TURN], [end, TURN]],
   crouch: [[0, 0], [100, 0.55, 'land'], [260, 0.2], [a, 0.4], [b, 0.35], [c - 210, 0], [c, 0.85, 'dash'], [c + 280, 0.55], [c + 520, 0], [end - 80, 0.5, 'land'], [end, 0]],
   lean: [[0, 0], [100, 0.12], [300, 0.42], [a, 0.24], [b, 0.2], [c - 210, -0.12], [c, 0.4, 'dash'], [c + 300, 0.16], [c + 480, -0.2], [end - 80, 0.06], [end, 0]],
   shots: [{ at: 110, shot: 'heroAttack', ms: 0 }, { at: c - 230, shot: 'finisher', ms: 0 }],
@@ -156,9 +188,9 @@ const lunge: Scene = ([a = 0, b = 0], end) => ({
 const riposte: Scene = ([a = 0, b = 0], end) => ({
   melee: true, range: 2.9, offset: 0.2,
   acts: [
-    { from: 0, ...WHIRL, speed: 1.5 },
+    { from: 0, ...WHIRL },
     { from: a - 220, move: DIAGONAL, impact: a },
-    { from: a + 60, move: ACROSS, impact: b },
+    { from: a + 60, move: BACK_ACROSS, impact: b },
     { from: b + 270, clip: HOP_BACK, speed: 0.7 },
   ],
   reach: [[0, 0], [a - 90, 1, 'land'], [b, 1.05], [b + 260, 1.05], [end - 80, 0]],
@@ -177,13 +209,13 @@ const axe: Scene = ([a = 0, b = 0], end) => ({
   acts: [
     { from: 0, ...HEAVY_RUN, speed: 1.15 },
     { from: 340, move: SWEEP, impact: a },
-    { from: a + 130, ...WHIRL, speed: 1.15 },
+    { from: a + 130, ...WHIRL },
     { from: b - 380, move: { ...CHOP, follow: 0.3 }, impact: b },
     { from: b + 380, clip: HOP_BACK, speed: 0.6 },
   ],
   reach: [[0, 0], [180, -0.06, 'land'], [a - 60, 0.98], [a + 160, 1], [b - 230, 0.92], [b, 1.05, 'dash'], [b + 380, 1.05], [end - 100, 0]],
   high: [[b - 420, 0], [b - 230, 0.7, 'land'], [b, 0, 'dash'], [b + 390, 0], [b + 590, 0.45, 'land'], [end - 100, 0, 'dash']],
-  turn: [[a - 250, 0], [a - 150, -0.45], [a + 60, 0.4], [b - 190, TURN], [end, TURN]],
+  turn: [[a - 330, 0], [a - 120, 0.45], [a + 70, -0.45], [b - 190, -TURN], [end, -TURN]],
   crouch: [[0, 0], [180, 0.5, 'land'], [340, 0.2], [a, 0.5], [a + 200, 0.25], [b - 230, 0], [b, 1, 'dash'], [b + 360, 0.75], [b + 590, 0.1], [end - 90, 0.65, 'land'], [end, 0]],
   lean: [[0, 0], [180, -0.06], [380, 0.36], [a, 0.22], [a + 200, 0.05], [b - 230, -0.16], [b, 0.42, 'dash'], [b + 360, 0.28], [b + 560, -0.12], [end - 90, 0.1], [end, 0]],
   shots: [{ at: 170, shot: 'heroAttack', ms: 0 }, { at: b - 330, shot: 'finisher', ms: 0 }],

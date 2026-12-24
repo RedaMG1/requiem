@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { burstAt, clipTimeAt, reboundAt, strikeAt, weightAt, weightOver } from '../src/scene/clipSync';
+import { burstAt, clipTimeAt, coilAt, reboundAt, strikeAt, weightAt, weightOver } from '../src/scene/clipSync';
 
 describe('clipTimeAt : la lame touche à l’impact', () => {
   test.each([[0, 0], [650, 0.18], [900, 0.43], [1000, 0.53]])('à %i ms → %f s', (t, seconds) => {
@@ -87,4 +87,22 @@ test('burstAt : un départ vif mais lisible, puis un retour plus lent', () => {
   expect(burstAt(480, 130, 480)).toBeCloseTo(0);
   // À 60 images par seconde, un bond de 1,5 m ne parcourt jamais plus d'un quart du trajet en une image.
   for (let t = 0; t < 480; t += 4) expect(Math.abs(burstAt(t + 16.7, 130, 480) - burstAt(t, 130, 480))).toBeLessThan(0.25);
+});
+
+describe('coilAt : le buste s’arme, se déroule et dépasse', () => {
+  test('au repos bien avant et bien après', () => {
+    expect(coilAt(-2000)).toBeCloseTo(0);
+    expect(coilAt(2000)).toBeCloseTo(0);
+  });
+  test('armé à fond juste avant le coup, droit devant à l’impact, passé de l’autre côté ensuite', () => {
+    expect(coilAt(-100)).toBeCloseTo(-1);
+    expect(Math.abs(coilAt(0))).toBeLessThan(0.3);
+    expect(coilAt(80)).toBeGreaterThan(0.8);
+  });
+  test('un geste qui prend son temps s’arme plus tôt', () => {
+    expect(coilAt(-400, 600)).toBeLessThan(coilAt(-400, 260) - 0.2);
+  });
+  test('sans à-coup', () => {
+    for (let t = -900; t < 900; t += 8) expect(Math.abs(coilAt(t + 8) - coilAt(t))).toBeLessThan(0.16);
+  });
 });

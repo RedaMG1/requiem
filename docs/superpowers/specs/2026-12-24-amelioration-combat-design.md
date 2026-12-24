@@ -1,5 +1,7 @@
 # Requiem : amélioration du premier combat
 
+> Gardé pour mémoire. L'état actuel du jeu est décrit dans `docs/GAMEPLAY.md` et les documents cités par le `README.md`.
+
 Demande de Reda, le 24/12/2026 : la parade est trop dure (« add a slow motion »), et le jeu doit être plus fluide, plus beau, avec de meilleures animations et un combat plus riche. Complète `2026-12-23-premier-combat-design.md`. **En cas de contradiction, ce document l'emporte.**
 
 Toutes les durées sont en temps du jeu, sauf mention contraire : pendant un ralenti, elles durent plus longtemps pour le joueur.

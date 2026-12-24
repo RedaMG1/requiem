@@ -1,4 +1,6 @@
 > Copie de la conception validée le 23/12/2026. Version vivante : https://claude.ai/artifact/AKBJ4HreUQ9kEtvnRcQcM5
+
+> Gardé pour mémoire. L'état actuel du jeu est décrit dans `docs/GAMEPLAY.md` et les documents cités par le `README.md`.
 >
 > **Modifiée le 24/12/2026** par `2026-12-24-amelioration-combat-design.md` : fenêtres de défense, vie du boss, nouveaux coups, ultimes, Rupture, niveaux de difficulté. Là où les deux se contredisent, c'est l'autre document qui compte.
 

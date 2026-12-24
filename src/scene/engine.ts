@@ -61,7 +61,8 @@ export interface SceneRig {
   setDawn(value: number): void;
   /** Multiplie la lumière de toute l'image. */
   setBrightness(value: number): void;
-  update(dtMs: number, nowMs: number): void;
+  /** `realMs` : temps écoulé pour le joueur, plus long que `dtMs` pendant un ralenti. */
+  update(dtMs: number, nowMs: number, realMs?: number): void;
   render(): void;
   dispose(): void;
 }
@@ -202,12 +203,12 @@ export async function createScene(canvas: HTMLCanvasElement): Promise<SceneRig> 
       candles.restore();
       void reflectNave();
     });
-    const update = (dtMs: number, nowMs: number) => {
+    const update = (dtMs: number, nowMs: number, realMs = dtMs) => {
       for (const id of ids) {
         actors[id].update(dtMs, watchedBy(id));
         costumes[id].update(dtMs, nowMs);
       }
-      camera.update(dtMs, nowMs);
+      camera.update(dtMs, nowMs, realMs);
       candles.update(dtMs, nowMs);
       crown.update(dtMs, nowMs);
       const { glow } = candles;
@@ -234,7 +235,7 @@ export async function createScene(canvas: HTMLCanvasElement): Promise<SceneRig> 
       for (const id of ids) {
         actors[id].root.position.copyFrom(homes[id]);
         actors[id].root.rotation.set(0, ACTORS[id].facing, 0);
-        actors[id].crouch = 0;
+        Object.assign(actors[id], { crouch: 0, twist: 0, arch: 0 });
         gaze[id] = id === 'boss' ? null : 'boss';
         actors[id].weapon.heat(Color3.Black(), 0);
         actors[id].play(ACTORS[id].idle, { loop: true, fadeMs: 0 });
@@ -244,7 +245,6 @@ export async function createScene(canvas: HTMLCanvasElement): Promise<SceneRig> 
       crown.light();
       dawn = wantedDawn = 0;
     };
-    for (const id of ids) actors[id].rehearse();
     reset();
     update(0, 0);
     await scene.whenReadyAsync();
