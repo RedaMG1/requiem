@@ -16,6 +16,8 @@ import { ReflectionProbe } from '@babylonjs/core/Probes/reflectionProbe';
 import type { Scene } from '@babylonjs/core/scene';
 import { createRng } from '../core/rng';
 
+const READBACK_MS = 2500;
+
 /**
  * Photographie la nef une fois au chargement, pour que le métal, la cire et la porcelaine
  * la reflètent. Aucun coût ensuite, à part une lecture d'image par point éclairé.
@@ -34,10 +36,15 @@ export async function captureSurroundings(scene: Scene, meshes: readonly Abstrac
   picture.name = 'surroundings';
   picture.lodGenerationScale = 0.8;
   picture.gammaSpace = false;
-  scene.environmentTexture = picture;
   scene.reflectionProbes?.splice(scene.reflectionProbes.indexOf(probe), 1);
   scene.textures.splice(scene.textures.indexOf(probe.cubeTexture), 1);
-  while (!picture.sphericalPolynomial) await new Promise(done => setTimeout(done, 10));
+  // La lumière moyenne se calcule en relisant l'image. Certains téléphones ne savent pas le faire : on n'attend pas sans fin.
+  const deadline = performance.now() + READBACK_MS;
+  while (!picture.sphericalPolynomial) {
+    if (performance.now() > deadline) throw new Error('lecture de l’environnement impossible');
+    await new Promise(done => setTimeout(done, 10));
+  }
+  scene.environmentTexture = picture;
 }
 
 /** Bruit doux qui se répète, partagé par la brume et le sol mouillé. */

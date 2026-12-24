@@ -148,7 +148,8 @@ export async function createScene(canvas: HTMLCanvasElement): Promise<SceneRig> 
     const homes = Object.fromEntries(ids.map(id => [id, ACTORS[id].position])) as Record<ActorId, Vector3>;
     const camera = createCameraRig(scene, id => homes[id], () => actors.boss.root.position.clone());
     scene.activeCamera = camera.camera;
-    await captureSurroundings(scene, [...arena.stones, ...arena.backdrop, candles.flames, candles.wax]);
+    // Un plus, pas une nécessité : sans ces reflets, le jeu reste jouable.
+    await captureSurroundings(scene, [...arena.stones, ...arena.backdrop, candles.flames, candles.wax]).catch((error: unknown) => console.warn('Reflets de la nef indisponibles', error));
     scene.environmentIntensity = 0.9;
     const wet = createWetFloor(scene, noise, reflected);
     const pipeline = createPipeline(scene);
