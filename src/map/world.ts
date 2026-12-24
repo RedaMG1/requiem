@@ -110,11 +110,14 @@ export function createWorld(scene, stuff = null) {
   finish(b);
   // Autour de la place.
   b = new Builder(scene, 'square');
+  // En combat, les deux maisons du sud sont dans le dos de la caméra : elles se cachent à part.
+  const rear = fight ? new Builder(scene, 'rear') : b;
   for (const deg of [32, 60, 120, 148, 212, 240, 300, 328]) {
     const a = deg * Math.PI / 180, w = R(7.6, 8.8), r = PLACE.r + 4.6;
-    house(b, PLACE.x + Math.sin(a) * r, PLACE.z + Math.cos(a) * r, w, 8, R(6.8, 9.8), a + Math.PI, 0, 0.45);
+    house(deg === 32 || deg === 328 ? rear : b, PLACE.x + Math.sin(a) * r, PLACE.z + Math.cos(a) * r, w, 8, R(6.8, 9.8), a + Math.PI, 0, 0.45);
   }
   finish(b);
+  if (fight) finish(rear);
   // La ville plus loin, jusqu'aux pentes de la cathédrale.
   b = new Builder(scene, 'town');
   for (let i = 0; i < 44; i++) {
@@ -248,7 +251,7 @@ export function createWorld(scene, stuff = null) {
     return leaf;
   });
 
-  if (fight) for (const m of meshes) if (/^(quay|alley)-/.test(m.name)) m.dispose();
+  if (fight) for (const m of meshes) if (m.name.startsWith('quay-')) m.dispose();
   return { meshes: meshes.filter(m => !m.isDisposed()), casters, candles, rose, leaves, minster, portal, stuff: { wall, paving, earth, slate, far, plaster }, materials: { wall, iron, wood }, kinds: { glow, slate, paving, wall } };
 }
 const GATE = -61;
