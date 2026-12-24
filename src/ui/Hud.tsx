@@ -1,9 +1,11 @@
-import type { Game, PlacedFeedback } from '../game';
+import type { Game, GameView, PlacedFeedback } from '../game';
 import type { CombatState } from '../core/combat';
-import { HERO_IDS, type ActorId } from '../core/types';
+import { HERO_IDS, type ActorId, type DefenseKind } from '../core/types';
 import { BOSS } from '../data/boss';
+import type { DifficultyId } from '../data/difficulty';
 import { HEROES } from '../data/heroes';
 import { tuning } from '../data/tuning';
+import type { Device } from '../input/input';
 import { Emblem, Flame } from './emblems';
 
 const nameOf = (actor: ActorId) => (actor === 'boss' ? BOSS.name : HEROES[actor].name);
@@ -31,6 +33,10 @@ export function BossBar({ boss }: { boss: CombatState['boss'] }) {
         <i style={{ width: share(boss.hp, boss.maxHp) }} />
         {/* Repère de la seconde moitié. */}
         <b style={{ left: share(tuning.enrageAt, 1) }} />
+      </div>
+      <div className="rupture" data-broken={boss.broken || undefined} role="meter" aria-label="Rupture" aria-valuemin={0} aria-valuemax={tuning.rupture.max} aria-valuenow={boss.broken ? tuning.rupture.max : boss.rupture}>
+        <span>{boss.broken ? 'Brisé' : 'Rupture'}</span>
+        <div><i style={{ width: boss.broken ? '100%' : share(boss.rupture, tuning.rupture.max) }} /></div>
       </div>
       <p className="marks" data-any={boss.marks > 0 || undefined}>
         <span>Marques</span>
@@ -69,10 +75,20 @@ export function Team({ state }: { state: CombatState }) {
   );
 }
 
+/** Nom et réponse du coup qui arrive. En Maître, seul le nom reste. */
+export function AttackBanner({ attack, level }: { attack: NonNullable<GameView['attack']>; level: DifficultyId }) {
+  return (
+    <p className="attack" key={attack.name}>
+      <strong>{attack.name}</strong>
+      {level !== 'master' && <span>{attack.hint}</span>}
+    </p>
+  );
+}
+
 const DEFENSES = [
-  { kind: 'parry', key: 'F', label: 'Parade', help: 'Timing serré. Aucun dégât et 1 PA gagné.' },
-  { kind: 'dodge', key: 'D', label: 'Esquive', help: 'Plus facile. Aucun dégât, rien gagné.' },
-  { kind: 'jump', key: 'Espace', label: 'Saut', help: 'Seule réponse à l’onde au sol.' },
+  { kind: 'parry', key: 'F', pad: 'RB', label: 'Parade', help: 'Au moment où le cercle se ferme. Rapporte des PA.' },
+  { kind: 'dodge', key: 'D', pad: 'B', label: 'Esquive', help: 'Plus facile, mais ne rapporte rien.' },
+  { kind: 'jump', key: 'Espace', pad: 'A', label: 'Saut', help: 'Seule réponse à l’onde au sol.' },
 ] as const;
 
 /** Rappel des touches, sur les écrans de titre et de pause. */
@@ -87,14 +103,25 @@ export function Keys() {
 }
 
 /** Mêmes touches pendant le combat, utilisables aussi au doigt ou à la souris. */
-export function DefenseButtons({ game }: { game: Game }) {
+export function DefenseButtons({ game, answers, device }: { game: Game; answers: readonly DefenseKind[]; device: Device }) {
   return (
     <div className="defenses" role="group" aria-label="Défenses">
-      {DEFENSES.map(({ kind, key, label }) => (
-        <button key={kind} type="button" tabIndex={-1} onPointerDown={event => game.defend(kind, event.timeStamp)}>
-          <kbd>{key}</kbd> {label}
+      {DEFENSES.map(({ kind, key, pad, label }) => (
+        <button key={kind} type="button" tabIndex={-1} data-answer={answers.includes(kind) || undefined} onPointerDown={event => game.defend(kind, event.timeStamp)}>
+          <kbd>{device === 'gamepad' ? pad : key}</kbd> {label}
         </button>
       ))}
+    </div>
+  );
+}
+
+/** Pendant l'attaque d'un héros : appuyer quand le cercle se ferme. */
+export function StrikeButton({ game, device }: { game: Game; device: Device }) {
+  return (
+    <div className="defenses" role="group" aria-label="Frappe juste">
+      <button type="button" tabIndex={-1} data-answer onPointerDown={event => game.strike(event.timeStamp)}>
+        <kbd>{device === 'gamepad' ? 'A' : 'F'}</kbd> Frappe juste
+      </button>
     </div>
   );
 }

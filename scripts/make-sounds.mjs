@@ -133,7 +133,7 @@ function save(name, channels, { peak = 0.89, fade = 0.02, quality = 4 } = {}) {
     const end = fade ? Math.min(1, (length - 1 - i) / tail) : 1;
     channels.forEach((c, k) => { pcm[i * channels.length + k] = (c[i] / max) * peak * end; });
   }
-  const run = spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'f32le', '-ar', RATE, '-ac', channels.length, '-i', 'pipe:0', '-c:a', 'libvorbis', '-q:a', quality, `${OUT}/${name}.ogg`], { input: Buffer.from(pcm.buffer) });
+  const run = spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'f32le', '-ar', RATE, '-ac', channels.length, '-i', 'pipe:0', '-fflags', '+bitexact', '-flags:a', '+bitexact', '-c:a', 'libvorbis', '-q:a', quality, `${OUT}/${name}.ogg`], { input: Buffer.from(pcm.buffer) });
   if (run.status !== 0) throw new Error(`ffmpeg : ${run.stderr}`);
 }
 /** Son court : `draw` remplit un canal, puis passage dans la nef. */
@@ -254,6 +254,57 @@ loop('music2', (when, o) => {
     for (let b = 0; b < 16; b++) string(o, when(i * BAR + (b * BEAT) / 4).at, BEAT * 0.2, CHORDS[i][1][b % 4] + 12, 0.24, { rise: 0.008, fall: 0.06 });
   });
 }, { mix: 0.44, time: 3 });
+
+// --- Seconde passe : parade parfaite, frappe juste, rupture, ultimes et nouveaux coups du boss ---
+sound('ready', 0.3, o => { strike(o, 0, [[2640, 0.5, 0.02], [3960, 0.4, 0.016]], 0.6); crunch(o, 0, 0.015, 8000, 0.5); }, { mix: 0.1, time: 0.6, peak: 0.3 });
+sound('perfect', 1.9, o => {
+  strike(o, 0, [[1870, 0.8, 0.24], [2954, 1, 0.32], [4127, 0.8, 0.28], [5390, 0.6, 0.2], [7210, 0.45, 0.14], [9480, 0.3, 0.09]], 0.5);
+  crunch(o, 0, 0.06, 9500, 1.2);
+  thump(o, 0, 360, 70, 0.26, 0.9);
+  [74, 81, 86].forEach((m, i) => bell(o, 0.015 + i * 0.02, m, 0.13));
+}, { mix: 0.34, time: 2.2, peak: 0.86 });
+sound('strike', 1.1, o => { [81, 86].forEach((m, i) => bell(o, i * 0.03, m, 0.4)); crunch(o, 0, 0.05, 8000, 0.8); }, { mix: 0.34, time: 1.8, peak: 0.55 });
+sound('windupSweep', 1.6, o => {
+  // Un grand souffle qui tourne, deux fois, de plus en plus près.
+  whoosh(o, 0, 0.6, 120, 520, 0.7, 1.5);
+  whoosh(o, 0.5, 0.75, 160, 900, 1, 1.5, p => p ** 1.4 * (1 - p) ** 0.4 * 1.8);
+  string(o, 0, 1.35, 33, 0.5, { rise: 0.5, fall: 0.15 });
+}, { mix: 0.3, peak: 0.66 });
+sound('windupPierce', 1.6, o => {
+  // Une note qui monte et grince : danger, pas de parade.
+  let phase = 0;
+  add(o, 0, 1.25, (t, p) => {
+    phase += (TAU * (196 + 330 * p * p)) / RATE;
+    return (Math.sin(phase) + 0.6 * Math.sin(phase * 1.06) + 0.4 * Math.sin(phase * 2.02)) * 0.32 * p ** 0.8 * Math.min(1, (1 - p) * 14);
+  });
+  for (const t of [0, 0.42, 0.76, 1]) thump(o, t, 90, 44, 0.24, 0.9);
+}, { mix: 0.34, time: 2.2, peak: 0.66 });
+sound('ultimate', 2.6, o => {
+  [50, 57, 62, 65].forEach(m => voice(o, 0, 1.9, m, 0.4, { rise: 0.12, fall: 1.2 }));
+  bell(o, 0, 62, 0.4);
+  thump(o, 0, 130, 40, 0.5, 0.8);
+  whoosh(o, 0, 0.8, 200, 2400, 0.5, 1.6, p => p ** 1.5);
+}, { mix: 0.46, time: 2.8, peak: 0.72 });
+sound('quake', 2.8, o => {
+  thump(o, 0, 150, 24, 1.4, 1.5);
+  crunch(o, 0, 0.7, 900, 1.6);
+  strike(o, 0, [[210, 0.6, 0.4], [333, 0.5, 0.35], [612, 0.3, 0.2]], 0.6);
+  for (let i = 0; i < 26; i++) crunch(o, 0.08 + random() * 1.1, 0.06, 900 + random() * 2600, 0.5 * random());
+}, { mix: 0.4, time: 3, peak: 0.97 });
+sound('requiem', 4, o => {
+  [38, 50, 57, 62, 65, 69, 74].forEach((m, i) => voice(o, 0, 3.1, m, 0.42 - i * 0.03, { rise: 0.05, fall: 2.2 }));
+  bell(o, 0, 50, 0.5);
+  bell(o, 0.02, 62, 0.4);
+  thump(o, 0, 170, 28, 1, 1.3);
+  shimmer(o, 0, 34, 5600, 900, 0.022, 0.3);
+}, { mix: 0.55, time: 3.8, peak: 0.95 });
+sound('broken', 3, o => {
+  for (let i = 0; i < 14; i++) { const t = i * 0.03 + random() * 0.05; strike(o, t, [[1500 + random() * 2600, 0.7, 0.04], [3600 + random() * 2500, 0.6, 0.03]], 0.6); crunch(o, t, 0.05, 6000, 0.8); }
+  thump(o, 0, 200, 30, 0.9, 1.3);
+  bell(o, 0, 38, 0.7);
+  bell(o, 0.05, 45, 0.4);
+  thump(o, 0.62, 110, 32, 0.7, 1.1);
+}, { mix: 0.45, time: 3.2, peak: 0.95 });
 
 const total = spawnSync('sh', ['-c', `du -ck ${OUT}/*.ogg | tail -1 | cut -f1`]).stdout.toString().trim();
 console.log(`Sons prêts : ${total} Ko, boucle de ${LENGTH.toFixed(1)} s (${(statSync(`${OUT}/music0.ogg`).size / 1024).toFixed(0)} Ko par couche)`);

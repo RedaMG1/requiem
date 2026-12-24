@@ -18,60 +18,28 @@ const PACKS = {
 };
 const OUT = 'public/assets';
 
-const COMMON = ['Block_Hit', 'Dodge_Backward', 'Jump_Full_Short', 'Hit_A', 'Death_A', 'Lie_StandUp', 'Use_Item', 'Cheer'];
+const COMMON = ['Block_Hit', 'Dodge_Backward', 'Jump_Full_Short', 'Hit_A', 'Death_A', 'Lie_StandUp', 'Use_Item'];
+/** On garde le squelette, les gestes et les bras : tout le reste du corps est caché par les costumes. */
 const CHARACTERS = [
   {
-    out: 'duelist', pack: 'adv', file: 'Rogue_Hooded', head: 0.8,
-    clips: ['Idle', '1H_Melee_Attack_Slice_Diagonal', '1H_Melee_Attack_Stab', '1H_Melee_Attack_Chop', ...COMMON],
-    // Le vert du pack devient un rouge sombre.
-    recolor: [{ from: [80, 175], hue: 354, saturation: 0.85, value: 0.62 }],
+    out: 'duelist', pack: 'adv', file: 'Rogue_Hooded',
+    clips: ['Idle', '1H_Melee_Attack_Slice_Diagonal', '1H_Melee_Attack_Slice_Horizontal', '1H_Melee_Attack_Stab', '1H_Melee_Attack_Chop',
+      '2H_Melee_Attack_Spinning', 'Dodge_Left', 'Dodge_Right', ...COMMON],
   },
   {
-    out: 'colossus', pack: 'adv', file: 'Barbarian', head: 0.8, drop: ['Barbarian_Hat'],
+    out: 'colossus', pack: 'adv', file: 'Barbarian',
     clips: ['2H_Melee_Idle', '2H_Melee_Attack_Slice', '2H_Melee_Attack_Chop', '2H_Melee_Attack_Spin', 'Blocking', ...COMMON],
-    recolor: [{ from: [180, 260], hue: 28, saturation: 0.45, value: 0.45 }],
   },
+  { out: 'mage', pack: 'adv', file: 'Mage', clips: ['Idle', 'Spellcast_Shoot', 'Spellcast_Long', 'Spellcast_Raise', ...COMMON] },
   {
-    out: 'mage', pack: 'adv', file: 'Mage', head: 0.8,
-    clips: ['Idle', 'Spellcast_Shoot', 'Spellcast_Long', 'Spellcast_Raise', ...COMMON],
-    recolor: [{ from: [220, 300], hue: 218, saturation: 0.35, value: 0.55 }],
-  },
-  {
-    out: 'boss', pack: 'skel', file: 'Skeleton_Warrior', head: 0.9,
-    drop: ['Skeleton_Warrior_Helmet', 'Skeleton_Warrior_Eyes'],
-    clips: ['Idle_Combat', '2H_Melee_Idle', '2H_Melee_Attack_Slice', '1H_Melee_Attack_Slice_Diagonal', '1H_Melee_Attack_Slice_Horizontal',
-      '2H_Melee_Attack_Chop', '1H_Melee_Attack_Jump_Chop', 'Taunt_Longer', 'Death_C_Skeletons', 'Hit_A', 'Walking_D_Skeletons'],
-    recolor: [],
+    out: 'boss', pack: 'skel', file: 'Skeleton_Warrior',
+    clips: ['Idle_Combat', '2H_Melee_Attack_Slice', '1H_Melee_Attack_Slice_Diagonal', '1H_Melee_Attack_Slice_Horizontal', '2H_Melee_Attack_Chop',
+      '1H_Melee_Attack_Jump_Chop', '2H_Melee_Attack_Spin', '2H_Melee_Attack_Stab', 'Throw', 'Unarmed_Melee_Attack_Punch_A', 'Taunt_Longer',
+      'Death_C_Skeletons', 'Hit_A', 'Hit_B', 'Sit_Floor_Down', 'Sit_Floor_StandUp'],
   },
 ];
-const PROPS = [
-  ['sword_1handed', 'adv'], ['sword_2handed', 'adv'], ['axe_2handed', 'adv'], ['staff', 'adv'],
-  ['floor_tile_large', 'dun'], ['floor_tile_large_rocks', 'dun'],
-];
-
-function rgbToHsv(r, g, b) {
-  const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
-  let h = 0;
-  if (d) h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
-  return [(h * 60 + 360) % 360, max ? d / max : 0, max];
-}
-function hsvToRgb(h, s, v) {
-  const f = n => { const k = (n + h / 60) % 6; return v - v * s * Math.max(0, Math.min(k, 4 - k, 1)); };
-  return [f(5), f(3), f(1)];
-}
-
-/** Change la teinte des couleurs vives d'une plage, sans toucher à la peau ni au cuir. */
-async function recolorTexture(image, rules) {
-  const { data, info } = await sharp(image).removeAlpha().raw().toBuffer({ resolveWithObject: true });
-  for (let i = 0; i < data.length; i += 3) {
-    const [h, s, v] = rgbToHsv(data[i] / 255, data[i + 1] / 255, data[i + 2] / 255);
-    const rule = s > 0.12 && rules.find(r => h >= r.from[0] && h <= r.from[1]);
-    if (!rule) continue;
-    const [r, g, b] = hsvToRgb(rule.hue, Math.min(1, rule.saturation * (0.6 + s * 0.6)), v * rule.value);
-    data[i] = r * 255; data[i + 1] = g * 255; data[i + 2] = b * 255;
-  }
-  return sharp(data, { raw: info }).resize(512, 512, { kernel: 'nearest' }).webp({ quality: 90 }).toBuffer();
-}
+const HEAD_SCALE = 0.8;
+const PROPS = [['floor_tile_large', 'dun'], ['floor_tile_large_rocks', 'dun']];
 
 function findFile(dir, name) {
   for (const entry of readdirSync(dir, { withFileTypes: true, recursive: true })) {
@@ -118,10 +86,11 @@ await Promise.all([MeshoptDecoder.ready, MeshoptEncoder.ready]);
 const io = new NodeIO().setLogger(new Logger(Logger.Verbosity.WARN)).registerExtensions(ALL_EXTENSIONS)
   .registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder });
 
-async function save(doc, name, rules = []) {
+async function save(doc, name) {
   doc.setLogger(new Logger(Logger.Verbosity.WARN));
   for (const texture of doc.getRoot().listTextures()) {
-    texture.setImage(await recolorTexture(texture.getImage(), rules)).setMimeType('image/webp').setURI('');
+    const image = await sharp(texture.getImage()).removeAlpha().resize(512, 512, { kernel: 'nearest' }).webp({ quality: 90 }).toBuffer();
+    texture.setImage(image).setMimeType('image/webp').setURI('');
   }
   doc.createExtension(ALL_EXTENSIONS.find(e => e.EXTENSION_NAME === 'EXT_texture_webp')).setRequired(true);
   await doc.transform(dedup(), prune(), resample(), meshopt({ encoder: MeshoptEncoder, level: 'medium' }));
@@ -145,18 +114,17 @@ for (const c of CHARACTERS) {
   const missing = c.clips.filter(name => !root.listAnimations().some(a => a.getName() === name));
   if (missing.length) throw new Error(`${c.out} : animations absentes ${missing}`);
   for (const node of root.listNodes()) {
-    const parent = node.getParentNode()?.getName() ?? '';
-    if (parent.startsWith('handslot') || c.drop?.includes(node.getName())) node.dispose();
-    if (node.getName() === 'head') node.setScale([c.head, c.head, c.head]);
+    if (node.getMesh() && !/_Arm(Left|Right)$/.test(node.getName())) node.dispose();
+    if (node.getName() === 'head') node.setScale([HEAD_SCALE, HEAD_SCALE, HEAD_SCALE]);
   }
+  for (const texture of root.listTextures()) texture.dispose();
   slimAnimations(root);
-  await save(doc, c.out, c.recolor);
+  await save(doc, c.out);
 }
 for (const [name, pack] of PROPS) {
   let file;
   try { file = findFile(join(source, pack), `${name}.gltf.glb`); } catch { file = findFile(join(source, pack), `${name}.gltf`); }
-  // La pierre verte du bâton devient une braise.
-  await save(await io.read(file), name, [{ from: [38, 200], hue: 22, saturation: 1, value: 1 }]);
+  await save(await io.read(file), name);
 }
 if (!given) rmSync(source, { recursive: true, force: true });
 

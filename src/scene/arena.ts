@@ -24,6 +24,9 @@ import { createMaterial } from './materials';
 
 export interface Arena {
   readonly shadows: ShadowGenerator;
+  /** Décor lointain, pour les reflets du sol et du métal. */
+  readonly backdrop: readonly Mesh[];
+  readonly stones: readonly Mesh[];
   /** Ajuste la lumière aux bougies encore allumées. */
   update(glow: number, nowMs: number): void;
 }
@@ -84,7 +87,7 @@ async function scatter(scene: Scene, model: string, places: readonly Placement[]
 }
 
 /** Rosace du fond, dessinée par le code : verre pâle, plombs noirs. */
-function createRoseWindow(scene: Scene): void {
+function createRoseWindow(scene: Scene): Mesh {
   const size = 1024;
   const texture = new DynamicTexture('rose', { width: size, height: size }, scene, true);
   const ctx = texture.getContext() as unknown as CanvasRenderingContext2D;
@@ -172,7 +175,92 @@ function createRoseWindow(scene: Scene): void {
     shaft.position.set(x, 4.6, -10.5);
     shaft.rotation.set(-0.72, 0, lean);
     shaft.material = beamMaterial;
+    shaft.freezeWorldMatrix();
   }
+  plane.freezeWorldMatrix();
+  return plane;
+}
+
+/** Hautes lancettes des bas-côtés, entre les colonnes : de la profondeur là où il n'y avait que du noir. */
+function createLancets(scene: Scene): Mesh {
+  const [width, height] = [256, 768];
+  const texture = new DynamicTexture('lancet', { width, height }, scene, true);
+  const ctx = texture.getContext() as unknown as CanvasRenderingContext2D;
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, width, height);
+  const outline = (inset: number) => {
+    const left = 18 + inset, right = width - 18 - inset, spring = 210;
+    ctx.beginPath();
+    ctx.moveTo(left, height - 14 - inset);
+    ctx.lineTo(left, spring);
+    ctx.quadraticCurveTo(left + 4, 74 + inset, width / 2, 14 + inset * 1.6);
+    ctx.quadraticCurveTo(right - 4, 74 + inset, right, spring);
+    ctx.lineTo(right, height - 14 - inset);
+    ctx.closePath();
+  };
+  const glass = ctx.createLinearGradient(0, 0, 0, height);
+  glass.addColorStop(0, '#9db9cd');
+  glass.addColorStop(0.5, '#54718a');
+  glass.addColorStop(1, '#1b2b3a');
+  outline(0);
+  ctx.fillStyle = glass;
+  ctx.fill();
+  ctx.save();
+  outline(6);
+  ctx.clip();
+  // Quelques losanges plus sombres, comme du verre remplacé au fil des siècles.
+  const step = 44;
+  for (let row = -1; row * step < height + step; row++) {
+    for (let col = -1; col * step < width + step; col++) {
+      const pick = (row * 7 + col * 13 + 91) % 11;
+      if (pick > 3) continue;
+      const x = col * step + (row % 2 ? step / 2 : 0), y = row * step;
+      ctx.beginPath();
+      ctx.moveTo(x, y - step);
+      ctx.lineTo(x + step / 2, y);
+      ctx.lineTo(x, y + step);
+      ctx.lineTo(x - step / 2, y);
+      ctx.fillStyle = ['#0b131bb0', '#c7d9e455', '#0b131b80', '#7a3a2f55'][pick]!;
+      ctx.fill();
+    }
+  }
+  ctx.strokeStyle = '#000';
+  ctx.lineWidth = 3.5;
+  ctx.beginPath();
+  for (let i = -20; i < 40; i++) {
+    ctx.moveTo(i * step, 0);
+    ctx.lineTo(i * step + height / 2, height);
+    ctx.moveTo(i * step, 0);
+    ctx.lineTo(i * step - height / 2, height);
+  }
+  ctx.stroke();
+  ctx.restore();
+  ctx.lineWidth = 12;
+  ctx.beginPath();
+  ctx.moveTo(width / 2, 60);
+  ctx.lineTo(width / 2, height);
+  for (const y of [270, 440, 610]) { ctx.moveTo(18, y); ctx.lineTo(width - 18, y); }
+  ctx.stroke();
+  texture.update(true);
+  texture.level = 0.5;
+  const material = new StandardMaterial('lancet', scene);
+  material.disableLighting = true;
+  material.emissiveTexture = texture;
+  material.emissiveColor = Color3.Black();
+  material.alphaMode = Constants.ALPHA_ADD;
+  material.alpha = 0.999;
+  material.backFaceCulling = false;
+  material.fogEnabled = false;
+  const mesh = CreatePlane('lancet', { width: 2.5, height: 7.5 }, scene);
+  mesh.material = material;
+  const places = COLUMN_Z.slice(1).flatMap((z, i) => [-1, 1].map(side => ({ side, z: (z + COLUMN_Z[i]!) / 2 })));
+  const matrices = new Float32Array(places.length * 16);
+  places.forEach(({ side, z }, i) =>
+    Matrix.Compose(Vector3.One(), Quaternion.RotationAxis(Vector3.Up(), (side * Math.PI) / 2), new Vector3(side * 12.6, 6.4, z)).copyToArray(matrices, i * 16));
+  mesh.thinInstanceSetBuffer('matrix', matrices, 16, true);
+  mesh.alwaysSelectAsActiveMesh = true;
+  mesh.isPickable = false;
+  return mesh;
 }
 
 function createDust(scene: Scene): void {
@@ -267,7 +355,8 @@ export async function createArena(scene: Scene, rng: Rng): Promise<Arena> {
     scatter(scene, 'floor_tile_large_rocks', cracked, stone),
   ]);
   const nave = createNave(scene);
-  createRoseWindow(scene);
+  const rose = createRoseWindow(scene);
+  const lancets = createLancets(scene);
   createDust(scene);
 
   const ambient = new HemisphericLight('ambient', new Vector3(0, 1, 0), scene);
@@ -289,7 +378,11 @@ export async function createArena(scene: Scene, rng: Rng): Promise<Arena> {
   shadows.bias = 0.002;
   shadows.normalBias = 0.02;
   shadows.darkness = 0.12;
-  for (const mesh of [...tiles, ...rocks, ...nave]) mesh.receiveShadows = true;
+  const stones = [...tiles, ...rocks, ...nave];
+  for (const mesh of stones) {
+    mesh.receiveShadows = true;
+    mesh.freezeWorldMatrix();
+  }
 
   const lamps = [new Vector3(-5.6, 1.3, 2.4), new Vector3(5.6, 1.3, 2.4), new Vector3(0, 1.6, -7.5)].map((at, i) => {
     const lamp = new PointLight(`lamp${i}`, at, scene);
@@ -300,6 +393,8 @@ export async function createArena(scene: Scene, rng: Rng): Promise<Arena> {
 
   return {
     shadows,
+    backdrop: [rose, lancets, ...nave],
+    stones,
     update(glow, nowMs) {
       const t = nowMs * 0.001;
       const flicker = (i: number) => 0.93 + 0.05 * Math.sin(t * 7.3 + i * 2) + 0.03 * Math.sin(t * 17.1 + i * 5);

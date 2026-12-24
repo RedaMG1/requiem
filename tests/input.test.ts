@@ -19,7 +19,7 @@ beforeEach(() => {
 afterEach(() => input.dispose());
 
 test.each([
-  ['KeyF', 'parry'], ['KeyD', 'dodge'], ['Space', 'jump'], ['ArrowUp', 'up'], ['ArrowDown', 'down'],
+  ['KeyF', 'parry'], ['KeyD', 'dodge'], ['Space', 'jump'], ['ArrowUp', 'up'], ['ArrowDown', 'down'], ['ArrowLeft', 'left'], ['ArrowRight', 'right'],
   ['Enter', 'confirm'], ['Escape', 'pause'], ['Backspace', 'back'],
 ])('%s → %s', (code, action) => {
   key('keydown', code);
@@ -92,4 +92,49 @@ test('dispose arrête l’écoute', () => {
   input.dispose();
   key('keydown', 'KeyF');
   expect(actions()).toEqual([]);
+});
+
+test('la manette donne l’heure de l’appui, pas celle de l’image', () => {
+  const pressedAt = performance.now() - 9;
+  pads = [{ ...pad(5), timestamp: pressedAt } as Gamepad];
+  expect(input.drain()).toEqual([{ action: 'parry', realMs: pressedAt }]);
+});
+test('une heure de manette absente ou trop vieille est ignorée', () => {
+  for (const timestamp of [0, performance.now() - 5000, performance.now() + 5000]) {
+    pads = [pad()];
+    input.drain();
+    pads = [{ ...pad(5), timestamp } as Gamepad];
+    const [press] = input.drain();
+    expect(Math.abs(press!.realMs - performance.now())).toBeLessThan(50);
+  }
+});
+test('prévient dès l’appui, sans attendre la prochaine image', () => {
+  const wake = vi.fn();
+  const eager = createInput(window, { wake });
+  key('keydown', 'KeyF');
+  expect(wake).toHaveBeenCalledTimes(1);
+  key('keydown', 'KeyQ');
+  expect(wake).toHaveBeenCalledTimes(1);
+  eager.dispose();
+});
+test('toucher ou cliquer la scène donne une action, un bouton de l’interface non', () => {
+  const surface = document.body.appendChild(document.createElement('canvas'));
+  const button = document.body.appendChild(document.createElement('button'));
+  const tapped = createInput(window, { surface });
+  surface.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+  button.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+  expect(tapped.drain().map(a => a.action)).toEqual(['tap']);
+  tapped.dispose();
+});
+test('sait quel appareil sert, pour afficher les bonnes touches', () => {
+  expect(input.device).toBe('keyboard');
+  pads = [pad(5)];
+  input.drain();
+  expect(input.device).toBe('gamepad');
+  key('keydown', 'KeyF');
+  expect(input.device).toBe('keyboard');
+  const touch = new MouseEvent('pointerdown', { bubbles: true });
+  Object.defineProperty(touch, 'pointerType', { value: 'touch' });
+  window.dispatchEvent(touch);
+  expect(input.device).toBe('touch');
 });

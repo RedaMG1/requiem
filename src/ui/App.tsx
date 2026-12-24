@@ -1,23 +1,25 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createGame, type Game } from '../game';
 import { ActionMenu } from './ActionMenu';
-import { BossBar, DefenseButtons, FeedbackLayer, Team, TurnOrder } from './Hud';
+import { AttackBanner, BossBar, DefenseButtons, FeedbackLayer, StrikeButton, Team, TurnOrder } from './Hud';
 import { Paused, Summary, Title } from './screens';
 
 type Status = { kind: 'loading' } | { kind: 'ready'; game: Game } | { kind: 'error'; message: string };
 
 function Interface({ game }: { game: Game }) {
-  const { phase, combat, menu, feedback, hints, options } = useSyncExternalStore(game.subscribe, game.view);
+  const { phase, combat, menu, feedback, attack, hints, answers, device, options } = useSyncExternalStore(game.subscribe, game.view);
   if (phase === 'title') return <Title game={game} options={options} />;
   if (phase === 'end') return <Summary state={combat} game={game} />;
   return (
     <>
       <div className="hud" data-status={combat.status}>
-        {feedback.filter(f => f.kind === 'damage' && f.on !== 'boss').slice(-1).map(f => <div key={f.id} className="wound" />)}
+        {!options.reduced && feedback.filter(f => f.kind === 'damage' && f.on !== 'boss').slice(-1).map(f => <div key={f.id} className="wound" />)}
         <TurnOrder order={combat.order} />
         <BossBar boss={combat.boss} />
         {menu && <ActionMenu menu={menu} game={game} />}
-        {hints && <DefenseButtons game={game} />}
+        {attack && <AttackBanner attack={attack} level={options.difficulty} />}
+        {hints === 'defend' && <DefenseButtons game={game} answers={answers} device={device} />}
+        {hints === 'strike' && <StrikeButton game={game} device={device} />}
         <Team state={combat} />
         <FeedbackLayer items={feedback} />
       </div>

@@ -3,13 +3,17 @@ import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { Scene } from '@babylonjs/core/scene';
 import type { ActorId } from '../core/types';
 
-export type Shot = 'title' | 'heroMenu' | 'heroAttack' | 'bossTurn' | 'counter' | 'enrage' | 'end';
+export type Shot = 'title' | 'heroMenu' | 'heroAttack' | 'bossTurn' | 'counter' | 'ultimate' | 'impact' | 'broken' | 'enrage' | 'requiem' | 'end';
 
 export interface CameraRig {
   readonly camera: TargetCamera;
   cut(shot: Shot, focus: ActorId): void;
   blend(shot: Shot, focus: ActorId, ms: number): void;
   shake(power: number): void;
+  /** Resserre le cadre, de 0 à 1, pendant qu'on attend un coup. */
+  focus(amount: number): void;
+  /** Petit à-coup vers l'avant, pour un choc net. */
+  punch(power: number): void;
   update(dtMs: number, nowMs: number): void;
 }
 
@@ -29,11 +33,21 @@ const SHOTS: Record<Shot, (at: Vector3, boss: Vector3) => Pose> = {
   heroAttack: (at, boss) =>
     at.x < -1
       ? { from: at.add(v(1.7, 2.0, 3.5)), to: v(-0.9, 3.1, boss.z + 1.4), fov: 0.9 }
-      : { from: v(6.3, 1.9, boss.z + 2.7), to: v(0, 2.75, boss.z + 1.75), fov: 1.0 },
-  bossTurn: at => ({ from: v(at.x * 0.55 + 0.9, 2.6, at.z + 6.9), to: v(at.x * 0.45 - 0.1, 3.25, -1.2), fov: 0.86 }),
+      : { from: v(6.4, 1.7, boss.z + 6.1), to: v(-0.35, 2.75, boss.z + 1.5), fov: 0.96 },
+  bossTurn: at => ({ from: v(at.x * 0.55 + 0.9, 2.6, at.z + 6.9), to: v(at.x * 0.68 - 0.1, 3.05, -1.2), fov: 0.88 }),
   // De profil aussi, du côté où aucune colonne ni aucun compagnon ne gêne.
   counter: (_, boss) => ({ from: boss.add(v(boss.x > 1 ? -4.8 : 5.9, 1.6, 1.1)), to: boss.add(v(0, 2.8, 1.15)), fov: 1.0 }),
   enrage: (_, boss) => ({ from: boss.add(v(0.9, 3.9, 6.2)), to: boss.add(v(0, 5.75, 0.4)), fov: 0.7 }),
+  // Colosse et mage : de face, pendant qu'ils rassemblent leurs forces. Puis `impact` et `requiem` prennent la suite.
+  ultimate: (at, boss) =>
+    at.x < -1
+      ? { from: at.add(v(1.7, 1.5, -3.9)), to: at.add(v(-0.1, 2.3, 0.2)), fov: 0.86 }
+      : at.x > 1
+        ? { from: at.add(v(-2.2, 1.7, -4.3)), to: at.add(v(0.1, 1.9, 0)), fov: 0.86 }
+        : { from: v(6.0, 1.9, boss.z + 6.4), to: v(0.2, 2.6, boss.z + 2.0), fov: 0.98 },
+  impact: (_, boss) => ({ from: v(4.5, 1.2, boss.z + 8.6), to: v(0.4, 2.9, boss.z + 2.0), fov: 1.02 }),
+  requiem: () => ({ from: v(1.5, 2.3, 11.2), to: v(0, 4.1, -4), fov: 0.95 }),
+  broken: (_, boss) => ({ from: boss.add(v(2.5, 1.4, 6.4)), to: boss.add(v(0, 3.0, 0.2)), fov: 0.82 }),
   end: () => ({ from: v(-4.4, 1.6, 9.4), to: v(0.4, 2.6, -2), fov: 0.8 }),
 };
 
@@ -49,6 +63,9 @@ export function createCameraRig(scene: Scene, homeOf: (actor: ActorId) => Vector
   let progress = 1;
   let duration = 1;
   let trauma = 0;
+  let wanted = 0;
+  let tight = 0;
+  let kick = 0;
 
   const mix = (): Pose => {
     const t = ease(progress);
@@ -70,7 +87,15 @@ export function createCameraRig(scene: Scene, homeOf: (actor: ActorId) => Vector
     shake(power) {
       trauma = Math.min(1, trauma + power);
     },
+    focus(amount) {
+      wanted = amount;
+    },
+    punch(power) {
+      kick = Math.max(kick, power);
+    },
     update(dtMs, nowMs) {
+      tight += (wanted - tight) * (1 - Math.exp(-dtMs / 90));
+      kick = Math.max(0, kick - dtMs / 240);
       progress = Math.min(1, progress + dtMs / duration);
       trauma = Math.max(0, trauma - dtMs / 450);
       const current = mix();
@@ -81,7 +106,7 @@ export function createCameraRig(scene: Scene, homeOf: (actor: ActorId) => Vector
       const shake = v(Math.sin(t * 61) * jolt, Math.sin(t * 73 + 1) * jolt, 0);
       camera.position.copyFrom(current.from).addInPlace(drift).addInPlace(shake);
       camera.setTarget(current.to.add(shake.scale(0.5)));
-      camera.fov = current.fov;
+      camera.fov = current.fov * (1 - 0.055 * tight - 0.05 * kick * kick);
     },
   };
 }

@@ -1,8 +1,8 @@
 import { BOSS_ATTACKS, type BossAttackId } from '../data/boss';
 import type { Rng } from './rng';
 
-const CALM: readonly BossAttackId[] = ['slash', 'chain', 'wave'];
-const ENRAGED: readonly BossAttackId[] = ['slash', 'fury', 'wave'];
+const CALM: readonly BossAttackId[] = ['slash', 'chain', 'wave', 'sweep', 'pierce'];
+const ENRAGED: readonly BossAttackId[] = ['slash', 'fury', 'wave', 'sweep', 'pierce'];
 
 /** Tirage pondéré, sans jamais donner trois fois de suite la même attaque. */
 export function chooseAttack(rng: Rng, history: readonly BossAttackId[], enraged: boolean): BossAttackId {

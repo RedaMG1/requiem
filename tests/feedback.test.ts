@@ -5,7 +5,7 @@ import type { HitResult } from '../src/core/defense';
 
 const hit = (result: Partial<HitResult>, hero: 'mage' | 'duelist' = 'mage', damage = 0): CombatEvent => ({
   type: 'hitResolved', hero, damage,
-  result: { id: 1, outcome: 'hit', offsetMs: null, parryable: false, miss: null, ...result },
+  result: { id: 1, outcome: 'hit', offsetMs: null, perfect: false, parryable: false, miss: null, ...result },
 });
 const words = (...events: CombatEvent[]) => {
   const feedback = createFeedback();
@@ -15,6 +15,7 @@ const words = (...events: CombatEvent[]) => {
 
 test.each([
   [{ outcome: 'parried' }, 'Parade'],
+  [{ outcome: 'parried', perfect: true }, 'Parade parfaite'],
   [{ outcome: 'dodged' }, 'Esquive'],
   [{ outcome: 'dodged', parryable: true }, 'Parable !'],
   [{ outcome: 'jumped' }, 'Saut'],
@@ -27,7 +28,7 @@ test('aucun appui : pas de mot, les dégâts suffisent', () => {
   expect(words(hit({ miss: 'none' }))).toEqual([]);
 });
 test('un appui tardif affiche Trop tard', () => {
-  expect(words(hit({ miss: 'none' }), { type: 'press', hero: 'mage', kind: 'parry', result: 'late' })).toEqual(['Trop tard']);
+  expect(words(hit({ miss: 'none' }), { type: 'press', heroes: ['mage'], kind: 'parry', result: 'late' })).toEqual(['Trop tard']);
 });
 test('une onde sur trois héros ne donne qu’un mot', () => {
   expect(words(hit({ outcome: 'jumped' }, 'mage'), hit({ outcome: 'jumped' }, 'duelist'))).toEqual(['Saut']);
@@ -35,7 +36,7 @@ test('une onde sur trois héros ne donne qu’un mot', () => {
 test('les dégâts s’affichent sur celui qui les prend', () => {
   const feedback = createFeedback();
   feedback.push(hit({ miss: 'none' }, 'mage', 30), 0);
-  feedback.push({ type: 'bossDamaged', amount: 40, by: 'duelist', counter: false }, 0);
+  feedback.push({ type: 'bossDamaged', amount: 40, by: 'duelist', counter: false, timed: false }, 0);
   expect(feedback.list(0).map(f => [f.on, f.text])).toEqual([['mage', '30'], ['boss', '40']]);
 });
 test('un message disparaît après un moment', () => {
@@ -43,4 +44,31 @@ test('un message disparaît après un moment', () => {
   feedback.push(hit({ outcome: 'parried' }), 0);
   expect(feedback.list(500)).toHaveLength(1);
   expect(feedback.list(2000)).toHaveLength(0);
+});
+
+test('un nouveau mot remplace l’ancien, les chiffres restent', () => {
+  const feedback = createFeedback();
+  feedback.push(hit({ miss: 'none' }, 'mage', 30), 0);
+  feedback.push({ ...hit({ id: 2, outcome: 'parried' }) }, 100);
+  feedback.push({ ...hit({ id: 3, outcome: 'dodged' }) }, 200);
+  expect(feedback.list(200).map(f => f.text)).toEqual(['30', 'Esquive']);
+});
+test('frappe juste : le mot et un chiffre qui ressort', () => {
+  const feedback = createFeedback();
+  feedback.push({ type: 'bossDamaged', amount: 52, by: 'duelist', counter: false, timed: true }, 0);
+  expect(feedback.list(0).map(f => [f.text, f.tone])).toEqual([['Frappe juste', 'perfect'], ['52', 'perfect']]);
+});
+test('frappe manquée : Trop tôt', () => {
+  expect(words({ type: 'strike', hero: 'duelist', result: 'early' })).toEqual(['Trop tôt']);
+  expect(words({ type: 'strike', hero: 'duelist', result: 'armed' })).toEqual([]);
+});
+test('PA volés, soins et rupture se voient', () => {
+  const feedback = createFeedback();
+  feedback.push({ type: 'drained', hero: 'mage', amount: 2 }, 0);
+  feedback.push({ type: 'healed', hero: 'duelist', amount: 30 }, 0);
+  feedback.push({ type: 'healed', hero: 'colossus', amount: 0 }, 0);
+  feedback.push({ type: 'broken', endMs: 1000 }, 0);
+  expect(feedback.list(0).map(f => [f.on, f.kind, f.text])).toEqual([
+    ['mage', 'drain', '−2 PA'], ['duelist', 'heal', '+30'], ['boss', 'word', 'Brisé'],
+  ]);
 });

@@ -82,11 +82,21 @@ export function createMenu(combat: Combat): Menu {
     return `${Math.round(tuning.estocDamage * (1 + combat.state.elan * tuning.elanStep))} dégâts, dépense l’Élan`;
   };
 
+  const ultimateDetail = (id: HeroId) => {
+    if (id === 'colossus') return `${tuning.quakeDamage} dégâts, retarde beaucoup le boss`;
+    if (id === 'mage') return `${tuning.requiemDamage + tuning.requiemPerMark * combat.state.boss.marks} dégâts, rend ${tuning.requiemHeal} PV à l’équipe`;
+    return `4 coups de ${Math.round(tuning.danceDamage * (1 + combat.state.elan * tuning.elanStep))}, dépense l’Élan`;
+  };
+
   const actions = (id: HeroId): Entry[] => {
     const { potions } = combat.state;
     const entries: Entry[] = [
       { label: HEROES[id].attackName, cost: '+1 PA', detail: attackDetail(id), reason: null, run: order({ type: 'attack' }) },
       { label: HEROES[id].skillName, cost: `${HEROES[id].skillCost} PA`, detail: skillDetail(id), reason: skillReason(id), run: order({ type: 'skill' }) },
+      {
+        label: HEROES[id].ultimateName, cost: `${tuning.ultimateCost} PA`, detail: ultimateDetail(id),
+        reason: combat.can({ type: 'ultimate' }) ? null : `${tuning.ultimateCost} PA requis`, run: order({ type: 'ultimate' }),
+      },
     ];
     if (id === 'colossus') {
       entries.push({ label: 'Rempart', cost: `${tuning.guardCost} PA`, detail: 'Défend à la place du prochain allié visé', reason: guardReason(), run: order({ type: 'guard' }) });

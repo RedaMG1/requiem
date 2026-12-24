@@ -2,7 +2,16 @@
 
 Jeu d'aventure au tour par tour, en 3D, dans le navigateur. Pendant le tour de l'ennemi, tout se joue en temps réel : parade, esquive, saut.
 
-**État : premier combat en construction.** Les règles sont codées et testées. La salle et les personnages s'affichent. L'interface arrive ensuite.
+**État : premier combat jouable, du titre au bilan.** Il attend la validation de Reda avant l'exploration et l'histoire.
+
+| | Clavier | Manette | Tactile |
+| --- | --- | --- | --- |
+| Parade | F | RB | Bouton, ou toucher la scène |
+| Esquive | D | B | Bouton |
+| Saut | Espace | A | Bouton |
+| Frappe juste, pendant ses attaques | F, Espace ou Entrée | RB ou A | Toucher la scène |
+| Menus | Flèches, Entrée, Retour arrière | Croix, A, B | Toucher |
+| Pause | Échap | Start | |
 
 ## Lancer
 
@@ -11,7 +20,7 @@ npm install
 npm run dev        # http://localhost:5173
 ```
 
-Node 22 ou plus récent.
+Node 22.22, 24.15 ou plus récent.
 
 ## Commandes utiles
 
@@ -20,14 +29,21 @@ Node 22 ou plus récent.
 | `npm test` | Règles du combat, défenses, commandes |
 | `npm run balance` | 500 combats simulés par niveau de joueur |
 | `npm run e2e` | La page dans un vrai navigateur (`npx playwright install chromium` la première fois) |
+| `node scripts/perf/measure.mjs http://localhost:5199 > apres.json` | Coût du jeu image par image et à-coups, sur un combat entier (servir d'abord `npm run build:test`) |
+| `node scripts/perf/compare.mjs scripts/perf/baseline.json apres.json` | Compare avec la version du 23/12 et vérifie les limites |
 | `npm run build` | Version à mettre en ligne, dans `dist/` |
+| `npm run build:share` | La même en un seul paquet, dans `dist-share/` |
 | `node scripts/assets.mjs` | Retélécharge et reprépare les modèles 3D |
+| `node scripts/make-sounds.mjs` | Refabrique tous les sons et la musique (ffmpeg requis) |
+
+Pour essayer une situation précise en développement, dans l'adresse : `?open=pierce,sweep` (premiers coups du boss), `?ap=6&actor=mage&marks=3`, `?enraged`, `?rupture=98`, `?bossHp=100`, `?bot=average&speed=4`, `?level=4` (qualité la plus légère).
 
 ## Organisation
 
 - `src/core` : moteur de combat en TypeScript pur, sans 3D
-- `src/data` : héros, boss, réglages. C'est ici qu'on change les chiffres
-- `src/scene` : salle, personnages, lumière, caméra
+- `src/data` : héros, boss, niveaux de difficulté, réglages. C'est ici qu'on change les chiffres
+- `src/scene` : salle, personnages, tissus, lumière, caméra, effets, qualité
+- `src/audio` : sons et musique
 - `src/input` : horloge du jeu, clavier, manette
 - `src/ui` : interface React
 - `docs/superpowers` : conception et plan

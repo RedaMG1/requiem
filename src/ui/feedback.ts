@@ -4,8 +4,8 @@ import type { ActorId } from '../core/types';
 
 export interface Feedback {
   id: number;
-  kind: 'word' | 'damage' | 'heal';
-  tone: 'good' | 'bad' | 'info';
+  kind: 'word' | 'damage' | 'heal' | 'drain';
+  tone: 'perfect' | 'good' | 'bad' | 'info';
   text: string;
   on: ActorId;
   at: number;
@@ -21,7 +21,7 @@ const LIFETIME_MS = 1100;
 function wordFor(result: HitResult): Pick<Feedback, 'text' | 'tone'> | null {
   switch (result.outcome) {
     case 'parried':
-      return { text: 'Parade', tone: 'good' };
+      return result.perfect ? { text: 'Parade parfaite', tone: 'perfect' } : { text: 'Parade', tone: 'good' };
     case 'dodged':
       return result.parryable ? { text: 'Parable !', tone: 'info' } : { text: 'Esquive', tone: 'info' };
     case 'jumped':
@@ -41,6 +41,8 @@ export function createFeedback(): FeedbackQueue {
   let lastHitId = -1;
 
   const add = (item: Omit<Feedback, 'id'>) => {
+    // Un seul mot à la fois : dans un enchaînement, le dernier compte.
+    if (item.kind === 'word') items = items.filter(other => other.kind !== 'word');
     items.push({ ...item, id: nextId });
     nextId += 1;
   };
@@ -48,8 +50,9 @@ export function createFeedback(): FeedbackQueue {
   return {
     push(event, at) {
       if (event.type === 'press' && event.result === 'late') {
-        add({ kind: 'word', tone: 'bad', text: 'Trop tard', on: event.hero, at });
+        add({ kind: 'word', tone: 'bad', text: 'Trop tard', on: event.heroes[0]!, at });
       }
+      if (event.type === 'strike' && event.result === 'early') add({ kind: 'word', tone: 'bad', text: 'Trop tôt', on: event.hero, at });
       if (event.type === 'hitResolved') {
         const word = event.result.id === lastHitId ? null : wordFor(event.result);
         lastHitId = event.result.id;
@@ -57,8 +60,12 @@ export function createFeedback(): FeedbackQueue {
         if (event.damage > 0) add({ kind: 'damage', tone: 'bad', text: String(event.damage), on: event.hero, at });
       }
       if (event.type === 'bossDamaged') {
-        add({ kind: 'damage', tone: 'good', text: String(event.amount), on: 'boss', at });
+        if (event.timed) add({ kind: 'word', tone: 'perfect', text: 'Frappe juste', on: 'boss', at });
+        add({ kind: 'damage', tone: event.timed ? 'perfect' : 'good', text: String(event.amount), on: 'boss', at });
       }
+      if (event.type === 'drained') add({ kind: 'drain', tone: 'bad', text: `−${event.amount} PA`, on: event.hero, at });
+      if (event.type === 'healed' && event.amount > 0) add({ kind: 'heal', tone: 'good', text: `+${event.amount}`, on: event.hero, at });
+      if (event.type === 'broken') add({ kind: 'word', tone: 'perfect', text: 'Brisé', on: 'boss', at });
     },
     list(now) {
       items = items.filter(item => now - item.at < LIFETIME_MS);

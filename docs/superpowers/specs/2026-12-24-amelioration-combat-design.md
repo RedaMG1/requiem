@@ -1,12 +1,14 @@
 # Requiem : amélioration du premier combat
 
-Demande de Reda, le 24/12/2026 : la parade est trop dure (« add a slow motion »), et le jeu doit être plus fluide, plus beau, avec de meilleures animations et un combat plus riche. Complète `2026-12-23-premier-combat-design.md`. En cas de contradiction, ce document l'emporte.
+Demande de Reda, le 24/12/2026 : la parade est trop dure (« add a slow motion »), et le jeu doit être plus fluide, plus beau, avec de meilleures animations et un combat plus riche. Complète `2026-12-23-premier-combat-design.md`. **En cas de contradiction, ce document l'emporte.**
+
+Toutes les durées sont en temps du jeu, sauf mention contraire : pendant un ralenti, elles durent plus longtemps pour le joueur.
 
 ## 1. Une parade juste
 
 | | Histoire | Normal (par défaut) | Maître |
 | --- | --- | --- | --- |
-| Fenêtre de parade | 220 ms | 170 ms | 130 ms |
+| Fenêtre de parade, avant l'impact | 220 ms | 170 ms | 130 ms |
 | Fenêtre d'esquive | 320 ms | 290 ms | 260 ms |
 | Fenêtre de saut | 360 ms | 330 ms | 300 ms |
 | Tolérance après l'impact | 80 ms | 60 ms | 40 ms |
@@ -14,22 +16,27 @@ Demande de Reda, le 24/12/2026 : la parade est trop dure (« add a slow motion �
 | Cercle de timing | oui | oui | non |
 | Dégâts reçus | × 0,7 | × 1 | × 1 |
 
-- **Ralenti :** il commence 320 ms avant l'impact, et s'arrête dès que la bonne défense est lancée ou que le coup est tombé.
-- **Cercle :** il se referme sur le héros visé et touche sa cible exactement à l'impact. Sa couleur dit quoi faire : or pour parer ou esquiver, bleu pâle pour esquiver seulement, rouge orangé pour sauter.
+- **Ralenti :** il commence 320 ms avant l'impact, ou 40 ms avant l'ouverture de la fenêtre si elle s'ouvre plus tôt. Il s'arrête dès que la défense est lancée ou que le coup est tombé. C'est une aide à la défense : « Réduire les effets » ne le coupe pas.
+- **Cercle :** il apparaît 720 ms avant l'impact, se referme sur chaque héros visé et atteint sa cible exactement à l'impact. Il s'allume quand un appui serait accepté, et porte la touche à presser. Sa couleur dit quoi faire : or pour parer ou esquiver, bleu pour esquiver seulement, rouge orangé pour sauter. La lame du boss chauffe dans la même couleur.
 - **Parade parfaite :** appui à 60 ms ou moins de l'impact. Rapporte 2 PA au lieu de 1 et remplit davantage la Rupture.
-- Le choix se fait sur l'écran titre et en pause. Il est gardé dans le navigateur.
+- **Trop tard :** un appui en retard est signalé, mais ne bloque plus la défense du coup suivant.
+- **Son immédiat :** chaque appui s'entend tout de suite, accepté ou non.
+- Le choix du niveau se fait sur l'écran titre et en pause, à la souris ou aux flèches gauche et droite. Il est gardé dans le navigateur, et vaut dès le coup suivant.
+- Le premier coup du boss est toujours une Taillade, le plus simple à lire. Le nom de chaque coup s'affiche, avec sa réponse, sauf en Maître où seul le nom reste.
 
 ## 2. Fluidité
 
-- Tous les effets sont affichés une fois pendant le chargement : aucun à-coup la première fois qu'on les voit en combat.
-- Les pièces fixes d'un visage ou d'un casque sont fusionnées. Objectif : 90 dessins par image au plus, ombres comprises (mesurés avant et après).
-- Trois qualités, choisies au démarrage puis ajustées : haute (reflets au sol, ombres 1024, anticrénelage ×4), moyenne (sans reflets), basse (ombres 512, sans anticrénelage ×4). Un téléphone démarre en moyenne.
-- L'appui déclenche un son et un geste dans l'image qui suit.
+- Tous les effets, tous les sons et tous les niveaux de qualité sont préparés pendant le chargement. Rien n'est compilé ni téléchargé pendant le combat.
+- Les pièces fixes d'un personnage sont fusionnées par matière.
+- Cinq niveaux de qualité : haute, moyenne, légère, basse, minimale. Un ordinateur commence en haute, un écran tactile en moyenne. Sous 56 images par seconde pendant 2 s, on descend d'un cran, seulement quand c'est au joueur de choisir ou hors combat. Un niveau qui a ramé n'est jamais réessayé. Si le plus léger ne change rien, l'écran est bridé : on revient à la belle image.
+- L'interface et les sons répondent à l'appui lui-même, sans attendre l'image suivante.
+
+Limites vérifiées par `scripts/perf`, sur le combat complet : 90 dessins par image au plus, ombres et reflets compris ; 150 000 triangles ; 150 Ko de mémoire jetée par image ; aucun programme graphique ni aucune texture créés pendant le combat.
 
 ## 3. Combat plus riche
 
-- **Frappe juste :** pendant l'attaque d'un héros, appuyer (Espace, F, Entrée, ou le bouton « Frappe ») dans les 170 ms avant l'impact donne × 1,3 aux dégâts. Un appui trop tôt annule le bonus de ce coup.
-- **Rupture :** une jauge de 0 à 100 sous la vie du boss. Parade +12, parade parfaite +20, contre-attaque +20, attaque +3, compétence +8, bélier +18, ultime +15, Séisme +30, frappe juste +4. À 100, à la fin de l'action en cours, le boss est **brisé** : il perd un tour et subit × 1,5 jusqu'à son tour suivant. La jauge repart alors à 0.
+- **Frappe juste :** pendant l'attaque, la compétence ou l'ultime d'un héros, appuyer quand le cercle se ferme sur le boss donne × 1,3 aux dégâts du coup. La fenêtre est celle de la parade du niveau. F, Espace, Entrée, un clic ou un toucher de la scène, RB ou A à la manette. Un appui trop tôt annule le bonus de ce coup ; à plus de 420 ms de l'impact, il est ignoré.
+- **Rupture :** une jauge de 0 à 100 sous la vie du boss. Parade +10, parade parfaite +16, contre-attaque +16, attaque +3, compétence +6 (bélier +14), ultime +12 (Séisme +24), frappe juste +3 en plus. À 100, à la fin de l'action en cours, le boss est **brisé** : il perd un tour et subit × 1,5 jusqu'à son tour suivant. La jauge repart à 0 et ne monte pas pendant ce temps. Si la colère arrive en même temps, elle passe d'abord.
 - **Ultimes, 6 PA :**
 
 | Héros | Ultime | Effet |
@@ -42,19 +49,28 @@ Demande de Reda, le 24/12/2026 : la parade est trop dure (« add a slow motion �
 
 | Coup | Cible | Dégâts | Impact | Réponse |
 | --- | --- | --- | --- | --- |
-| Fauche | Les trois | 35 | 1,4 s | Parade ou esquive, un seul appui pour tous. Parée : +1 PA à chacun |
-| Étreinte | 1 héros | 55, et retire 2 PA | 1,35 s | Esquive seulement |
+| Fauche | Les trois | 35 | 1,4 s | Parade ou esquive, un seul appui pour tous. Parée : +1 PA à chacun, même parfaite |
+| Saignée | 1 héros | 55, et retire 2 PA | 1,35 s | Esquive seulement |
 
-- **Équilibre visé en Normal** (taux de réussite supposés) : débutant 10 à 40 %, moyen 60 à 90 %, bon 93 % et plus. La vie du boss est ajustée pour garder un combat de 3 à 5 minutes.
+- **Rempart** prend les coups qui visent un seul héros, Saignée comprise. Il ne détourne ni la Fauche ni l'Onde, et reste levé.
+- **Vie du boss :** 2 000 PV au lieu de 1 400, pour compenser les nouveaux dégâts.
+- **Équilibre en Normal**, sur 500 combats simulés par niveau de joueur (taux de réussite supposés, temps de réflexion de 4 s par tour, ralentis non comptés) :
+
+| Joueur | Victoires | Durée d'une victoire | Objectif |
+| --- | --- | --- | --- |
+| Débutant | 12 % | 3,9 min | 10 à 40 % |
+| Moyen | 91 % | 3,0 min | 60 à 93 % |
+| Bon | 100 % | 2,3 min | 93 % et plus |
 
 ## 4. Animations et image
 
-- Traînée lumineuse derrière chaque lame, et éclat au moment où le coup part.
-- Manches amples à la place des bras d'origine, et armes redessinées : longue lame d'exécution, épée fine, grande hache, crosse à lanterne.
-- Le boss recule et son bras rebondit quand on le pare. Il s'agenouille quand il est brisé.
-- Reflets des bougies et de la rosace sur le sol (qualité haute), brume basse, vitraux latéraux, tissu brodé.
-- Mouvements de caméra plus souples, léger rapprochement pendant le ralenti.
+- Traînée lumineuse derrière chaque lame.
+- Manches amples à la place des bras d'origine, et armes dessinées par le code : lame d'exécution, épée fine, grande hache, crosse à lanterne.
+- Tissus brodés, avec un emblème par personnage. Le col suit le corps, l'ourlet traîne.
+- Le boss met tout son poids dans chaque coup : il se fléchit et se penche. Une parade renvoie sa lame et le repousse. Brisé, il s'agenouille.
+- Reflets des bougies et de la rosace sur le sol, brume basse, vitraux latéraux. Le métal et la cire reflètent la nef.
+- Le cadre se resserre pendant le ralenti. Chaque ultime a ses plans.
 
 ## Hors de cette passe
 
-Exploration, histoire, sauvegarde, équipement : inchangé, après validation du combat.
+Exploration, histoire, sauvegarde, équipement : inchangé, après validation du combat. Un vrai réglage pour téléphone reste à faire : cette passe le rend jouable, sans plus.

@@ -5,9 +5,12 @@ import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
+import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
 import { readFile } from '../files';
+import type { ArmBones } from './garment';
+import type { Weapon } from './weapons';
 
 export interface PlayOptions {
   loop?: boolean;
@@ -22,18 +25,24 @@ export interface ActorView {
   readonly head: TransformNode;
   readonly hand: TransformNode;
   readonly chest: TransformNode;
+  readonly arms: readonly [ArmBones, ArmBones];
+  readonly weapon: Weapon;
   readonly meshes: AbstractMesh[];
+  /** Bras et mains. */
+  readonly limbs: readonly AbstractMesh[];
   play(clip: string, options?: PlayOptions): void;
   /** Fige l'animation à un instant précis : c'est l'horloge du jeu qui la fait avancer. */
-  setClipTime(clip: string, seconds: number): void;
+  setClipTime(clip: string, seconds: number, fadeMs?: number): void;
   readonly clip: string;
+  has(clip: string): boolean;
+  /** Fléchit le corps, de 0 à 1 : la robe reste au sol et le torse descend. */
+  crouch: number;
   duration(clip: string): number;
   update(dtMs: number): void;
 }
 
 export interface ActorDef {
   model: string;
-  weapon?: string;
   idle: string;
   position: Vector3;
   /** Angle autour de la verticale, en radians. */
@@ -47,7 +56,6 @@ export interface ActorDef {
   reach: number;
   /** Épaisseur des bras et des mains. */
   armScale: number;
-  weaponScale?: Vector3;
   /** Incline l'arme dans la main, en radians. */
   weaponTilt?: number;
 }
@@ -64,6 +72,8 @@ interface Layer {
 /** Hauteur de l'os du torse couché, puis debout, en unités du modèle. */
 const LYING = 0.25;
 const UPRIGHT = 0.6;
+/** Part de la hauteur ajoutée que le corps perd en se fléchissant complètement. */
+const CROUCH_DEPTH = 0.62;
 
 export async function loadModel(scene: Scene, name: string) {
   const container = await LoadAssetContainerAsync(await readFile(`assets/${name}.glb`), scene, { pluginExtension: '.glb' });
@@ -82,8 +92,8 @@ export function setSurface(meshes: readonly AbstractMesh[], tint: Color3, metall
   }
 }
 
-export async function createActor(scene: Scene, def: ActorDef): Promise<ActorView> {
-  const [body, weapon] = await Promise.all([loadModel(scene, def.model), def.weapon ? loadModel(scene, def.weapon) : null]);
+export async function createActor(scene: Scene, def: ActorDef, weapon: Weapon): Promise<ActorView> {
+  const body = await loadModel(scene, def.model);
   const root = new TransformNode(def.model, scene);
   root.position.copyFrom(def.position);
   root.rotation.y = def.facing;
@@ -100,20 +110,22 @@ export async function createActor(scene: Scene, def: ActorDef): Promise<ActorVie
   const head = find('head');
   const hand = find('handslot.r');
   const chest = find('chest');
-  // Du modèle d'origine on ne garde que les bras : tout le reste est caché par le costume.
-  for (const mesh of body.meshes) if (mesh.getTotalVertices() > 0 && !/_Arm(Left|Right)/.test(mesh.name)) mesh.setEnabled(false);
   for (const name of ['lowerarm.l', 'lowerarm.r', 'wrist.l', 'wrist.r']) find(name).position.scaleInPlace(def.reach);
   for (const name of ['upperarm.l', 'upperarm.r']) find(name).scaling.setAll(def.armScale);
-  setSurface(body.meshes, def.tint);
-  if (weapon) {
-    for (const node of weapon.rootNodes) {
-      node.parent = hand;
-      (node as TransformNode).rotationQuaternion = null;
-      (node as TransformNode).rotation.set(0, Math.PI, def.weaponTilt ?? 0);
-      if (def.weaponScale) (node as TransformNode).scaling.copyFrom(def.weaponScale);
-    }
-    setSurface(weapon.meshes, new Color3(0.75, 0.72, 0.7), 0.55, 0.38);
+  setSurface(body.meshes, def.tint, 0, 0.62);
+  const arms = body.meshes.filter((m): m is Mesh => m instanceof Mesh && m.getTotalVertices() > 0);
+  // Les deux bras partagent le même squelette : un seul dessin suffit.
+  const { skeleton } = arms[0]!;
+  const joined = arms.every(m => m.skeleton === skeleton) ? Mesh.MergeMeshes(arms, true) : null;
+  if (joined) {
+    joined.skeleton = skeleton;
+    joined.name = `${def.model}-arms`;
+    joined.parent = posture;
   }
+  const limbs = joined ? [joined] : arms;
+  weapon.node.parent = hand;
+  weapon.node.rotation.set(0, Math.PI, def.weaponTilt ?? 0);
+  const armOf = (side: 'l' | 'r'): ArmBones => ({ shoulder: find(`upperarm.${side}`), elbow: find(`lowerarm.${side}`), wrist: find(`wrist.${side}`) });
 
   const groups = new Map(body.animationGroups.map(group => [group.name, group]));
   for (const group of groups.values()) group.stop();
@@ -141,10 +153,15 @@ export async function createActor(scene: Scene, def: ActorDef): Promise<ActorVie
     head,
     hand,
     chest,
-    meshes: [...body.meshes, ...(weapon?.meshes ?? [])].filter(m => m.getTotalVertices() > 0 && m.isEnabled()),
+    arms: [armOf('l'), armOf('r')],
+    weapon,
+    limbs,
+    meshes: [...limbs, ...weapon.meshes],
+    crouch: 0,
     get clip() {
       return layers.at(-1)?.group.name ?? '';
     },
+    has: clip => groups.has(clip),
     duration: clip => {
       const group = groups.get(clip);
       return group ? lengthOf(group) : 0;
@@ -152,9 +169,9 @@ export async function createActor(scene: Scene, def: ActorDef): Promise<ActorVie
     play(clip, { loop = false, fadeMs: fade = 140, speed = 1 } = {}) {
       push(clip, { seconds: 0, speed, loop, manual: false }, fade);
     },
-    setClipTime(clip, seconds) {
+    setClipTime(clip, seconds, fade = 90) {
       const top = layers.at(-1);
-      if (top?.group.name !== clip || !top.manual) push(clip, { seconds, speed: 1, loop: false, manual: true }, 90);
+      if (top?.group.name !== clip || !top.manual) push(clip, { seconds, speed: 1, loop: false, manual: true }, fade);
       layers.at(-1)!.seconds = seconds;
     },
     update(dtMs) {
@@ -181,7 +198,7 @@ export async function createActor(scene: Scene, def: ActorDef): Promise<ActorVie
       // Debout, le corps est rehaussé. À terre, il redescend au sol.
       const height = Vector3.Distance(chest.getAbsolutePosition(), posture.getAbsolutePosition()) / def.scale;
       const standing = Math.min(1, Math.max(0, (chest.getAbsolutePosition().y / def.scale - posture.position.y - LYING) / (UPRIGHT - LYING)));
-      posture.position.y = def.lift * standing * Math.min(1, height / UPRIGHT);
+      posture.position.y = def.lift * standing * Math.min(1, height / UPRIGHT) * (1 - view.crouch * CROUCH_DEPTH);
     },
   };
   view.play(def.idle, { loop: true, fadeMs: 0 });

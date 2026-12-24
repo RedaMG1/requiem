@@ -53,3 +53,31 @@ test('reset oublie les effets en cours', () => {
   tempo.update(10);
   expect(clock.scale).toBe(1);
 });
+
+test('la concentration ralentit en douceur, puis relâche plus vite qu’un ralenti', () => {
+  const { clock, tempo } = setup();
+  tempo.focus(0.5);
+  tempo.update(16);
+  expect(clock.scale).toBeLessThan(1);
+  expect(clock.scale).toBeGreaterThan(0.5);
+  tempo.update(100);
+  expect(clock.scale).toBeCloseTo(0.5);
+  tempo.focus(1);
+  tempo.update(200);
+  expect(clock.scale).toBeCloseTo(1);
+});
+test('concentration et arrêt sur image : l’arrêt gagne', () => {
+  const { clock, tempo } = setup();
+  tempo.focus(0.5);
+  tempo.update(100);
+  tempo.hitStop(80);
+  tempo.update(110);
+  expect(clock.scale).toBeLessThan(0.1);
+});
+test('concentration pendant un ralenti : on garde le plus lent des deux, sans les cumuler', () => {
+  const { clock, tempo } = setup();
+  tempo.focus(0.5);
+  tempo.slowMo(0.35, 600);
+  tempo.update(100);
+  expect(clock.scale).toBeCloseTo(0.35);
+});

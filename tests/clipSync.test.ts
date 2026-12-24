@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { clipTimeAt, strikeAt, travelAt } from '../src/scene/clipSync';
+import { clipTimeAt, reboundAt, strikeAt, travelAt, weightAt } from '../src/scene/clipSync';
 
 describe('clipTimeAt : la lame touche à l’impact', () => {
   test.each([[0, 0], [650, 0.18], [900, 0.43], [1000, 0.53]])('à %i ms → %f s', (t, seconds) => {
@@ -12,6 +12,15 @@ describe('clipTimeAt : la lame touche à l’impact', () => {
   test('un coup très rapide n’a jamais de temps négatif', () => {
     expect(clipTimeAt(0, 200, 0.4)).toBeGreaterThanOrEqual(0);
     expect(clipTimeAt(200, 200, 0.4)).toBeCloseTo(0.4);
+  });
+  test('la lame s’arme vite, puis reste suspendue avant de partir', () => {
+    const [half, late] = [clipTimeAt(325, 900, 0.43), clipTimeAt(585, 900, 0.43)];
+    expect(half).toBeGreaterThan(0.18 * 0.7);
+    expect(0.18 - late).toBeLessThan(0.01);
+  });
+  test('après l’impact, le geste s’amortit au lieu de repartir pour un tour', () => {
+    expect(clipTimeAt(950, 900, 0.75, 250, 0.3)).toBeGreaterThan(0.78);
+    expect(clipTimeAt(5000, 900, 0.75, 250, 0.3)).toBeCloseTo(1.05);
   });
   test('le geste n’avance jamais à reculons', () => {
     const times = Array.from({ length: 120 }, (_, i) => clipTimeAt(i * 10, 900, 0.27));
@@ -44,4 +53,20 @@ describe('travelAt : aller, frapper, revenir', () => {
     expect(travelAt(600, 600, 1300)).toBe(1);
     expect(travelAt(1300, 600, 1300)).toBe(0);
   });
+});
+
+test('reboundAt : la lame parée repart en arrière d’un coup, puis revient', () => {
+  expect(reboundAt(-10)).toBe(0);
+  expect(reboundAt(0)).toBe(0);
+  expect(reboundAt(90)).toBe(1);
+  expect(reboundAt(200)).toBeLessThan(0.8);
+  expect(reboundAt(400)).toBe(0);
+});
+
+test('weightAt : tout le poids du corps est dans la lame à l’impact, puis il se redresse', () => {
+  expect(weightAt(500, 900)).toBe(0);
+  expect(weightAt(900, 900)).toBe(1);
+  expect(weightAt(1000, 900)).toBe(1);
+  expect(weightAt(1200, 900)).toBeLessThan(1);
+  expect(weightAt(1700, 900)).toBe(0);
 });

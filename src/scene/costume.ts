@@ -4,162 +4,200 @@ import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder';
 import { CreateLathe } from '@babylonjs/core/Meshes/Builders/latheBuilder';
 import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder';
-import { CreateTorus } from '@babylonjs/core/Meshes/Builders/torusBuilder';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
 import type { ActorId } from '../core/types';
 import { faceLines, sculptFace, traceOnFace, waxTear } from './face';
-import { createMaterial } from './materials';
-import { Robe, type RobeDef } from './robe';
+import { Garment, type BodyBones, type Clothes } from './garment';
+import { Assembly, createMaterial, hoop, rgb, type Kit } from './materials';
 
 export interface Costume {
   readonly meshes: Mesh[];
+  /** Les pièces qui dessinent la silhouette : assez pour une ombre ou un reflet. */
+  readonly silhouette: Mesh[];
   /** Fissures du masque, de 0 à 1. Sans effet sur les héros. */
   setCracks(amount: number): void;
   update(dtMs: number, nowMs: number): void;
 }
 
-interface Bones {
-  root: TransformNode;
-  chest: TransformNode;
+interface Bones extends BodyBones {
   head: TransformNode;
 }
 
-const rgb = (r: number, g: number, b: number) => new Color3(r, g, b);
-
-/** Robe longue et pèlerine de chaque personnage. */
-const CLOTHES: Record<ActorId, { robe: RobeDef; mantle: RobeDef; cloth: Color3; trim: Color3 }> = {
+const CLOTHES: Record<ActorId, Clothes> = {
   duelist: {
-    robe: { profile: [0.13, 0.24, 0.27, 0.27, 0.3, 0.36, 0.43, 0.51, 0.58], depth: 0.86, folds: 9, foldDepth: 0.13, length: 1, collar: 0.34 },
-    mantle: { profile: [0.12, 0.24, 0.31, 0.34, 0.36, 0.39], depth: 0.84, folds: 7, foldDepth: 0.1, length: 0.33, collar: 0.35, trim: { color: [2.6, 9, 4.5], hem: 0.17 } },
-    cloth: rgb(0.115, 0.012, 0.016), trim: rgb(0.075, 0.009, 0.013),
+    robe: { profile: [0.13, 0.23, 0.26, 0.255, 0.27, 0.32, 0.39, 0.47, 0.55, 0.61], depth: 0.86, folds: 9, foldDepth: 0.15, length: 1, collar: 0.34 },
+    mantle: { profile: [0.12, 0.24, 0.31, 0.34, 0.36, 0.4], depth: 0.84, folds: 7, foldDepth: 0.1, length: 0.36, collar: 0.35 },
+    sleeve: { radii: [0.12, 0.13, 0.13, 0.14, 0.17, 0.21, 0.26], droop: 1.5 },
   },
   colossus: {
-    robe: { profile: [0.16, 0.33, 0.37, 0.36, 0.37, 0.41, 0.47, 0.53, 0.59], depth: 0.84, folds: 11, foldDepth: 0.1, length: 1, collar: 0.34 },
-    mantle: { profile: [0.15, 0.34, 0.44, 0.48, 0.5, 0.53], depth: 0.8, folds: 9, foldDepth: 0.09, length: 0.36, collar: 0.35, trim: { color: [2, 1.9, 1.8], hem: 0.17 } },
-    cloth: rgb(0.115, 0.085, 0.06), trim: rgb(0.17, 0.12, 0.075),
+    robe: { profile: [0.16, 0.33, 0.37, 0.36, 0.37, 0.41, 0.47, 0.53, 0.6], depth: 0.84, folds: 11, foldDepth: 0.11, length: 1, collar: 0.34 },
+    mantle: { profile: [0.15, 0.34, 0.44, 0.48, 0.5, 0.54], depth: 0.8, folds: 9, foldDepth: 0.09, length: 0.4, collar: 0.35 },
+    sleeve: { radii: [0.16, 0.17, 0.17, 0.17, 0.18, 0.2, 0.22], droop: 0.7 },
   },
   mage: {
-    robe: { profile: [0.12, 0.22, 0.24, 0.24, 0.29, 0.37, 0.47, 0.57, 0.67], depth: 0.92, folds: 12, foldDepth: 0.14, length: 1, collar: 0.33 },
-    mantle: { profile: [0.12, 0.25, 0.33, 0.38, 0.41], depth: 0.88, folds: 8, foldDepth: 0.08, length: 0.36, collar: 0.36 },
-    cloth: rgb(0.2, 0.19, 0.2), trim: rgb(0.05, 0.045, 0.06),
+    robe: { profile: [0.12, 0.22, 0.24, 0.24, 0.27, 0.33, 0.42, 0.52, 0.61, 0.7], depth: 0.92, folds: 12, foldDepth: 0.15, length: 1, collar: 0.33 },
+    mantle: { profile: [0.12, 0.25, 0.33, 0.38, 0.42], depth: 0.88, folds: 8, foldDepth: 0.09, length: 0.38, collar: 0.36 },
+    sleeve: { radii: [0.12, 0.13, 0.14, 0.16, 0.21, 0.28, 0.34], droop: 1.9 },
   },
   boss: {
-    robe: { profile: [0.1, 0.22, 0.26, 0.26, 0.27, 0.28, 0.31, 0.36, 0.42, 0.5, 0.59, 0.67], depth: 0.86, folds: 13, foldDepth: 0.2, length: 1, collar: 0.12, trim: { color: [4.6, 6, 4.2], stole: [0.12, 0.3] } },
-    mantle: { profile: [0.1, 0.23, 0.31, 0.35, 0.37, 0.39, 0.43], depth: 0.84, folds: 11, foldDepth: 0.16, length: 0.5, collar: 0.14, trim: { color: [4.4, 6, 4.2], stole: [0.2, 0.42] } },
-    cloth: rgb(0.05, 0.03, 0.03), trim: rgb(0.06, 0.034, 0.034),
+    robe: { profile: [0.1, 0.22, 0.26, 0.26, 0.27, 0.28, 0.31, 0.36, 0.42, 0.5, 0.59, 0.7], depth: 0.86, folds: 13, foldDepth: 0.21, length: 1, collar: 0.12 },
+    mantle: { profile: [0.1, 0.23, 0.31, 0.35, 0.37, 0.4, 0.45], depth: 0.84, folds: 11, foldDepth: 0.17, length: 0.52, collar: 0.14 },
+    sleeve: { radii: [0.11, 0.12, 0.13, 0.15, 0.19, 0.25, 0.32], droop: 2.1 },
   },
 };
 
-export function createCostume(scene: Scene, id: ActorId, bones: Bones): Costume {
-  const def = CLOTHES[id];
-  const cloth = createMaterial(scene, `${id}-cloth`, { color: def.cloth, roughness: 0.86, twoSided: true });
-  const trim = createMaterial(scene, `${id}-trim`, { color: def.trim, roughness: 0.9, twoSided: true });
+const HOLLOW = rgb(0.003, 0.003, 0.004);
+const IRON = rgb(0.4, 0.36, 0.33);
+
+type Add = (mesh: Mesh, material: PBRMaterial, color: Color3, parent?: TransformNode) => Mesh;
+
+export function createCostume(scene: Scene, id: ActorId, bones: Bones, cloth: PBRMaterial, kit: Kit): Costume {
   const phase = { duelist: 0, colossus: 1.7, mage: 3.1, boss: 4.6 }[id];
-  const robes = [
-    new Robe(scene, def.robe, bones.chest, bones.root, cloth, phase),
-    new Robe(scene, def.mantle, bones.chest, bones.root, trim, phase + 0.6),
-  ];
+  const garment = new Garment(scene, id, CLOTHES[id], bones, cloth, phase);
 
   const mount = new TransformNode(`${id}-head`, scene);
   mount.parent = bones.head;
   mount.scaling.setAll({ duelist: 0.68, colossus: 0.76, mage: 0.68, boss: 0.92 }[id]);
   mount.position.y = { duelist: 0.06, colossus: 0.04, mage: 0.06, boss: 0.27 }[id];
-  const meshes: Mesh[] = robes.map(r => r.mesh);
-  const add = <T extends Mesh>(mesh: T, material: PBRMaterial, parent: TransformNode = mount): T => {
-    mesh.material = material;
-    mesh.parent = parent;
-    mesh.isPickable = false;
-    meshes.push(mesh);
+
+  const parts = new Assembly();
+  const loose: Mesh[] = [];
+  /** Les pièces d'un même os et d'une même matière seront fusionnées à la fin. */
+  const add: Add = (mesh, material, color, parent = mount) => {
+    pending.push(() => parts.add(mesh, material, color, parent));
     return mesh;
   };
+  const pending: (() => void)[] = [];
   const lathe = (points: readonly (readonly [number, number])[], arc = 1, tessellation = 28) =>
-    CreateLathe('lathe', { shape: points.map(([x, y]) => new Vector3(x, y, 0)), tessellation, arc, closed: arc === 1, sideOrientation: Mesh.DOUBLESIDE }, scene);
-  const voidBlack = createMaterial(scene, `${id}-void`, { color: rgb(0.002, 0.002, 0.003), roughness: 1 });
-  const iron = createMaterial(scene, `${id}-iron`, { color: rgb(0.34, 0.31, 0.29), roughness: 0.42, metallic: 0.85 });
+    CreateLathe('lathe', { shape: points.map(([x, y]) => new Vector3(x, y, 0)), tessellation, arc, closed: arc === 1 }, scene);
+  const sphere = (diameter: number, segments: number, at: [number, number, number], size: [number, number, number] = [1, 1, 1], slice = 1) => {
+    const mesh = CreateSphere('sphere', { diameter, segments, slice }, scene);
+    mesh.position.set(...at);
+    mesh.scaling.set(...size);
+    return mesh;
+  };
 
   /** Capuche ouverte vers l'avant, avec une pointe qui retombe derrière. */
-  const hood = (material: PBRMaterial, width: number) => {
-    const shell = add(lathe([[0.5, -0.24], [0.54, 0.02], [0.55, 0.3], [0.5, 0.58], [0.37, 0.84], [0.17, 1.02], [0, 1.08]], 0.74), material);
-    shell.scaling.set(width, 1, width);
-    // L'ouverture de la capuche regarde vers l'avant (+Z).
-    shell.rotation.y = Math.PI * (1.5 - 0.26);
-    return shell;
+  const hood = (color: Color3, width: number, lining: Color3) => {
+    const points = [[0.5, -0.24], [0.54, 0.02], [0.55, 0.3], [0.5, 0.58], [0.37, 0.84], [0.17, 1.02], [0, 1.08]] as const;
+    for (const [grow, tone] of [[1, color], [0.95, lining]] as const) {
+      const shell = lathe(points.map(([x, y]) => [x * grow, y * (grow === 1 ? 1 : 0.97)] as const), 0.74, 34);
+      shell.scaling.set(width, 1, width);
+      // L'ouverture de la capuche regarde vers l'avant (+Z).
+      shell.rotation.y = Math.PI * (1.5 - 0.26);
+      add(shell, kit.matte, tone);
+    }
   };
 
   let setCracks = (_amount: number) => {};
 
   if (id === 'duelist') {
-    hood(cloth, 0.98);
-    const shade = add(CreateSphere('void', { diameter: 1, segments: 14 }, scene), voidBlack);
-    shade.scaling.set(0.8, 0.86, 0.62);
-    shade.position.set(0, 0.32, -0.07);
+    hood(rgb(0.13, 0.014, 0.019), 0.98, rgb(0.035, 0.005, 0.007));
+    add(sphere(1, 14, [0, 0.32, -0.07], [0.8, 0.86, 0.62]), kit.matte, HOLLOW);
     // Masque d'os, enfoncé dans l'ombre de la capuche.
-    const bone = createMaterial(scene, 'bone', { color: rgb(0.2, 0.165, 0.135), roughness: 0.6 });
     const mask = new TransformNode('mask', scene);
     mask.parent = mount;
     mask.position.set(0, 0.02, 0.02);
     mask.scaling.setAll(0.78);
-    add(sculptFace(scene), bone, mask);
-    for (const line of faceLines(scene)) add(line, voidBlack, mask);
+    const face = sculptFace(scene, 26);
+    face.parent = mask;
+    add(face, kit.satin, rgb(0.3, 0.25, 0.2));
+    for (const line of faceLines(scene)) {
+      line.parent = mask;
+      add(line, kit.matte, HOLLOW);
+    }
+    // Agrafe de cape.
+    const clasp = hoop(scene, 0.065, 0.03, 18);
+    clasp.position.set(0, 0.16, 0.255);
+    clasp.rotation.x = 1.25;
+    add(clasp, kit.iron, rgb(0.7, 0.42, 0.18), bones.chest);
   } else if (id === 'colossus') {
-    // Heaume : un seau de fer, une fente, une arête.
-    add(lathe([[0, 1.12], [0.14, 1.09], [0.3, 0.94], [0.39, 0.7], [0.41, 0.36], [0.39, -0.1], [0.33, -0.24]]), iron);
-    const slit = add(CreateSphere('slit', { diameter: 1, segments: 10 }, scene), voidBlack);
-    slit.scaling.set(0.62, 0.05, 0.3);
-    slit.position.set(0, 0.46, 0.28);
-    const ridge = add(CreateCylinder('ridge', { height: 1.02, diameter: 0.07, tessellation: 6 }, scene), iron);
+    // Heaume : un seau de fer, une fente, une arête, des trous d'aération.
+    add(lathe([[0, 1.12], [0.14, 1.09], [0.3, 0.94], [0.39, 0.7], [0.41, 0.36], [0.39, -0.1], [0.33, -0.24]]), kit.iron, IRON);
+    add(sphere(1, 10, [0, 0.46, 0.28], [0.62, 0.05, 0.3]), kit.matte, HOLLOW);
+    const ridge = CreateCylinder('ridge', { height: 1.02, diameter: 0.07, tessellation: 6 }, scene);
     ridge.position.set(0, 0.36, 0.4);
-    const band = add(CreateTorus('band', { diameter: 0.8, thickness: 0.06, tessellation: 28 }, scene), iron);
-    band.position.y = 0.58;
+    add(ridge, kit.iron, rgb(0.55, 0.36, 0.17));
+    for (const y of [0.58, -0.08]) {
+      const band = hoop(scene, 0.4, 0.05, 28);
+      band.position.y = y;
+      add(band, kit.iron, rgb(0.5, 0.33, 0.16));
+    }
+    for (const x of [-0.24, -0.16, 0.16, 0.24]) {
+      for (const y of [0.1, 0.2]) add(sphere(0.035, 5, [x, y, 0.335]), kit.matte, HOLLOW);
+    }
     for (const side of [-1, 1]) {
-      const plate = add(CreateSphere('plate', { diameter: 1, segments: 14, slice: 0.55 }, scene), iron, bones.chest);
-      plate.scaling.set(0.42, 0.36, 0.42);
-      plate.position.set(side * 0.36, 0.2, 0);
-      plate.rotation.z = side * -0.5;
+      for (const [i, size] of [0.44, 0.36, 0.29].entries()) {
+        const plate = sphere(1, 14, [side * (0.35 + i * 0.075), 0.23 - i * 0.075, 0], [size, size * 0.8, size], 0.55);
+        plate.rotation.z = side * -(0.5 + i * 0.22);
+        add(plate, kit.iron, IRON.scale(1 - i * 0.12), bones.chest);
+      }
     }
   } else if (id === 'mage') {
     // Grand chapeau et voile de deuil.
-    const felt = createMaterial(scene, 'felt', { color: rgb(0.035, 0.03, 0.042), roughness: 0.95, twoSided: true });
-    const hat = add(lathe([[1.08, 0.42], [1.05, 0.46], [0.74, 0.58], [0.46, 0.64], [0.43, 0.74], [0.4, 0.96], [0.36, 1.05], [0.2, 1.09], [0, 1.1]], 1, 36), felt);
+    const felt = rgb(0.04, 0.035, 0.05);
+    const hat = lathe([[1.08, 0.42], [1.05, 0.46], [0.74, 0.58], [0.46, 0.64], [0.43, 0.74], [0.4, 0.96], [0.36, 1.05], [0.2, 1.09], [0, 1.1]], 1, 40);
     hat.rotation.x = -0.1;
+    add(hat, kit.matte, felt);
+    const ribbon = lathe([[0.452, 0.65], [0.444, 0.79]], 1, 30);
+    ribbon.rotation.x = -0.1;
+    add(ribbon, kit.satin, rgb(0.34, 0.3, 0.38));
     const veil = createMaterial(scene, 'veil', { color: rgb(0.02, 0.018, 0.026), roughness: 1, twoSided: true });
-    veil.alpha = 0.86;
-    add(lathe([[0.5, 0.6], [0.5, 0.3], [0.48, 0.0], [0.5, -0.34], [0.56, -0.66]], 1, 32), veil);
-    add(CreateSphere('void', { diameter: 0.9, segments: 12 }, scene), voidBlack).position.y = 0.34;
-    const pin = add(CreateSphere('pin', { diameter: 0.12, segments: 8 }, scene), createMaterial(scene, 'pin', { color: rgb(0.8, 0.4, 0.1), emissive: rgb(1.6, 0.6, 0.14) }));
-    pin.position.set(0, 0.68, 0.5);
+    veil.alpha = 0.82;
+    add(lathe([[0.5, 0.6], [0.5, 0.3], [0.48, 0.0], [0.5, -0.34], [0.56, -0.66]], 1, 32), veil, Color3.White());
+    add(sphere(0.9, 12, [0, 0.34, 0]), kit.matte, HOLLOW);
+    const pin = createMaterial(scene, 'pin', { color: rgb(0.8, 0.4, 0.1), emissive: rgb(1.6, 0.6, 0.14) });
+    add(sphere(0.12, 8, [0, 0.68, 0.5]), pin, Color3.White());
   } else {
-    setCracks = createWatcher(scene, add, lathe, cloth, voidBlack, mount);
+    const cracks = createWatcher(scene, add, lathe, kit, mount);
+    loose.push(...cracks.meshes);
+    setCracks = cracks.set;
   }
+  for (const run of pending) run();
 
+  const solid = parts.build();
+  const headgear = solid.filter(m => m.parent === mount && m.material === (id === 'colossus' ? kit.iron : kit.matte));
   return {
-    meshes,
+    meshes: [garment.mesh, ...solid, ...loose],
+    silhouette: [garment.mesh, ...headgear],
     setCracks: amount => setCracks(amount),
-    update(dtMs, nowMs) {
-      for (const robe of robes) robe.update(dtMs, nowMs);
-    },
+    update: (dtMs, nowMs) => garment.update(dtMs, nowMs),
   };
 }
 
-type Add = <T extends Mesh>(mesh: T, material: PBRMaterial, parent?: TransformNode) => T;
 type Lathe = (points: readonly (readonly [number, number])[], arc?: number, tessellation?: number) => Mesh;
 
 /** Visage du Veilleur : yeux clos, larmes de cire, capuche et cercle de fer. */
-function createWatcher(scene: Scene, add: Add, lathe: Lathe, cloth: PBRMaterial, hollow: PBRMaterial, mount: TransformNode) {
-  const porcelain = createMaterial(scene, 'porcelain', { color: rgb(0.52, 0.45, 0.37), roughness: 0.4 });
-  const wax = createMaterial(scene, 'tears', { color: rgb(0.62, 0.42, 0.2), roughness: 0.3, emissive: rgb(0.05, 0.022, 0.005) });
-  add(sculptFace(scene), porcelain);
-  for (const line of faceLines(scene)) add(line, hollow);
+function createWatcher(scene: Scene, add: Add, lathe: Lathe, kit: Kit, mount: TransformNode): { meshes: Mesh[]; set(amount: number): void } {
+  add(sculptFace(scene, 36), kit.satin, rgb(0.52, 0.45, 0.37));
+  for (const line of faceLines(scene)) add(line, kit.matte, HOLLOW);
   for (const side of [-1, 1]) {
     for (const [dx, length, width] of [[-0.055, 0.36, 0.013], [-0.012, 0.66, 0.018], [0.034, 0.2, 0.011], [0.07, 0.47, 0.014]] as const) {
-      add(waxTear(scene, side * (0.155 + dx), length * (side > 0 ? 1 : 0.86), width), wax);
+      add(waxTear(scene, side * (0.155 + dx), length * (side > 0 ? 1 : 0.86), width), kit.satin, rgb(0.72, 0.47, 0.22));
     }
   }
 
-  const shell = add(lathe([[0.58, -0.5], [0.62, -0.1], [0.62, 0.35], [0.56, 0.72], [0.4, 1.02], [0.18, 1.22], [0, 1.28]], 0.72), cloth);
-  shell.rotation.y = Math.PI * (1.5 - 0.28);
+  const points = [[0.58, -0.5], [0.62, -0.1], [0.62, 0.35], [0.56, 0.72], [0.4, 1.02], [0.18, 1.22], [0, 1.28]] as const;
+  for (const [grow, color] of [[1, rgb(0.055, 0.034, 0.036)], [0.96, rgb(0.018, 0.01, 0.011)]] as const) {
+    const shell = lathe(points.map(([x, y]) => [x * grow, y] as const), 0.72, 34);
+    shell.rotation.y = Math.PI * (1.5 - 0.28);
+    add(shell, kit.matte, color);
+  }
+
+  const iron = rgb(0.36, 0.27, 0.18);
+  const ring = hoop(scene, CROWN_RADIUS, 0.05, 56);
+  ring.rotation.x = Math.PI / 2;
+  ring.position.set(0, CROWN_Y, CROWN_Z);
+  add(ring, kit.iron, iron);
+  for (let i = 0; i < 12; i++) {
+    const spoke = CreateCylinder('spoke', { height: 0.34, diameterTop: 0.012, diameterBottom: 0.035, tessellation: 5 }, scene);
+    const angle = (i / 12) * Math.PI * 2;
+    spoke.position.set(Math.sin(angle) * (CROWN_RADIUS + 0.14), CROWN_Y + Math.cos(angle) * (CROWN_RADIUS + 0.14), CROWN_Z);
+    spoke.rotation.z = -angle;
+    add(spoke, kit.iron, iron);
+  }
 
   const ember = createMaterial(scene, 'ember', { color: Color3.Black() });
   const lines: [number, number][][] = [
@@ -168,32 +206,25 @@ function createWatcher(scene: Scene, add: Add, lathe: Lathe, cloth: PBRMaterial,
     [[0.17, 0.41], [0.25, 0.3], [0.2, 0.18], [0.24, 0.06]],
     [[-0.05, 0.86], [0.02, 0.72]],
   ];
-  const cracks = lines.map(line => {
+  const traces = lines.map(line => {
     // Points intermédiaires, pour que la fissure épouse le relief.
     const path = line.slice(1).flatMap(([bx, by], i) => {
       const [ax, ay] = line[i]!;
       return [0, 0.25, 0.5, 0.75].map(t => [ax + (bx - ax) * t, ay + (by - ay) * t] as const);
     });
-    return add(traceOnFace(scene, [...path, line.at(-1)!], t => 0.011 * (1 - t * 0.6), 0.001), ember);
+    return traceOnFace(scene, [...path, line.at(-1)!], t => 0.011 * (1 - t * 0.6), 0.001);
   });
-
-  const iron = createMaterial(scene, 'crown', { color: rgb(0.3, 0.24, 0.18), roughness: 0.45, metallic: 0.9 });
-  const ring = add(CreateTorus('ring', { diameter: CROWN_RADIUS * 2, thickness: 0.05, tessellation: 56 }, scene), iron, mount);
-  ring.rotation.x = Math.PI / 2;
-  ring.position.set(0, CROWN_Y, CROWN_Z);
-  for (let i = 0; i < 12; i++) {
-    const spoke = add(CreateCylinder('spoke', { height: 0.34, diameterTop: 0.012, diameterBottom: 0.035, tessellation: 5 }, scene), iron, mount);
-    const angle = (i / 12) * Math.PI * 2;
-    spoke.position.set(Math.sin(angle) * (CROWN_RADIUS + 0.14), CROWN_Y + Math.cos(angle) * (CROWN_RADIUS + 0.14), CROWN_Z);
-    spoke.rotation.z = -angle;
-  }
-
-  const setCracks = (amount: number) => {
-    for (const crack of cracks) crack.setEnabled(amount > 0.01);
-    ember.emissiveColor = new Color3(6, 1.7, 0.35).scale(amount);
+  const crack = Mesh.MergeMeshes(traces, true, true)!;
+  crack.name = 'cracks';
+  crack.material = ember;
+  crack.parent = mount;
+  crack.isPickable = false;
+  const set = (amount: number) => {
+    crack.setEnabled(amount > 0.01);
+    ember.emissiveColor.set(6 * amount, 1.7 * amount, 0.35 * amount);
   };
-  setCracks(0);
-  return setCracks;
+  set(0);
+  return { meshes: [crack], set };
 }
 
 const CROWN_RADIUS = 1.12;

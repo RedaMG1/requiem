@@ -1,9 +1,10 @@
 import { createCombat, type Combat, type CombatEvent, type CombatStart, type Command } from '../src/core/combat';
 import type { BossAttackId } from '../src/data/boss';
+import type { DifficultyId } from '../src/data/difficulty';
 import type { DefenseKind, HeroId } from '../src/core/types';
 
-export function setup(start: CombatStart = {}, seed = 1) {
-  const combat = createCombat({ seed, start });
+export function setup(start: CombatStart = {}, seed = 1, difficulty: DifficultyId = 'normal', opening: BossAttackId[] = []) {
+  const combat = createCombat({ seed, start, difficulty, opening });
   const events: CombatEvent[] = [];
   combat.on(e => events.push(e));
   combat.advance(0);
@@ -19,12 +20,12 @@ export function play(combat: Combat, command: Command): boolean {
 
 type BossAttackEvent = Extract<CombatEvent, { type: 'bossAttack' }>;
 
-/** Ouvre sur un tour du boss, avec la première graine qui donne l'attaque voulue. */
-export function bossTurn(wanted: { attack: BossAttackId; target?: HeroId; redirected?: boolean }, start: CombatStart = {}) {
+/** Ouvre sur un tour du boss avec l'attaque voulue, et la première graine qui donne la cible voulue. */
+export function bossTurn(wanted: { attack: BossAttackId; target?: HeroId; redirected?: boolean }, start: CombatStart = {}, difficulty: DifficultyId = 'normal') {
   for (let seed = 1; seed < 2000; seed++) {
-    const run = setup({ ...start, actor: 'boss' }, seed);
+    const run = setup({ ...start, actor: 'boss' }, seed, difficulty, [wanted.attack]);
     const event = run.events.find((e): e is BossAttackEvent => e.type === 'bossAttack');
-    if (event?.attack !== wanted.attack) continue;
+    if (!event) continue;
     if (wanted.target && event.targets[0] !== wanted.target) continue;
     if (wanted.redirected !== undefined && event.redirected !== wanted.redirected) continue;
     return { ...run, event };

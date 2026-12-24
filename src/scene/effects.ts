@@ -14,6 +14,8 @@ import type { ActorId, HeroId } from '../core/types';
 import { tuning } from '../data/tuning';
 import { createFlames } from './candles';
 import type { SceneRig } from './engine';
+import { createTimingRing, type TimingRing } from './timingRing';
+import { createTrail, type Trail } from './trails';
 
 export interface Effects {
   /** Gerbe d'étincelles d'un choc de lames. */
@@ -31,11 +33,24 @@ export interface Effects {
   /** L'onde part du boss et atteint les héros après `ms`. */
   wave(ms: number): void;
   setMarks(count: number): void;
+  /** Traînée derrière l'arme. */
+  trail(of: ActorId, ms: number, color: Color3): void;
+  /** La lame du boss rougeoie jusqu'au coup qui part dans `ms`, dans la couleur de la bonne réponse. */
+  heat(ms: number, color: Color3): void;
+  /** Le sol se soulève autour de ce personnage. */
+  quake(at: ActorId): void;
+  /** Toutes les bougies envoient une flamme au boss, qui arrivent après `ms`. */
+  requiem(ms: number): void;
+  readonly ring: TimingRing;
+  /** Montre chaque effet une fois, pour que rien ne se prépare pendant le combat. */
+  rehearse(): void;
   update(dtMs: number, nowMs: number): void;
   clear(): void;
 }
 
 const GROUND_SIZE = 40;
+const EMBER_TINT = new Color3(1, 0.32, 0.07);
+const DUST_TINT = new Color3(0.62, 0.5, 0.4);
 
 const GROUND_VERTEX = `
 precision highp float;
@@ -47,7 +62,7 @@ void main() { vPos = position.xz; gl_Position = viewProjection * world * vec4(po
 const GROUND_FRAGMENT = `
 precision highp float;
 varying vec2 vPos;
-uniform float charge; uniform float radius; uniform float ring; uniform float time;
+uniform float charge; uniform float radius; uniform float ring; uniform float time; uniform vec3 tint;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
 float noise(vec2 p) {
   vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -62,7 +77,7 @@ void main() {
   vec3 color = vec3(1.0, 0.26, 0.05) * glow * (0.22 + veins * 2.4);
   float edge = exp(-pow((d - radius) / 0.34, 2.0));
   float trail = smoothstep(radius - 3.4, radius, d) * step(d, radius);
-  color += (vec3(1.0, 0.62, 0.24) * edge * 2.6 + vec3(1.0, 0.25, 0.05) * trail * (0.35 + veins)) * ring;
+  color += (mix(tint, vec3(1.0, 0.86, 0.6), 0.35) * edge * 2.6 + tint * trail * (0.25 + veins)) * ring;
   gl_FragColor = vec4(color, 1.0);
 }`;
 
@@ -98,6 +113,7 @@ const BURSTS = {
   blood: { count: 36, color1: new Color4(0.7, 0.08, 0.05, 1), color2: new Color4(0.35, 0.03, 0.03, 1), size: [0.03, 0.1], life: [0.25, 0.6], power: [1.5, 4.5], spread: 0.9, lift: 0.6, gravity: -8 },
   ember: { count: 80, color1: new Color4(1, 0.6, 0.2, 1), color2: new Color4(1, 0.25, 0.05, 1), size: [0.03, 0.11], life: [0.3, 1], power: [1.5, 6], spread: 1, lift: 0.7, gravity: -1.5 },
   gust: { count: 26, color1: new Color4(0.5, 0.42, 0.36, 0.35), color2: new Color4(0.35, 0.3, 0.27, 0.25), size: [0.12, 0.4], life: [0.3, 0.75], power: [0.8, 2.4], spread: 1, lift: 0.18, gravity: 0.4 },
+  rubble: { count: 90, color1: new Color4(0.5, 0.43, 0.38, 0.9), color2: new Color4(0.28, 0.23, 0.2, 0.8), size: [0.05, 0.22], life: [0.4, 1.1], power: [3, 9], spread: 0.8, lift: 1.5, gravity: -13 },
   motes: { count: 44, color1: new Color4(1, 0.85, 0.55, 1), color2: new Color4(1, 0.65, 0.3, 1), size: [0.03, 0.08], life: [0.7, 1.5], power: [0.5, 1.5], spread: 0.35, lift: 1.3, gravity: 0.6 },
 } satisfies Record<string, Burst>;
 
@@ -109,7 +125,7 @@ export function createEffects(rig: SceneRig): Effects {
     (Object.entries(BURSTS) as [keyof typeof BURSTS, Burst][]).map(([name, def]) => {
       const system = new ParticleSystem(name, 220, scene);
       system.particleTexture = radial;
-      system.blendMode = name === 'gust' || name === 'blood' ? ParticleSystem.BLENDMODE_STANDARD : ParticleSystem.BLENDMODE_ADD;
+      system.blendMode = name === 'gust' || name === 'blood' || name === 'rubble' ? ParticleSystem.BLENDMODE_STANDARD : ParticleSystem.BLENDMODE_ADD;
       system.color1 = def.color1;
       system.color2 = def.color2;
       system.colorDead = new Color4(def.color2.r, def.color2.g * 0.4, def.color2.b * 0.3, 0);
@@ -157,22 +173,36 @@ export function createEffects(rig: SceneRig): Effects {
   const ground = CreateGround('shock', { width: GROUND_SIZE, height: GROUND_SIZE }, scene);
   const shock = new ShaderMaterial('shock', scene, { vertexSource: GROUND_VERTEX, fragmentSource: GROUND_FRAGMENT }, {
     attributes: ['position'],
-    uniforms: ['world', 'viewProjection', 'charge', 'radius', 'ring', 'time'],
+    uniforms: ['world', 'viewProjection', 'charge', 'radius', 'ring', 'time', 'tint'],
     needAlphaBlending: true,
   });
   shock.alphaMode = Constants.ALPHA_ADD;
   shock.backFaceCulling = false;
   shock.disableDepthWrite = true;
   ground.material = shock;
-  ground.position.y = 0.05;
+  ground.position.y = 0.08;
   ground.isPickable = false;
   ground.setEnabled(false);
   const charge = { age: Infinity, ms: 1 };
-  const wave = { age: Infinity, ms: 1, reach: 1 };
+  const wave = { age: Infinity, ms: 1, reach: 1, origin: 'boss' as ActorId };
 
   const orbit = createFlames(scene, tuning.marksMax, 1.5);
   const shown = new Float32Array(tuning.marksMax);
   let marks = 0;
+
+  const trails = Object.fromEntries((Object.keys(rig.actors) as ActorId[]).map(id => [id, createTrail(scene, id, rig.actors[id].weapon)])) as Record<ActorId, Trail>;
+  const ring = createTimingRing(scene);
+
+  /** Flammes du Requiem : chacune part d'un cierge de l'allée et rejoint le boss par une courbe. */
+  const SOULS = 34;
+  const souls = createFlames(scene, SOULS, 1.15);
+  const soulPaths = Array.from({ length: SOULS }, (_, i) => {
+    const side = i % 2 ? 1 : -1;
+    const spread = ((i * 7919) % 101) / 101;
+    return { x: side * (4.6 + spread * 2.6), z: 7 - (i / SOULS) * 17, high: 3.5 + ((i * 31) % 17) / 6, late: (((i * 53) % 29) / 29) * 0.42, swirl: side * (0.8 + spread) };
+  });
+  const requiem = { age: Infinity, ms: 1 };
+  const heat = { age: Infinity, ms: 1, color: EMBER_TINT };
 
   const chest = (id: ActorId) => rig.actors[id].chest.getAbsolutePosition().clone();
   /** Point de contact : devant un héros, ou sur le devant de la robe du boss. */
@@ -203,7 +233,47 @@ export function createEffects(rig: SceneRig): Effects {
       wave.age = 0;
       wave.ms = ms;
       wave.reach = Math.abs(rig.homes.duelist.z - rig.actors.boss.root.position.z);
+      wave.origin = 'boss';
+      shock.setColor3('tint', EMBER_TINT);
       charge.age = Infinity;
+    },
+    trail: (of, ms, color) => trails[of].start(ms, color),
+    heat(ms, color) {
+      heat.age = 0;
+      heat.ms = ms;
+      heat.color = color;
+    },
+    quake(at) {
+      wave.age = 0;
+      wave.ms = 420;
+      wave.reach = 7;
+      wave.origin = at;
+      shock.setColor3('tint', DUST_TINT);
+      emit('rubble', rig.actors[at].root.position.add(new Vector3(0, 0.1, -1.2)));
+    },
+    requiem(ms) {
+      requiem.age = 0;
+      requiem.ms = ms;
+    },
+    ring,
+    rehearse() {
+      const front = rig.actors.duelist.root.position.add(new Vector3(0, 1.4, -0.6));
+      for (const name of Object.keys(systems) as (keyof typeof BURSTS)[]) emit(name, front, 0.1);
+      for (const flash of flashes) {
+        flash.mesh.position.copyFrom(front);
+        flash.age = 0;
+        flash.size = 0.05;
+      }
+      bolt.age = 0;
+      bolt.ms = 200;
+      bolt.from = front;
+      bolt.to = front;
+      charge.age = 0;
+      charge.ms = 5000;
+      requiem.age = 0;
+      requiem.ms = 3000;
+      for (const trail of Object.values(trails)) trail.start(200, EMBER_TINT);
+      ring.show({ size: 2, open: true, tone: 'parry' }, [front], false, 'keyboard');
     },
     setMarks(count) {
       if (count < marks) emit('ember', contact('boss'), 1);
@@ -212,8 +282,10 @@ export function createEffects(rig: SceneRig): Effects {
     update(dtMs, nowMs) {
       // Les particules suivent le temps du jeu, arrêts et ralentis compris.
       const speed = dtMs / 1000 / Math.max(0.0001, scene.getAnimationRatio());
+      for (const trail of Object.values(trails)) trail.update(dtMs);
       for (const system of Object.values(systems)) system.updateSpeed = speed;
 
+      ring.update(dtMs);
       for (const flash of flashes) {
         flash.age += dtMs;
         const t = flash.age / 170;
@@ -239,12 +311,34 @@ export function createEffects(rig: SceneRig): Effects {
       const rolling = spread < 1.9;
       ground.setEnabled(charging || rolling);
       if (charging || rolling) {
-        ground.position.x = rig.actors.boss.root.position.x;
-        ground.position.z = rig.actors.boss.root.position.z;
+        const { position } = rig.actors[rolling ? wave.origin : 'boss'].root;
+        ground.position.x = position.x;
+        ground.position.z = position.z;
         shock.setFloat('charge', charging ? (charge.age / charge.ms) ** 1.5 : 0);
         shock.setFloat('radius', rolling ? spread * wave.reach : 0);
         shock.setFloat('ring', rolling ? Math.max(0, 1 - Math.max(0, spread - 1) / 0.9) : 0);
         shock.setFloat('time', nowMs);
+      }
+
+      heat.age += dtMs;
+      const warm = heat.age < heat.ms ? (heat.age / heat.ms) ** 2 : Math.max(0, 1 - (heat.age - heat.ms) / 260);
+      rig.actors.boss.weapon.heat(heat.color, warm * 1.5);
+
+      requiem.age += dtMs;
+      const singing = requiem.age < requiem.ms + 80;
+      souls.mesh.setEnabled(singing);
+      if (singing) {
+        const goal = contact('boss');
+        const t = requiem.age / requiem.ms;
+        soulPaths.forEach(({ x, z, high, late, swirl }, i) => {
+          // Elles s'élèvent d'abord, puis se ruent toutes ensemble : elles arrivent au même instant.
+          const p = Math.min(1, Math.max(0, (t - late) / (1 - late)));
+          const rush = p ** 3;
+          const rise = Math.sin(Math.min(1, p * 1.25) * Math.PI * 0.5);
+          const twist = Math.sin(p * Math.PI) * swirl;
+          souls.set(i, x + (goal.x - x) * rush + twist * (1 - rush), 0.5 + (high - 0.5) * rise * (1 - rush) + goal.y * rush, z + (goal.z - z) * rush + twist * 0.6, p <= 0 || p >= 1 ? 0 : Math.min(1, p * 6));
+        });
+        souls.update(nowMs);
       }
 
       const center = chest('boss');
@@ -257,8 +351,12 @@ export function createEffects(rig: SceneRig): Effects {
       orbit.update(nowMs);
     },
     clear() {
-      charge.age = wave.age = bolt.age = Infinity;
+      charge.age = wave.age = bolt.age = requiem.age = heat.age = Infinity;
       marks = 0;
+      ring.clear();
+      for (const system of Object.values(systems)) system.reset();
+      for (const flash of flashes) flash.age = Infinity;
+      for (const trail of Object.values(trails)) trail.clear();
     },
   };
 }

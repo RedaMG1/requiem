@@ -10,13 +10,26 @@ const clamp = (t: number) => Math.min(1, Math.max(0, t));
 
 /**
  * Instant à afficher dans une animation d'attaque, pour que l'arme touche exactement à l'impact.
- * Le geste s'arme lentement, puis part à vitesse réelle dans les dernières `strikeMs`.
+ * Le geste s'arme vite, reste suspendu un instant, puis part à vitesse réelle dans les dernières `strikeMs`.
+ * Après l'impact il s'amortit, et s'arrête `followSec` plus loin.
  */
-export function clipTimeAt(tMs: number, impactMs: number, contactSec: number, strikeMs = STRIKE_MS): number {
+export function clipTimeAt(tMs: number, impactMs: number, contactSec: number, strikeMs = STRIKE_MS, followSec = Infinity): number {
   const strike = Math.min(strikeMs, impactMs, contactSec * 1000);
   const ready = impactMs - strike;
-  if (tMs >= ready) return contactSec + (tMs - impactMs) / 1000;
-  return (tMs / ready) * (contactSec - strike / 1000);
+  const after = (tMs - impactMs) / 1000;
+  if (after > 0 && followSec !== Infinity) return contactSec + followSec * (1 - Math.exp(-after / followSec));
+  if (tMs >= ready) return contactSec + after;
+  return (1 - (1 - tMs / ready) ** 3) * (contactSec - strike / 1000);
+}
+
+const BOUNCE_MS = 90;
+const SETTLE_MS = 270;
+
+/** Recul d'une lame parée : 0 au choc, 1 au plus loin, puis de nouveau 0. */
+export function reboundAt(sinceMs: number): number {
+  if (sinceMs <= 0) return 0;
+  if (sinceMs <= BOUNCE_MS) return Math.sin((sinceMs / BOUNCE_MS) * (Math.PI / 2));
+  return 1 - ease(clamp((sinceMs - BOUNCE_MS) / SETTLE_MS));
 }
 
 /** Coup d'un enchaînement en cours de jeu, avec le temps compté depuis le début de son geste. */
@@ -38,4 +51,14 @@ export function travelAt(tMs: number, impactMs: number, endMs: number): number {
   if (tMs < arrive) return ease(clamp(tMs / arrive));
   if (tMs < leave) return 1;
   return 1 - ease(clamp((tMs - leave) / (endMs - leave)));
+}
+
+const LEAN_MS = 260;
+const HOLD_MS = 130;
+const RISE_MS = 440;
+
+/** Poids porté dans le coup : 0 debout, 1 au moment de l'impact. */
+export function weightAt(tMs: number, impactMs: number): number {
+  if (tMs <= impactMs) return ease(clamp((tMs - impactMs + LEAN_MS) / LEAN_MS));
+  return 1 - ease(clamp((tMs - impactMs - HOLD_MS) / RISE_MS));
 }

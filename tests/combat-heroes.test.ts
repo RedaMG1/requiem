@@ -12,27 +12,27 @@ describe('duelliste', () => {
   test('attaque : 40 dégâts et 1 PA', () => {
     const { combat } = setup();
     play(combat, { type: 'attack' });
-    expect(combat.state.boss.hp).toBe(1360);
+    expect(combat.state.boss.hp).toBe(1960);
     expect(combat.state.heroes.duelist.ap).toBe(1);
   });
   test('les dégâts tombent à l’impact, pas à l’appui', () => {
     const { combat } = setup();
     combat.command({ type: 'attack' });
     combat.advance(599);
-    expect(combat.state.boss.hp).toBe(1400);
+    expect(combat.state.boss.hp).toBe(2000);
     combat.advance(1);
-    expect(combat.state.boss.hp).toBe(1360);
+    expect(combat.state.boss.hp).toBe(1960);
   });
   test('Élan 2 : 60 dégâts, puis l’Élan est dépensé', () => {
     const { combat } = setup({ elan: 2 });
     play(combat, { type: 'attack' });
-    expect(combat.state.boss.hp).toBe(1340);
+    expect(combat.state.boss.hp).toBe(1940);
     expect(combat.state.elan).toBe(0);
   });
   test('Estocade à Élan 4 : 240 dégâts et 3 PA dépensés', () => {
     const { combat } = setup({ elan: 4, ap: { duelist: 5 } });
     play(combat, { type: 'skill' });
-    expect(combat.state.boss.hp).toBe(1160);
+    expect(combat.state.boss.hp).toBe(1760);
     expect(combat.state.heroes.duelist.ap).toBe(2);
   });
   test('compétence refusée à 2 PA', () => {
@@ -52,7 +52,7 @@ describe('mage', () => {
   test('attaque : 25 dégâts et une marque', () => {
     const { combat } = setup({ actor: 'mage' });
     play(combat, { type: 'attack' });
-    expect(combat.state.boss).toMatchObject({ hp: 1375, marks: 1 });
+    expect(combat.state.boss).toMatchObject({ hp: 1975, marks: 1 });
   });
   test('quatre marques au plus', () => {
     const { combat } = setup({ actor: 'mage', marks: 4 });
@@ -62,7 +62,7 @@ describe('mage', () => {
   test('Éclat à 3 marques : 180 dégâts, marques effacées', () => {
     const { combat } = setup({ actor: 'mage', marks: 3, ap: { mage: 3 } });
     play(combat, { type: 'skill' });
-    expect(combat.state.boss).toMatchObject({ hp: 1220, marks: 0 });
+    expect(combat.state.boss).toMatchObject({ hp: 1820, marks: 0 });
   });
   test('Éclat sans marque : refusé', () => {
     const { combat } = setup({ actor: 'mage', ap: { mage: 5 } });
@@ -78,7 +78,7 @@ describe('colosse', () => {
     ram.command({ type: 'skill' });
     attack.advance(1000);
     ram.advance(1000);
-    expect(ram.state.boss.hp).toBe(1290);
+    expect(ram.state.boss.hp).toBe(1890);
     expect(attack.state.order.slice(1, 4)).toEqual(['duelist', 'boss', 'mage']);
     expect(ram.state.order.slice(1, 4)).toEqual(['duelist', 'mage', 'boss']);
   });
@@ -101,7 +101,7 @@ describe('soin et relèvement', () => {
     play(combat, { type: 'heal', target: 'duelist' });
     expect(combat.state.heroes.duelist.hp).toBe(100);
     expect(combat.state.potions).toBe(2);
-    expect(events).toContainEqual({ type: 'healed', hero: 'duelist' });
+    expect(events).toContainEqual({ type: 'healed', hero: 'duelist', amount: 20 });
   });
   test('soin refusé : à terre, vie pleine, ou plus de fiole', () => {
     expect(setup({ hp: { mage: 0 } }).combat.can({ type: 'heal', target: 'mage' })).toBe(false);
@@ -130,7 +130,7 @@ test('double appui sur Attaque : un seul ordre accepté', () => {
   expect(combat.command({ type: 'attack' })).toBe(true);
   expect(combat.command({ type: 'attack' })).toBe(false);
   combat.advance(1200);
-  expect(combat.state.boss.hp).toBe(1360);
+  expect(combat.state.boss.hp).toBe(1960);
   expect(events.filter(e => e.type === 'heroAction')).toHaveLength(1);
 });
 

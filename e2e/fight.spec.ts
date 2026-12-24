@@ -1,8 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
 
+/** Image la plus légère : ces essais tournent sans carte graphique. */
 const open = async (page: Page, query: string) => {
-  await page.goto(`/?${query}`);
+  await page.goto(`/?level=4&${query}`);
   await expect(page.locator('main')).toHaveAttribute('data-status', 'ready', { timeout: 60_000 });
+  // La scène a déjà été dessinée au chargement. Ensuite on ne teste que le jeu et l'interface.
+  await page.evaluate(() => ((window as any).requiem.rig.render = () => {}));
 };
 const begin = (page: Page) => page.getByRole('button', { name: 'Commencer' }).click();
 const bossHp = (page: Page) => page.getByRole('meter', { name: 'Vie du boss' }).getAttribute('aria-valuenow');
@@ -48,14 +51,14 @@ test('au clavier : choisir, valider, et lire pourquoi un ordre est impossible', 
   await expect(menu.locator('p')).toHaveText('40 dégâts');
   await page.keyboard.press('Enter');
   await expect(menu).toHaveCount(0);
-  await expect.poll(() => bossHp(page), { timeout: 30_000 }).toBe('1360');
+  await expect.poll(() => bossHp(page), { timeout: 30_000 }).toBe('1960');
 });
 
 test('à la souris : cliquer sur l’attaque suffit', async ({ page }) => {
   await open(page, 'seed=1');
   await begin(page);
   await page.getByRole('button', { name: /Taille/ }).click();
-  await expect.poll(() => bossHp(page), { timeout: 30_000 }).toBe('1360');
+  await expect.poll(() => bossHp(page), { timeout: 30_000 }).toBe('1960');
 });
 
 test('Échap met en pause : le combat n’avance plus, puis reprend', async ({ page }) => {
@@ -101,9 +104,51 @@ test('les réglages restent après un rechargement, et tous les sons se chargent
   await page.reload();
   await expect(page.locator('main')).toHaveAttribute('data-status', 'ready', { timeout: 60_000 });
   await expect(page.getByLabel('Réduire les effets')).toBeChecked();
-  const last = page.waitForResponse(/music2\.ogg/);
+  // Tous les sons sont lus dès l'écran titre : plus rien à charger une fois le combat commencé.
+  const late: string[] = [];
+  await page.waitForLoadState('networkidle');
+  page.on('request', request => late.push(request.url()));
   await begin(page);
-  expect((await last).status()).toBe(200);
   await page.waitForTimeout(1500);
+  expect(late).toEqual([]);
   expect(warnings).toEqual([]);
+});
+
+test('le niveau se choisit aux flèches ou à la souris, et reste après un rechargement', async ({ page }) => {
+  await open(page, 'seed=1');
+  await expect(page.getByRole('radio', { name: 'Normal' })).toBeChecked();
+  await page.keyboard.press('ArrowLeft');
+  await expect(page.getByRole('radio', { name: 'Histoire' })).toBeChecked();
+  await page.keyboard.press('ArrowLeft');
+  await expect(page.getByRole('radio', { name: 'Histoire' })).toBeChecked();
+  await page.getByText('Maître', { exact: true }).click();
+  await page.reload();
+  await expect(page.locator('main')).toHaveAttribute('data-status', 'ready', { timeout: 60_000 });
+  await expect(page.getByRole('radio', { name: 'Maître' })).toBeChecked();
+  await begin(page);
+  expect(await page.evaluate(() => (window as any).requiem.session().combat.difficulty)).toBe('master');
+});
+
+test('le temps ralentit avant un coup, et une parade le relâche', async ({ page }) => {
+  await open(page, 'seed=1&actor=boss&open=slash');
+  const scales = await page.evaluate(() => {
+    const r = (window as any).requiem;
+    r.rig.engine.stopRenderLoop();
+    r.rig.render = () => {};
+    let t = performance.now();
+    r.start();
+    const { combat } = r.session();
+    const until = (ms: number) => { while (combat.now < ms) r.frame((t += 16)); return r.clock.scale as number; };
+    const early = until(400);
+    const close = until(780);
+    const event = new KeyboardEvent('keydown', { code: 'KeyF', bubbles: true });
+    Object.defineProperty(event, 'timeStamp', { value: t });
+    window.dispatchEvent(event);
+    for (let i = 0; i < 5; i++) r.frame((t += 16));
+    return { early, close, released: r.clock.scale as number, parried: (until(1000), combat.state.stats.parried) };
+  });
+  expect(scales.early).toBe(1);
+  expect(scales.close).toBeCloseTo(0.5, 1);
+  expect(scales.released).toBeGreaterThan(0.75);
+  expect(scales.parried).toBe(1);
 });

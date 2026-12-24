@@ -5,6 +5,7 @@ const SOUND_IDS = [
   'windupSlash', 'windupChain', 'windupWave', 'windupFury', 'swing', 'swingHeavy', 'slam',
   'slash', 'stab', 'cleave', 'ram', 'cast', 'castBig', 'spark', 'shatter', 'guard', 'heal', 'revive',
   'counterStart', 'counter', 'enrage', 'crack', 'victory', 'defeat', 'move', 'confirm', 'refuse',
+  'ready', 'perfect', 'strike', 'windupSweep', 'windupPierce', 'ultimate', 'quake', 'requiem', 'broken',
 ] as const;
 const LAYERS = ['music0', 'music1', 'music2'] as const;
 
@@ -44,10 +45,18 @@ export function createAudio(): Audio {
     layers.forEach((gain, i) => gain.gain.setTargetAtTime(MIX[intensity][i]! * MUSIC_VOLUME, now, FADE_S / 3));
   };
 
-  const load = async (ctx: AudioContext, name: string) => {
+  const load = async (ctx: BaseAudioContext, name: string) => {
     const { buffer } = await readFile(`audio/${name}.ogg`);
     buffers.set(name, await ctx.decodeAudioData(buffer));
   };
+  // Décodés dès l'écran titre, sans attendre le premier clic : rien à faire pendant le combat.
+  const decoder = typeof OfflineAudioContext === 'undefined' ? null : new OfflineAudioContext(1, 1, 44100);
+  const ready = decoder === null
+    ? Promise.resolve()
+    : Promise.allSettled([...SOUND_IDS, ...LAYERS].map(name => load(decoder, name))).then(results => {
+        const failed = results.filter(r => r.status === 'rejected');
+        if (failed.length > 0) console.warn(`${failed.length} sons non chargés`, failed);
+      });
 
   const startMusic = (ctx: AudioContext, output: AudioNode) => {
     // Les trois couches partent ensemble et restent calées : l'intensité ne fait que les mélanger.
@@ -84,9 +93,7 @@ export function createAudio(): Audio {
       output.connect(limiter);
       context = ctx;
       master = output;
-      void Promise.allSettled([...SOUND_IDS, ...LAYERS].map(name => load(ctx, name))).then(results => {
-        const failed = results.filter(r => r.status === 'rejected');
-        if (failed.length > 0) console.warn(`${failed.length} sons non chargés`, failed);
+      void ready.then(() => {
         if (ctx.state !== 'closed') startMusic(ctx, output);
       });
     },

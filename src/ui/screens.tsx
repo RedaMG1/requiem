@@ -1,7 +1,25 @@
 import type { CombatState } from '../core/combat';
 import { BOSS } from '../data/boss';
+import { DIFFICULTIES, DIFFICULTY_IDS } from '../data/difficulty';
 import type { Game, Options } from '../game';
 import { Keys } from './Hud';
+
+function Difficulty({ game, options }: { game: Game; options: Options }) {
+  return (
+    <fieldset className="levels">
+      <legend className="sr">Difficulté</legend>
+      <div>
+        {DIFFICULTY_IDS.map(id => (
+          <label key={id} data-on={options.difficulty === id || undefined}>
+            <input type="radio" name="level" className="sr" checked={options.difficulty === id} onChange={() => game.setDifficulty(id)} />
+            {DIFFICULTIES[id].name}
+          </label>
+        ))}
+      </div>
+      <p>{DIFFICULTIES[options.difficulty].detail}</p>
+    </fieldset>
+  );
+}
 
 function Settings({ game, options }: { game: Game; options: Options }) {
   return (
@@ -18,9 +36,10 @@ export function Title({ game, options }: { game: Game; options: Options }) {
       <h1>Requiem</h1>
       <p>Un gardien qui ne dort jamais. Choisis tes coups sans te presser, puis défends-toi au bon moment.</p>
       <button type="button" onClick={game.start}>Commencer</button>
+      <Difficulty game={game} options={options} />
       <Keys />
       <Settings game={game} options={options} />
-      <footer>Flèches et Entrée pour les menus. Une manette marche aussi : RB parade, B esquive, A saut.</footer>
+      <footer>Flèches et Entrée pour les menus. Pendant tes attaques, appuie aussi quand le cercle se ferme. Une manette marche : RB parade, B esquive, A saut.</footer>
     </section>
   );
 }
@@ -33,6 +52,7 @@ export function Paused({ game, options }: { game: Game; options: Options }) {
         <button type="button" onClick={game.resume}>Reprendre</button>
         <button type="button" className="quiet" onClick={game.start}>Recommencer</button>
       </div>
+      <Difficulty game={game} options={options} />
       <Keys />
       <Settings game={game} options={options} />
     </section>
@@ -43,12 +63,13 @@ const clockTime = (ms: number) => `${Math.floor(ms / 60000)} min ${String(Math.f
 
 export function Summary({ state, game }: { state: CombatState; game: Game }) {
   const won = state.status === 'victory';
-  const { parried, dodged, jumped, hit, elapsedMs } = state.stats;
+  const { parried, perfect, dodged, jumped, hit, strikes, elapsedMs } = state.stats;
   const faced = parried + dodged + jumped + hit;
   const rows: [string, string][] = [
     ['Parades', String(parried)],
-    ['Esquives', String(dodged)],
-    ['Sauts', String(jumped)],
+    ['Parades parfaites', String(perfect)],
+    ['Frappes justes', String(strikes)],
+    ['Esquives et sauts', String(dodged + jumped)],
     ['Coups reçus', String(hit)],
     ['Coups évités', faced === 0 ? '0 %' : `${Math.round((100 * (faced - hit)) / faced)} %`],
     ['Durée', clockTime(elapsedMs)],

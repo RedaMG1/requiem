@@ -1,4 +1,6 @@
 > Copie de la conception validée le 23/12/2026. Version vivante : https://claude.ai/artifact/AKBJ4HreUQ9kEtvnRcQcM5
+>
+> **Modifiée le 24/12/2026** par `2026-12-24-amelioration-combat-design.md` : fenêtres de défense, vie du boss, nouveaux coups, ultimes, Rupture, niveaux de difficulté. Là où les deux se contredisent, c'est l'autre document qui compte.
 
 # Conception du premier combat
 
@@ -21,9 +23,9 @@ Il doit répondre à une question : **est-ce que parer, esquiver et sauter donne
 
 ## Déroulé
 
-Chacun joue à son tour selon sa vitesse, et les 6 prochains tours sont toujours affichés.
+Chacun joue à son tour selon sa vitesse, et les 6 prochains tours sont toujours affichés (4 sur une petite fenêtre).
 
-1. **Tour d’un héros.** Le temps s’arrête. Tu choisis Attaque, Compétence, Soin ou Relever.
+1. **Tour d’un héros.** Le temps s’arrête. Tu choisis Attaque, Compétence, Soin ou Relever. L’attaque porte un nom par héros : Taille, Hache, Marque.
 2. **Tour du boss.** Il vise un héros ou tout le groupe, et tu défends en temps réel.
 3. **À la moitié de sa vie,** une courte scène montre son masque qui se fissure. Il accélère et change ses enchaînements.
 4. **Fin.** Victoire : écran de bilan avec tes parades réussies et ta durée. Défaite, quand les trois héros sont à terre : tu recommences en un appui.

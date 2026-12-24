@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { chooseAttack } from '../src/core/bossAi';
 import { createRng } from '../src/core/rng';
 import type { BossAttackId } from '../src/data/boss';
-import { tuning } from '../src/data/tuning';
+import { DIFFICULTIES } from '../src/data/difficulty';
 import { bossTurn, defend, play, setup } from './helpers';
 
 const types = (events: { type: string }[]) => events.map(e => e.type);
@@ -17,14 +17,14 @@ describe('taillade', () => {
   });
   test('parée : 0 dégât, 1 PA, et 1 Élan pour la duelliste', () => {
     const { combat } = bossTurn({ attack: 'slash', target: 'duelist' });
-    defend(combat, [[850, 'parry']]);
+    defend(combat, [[820, 'parry']]);
     expect(combat.state.heroes.duelist).toMatchObject({ hp: 100, ap: 1 });
     expect(combat.state.elan).toBe(1);
     expect(combat.state.stats.parried).toBe(1);
   });
   test('parée par la mage : 1 PA, pas d’Élan, pas de contre-attaque', () => {
     const { combat, events } = bossTurn({ attack: 'slash', target: 'mage' });
-    defend(combat, [[850, 'parry']]);
+    defend(combat, [[820, 'parry']]);
     expect(combat.state.heroes.mage.ap).toBe(1);
     expect(combat.state.elan).toBe(0);
     expect(types(events)).not.toContain('counter');
@@ -37,14 +37,14 @@ describe('taillade', () => {
   });
   test('l’Élan plafonne à 4', () => {
     const { combat } = bossTurn({ attack: 'slash', target: 'duelist' }, { elan: 4 });
-    defend(combat, [[850, 'parry']]);
+    defend(combat, [[820, 'parry']]);
     expect(combat.state.elan).toBe(4);
   });
   test('chaque appui est annoncé avec son résultat', () => {
     const { combat, events } = bossTurn({ attack: 'slash', target: 'mage' });
-    defend(combat, [[300, 'parry'], [850, 'parry']]);
-    expect(events).toContainEqual({ type: 'press', hero: 'mage', kind: 'parry', result: 'early' });
-    expect(events).toContainEqual({ type: 'press', hero: 'mage', kind: 'parry', result: 'armed' });
+    defend(combat, [[300, 'parry'], [820, 'parry']]);
+    expect(events).toContainEqual({ type: 'press', heroes: ['mage'], kind: 'parry', result: 'early' });
+    expect(events).toContainEqual({ type: 'press', heroes: ['mage'], kind: 'parry', result: 'armed' });
   });
 });
 
@@ -59,14 +59,14 @@ test('la parade est annoncée à l’impact, à la milliseconde près', () => {
 });
 
 describe('enchaînement', () => {
-  const PARRY_ALL: [number, 'parry'][] = [[750, 'parry'], [1250, 'parry'], [2150, 'parry']];
+  const PARRY_ALL: [number, 'parry'][] = [[720, 'parry'], [1220, 'parry'], [2120, 'parry']];
 
   test('tout paré : contre-attaque de 80', () => {
     const { combat, events } = bossTurn({ attack: 'chain', target: 'colossus' });
     defend(combat, PARRY_ALL);
     expect(combat.state.heroes.colossus).toMatchObject({ hp: 160, ap: 3 });
-    expect(combat.state.boss.hp).toBe(1320);
-    expect(events).toContainEqual({ type: 'bossDamaged', amount: 80, by: 'colossus', counter: true });
+    expect(combat.state.boss.hp).toBe(1920);
+    expect(events).toContainEqual({ type: 'bossDamaged', amount: 80, by: 'colossus', counter: true, timed: false });
   });
   test('deux parades sur trois : pas de contre-attaque', () => {
     const { combat, events } = bossTurn({ attack: 'chain', target: 'colossus' });
@@ -76,7 +76,7 @@ describe('enchaînement', () => {
   });
   test('deux parades et une esquive : pas de contre-attaque', () => {
     const { combat, events } = bossTurn({ attack: 'chain', target: 'colossus' });
-    defend(combat, [[750, 'parry'], [1250, 'parry'], [2150, 'dodge']]);
+    defend(combat, [[720, 'parry'], [1220, 'parry'], [2120, 'dodge']]);
     expect(types(events)).not.toContain('counter');
   });
   test('cible à terre au 2e coup : le 3e est annulé et le tour se termine', () => {
@@ -131,10 +131,10 @@ describe('rempart', () => {
 });
 
 describe('seconde moitié', () => {
-  test('la colère arrive à 700 PV, une fois, après l’action en cours', () => {
-    const { combat, events } = setup({ bossHp: 720 });
+  test('la colère arrive à 1000 PV, une fois, après l’action en cours', () => {
+    const { combat, events } = setup({ bossHp: 1020 });
     play(combat, { type: 'attack' });
-    expect(combat.state.boss).toMatchObject({ hp: 680, enraged: true });
+    expect(combat.state.boss).toMatchObject({ hp: 980, enraged: true });
     expect(combat.state.status).toBe('enrage');
     expect(events.at(-1)).toEqual({ type: 'enrage', endMs: 3000 });
     combat.advance(3000);
@@ -143,7 +143,7 @@ describe('seconde moitié', () => {
   });
   test('fureur : cinq coups parés, une onde sautée, puis la contre-attaque', () => {
     const { combat, events } = bossTurn({ attack: 'fury', target: 'colossus' }, { bossHp: 600, enraged: true });
-    defend(combat, [[650, 'parry'], [1100, 'parry'], [1950, 'parry'], [2400, 'parry'], [3200, 'parry'], [4200, 'jump']]);
+    defend(combat, [[620, 'parry'], [1070, 'parry'], [1920, 'parry'], [2370, 'parry'], [3170, 'parry'], [4200, 'jump']]);
     expect(combat.state.heroes.colossus).toMatchObject({ hp: 160, ap: 5 });
     expect(combat.state.boss.hp).toBe(520);
     expect(types(events).lastIndexOf('counter')).toBeGreaterThan(types(events).lastIndexOf('hitResolved'));
@@ -159,7 +159,7 @@ describe('seconde moitié', () => {
 describe('fin du combat', () => {
   test('boss tué par une contre-attaque : victoire, plus aucun tour', () => {
     const { combat, events } = bossTurn({ attack: 'chain', target: 'duelist' }, { bossHp: 50 });
-    defend(combat, [[750, 'parry'], [1250, 'parry'], [2150, 'parry']]);
+    defend(combat, [[720, 'parry'], [1220, 'parry'], [2120, 'parry']]);
     expect(combat.state.status).toBe('victory');
     const count = events.length;
     combat.advance(10000);
@@ -200,18 +200,19 @@ describe('choix des attaques', () => {
     expect(h.some((a, i) => a === h[i + 1] && a === h[i + 2])).toBe(false);
   });
   test('l’enchaînement laisse place à la fureur', () => {
-    expect(new Set(draw(false))).toEqual(new Set(['slash', 'chain', 'wave']));
-    expect(new Set(draw(true))).toEqual(new Set(['slash', 'fury', 'wave']));
+    expect(new Set(draw(false))).toEqual(new Set(['slash', 'chain', 'wave', 'sweep', 'pierce']));
+    expect(new Set(draw(true))).toEqual(new Set(['slash', 'fury', 'wave', 'sweep', 'pierce']));
   });
 });
 
 test('changer la tolérance pendant une attaque ne bloque pas le combat', () => {
-  const before = tuning.lateGrace;
+  const { normal } = DIFFICULTIES;
+  const before = normal.lateGrace;
   const { combat } = bossTurn({ attack: 'slash' });
   combat.advance(500);
-  tuning.lateGrace = 150;
+  normal.lateGrace = 150;
   defend(combat);
-  tuning.lateGrace = before;
+  normal.lateGrace = before;
   expect(combat.state.status).toBe('hero');
   expect(combat.state.stats.hit).toBe(1);
 });

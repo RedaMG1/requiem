@@ -1,4 +1,5 @@
 import { Engine } from '@babylonjs/core/Engines/engine';
+import { Effect } from '@babylonjs/core/Materials/effect';
 import { ColorCurves } from '@babylonjs/core/Materials/colorCurves';
 import { ImageProcessingConfiguration } from '@babylonjs/core/Materials/imageProcessingConfiguration';
 import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
@@ -15,7 +16,12 @@ import { createActor, type ActorDef, type ActorView } from './actor';
 import { candleSpots, createArena } from './arena';
 import { createCameraRig, type CameraRig } from './camera';
 import { attachCandles, CANDLE_COUNT, createCandles, type CandleField } from './candles';
+import { paintCloth, weaveTexture } from './clothPaint';
 import { createCostume, CROWN, type Costume } from './costume';
+import { captureSurroundings, createMist, createWetFloor, noiseTexture } from './environment';
+import { createKit, createMaterial } from './materials';
+import { LEVELS } from './quality';
+import { createWeapon } from './weapons';
 
 export type SceneErrorCode = 'webgl' | 'assets';
 
@@ -37,12 +43,16 @@ export interface SceneRig {
   readonly camera: CameraRig;
   /** Place de chacun au repos. */
   readonly homes: Record<ActorId, Vector3>;
+  /** Orientation de chacun au repos. */
+  facing(actor: ActorId): number;
   /** Position à l'écran d'un personnage, en part de la largeur et de la hauteur. */
   project(actor: ActorId): { x: number; y: number };
+  /** Où viser un personnage : la poitrine d'un héros, le ventre du boss. */
+  aimPoint(actor: ActorId, out: Vector3): void;
   /** Remet tout le monde en place pour un nouveau combat. */
   reset(): void;
-  /** Baisse la résolution : 1 est la pleine qualité. */
-  setQuality(scale: number): void;
+  /** Applique un niveau de `LEVELS`. */
+  setQuality(level: number): void;
   update(dtMs: number, nowMs: number): void;
   render(): void;
   dispose(): void;
@@ -50,27 +60,25 @@ export interface SceneRig {
 
 export const ACTORS: Record<ActorId, ActorDef> = {
   duelist: {
-    model: 'duelist', weapon: 'sword_1handed', idle: 'Idle', position: new Vector3(0, 0, 4), facing: Math.PI,
-    scale: 1.05, lift: 0.78, reach: 1.75, armScale: 0.74, tint: new Color3(0.16, 0.1, 0.1), weaponScale: new Vector3(0.75, 1.75, 0.8),
+    model: 'duelist', idle: 'Idle', position: new Vector3(0, 0, 4), facing: Math.PI,
+    scale: 1.05, lift: 0.78, reach: 1.75, armScale: 0.74, tint: new Color3(0.16, 0.1, 0.1),
   },
   colossus: {
-    model: 'colossus', weapon: 'axe_2handed', idle: '2H_Melee_Idle', position: new Vector3(3.5, 0, 4.5), facing: Math.PI + 0.28,
-    scale: 1.26, lift: 0.78, reach: 1.6, armScale: 0.86, tint: new Color3(0.2, 0.16, 0.14), weaponScale: new Vector3(1.0, 1.35, 1.0),
+    model: 'colossus', idle: '2H_Melee_Idle', position: new Vector3(3.5, 0, 4.5), facing: Math.PI + 0.28,
+    scale: 1.26, lift: 0.78, reach: 1.6, armScale: 0.86, tint: new Color3(0.2, 0.16, 0.14),
   },
   mage: {
-    model: 'mage', weapon: 'staff', idle: 'Idle', position: new Vector3(-3, 0, 5.1), facing: Math.PI - 0.24,
-    scale: 1.0, lift: 0.86, reach: 1.75, armScale: 0.72, tint: new Color3(0.14, 0.13, 0.16), weaponScale: new Vector3(1.0, 1.75, 1.0), weaponTilt: -Math.PI / 2,
+    model: 'mage', idle: 'Idle', position: new Vector3(-3, 0, 5.1), facing: Math.PI - 0.24,
+    scale: 1.0, lift: 0.86, reach: 1.75, armScale: 0.72, tint: new Color3(0.14, 0.13, 0.16), weaponTilt: -Math.PI / 2,
   },
   boss: {
-    model: 'boss', weapon: 'sword_2handed', idle: 'Idle_Combat', position: new Vector3(0, 0, -3.4), facing: 0,
-    scale: 2.3, lift: 1.35, reach: 2.0, armScale: 0.85, tint: new Color3(0.42, 0.38, 0.35), weaponScale: new Vector3(1.05, 1.9, 1.05),
+    model: 'boss', idle: 'Idle_Combat', position: new Vector3(0, 0, -3.4), facing: 0,
+    scale: 2.3, lift: 1.35, reach: 2.0, armScale: 0.85, tint: new Color3(0.15, 0.115, 0.095),
   },
 };
 
-function createPipeline(scene: Scene): void {
+function createPipeline(scene: Scene): DefaultRenderingPipeline {
   const pipeline = new DefaultRenderingPipeline('image', true, scene, scene.cameras);
-  pipeline.samples = 4;
-  pipeline.fxaaEnabled = true;
   pipeline.bloomEnabled = true;
   pipeline.bloomThreshold = 0.62;
   pipeline.bloomWeight = 0.42;
@@ -94,6 +102,7 @@ function createPipeline(scene: Scene): void {
   curves.shadowsDensity = 40;
   image.colorCurvesEnabled = true;
   image.colorCurves = curves;
+  return pipeline;
 }
 
 export async function createScene(canvas: HTMLCanvasElement): Promise<SceneRig> {
@@ -106,6 +115,8 @@ export async function createScene(canvas: HTMLCanvasElement): Promise<SceneRig> 
   const sharpness = 1 / Math.min(window.devicePixelRatio || 1, 1.5);
   engine.setHardwareScalingLevel(sharpness);
   MeshoptCompression.Configuration.decoder.url = `${import.meta.env.BASE_URL}lib/meshopt_decoder.js`;
+  // Garde les programmes déjà préparés : revenir à un niveau de qualité connu ne recompile rien.
+  Effect.PersistentMode = true;
   const scene = new Scene(engine);
   scene.useRightHandedSystem = true;
   scene.skipPointerMovePicking = true;
@@ -113,21 +124,43 @@ export async function createScene(canvas: HTMLCanvasElement): Promise<SceneRig> 
 
   try {
     const ids = Object.keys(ACTORS) as ActorId[];
-    const [arena, ...views] = await Promise.all([createArena(scene, rng), ...ids.map(id => createActor(scene, ACTORS[id]))]);
+    const kit = createKit(scene);
+    const cloth = createMaterial(scene, 'cloth', { color: Color3.White(), roughness: 0.84, twoSided: true });
+    cloth.albedoTexture = paintCloth(scene, 1);
+    const weave = weaveTexture(scene);
+    weave.uScale = weave.vScale = 40;
+    cloth.bumpTexture = weave;
+    const [arena, ...views] = await Promise.all([createArena(scene, rng), ...ids.map(id => createActor(scene, ACTORS[id], createWeapon(scene, id, kit)))]);
     const actors = Object.fromEntries(ids.map((id, i) => [id, views[i]!])) as Record<ActorId, ActorView>;
 
-    const costumes = Object.fromEntries(ids.map(id => [id, createCostume(scene, id, actors[id])])) as Record<ActorId, Costume>;
+    const costumes = Object.fromEntries(ids.map(id => [id, createCostume(scene, id, actors[id], cloth, kit)])) as Record<ActorId, Costume>;
     const crown = attachCandles(scene, actors.boss.head, CROWN, 1.25);
     const candles = createCandles(scene, candleSpots(CANDLE_COUNT, rng), rng);
+    for (const mesh of ids.flatMap(id => costumes[id].silhouette)) arena.shadows.addShadowCaster(mesh, false);
+    for (const id of ids) arena.shadows.addShadowCaster(actors[id].weapon.blade, false);
     for (const mesh of ids.flatMap(id => [...actors[id].meshes, ...costumes[id].meshes])) {
-      arena.shadows.addShadowCaster(mesh, false);
       mesh.receiveShadows = true;
       mesh.alwaysSelectAsActiveMesh = true;
     }
+    const noise = noiseTexture(scene);
+    const mist = createMist(scene, noise);
+    const reflected = [...arena.backdrop, candles.flames, candles.wax, crown.mesh, actors.boss.weapon.blade, ...ids.flatMap(id => costumes[id].silhouette)];
     const homes = Object.fromEntries(ids.map(id => [id, ACTORS[id].position])) as Record<ActorId, Vector3>;
     const camera = createCameraRig(scene, id => homes[id], () => actors.boss.root.position.clone());
     scene.activeCamera = camera.camera;
-    createPipeline(scene);
+    await captureSurroundings(scene, [...arena.stones, ...arena.backdrop, candles.flames, candles.wax]);
+    scene.environmentIntensity = 0.9;
+    const wet = createWetFloor(scene, noise, reflected);
+    const pipeline = createPipeline(scene);
+    const setQuality = (index: number) => {
+      const level = LEVELS[index]!;
+      engine.setHardwareScalingLevel(sharpness * level.scale);
+      pipeline.samples = level.samples;
+      pipeline.fxaaEnabled = level.samples === 1;
+      wet.setEnabled(level.reflections);
+      mist.setEnabled(level.mist);
+      if (arena.shadows.mapSize !== level.shadows) arena.shadows.mapSize = level.shadows;
+    };
 
     const resize = new ResizeObserver(() => engine.resize());
     resize.observe(canvas);
@@ -139,17 +172,26 @@ export async function createScene(canvas: HTMLCanvasElement): Promise<SceneRig> 
       camera.update(dtMs, nowMs);
       candles.update(dtMs, nowMs);
       crown.update(nowMs);
-      arena.update(candles.glow, nowMs);
+      const { glow } = candles;
+      arena.update(glow, nowMs);
+      mist.update(glow, nowMs);
+      wet.update();
     };
     const project = (id: ActorId) => {
       const point = actors[id].head.getAbsolutePosition().add(new Vector3(0, id === 'boss' ? -0.6 : 0.5, 0));
       const { x, y } = Vector3.Project(point, Matrix.IdentityReadOnly, scene.getTransformMatrix(), new Viewport(0, 0, 1, 1));
       return { x: Math.min(0.94, Math.max(0.06, x)), y: Math.min(0.8, Math.max(0.14, y)) };
     };
+    const aimPoint = (id: ActorId, out: Vector3) => {
+      out.copyFrom(actors[id].chest.getAbsolutePosition());
+      if (id === 'boss') out.y -= 1.1;
+    };
     const reset = () => {
       for (const id of ids) {
         actors[id].root.position.copyFrom(homes[id]);
-        actors[id].root.rotation.y = ACTORS[id].facing;
+        actors[id].root.rotation.set(0, ACTORS[id].facing, 0);
+        actors[id].crouch = 0;
+        actors[id].weapon.heat(Color3.Black(), 0);
         actors[id].play(ACTORS[id].idle, { loop: true, fadeMs: 0 });
         costumes[id].setCracks(0);
       }
@@ -157,9 +199,12 @@ export async function createScene(canvas: HTMLCanvasElement): Promise<SceneRig> 
     };
     update(0, 0);
     await scene.whenReadyAsync();
+    // Ces matières ne changent plus : inutile de les revérifier à chaque image. L'acier du boss, lui, chauffe.
+    for (const material of [cloth, ...Object.values(kit), ...arena.stones.map(m => m.material), candles.wax.material]) material?.freeze();
     return {
-      engine, scene, actors, costumes, candles, camera, homes, project, reset, update,
-      setQuality: scale => engine.setHardwareScalingLevel(sharpness * scale),
+      engine, scene, actors, costumes, candles, camera, homes, project, aimPoint, reset, update,
+      facing: id => ACTORS[id].facing,
+      setQuality,
       render: () => scene.render(),
       dispose() {
         resize.disconnect();

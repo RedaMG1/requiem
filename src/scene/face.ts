@@ -39,8 +39,8 @@ export function faceDepth(x: number, y: number): number {
   return CENTER.z + HALF.z * Math.sqrt(Math.max(0, 1 - (x / HALF.x) ** 2 - (v / HALF.y) ** 2)) + bump(x, v);
 }
 
-export function sculptFace(scene: Scene): Mesh {
-  const face = CreateSphere('face', { diameter: 2, segments: 44, updatable: true }, scene);
+export function sculptFace(scene: Scene, segments: number): Mesh {
+  const face = CreateSphere('face', { diameter: 2, segments, updatable: true }, scene);
   const positions = face.getVerticesData(VertexBuffer.PositionKind)!;
   for (let i = 0; i < positions.length; i += 3) {
     const x = positions[i]! * HALF.x;

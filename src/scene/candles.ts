@@ -29,6 +29,8 @@ export interface CandleField {
   setLit(count: number): void;
   /** Part de lumière encore présente, de 0 à 1. */
   readonly glow: number;
+  readonly flames: Mesh;
+  readonly wax: Mesh;
   update(dtMs: number, nowMs: number): void;
 }
 
@@ -161,7 +163,7 @@ export function createFlames(scene: Scene, count: number, size: number): Flames 
 }
 
 /** Petites bougies fixées sur un personnage : elles bougent avec lui. */
-export function attachCandles(scene: Scene, parent: TransformNode, points: readonly Vector3[], size: number): { update(nowMs: number): void } {
+export function attachCandles(scene: Scene, parent: TransformNode, points: readonly Vector3[], size: number): Flames {
   const wax = CreateCylinder('crownWax', { height: 0.2, diameterTop: 0.07, diameterBottom: 0.09, tessellation: 7 }, scene);
   wax.material = createWaxMaterial(scene);
   const matrices = new Float32Array(points.length * 16);
@@ -201,7 +203,7 @@ export function createCandles(scene: Scene, spots: readonly Vector3[], rng: Rng)
     Matrix.Compose(new Vector3(width, height, width), turn, spot.add(new Vector3(0, height / 2, 0))).copyToArray(waxMatrices, i * 16);
     Matrix.Translation(spot.x, spot.y + height, spot.z).copyToArray(flameMatrices, i * 16);
     const reach = 2.6 + rng.next() * 1.4;
-    Matrix.Compose(new Vector3(reach, 1, reach), Quaternion.Identity(), spot.add(new Vector3(0, 0.02 + i * 0.0002, 0))).copyToArray(poolMatrices, i * 16);
+    Matrix.Compose(new Vector3(reach, 1, reach), Quaternion.Identity(), spot.add(new Vector3(0, 0.044 + i * 0.0001, 0))).copyToArray(poolMatrices, i * 16);
     phase[i] = rng.next();
   });
   const fill = (mesh: Mesh, matrices: Float32Array) => {
@@ -227,6 +229,8 @@ export function createCandles(scene: Scene, spots: readonly Vector3[], rng: Rng)
   let wait = 0;
 
   return {
+    flames: flame,
+    wax,
     setLit(lit) {
       target = Math.max(0, Math.min(count, lit));
     },

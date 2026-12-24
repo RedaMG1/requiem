@@ -1,10 +1,12 @@
+import { Color3 } from '@babylonjs/core/Maths/math.color';
 import type { Audio, SoundId } from '../audio/audio';
 import type { Combat, CombatEvent, Command } from '../core/combat';
 import type { HeroId } from '../core/types';
-import { BOSS_ATTACKS, type BossAttackId } from '../data/boss';
+import { ANSWERS, BOSS_ATTACKS, type BossAttackId } from '../data/boss';
 import type { CameraRig } from './camera';
 import { WAVE_TRAVEL_MS } from './clipSync';
 import type { Effects } from './effects';
+import { TONE_COLOR } from './timingRing';
 import type { Tempo } from './tempo';
 
 export interface Spectacle {
@@ -18,7 +20,7 @@ interface Setup {
   effects: Effects;
   audio: Audio;
   tempo: Tempo;
-  camera: Pick<CameraRig, 'shake'>;
+  camera: Pick<CameraRig, 'shake' | 'punch'>;
   /** Vrai si le joueur a demandé moins d'effets. */
   reduced(): boolean;
 }
@@ -31,14 +33,22 @@ interface Cue {
 }
 
 /** Bruit d'armement de chaque attaque, pour la reconnaître à l'oreille. */
-const WINDUP: Record<BossAttackId, SoundId> = { slash: 'windupSlash', chain: 'windupChain', wave: 'windupWave', fury: 'windupFury' };
+const WINDUP: Record<BossAttackId, SoundId> = { slash: 'windupSlash', chain: 'windupChain', wave: 'windupWave', sweep: 'windupSweep', pierce: 'windupPierce', fury: 'windupFury' };
 const SWING_LEAD_MS = 150;
 const BOLT_MS = 260;
+const TRAIL_LEAD_MS = 190;
+const HEAT_MS = 620;
 
-const STRIKE_SOUND: Record<HeroId, { attack: SoundId; skill: SoundId }> = {
-  duelist: { attack: 'slash', skill: 'stab' },
-  colossus: { attack: 'cleave', skill: 'ram' },
-  mage: { attack: 'spark', skill: 'shatter' },
+const HERO_TRAIL: Record<HeroId, Color3> = {
+  duelist: new Color3(1, 0.3, 0.2),
+  colossus: new Color3(1, 0.62, 0.3),
+  mage: new Color3(0.7, 0.6, 1),
+};
+
+const STRIKE_SOUND: Record<HeroId, { attack: SoundId; skill: SoundId; ultimate: SoundId }> = {
+  duelist: { attack: 'slash', skill: 'stab', ultimate: 'slash' },
+  colossus: { attack: 'cleave', skill: 'ram', ultimate: 'quake' },
+  mage: { attack: 'spark', skill: 'shatter', ultimate: 'requiem' },
 };
 
 /** Lumières, chocs, ralentis et sons du combat. Ne change jamais l'état du combat. */
@@ -54,16 +64,30 @@ export function createSpectacle({ combat, effects, audio, tempo, camera, reduced
   const hitStop = (ms: number) => reduced() || tempo.hitStop(ms);
   const slowMo = (scale: number, ms: number) => reduced() || tempo.slowMo(scale, ms);
 
-  const heroAction = (hero: HeroId, command: Command, impact: number) => {
+  const heroAction = (hero: HeroId, command: Command, impacts: readonly number[]) => {
     lastCommand = command.type;
+    const impact = impacts[0]!;
     if (command.type === 'guard') return audio.play('guard');
+    if (command.type === 'ultimate') return ultimate(hero, impacts);
     if (command.type !== 'attack' && command.type !== 'skill') return;
     if (hero === 'mage') {
       audio.play(command.type === 'skill' ? 'castBig' : 'cast');
       if (command.type === 'attack') later(impact - BOLT_MS, () => effects.bolt('mage', BOLT_MS));
       return;
     }
+    swing(hero, impact);
+  };
+
+  /** Bruit d'air et traînée d'une lame, juste avant qu'elle ne touche. */
+  const swing = (hero: HeroId, impact: number) => {
     later(impact - SWING_LEAD_MS, () => audio.play(hero === 'colossus' ? 'swingHeavy' : 'swing', { volume: 0.7 }));
+    later(impact - TRAIL_LEAD_MS, () => effects.trail(hero, TRAIL_LEAD_MS + 170, HERO_TRAIL[hero]));
+  };
+
+  const ultimate = (hero: HeroId, impacts: readonly number[]) => {
+    audio.play('ultimate');
+    if (hero === 'mage') return effects.requiem(impacts[0]!);
+    for (const impact of impacts) swing(hero, impact);
   };
 
   const bossAttack = (attack: BossAttackId) => {
@@ -74,6 +98,16 @@ export function createSpectacle({ combat, effects, audio, tempo, camera, reduced
       const heavy = weapons.length === 1 || i === weapons.length - 1;
       later(hit.at - SWING_LEAD_MS, () => audio.play(heavy ? 'swingHeavy' : 'swing', { rate: 0.8 }), true);
     });
+    let previous = 0;
+    for (const hit of hits) {
+      const at = hit.kind === 'wave' ? hit.at - WAVE_TRAVEL_MS : hit.at;
+      if (hit.kind === 'sweep' || hit.kind === 'pierce') later(at - SWING_LEAD_MS, () => audio.play('swingHeavy', { rate: 0.7 }), hit.kind === 'pierce');
+      const color = TONE_COLOR[ANSWERS[hit.kind][0]!];
+      const glow = Math.min(HEAT_MS, at - previous);
+      later(at - glow, () => effects.heat(glow, color), hit.kind === 'weapon' || hit.kind === 'pierce');
+      previous = at;
+      later(at - TRAIL_LEAD_MS, () => effects.trail('boss', TRAIL_LEAD_MS + 150, color), hit.kind === 'weapon' || hit.kind === 'pierce');
+    }
     const wave = hits.find(h => h.kind === 'wave');
     if (!wave) return;
     const slam = wave.at - WAVE_TRAVEL_MS;
@@ -97,22 +131,31 @@ export function createSpectacle({ combat, effects, audio, tempo, camera, reduced
         cues = [];
         return;
       case 'heroAction':
-        return heroAction(event.hero, event.command, event.impactMs);
+        return heroAction(event.hero, event.command, event.impactsMs);
       case 'bossAttack':
         return bossAttack(event.attack);
       case 'press':
-        if (event.result !== 'armed' || event.kind === 'parry') return;
+        if (event.result === 'late') return;
+        // Un son tout de suite, même en parade : le joueur sait que son appui est compté.
+        if (event.kind === 'parry') return event.result === 'armed' ? audio.play('ready') : audio.play('refuse', { volume: 0.5 });
+        if (event.result !== 'armed') return audio.play('refuse', { volume: 0.5 });
         audio.play(event.kind);
-        return effects.gust(event.hero);
+        for (const hero of event.heroes) effects.gust(hero);
+        return;
+      case 'strike':
+        return audio.play(event.result === 'armed' ? 'ready' : 'refuse', { volume: event.result === 'armed' ? 1 : 0.5 });
       case 'hitResolved': {
         const first = event.result.id !== lastHitId;
         lastHitId = event.result.id;
         if (event.result.outcome === 'parried') {
-          audio.play('parry', { rate: 0.96 + (event.result.id % 4) * 0.03 });
+          const { perfect } = event.result;
           effects.sparks(event.hero);
-          flash(event.hero, 1);
-          hitStop(80);
-          return shake(0.3);
+          if (!first) return;
+          audio.play(perfect ? 'perfect' : 'parry', { rate: 0.96 + (event.result.id % 4) * 0.03 });
+          flash(event.hero, perfect ? 1.7 : 1);
+          hitStop(perfect ? 130 : 80);
+          if (!reduced()) camera.punch(perfect ? 1 : 0.5);
+          return shake(perfect ? 0.42 : 0.3);
         }
         if (event.damage === 0) return;
         effects.burst(event.hero, 'blood');
@@ -127,15 +170,23 @@ export function createSpectacle({ combat, effects, audio, tempo, camera, reduced
         return audio.play('down');
       case 'counter':
         audio.play('counterStart');
+        swing(event.hero, event.impactMs);
         return slowMo(0.35, 600);
       case 'bossDamaged': {
-        const skilled = lastCommand === 'skill' && !event.counter;
-        audio.play(event.counter ? 'counter' : STRIKE_SOUND[event.by][skilled ? 'skill' : 'attack']);
+        const means = event.counter || (lastCommand !== 'skill' && lastCommand !== 'ultimate') ? 'attack' : lastCommand;
+        const strong = event.counter || means !== 'attack';
+        audio.play(event.counter ? 'counter' : STRIKE_SOUND[event.by][means]);
         if (event.by === 'mage' && !event.counter) effects.burst('boss', 'ember');
         else effects.sparks('boss');
-        flash('boss', event.counter || skilled ? 1.8 : 1);
-        hitStop(event.counter ? 110 : skilled ? 80 : 45);
-        if (event.counter || skilled) shake(0.5);
+        if (event.timed) audio.play('strike');
+        if (means === 'ultimate' && event.by === 'colossus') {
+          effects.quake('colossus');
+          shake(1);
+        }
+        flash('boss', (strong ? 1.8 : 1) * (event.timed ? 1.3 : 1));
+        hitStop(event.counter ? 110 : event.timed ? 95 : strong ? 80 : 45);
+        if (strong || event.timed) shake(0.5);
+        if (event.timed && !reduced()) camera.punch(0.7);
         if (combat.state.boss.hp === 0) slowMo(0.25, 1500);
         return;
       }
@@ -154,6 +205,14 @@ export function createSpectacle({ combat, effects, audio, tempo, camera, reduced
           shake(0.9);
         });
         return;
+      case 'broken':
+        audio.play('broken');
+        effects.burst('boss', 'ember');
+        flash('boss', 2.6);
+        shake(0.8);
+        return slowMo(0.3, 700);
+      case 'drained':
+        return effects.burst(event.hero, 'ember');
       case 'victory':
         cues = [];
         effects.clear();
