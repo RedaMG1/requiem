@@ -26,7 +26,7 @@ function Interface({ game }: { game: Game }) {
         <FeedbackLayer items={feedback} />
       </div>
       <p className="rotate">Tourne ton téléphone pour voir le combat en entier.</p>
-      {tuning && <Tuning level={options.difficulty} />}
+      {tuning && <Tuning level={options.difficulty} machine={tuning} />}
       {phase === 'paused' && <Paused game={game} options={options} training={drill !== null} />}
     </>
   );

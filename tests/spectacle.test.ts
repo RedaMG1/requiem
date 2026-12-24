@@ -9,7 +9,7 @@ import { bossTurn, defend, play, setup } from './helpers';
 function watch(run: ReturnType<typeof setup>, reduced = false) {
   const effects = {
     sparks: vi.fn(), flash: vi.fn(), gust: vi.fn(), motes: vi.fn(), burst: vi.fn(), bolt: vi.fn(),
-    charge: vi.fn(), wave: vi.fn(), setMarks: vi.fn(), trail: vi.fn(), quake: vi.fn(), heat: vi.fn(), requiem: vi.fn(), rehearse: vi.fn(),
+    charge: vi.fn(), wave: vi.fn(), setMarks: vi.fn(), trail: vi.fn(), quake: vi.fn(), heat: vi.fn(), clash: vi.fn(), requiem: vi.fn(), rehearse: vi.fn(),
     ring: { show: vi.fn(), update: vi.fn(), clear: vi.fn() }, update: vi.fn(), clear: vi.fn(),
   } satisfies Effects;
   const audio = { ready: Promise.resolve(), unlock: vi.fn(), play: vi.fn(), music: vi.fn(), muffle: vi.fn(), setMuted: vi.fn(), muted: false, dispose: vi.fn() } satisfies Audio;

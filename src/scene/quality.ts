@@ -32,6 +32,8 @@ const USEFUL_GAIN = 1.12;
 export interface Quality {
   /** Rang dans `LEVELS`. */
   readonly level: number;
+  /** Images par seconde, sur la dernière seconde mesurée. */
+  readonly fps: number;
   /** À appeler à chaque image. Rend vrai si le niveau vient de changer. `calm` : rien ne se joue à cet instant. */
   frame(realNow: number, calm: boolean): boolean;
 }
@@ -67,6 +69,9 @@ export function createQuality(start: number): Quality {
   return {
     get level() {
       return level;
+    },
+    get fps() {
+      return fps;
     },
     frame(realNow, calm) {
       const elapsed = last === null ? 0 : realNow - last;

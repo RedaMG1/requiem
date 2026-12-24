@@ -21,7 +21,7 @@ const ROWS: readonly Row[] = [
 const FACTORY = structuredClone(DIFFICULTIES);
 
 /** Panneau d'essai (touche T) : change le niveau en cours, tout de suite, jusqu'au prochain rechargement. */
-export function Tuning({ level }: { level: DifficultyId }) {
+export function Tuning({ level, machine }: { level: DifficultyId; machine: { fps: number; quality: string } }) {
   const [, refresh] = useState(0);
   const [copied, setCopied] = useState(false);
   const rules = DIFFICULTIES[level];
@@ -37,6 +37,7 @@ export function Tuning({ level }: { level: DifficultyId }) {
   return (
     <aside className="tuning" aria-label="Réglages d’essai">
       <h2>Réglages, niveau {rules.name}</h2>
+      <p>{machine.fps} images par seconde, qualité {machine.quality}</p>
       {ROWS.map(({ label, min, max, step, read, write }) => (
         <label key={label}>
           {label} <b>{read(rules)}</b>

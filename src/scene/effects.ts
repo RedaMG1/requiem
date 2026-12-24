@@ -21,6 +21,8 @@ export interface Effects {
   /** Gerbe d'étincelles d'un choc de lames. */
   sparks(on: ActorId): void;
   flash(on: ActorId, size: number): void;
+  /** Éclat en étoile, au point où deux lames se rencontrent. */
+  clash(on: ActorId, size: number): void;
   /** Poussière soulevée par une esquive ou un saut. */
   gust(on: HeroId): void;
   /** Lueurs qui montent : soin et relèvement. */
@@ -96,6 +98,45 @@ function radialTexture(scene: Scene): DynamicTexture {
   return texture;
 }
 
+/** Étoile à branches inégales : l'éclat d'un choc d'acier. */
+function starTexture(scene: Scene): DynamicTexture {
+  const size = 256, c = size / 2;
+  const texture = new DynamicTexture('star', { width: size, height: size }, scene, true);
+  const ctx = texture.getContext() as unknown as CanvasRenderingContext2D;
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, size, size);
+  ctx.globalCompositeOperation = 'lighter';
+  const ray = (angle: number, length: number, width: number, light: number) => {
+    ctx.save();
+    ctx.translate(c, c);
+    ctx.rotate(angle);
+    const fade = ctx.createLinearGradient(0, 0, length, 0);
+    fade.addColorStop(0, `rgba(255,246,226,${light})`);
+    fade.addColorStop(0.35, `rgba(255,206,130,${light * 0.55})`);
+    fade.addColorStop(1, 'rgba(255,150,60,0)');
+    ctx.fillStyle = fade;
+    ctx.beginPath();
+    ctx.moveTo(0, -width);
+    ctx.lineTo(length, 0);
+    ctx.lineTo(0, width);
+    ctx.fill();
+    ctx.restore();
+  };
+  for (const side of [0, Math.PI]) {
+    ray(side, c * 0.98, 5, 1);
+    ray(side + Math.PI / 2, c * 0.62, 4, 0.9);
+  }
+  for (let i = 0; i < 14; i++) ray(0.35 + i * 0.449, c * (0.2 + ((i * 37) % 11) / 32), 3, 0.6);
+  const heart = ctx.createRadialGradient(c, c, 0, c, c, c * 0.4);
+  heart.addColorStop(0, 'rgba(255,250,238,1)');
+  heart.addColorStop(0.3, 'rgba(255,210,140,.35)');
+  heart.addColorStop(1, 'rgba(255,150,60,0)');
+  ctx.fillStyle = heart;
+  ctx.fillRect(0, 0, size, size);
+  texture.update();
+  return texture;
+}
+
 interface Burst {
   count: number;
   color1: Color4;
@@ -159,15 +200,23 @@ export function createEffects(rig: SceneRig): Effects {
   glowMaterial.alphaMode = Constants.ALPHA_ADD;
   glowMaterial.disableDepthWrite = true;
   glowMaterial.fogEnabled = false;
-  const sprite = (name: string) => {
+  const starMaterial = glowMaterial.clone('star');
+  const star = starTexture(scene);
+  starMaterial.emissiveTexture = star;
+  starMaterial.opacityTexture = null;
+  // Un peu moins que 1 : sinon Babylon la croit opaque et dessine le carré noir.
+  starMaterial.alpha = 0.999;
+  const sprite = (name: string, material = glowMaterial) => {
     const mesh = CreatePlane(name, { size: 1 }, scene);
-    mesh.material = glowMaterial;
+    mesh.material = material;
     mesh.billboardMode = Mesh.BILLBOARDMODE_ALL;
     mesh.isPickable = false;
     mesh.setEnabled(false);
     return mesh;
   };
   const flashes = [0, 1, 2].map(i => ({ mesh: sprite(`flash${i}`), age: Infinity, size: 1 }));
+  const glint = { mesh: sprite('glint', starMaterial), age: Infinity, size: 1 };
+  let turns = 0;
   const bolt = { mesh: sprite('bolt'), age: Infinity, ms: 1, from: Vector3.Zero(), to: Vector3.Zero() };
 
   const ground = CreateGround('shock', { width: GROUND_SIZE, height: GROUND_SIZE }, scene);
@@ -215,6 +264,13 @@ export function createEffects(rig: SceneRig): Effects {
       free.mesh.position.copyFrom(contact(on));
       free.age = 0;
       free.size = size;
+    },
+    clash(on, size) {
+      glint.mesh.position.copyFrom(contact(on));
+      glint.age = 0;
+      glint.size = size;
+      // Un angle différent à chaque choc, sans hasard : les essais restent rejouables.
+      glint.mesh.rotation.z = -0.5 + ((turns++ * 0.77) % 1);
     },
     gust: on => emit('gust', rig.actors[on].root.position.add(new Vector3(0, 0.1, 0))),
     motes: on => emit('motes', rig.actors[on].root.position.add(new Vector3(0, 0.2, 0))),
@@ -264,6 +320,9 @@ export function createEffects(rig: SceneRig): Effects {
         flash.age = 0;
         flash.size = 0.05;
       }
+      glint.mesh.position.copyFrom(front);
+      glint.age = 0;
+      glint.size = 0.05;
       bolt.age = 0;
       bolt.ms = 200;
       bolt.from = front;
@@ -291,6 +350,14 @@ export function createEffects(rig: SceneRig): Effects {
         const t = flash.age / 170;
         flash.mesh.setEnabled(t < 1);
         if (t < 1) flash.mesh.scaling.setAll(flash.size * (1.5 + 2.2 * t) * (1 - t * t));
+      }
+
+      glint.age += dtMs;
+      const shine = glint.age / 210;
+      glint.mesh.setEnabled(shine < 1);
+      if (shine < 1) {
+        glint.mesh.scaling.setAll(glint.size * (1.4 + 3.2 * Math.sqrt(shine)));
+        star.level = (1 - shine) ** 2 * 1.7;
       }
 
       bolt.age += dtMs;
@@ -321,8 +388,8 @@ export function createEffects(rig: SceneRig): Effects {
       }
 
       heat.age += dtMs;
-      const warm = heat.age < heat.ms ? (heat.age / heat.ms) ** 2 : Math.max(0, 1 - (heat.age - heat.ms) / 260);
-      rig.actors.boss.weapon.heat(heat.color, warm * 1.5);
+      const warm = heat.age < heat.ms ? (heat.age / heat.ms) ** 2 : Math.max(0, 1 - (heat.age - heat.ms) / 170);
+      rig.actors.boss.weapon.heat(heat.color, warm * 0.55);
 
       requiem.age += dtMs;
       const singing = requiem.age < requiem.ms + 80;
@@ -356,6 +423,7 @@ export function createEffects(rig: SceneRig): Effects {
       ring.clear();
       for (const system of Object.values(systems)) system.reset();
       for (const flash of flashes) flash.age = Infinity;
+      glint.age = Infinity;
       for (const trail of Object.values(trails)) trail.clear();
     },
   };

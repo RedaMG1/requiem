@@ -151,7 +151,8 @@ export function createSpectacle({ combat, effects, audio, tempo, camera, reduced
           effects.sparks(event.hero);
           if (!first) return;
           audio.play(perfect ? 'perfect' : 'parry', { rate: 0.96 + (event.result.id % 4) * 0.03 });
-          flash(event.hero, perfect ? 1.7 : 1);
+          flash(event.hero, perfect ? 1.3 : 0.8);
+          if (!reduced()) effects.clash(event.hero, perfect ? 1.5 : 0.9);
           hitStop(perfect ? 130 : 80);
           if (!reduced()) camera.punch(perfect ? 1 : 0.5);
           return shake(perfect ? 0.42 : 0.3);
@@ -178,6 +179,7 @@ export function createSpectacle({ combat, effects, audio, tempo, camera, reduced
         if (event.by === 'mage' && !event.counter) effects.burst('boss', 'ember');
         else effects.sparks('boss');
         if (event.timed) audio.play('strike');
+        if (!reduced() && (event.timed || event.counter)) effects.clash('boss', 1.6);
         if (means === 'ultimate' && event.by === 'colossus') {
           effects.quake('colossus');
           shake(1);

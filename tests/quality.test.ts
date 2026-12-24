@@ -75,3 +75,10 @@ test('après une longue absence, la mesure repart de zéro', () => {
   q.frame(60000, true);
   expect(play(q, 60000, 100, () => 16.7).changes).toBe(0);
 });
+
+test('donne le rythme mesuré, pour le panneau d’essai', () => {
+  const q = createQuality(0);
+  expect(q.fps).toBe(0);
+  play(q, 0, 200, () => 20);
+  expect(q.fps).toBeCloseTo(50, 0);
+});

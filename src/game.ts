@@ -42,8 +42,8 @@ export interface GameView {
   device: Device;
   /** Entraînement en cours, ou `null` pendant un vrai combat. */
   drill: Drill | null;
-  /** Panneau de réglage ouvert (touche T). */
-  tuning: boolean;
+  /** Panneau de réglage ouvert (touche T) : ce que la machine arrive à tenir. */
+  tuning: { fps: number; quality: string } | null;
   options: Options;
 }
 
@@ -391,7 +391,7 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<Game> {
       answers: cue?.accepts ?? [],
       device: input.device,
       drill,
-      tuning: tuningOpen,
+      tuning: tuningOpen ? { fps: Math.round(quality.fps), quality: LEVELS[quality.level]!.name } : null,
       options,
     };
   };
@@ -412,6 +412,7 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<Game> {
     // Un changement de qualité se voit : jamais pendant un coup.
     const calm = phase !== 'fight' || session.combat.state.status === 'hero';
     if (quality.frame(realNow, calm)) rig.setQuality(quality.level);
+    if (tuningOpen && Math.round(quality.fps) !== snapshot.tuning?.fps) dirty = true;
     const { combat } = session;
     const rules = DIFFICULTIES[combat.difficulty];
     const slowed = phase === 'fight' ? focusAt(combat.cue, combat.now, rules.focus) : 1;
