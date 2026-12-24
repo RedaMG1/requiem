@@ -13,20 +13,26 @@ import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { createRng } from '../core/rng';
 import { createRoseWindow } from '../scene/arena';
+import { lanternHead } from '../scene/costume';
 import { Builder } from './build';
 import { GARDEN, PLACE, STAIRS } from './plan';
-import { pavingMaterial, plainMaterial, plasterMaterial, slateMaterial, wallMaterial } from './stone';
+import { lend, pavingMaterial, plainMaterial, plasterMaterial, slateMaterial, wallMaterial } from './stone';
 
-export function createWorld(scene) {
+/**
+ * Le lieu entier. `stuff` : les matières de la carte, quand on rebâtit le même lieu dans la scène du combat.
+ * Les textures ne sont alors ni refabriquées ni copiées, et l'on dégage la place de se battre et de filmer.
+ */
+export function createWorld(scene, stuff = null) {
+  const fight = stuff !== null, use = (name, make) => (fight ? lend(stuff[name], scene) : make());
   const rng = createRng(2024), R = (a, b) => a + (b - a) * rng.next();
-  const wall = wallMaterial(scene);
-  const paving = pavingMaterial(scene, 'paving', [0.46, 0.43, 0.43]);
-  const earth = pavingMaterial(scene, 'earth', [0.17, 0.18, 0.13], 22, 0.97);
-  const slate = slateMaterial(scene);
-  const far = wallMaterial(scene); far.name = 'far-wall';
+  const wall = use('wall', () => wallMaterial(scene));
+  const paving = use('paving', () => pavingMaterial(scene, 'paving', [0.46, 0.43, 0.43]));
+  const earth = use('earth', () => pavingMaterial(scene, 'earth', [0.17, 0.18, 0.13], 22, 0.97));
+  const slate = use('slate', () => slateMaterial(scene));
+  const far = use('far', () => { const m = lend(wall, scene); m.name = 'far-wall'; return m; });
   const flat = plainMaterial(scene, 'flat', [1, 1, 1], 0.72);
   const wood = { material: flat, base: [0.13, 0.085, 0.06] }, bars = { material: flat, base: [0.05, 0.048, 0.055] };
-  const plaster = plasterMaterial(scene);
+  const plaster = use('plaster', () => plasterMaterial(scene));
   const iron = plainMaterial(scene, 'ironwork', [0.09, 0.085, 0.09], 0.45, 0.8);
   const glow = plainMaterial(scene, 'window', [0, 0, 0], 1, 0, [2.6, 1.15, 0.34]);
   const dim = { material: flat, base: [0.015, 0.02, 0.03] };
@@ -137,7 +143,9 @@ export function createWorld(scene) {
   const wallRun = (x0, z0, x1, z1, h, t = 0.8) => { const l = Math.hypot(x1 - x0, z1 - z0); b.box((x0 + x1) / 2, 0, (z0 + z1) / 2, l, h, t, wall, R(0.75, 0.95), -Math.atan2(z1 - z0, x1 - x0)); };
   wallRun(-46.4, -56.4, -21.6, -56.4, 6.4); wallRun(-46.4, -31.6, -21.6, -31.6, 6.4); wallRun(-46.4, -56.4, -46.4, -31.6, 6.4); wallRun(-21.6, -56.4, -21.6, -46.6, 6.4); wallRun(-21.6, -41.4, -21.6, -31.6, 6.4);
   const [gx0, gx1, gz0, gz1] = [GARDEN.x0 + 0.4, GARDEN.x1 - 0.4, GARDEN.z0 + 0.4, GARDEN.z1 - 0.4], N = 4;
-  for (let i = 0; i < N; i++) for (const [ax, az, bx, bz] of [[gx0, gz0, gx1, gz0], [gx0, gz1, gx1, gz1], [gx0, gz0, gx0, gz1], [gx1, gz0, gx1, gz1]]) {
+  // Pour se battre dans le jardin, on ouvre les deux côtés d'où la caméra regarde.
+  const sides = fight ? [[gx0, gz0, gx1, gz0], [gx0, gz0, gx0, gz1]] : [[gx0, gz0, gx1, gz0], [gx0, gz1, gx1, gz1], [gx0, gz0, gx0, gz1], [gx1, gz0, gx1, gz1]];
+  for (let i = 0; i < N; i++) for (const [ax, az, bx, bz] of sides) {
     const p = k => [ax + (bx - ax) * k / N, az + (bz - az) * k / N], [x0, z0] = p(i), [x1, z1] = p(i + 1);
     for (const [x, z] of i === N - 1 ? [p(i), p(i + 1)] : [p(i)]) { b.box(x, 0, z, 0.8, 0.9, 0.8, wall, 0.95); b.cone(x, 0.9, z, 0.42, 0.38, 2.3, wall, 1.1, 10); b.cone(x, 3.2, z, 0.42, 0.85, 0.35, wall, 1.1, 8); }
     b.arch(x0, z0, x1, z1, 3.5, 1.5, 0.17, wall, 1.05);
@@ -146,11 +154,12 @@ export function createWorld(scene) {
   }
   b.box((gx0 + gx1) / 2, -0.02, (gz0 + gz1) / 2, gx1 - gx0, 0.06, gz1 - gz0, earth, [0.75, 0.95, 0.7], 0, 0, 5);
   // Toiture des galeries, inclinée vers le jardin.
-  for (const [x, z, l, turn] of [[-34, -53, 25, 0], [-34, -35, 25, Math.PI], [-43, -44, 25, Math.PI / 2], [-25, -44, 25, -Math.PI / 2]]) { const n = new TransformNode('n', scene); n.position.set(x, 6.35, z); n.rotation.y = turn; addSlab(b, n, l, slate); }
+  for (const [x, z, l, turn] of [[-34, -53, 25, 0], [-43, -44, 25, Math.PI / 2], ...(fight ? [] : [[-34, -35, 25, Math.PI], [-25, -44, 25, -Math.PI / 2]])]) { const n = new TransformNode('n', scene); n.position.set(x, 6.35, z); n.rotation.y = turn; addSlab(b, n, l, slate); }
   cluster(-24, 0.02, -39.6, 4, 0.5); cluster(-24, 0.02, -48.6, 4, 0.5); cluster(-44.6, 0.02, -34, 5, 0.7); cluster(-44.6, 0.02, -54, 5, 0.7);
   finish(b);
 
   // --- Cimetière ---
+  const cleared = new Builder(scene, 'cleared');
   b = new Builder(scene, 'graves');
   b.box(34, -0.03, -44, 24, 0.07, 28, earth, 0.85, 0, 0, 5);
   wallRun(21.6, -58.4, 46.4, -58.4, 2.7); wallRun(21.6, -29.6, 46.4, -29.6, 2.7); wallRun(46.4, -58.4, 46.4, -29.6, 2.7); wallRun(21.6, -58.4, 21.6, -46.6, 2.7); wallRun(21.6, -41.4, 21.6, -29.6, 2.7);
@@ -158,15 +167,17 @@ export function createWorld(scene) {
   for (let i = 0; i < 6; i++) for (let j = 0; j < 7; j++) {
     const x = 25.4 + i * 3.5 + R(-0.5, 0.5), z = -56 + j * 4 + R(-0.6, 0.6), free = Math.abs(z + 44) > 2.6 && Math.hypot(x - 41.5, z + 35) > 3.4;
     if (!free || rng.next() < 0.14) continue;
-    const t = R(0.65, 1.05), tilt = R(-0.14, 0.14), kind = rng.next();
-    b.box(x, -0.1, z, 1.15, 0.28, 0.6, wall, t);
-    if (kind < 0.45) { b.box(x, 0.1, z, 0.85, R(1.1, 1.7), 0.2, wall, t, R(-0.12, 0.12), tilt); }
-    else if (kind < 0.8) { b.box(x, 0.1, z, 0.2, 1.9, 0.2, wall, t, 0, tilt); b.box(x - tilt * 1.2, 1.25, z, 1.0, 0.2, 0.2, wall, t, 0, tilt); }
-    else { b.cone(x, 0.1, z, 0.75, 0.4, 2.2, wall, t, 4, 0.78); b.cone(x, 2.3, z, 0.62, 0, 0.5, wall, t, 4, 0.78); }
+    const t = R(0.65, 1.05), tilt = R(-0.14, 0.14), kind = rng.next(), g = fight && x > 28.6 && x < 42.2 && z > -51.5 && z < -31 ? cleared : b;
+    g.box(x, -0.1, z, 1.15, 0.28, 0.6, wall, t);
+    if (kind < 0.45) { g.box(x, 0.1, z, 0.85, R(1.1, 1.7), 0.2, wall, t, R(-0.12, 0.12), tilt); }
+    else if (kind < 0.8) { g.box(x, 0.1, z, 0.2, 1.9, 0.2, wall, t, 0, tilt); g.box(x - tilt * 1.2, 1.25, z, 1.0, 0.2, 0.2, wall, t, 0, tilt); }
+    else { g.cone(x, 0.1, z, 0.75, 0.4, 2.2, wall, t, 4, 0.78); g.cone(x, 2.3, z, 0.62, 0, 0.5, wall, t, 4, 0.78); }
     if (rng.next() < 0.45) cluster(x, 0.14, z + 0.65, 1 + Math.floor(rng.next() * 2), 0.25, rng.next() < 0.45);
   }
   for (const [x, z] of [[25, -33], [43.5, -54], [44, -45]]) branch(x, 0, z, R(-0.1, 0.1), 1, R(-0.1, 0.1), 3.6, 0.32, 2);
   finish(b);
+
+  for (const m of cleared.build()) m.dispose();
 
   // --- Autels des deux flammes ---
   b = new Builder(scene, 'altars');
@@ -212,6 +223,8 @@ export function createWorld(scene) {
     b.box(x, Y, F + 1.82, w, h * 0.66, 0.1, wood, 0.55); b.box(x, Y + h * 0.66, F + 1.82, w * 0.72, h * 0.3, 0.1, far, 0.5);
   }
   b.box(0, Y, F + 1.9, 0.5, 4.3, 0.1, glow, 1);
+  // La lumière qui s'élargit quand elle pousse les portes.
+  const portal = CreatePlane('portal', { width: 1, height: 4.3 }, scene); portal.position.set(0, Y + 2.15, F + 1.98); portal.material = plainMaterial(scene, 'portal', [0, 0, 0], 1, 0, [3.4, 2.1, 1.05]); portal.material.backFaceCulling = false; portal.isPickable = false; portal.alwaysSelectAsActiveMesh = true; portal.setEnabled(false);
   // Galerie de colonnettes sous la rosace.
   for (let i = 0; i < 11; i++) b.cone(-7.5 + i * 1.5, Y + 13, F + 0.75, 0.34, 0.34, 3.3, far, 1.15, 6);
   b.box(0, Y + 16.3, F + 0.6, 17, 0.6, 1.3, far, 1.1);
@@ -235,7 +248,8 @@ export function createWorld(scene) {
     return leaf;
   });
 
-  return { meshes, casters, candles, rose, leaves, minster, materials: { wall, iron, wood }, kinds: { glow, slate, paving, wall } };
+  if (fight) for (const m of meshes) if (/^(quay|alley)-/.test(m.name)) m.dispose();
+  return { meshes: meshes.filter(m => !m.isDisposed()), casters, candles, rose, leaves, minster, portal, stuff: { wall, paving, earth, slate, far, plaster }, materials: { wall, iron, wood }, kinds: { glow, slate, paving, wall } };
 }
 const GATE = -61;
 
@@ -246,24 +260,26 @@ function addSlab(b, node, length, material) {
   m.parent = node; m.computeWorldMatrix(true); const w = m.getWorldMatrix().clone(); m.parent = null; m.bakeTransformIntoVertices(w); list.push(m); node.dispose();
 }
 
-/** Le Veilleur errant : longue robe, capuche vide, lanterne au bout du bras. */
+/** Le veilleur errant : longue robe noire, mains jointes, et une lanterne de fer à la place de la tête. */
 export function createWanderer(scene, materials) {
   const root = new TransformNode('wanderer', scene);
-  const cloth = plainMaterial(scene, 'shroud', [0.05, 0.046, 0.055], 0.8);
+  const cloth = plainMaterial(scene, 'shroud', [0.035, 0.032, 0.04], 0.8);
   cloth.backFaceCulling = false; cloth.twoSidedLighting = true;
-  const profile = [[0.95, 0], [0.8, 0.5], [0.62, 1.2], [0.5, 2.0], [0.56, 2.5], [0.42, 2.85], [0.2, 3.05]];
+  const profile = [[0.95, 0], [0.8, 0.5], [0.62, 1.2], [0.5, 2.0], [0.56, 2.5], [0.46, 2.82], [0.24, 2.98]];
   const robe = CreateLathe('robe', { shape: profile.map(([x, y]) => new Vector3(x, y, 0)), tessellation: 26 }, scene);
   const p = robe.getVerticesData('position');
   for (let i = 0; i < p.length; i += 3) { const a = Math.atan2(p[i], p[i + 2]), k = Math.max(0, 1 - p[i + 1] / 2.4), f = 1 + k * 0.16 * Math.sin(a * 9); p[i] *= f; p[i + 2] *= f * 0.9; if (p[i + 1] < 0.1) p[i + 1] += 0.1 * Math.sin(a * 5); }
   robe.setVerticesData('position', p); const n = []; VertexData.ComputeNormals(p, robe.getIndices(), n, { useRightHandedSystem: true }); robe.setVerticesData('normal', n);
-  // Capuche pointue, ouverte sur du vide.
-  const hood = CreateLathe('hood', { shape: [[0.5, -0.42], [0.58, -0.1], [0.55, 0.22], [0.42, 0.55], [0.22, 0.85], [0, 1.08]].map(([x, y]) => new Vector3(x, y, 0)), tessellation: 22 }, scene); hood.position.set(0, 3.02, 0); hood.rotation.x = -0.16;
-  const hollow = CreateSphere('hollow', { diameter: 0.66, segments: 10 }, scene); hollow.position.set(0, 3.06, 0.3); hollow.scaling.set(1, 1.35, 0.95);
-  hollow.material = plainMaterial(scene, 'void', [0, 0, 0], 1);
-  const b = new Builder(scene, 'arm'); b.tube([[0.4, 2.55, 0.1], [0.62, 2.2, 0.5], [0.55, 2.15, 1.0]], t => 0.2 - 0.06 * t, cloth, 1, 7); b.tube([[0.55, 2.1, 1.05], [0.55, 1.75, 1.05]], 0.02, materials.iron, 1, 5);
-  const lamp = CreateSphere('lamp', { diameter: 0.24, segments: 8 }, scene); lamp.position.set(0.55, 1.62, 1.05); lamp.material = plainMaterial(scene, 'ember-lamp', [0, 0, 0], 1, 0, [3.2, 1.3, 0.35]);
-  const parts = [robe, hood, hollow, lamp, ...b.build()];
-  for (const m of [robe, hood]) m.material = cloth;
-  for (const m of parts) { m.unfreezeWorldMatrix?.(); m.doNotSyncBoundingInfo = false; m.parent = root; m.isPickable = false; m.receiveShadows = false; }
-  return { root, parts, lamp, robe };
+  robe.material = cloth; robe.parent = root;
+  const fire = plainMaterial(scene, 'lantern-fire', [0, 0, 0], 1, 0, [3.2, 1.3, 0.35]), iron = plainMaterial(scene, 'lantern-iron', [0.16, 0.125, 0.095], 0.46, 0.85);
+  iron.backFaceCulling = false; iron.twoSidedLighting = true;
+  const neck = new TransformNode('neck', scene); neck.parent = root; neck.position.set(0, 3.42, 0.04); neck.scaling.setAll(1.18);
+  const { meshes: head } = lanternHead(scene, iron, cloth, fire, neck);
+  const b = new Builder(scene, 'sleeves'); for (const s of [-1, 1]) b.tube([[s * 0.4, 2.62, 0.02], [s * 0.66, 2.2, 0.28], [s * 0.42, 1.92, 0.62], [s * 0.06, 1.86, 0.72]], t => 0.17 + 0.07 * t, cloth, 1, 9);
+  // Tout le tissu en un seul maillage : trois dessins par veilleur, pas un de plus.
+  const [collar, cage, flame] = head, bare = m => { m.setParent(null); m.bakeCurrentTransformIntoVertices(); m.setVerticesData('color', new Array(m.getTotalVertices() * 4).fill(1)); if (m.isUnIndexed) m.setIndices(Array.from({ length: m.getTotalVertices() }, (_, i) => i)); m.isUnIndexed = false; return m; };
+  const veil = Mesh.MergeMeshes([robe, collar, ...b.build()].map(m => { m.unfreezeWorldMatrix(); m.doNotSyncBoundingInfo = false; return bare(m); }), true, true); veil.name = 'robe'; veil.material = cloth; veil.parent = root;
+  const parts = [veil, cage, flame];
+  for (const m of parts) { m.unfreezeWorldMatrix?.(); m.doNotSyncBoundingInfo = false; m.isPickable = false; m.receiveShadows = false; }
+  return { root, parts, fire, flame };
 }

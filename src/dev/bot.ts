@@ -1,4 +1,4 @@
-import { createCombat, type Combat, type Command } from '../core/combat';
+import { createCombat, type Combat, type CombatSetup, type Command } from '../core/combat';
 import { createRng, type Rng } from '../core/rng';
 import { HERO_IDS, type DefenseKind } from '../core/types';
 import { BOSS_ATTACKS, type BossAttackId, type HitKind } from '../data/boss';
@@ -63,8 +63,8 @@ export function planStrikes(rng: Rng, { impactsMs, rings }: { impactsMs: readonl
 }
 
 /** Combat complet, sans affichage. Sert à vérifier l'équilibre. */
-export function runFight(seed: number, profile: Profile, difficulty: DifficultyId = 'normal'): { won: boolean; ms: number } {
-  const combat = createCombat({ seed, difficulty });
+export function runFight(seed: number, profile: Profile, difficulty: DifficultyId = 'normal', setup: Partial<CombatSetup> = {}): { won: boolean; ms: number } {
+  const combat = createCombat({ seed, difficulty, ...setup });
   const rng = createRng(seed * 7919);
   let presses: Press[] = [];
   let strikes: number[] = [];

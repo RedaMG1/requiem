@@ -1,7 +1,7 @@
 // @ts-nocheck
 import { readFile } from '../files';
 /** Sons fabriqués sur place : vent, pas, tintement des bougies, cloche au loin. La musique est celle du jeu. */
-export function createSound() {
+export function createSound({ musical = true } = {}) {
   let ctx = null, out, music, noiseBuffer;
   const env = (node, at, peak, attack, decay) => { const g = ctx.createGain(); g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(peak, at + attack); g.gain.exponentialRampToValueAtTime(0.0001, at + attack + decay); node.connect(g); g.connect(out); return g; };
   const tone = (f, peak, decay, type = 'sine', attack = 0.005, delay = 0) => { const o = ctx.createOscillator(); o.type = type; o.frequency.value = f; const t = ctx.currentTime + delay; env(o, t, peak, attack, decay); o.start(t); o.stop(t + attack + decay + 0.05); };
@@ -14,7 +14,7 @@ export function createSound() {
       noiseBuffer = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate); const d = noiseBuffer.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
       const wind = ctx.createBufferSource(); wind.buffer = noiseBuffer; wind.loop = true; const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 260; const g = ctx.createGain(); g.gain.value = 0.07; wind.connect(f); f.connect(g); g.connect(out); wind.start();
       const lfo = ctx.createOscillator(), depth = ctx.createGain(); lfo.frequency.value = 0.07; depth.gain.value = 0.035; lfo.connect(depth); depth.connect(g.gain); lfo.start();
-      try { const buffer = await ctx.decodeAudioData((await readFile('audio/music0.ogg')).buffer); music = ctx.createBufferSource(); music.buffer = buffer; music.loop = true; const mg = ctx.createGain(); mg.gain.setValueAtTime(0, ctx.currentTime); mg.gain.linearRampToValueAtTime(0.5, ctx.currentTime + 4); music.connect(mg); mg.connect(out); music.start(); } catch {}
+      if (musical) try { const buffer = await ctx.decodeAudioData((await readFile('audio/music0.ogg')).buffer); music = ctx.createBufferSource(); music.buffer = buffer; music.loop = true; const mg = ctx.createGain(); mg.gain.setValueAtTime(0, ctx.currentTime); mg.gain.linearRampToValueAtTime(0.5, ctx.currentTime + 4); music.connect(mg); mg.connect(out); music.start(); } catch {}
     },
     mute(quiet) { if (out) out.gain.value = quiet ? 0 : 0.8; },
     pause() { ctx?.suspend(); }, resume() { ctx?.resume(); },

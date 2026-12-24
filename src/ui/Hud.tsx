@@ -1,39 +1,39 @@
 import type { Game, GameView, PlacedFeedback } from '../game';
 import type { CombatState } from '../core/combat';
 import { HERO_IDS, type ActorId, type DefenseKind } from '../core/types';
-import { BOSS } from '../data/boss';
+import type { Foe } from '../data/foes';
 import type { DifficultyId } from '../data/difficulty';
 import { HEROES } from '../data/heroes';
 import { tuning } from '../data/tuning';
 import type { Device } from '../input/input';
 import { Emblem, Flame } from './emblems';
 
-const nameOf = (actor: ActorId) => (actor === 'boss' ? BOSS.name : HEROES[actor].name);
+const nameOf = (actor: ActorId, foe: Foe) => (actor === 'boss' ? foe.name : HEROES[actor].name);
 const share = (value: number, max: number) => `${(100 * value) / max}%`;
 const count = (n: number) => Array.from({ length: n }, (_, i) => i);
 
-export function TurnOrder({ order }: { order: readonly ActorId[] }) {
+export function TurnOrder({ order, foe }: { order: readonly ActorId[]; foe: Foe }) {
   return (
     <ol className="order" aria-label="Prochains tours">
       {order.map((actor, i) => (
         <li key={i} data-boss={actor === 'boss' || undefined}>
           <Emblem actor={actor} />
-          <span className={i === 0 ? '' : 'sr'}>{nameOf(actor)}</span>
+          <span className={i === 0 ? '' : 'sr'}>{nameOf(actor, foe)}</span>
         </li>
       ))}
     </ol>
   );
 }
 
-export function BossBar({ boss }: { boss: CombatState['boss'] }) {
+export function BossBar({ boss, foe }: { boss: CombatState['boss']; foe: Foe }) {
   return (
-    <section className="boss" aria-label={BOSS.name}>
-      <h2>{BOSS.name}</h2>
+    <section className="boss" aria-label={foe.name}>
+      <h2>{foe.name}</h2>
       <div className="bar" role="meter" aria-label="Vie du boss" aria-valuemin={0} aria-valuemax={boss.maxHp} aria-valuenow={boss.hp}>
         <s style={{ width: share(boss.hp, boss.maxHp) }} />
         <i style={{ width: share(boss.hp, boss.maxHp) }} />
         {/* Repère de la seconde moitié. */}
-        <b style={{ left: share(tuning.enrageAt, 1) }} />
+        {foe.enrages && <b style={{ left: share(tuning.enrageAt, 1) }} />}
       </div>
       <div className="rupture" data-broken={boss.broken || undefined} role="meter" aria-label="Rupture" aria-valuemin={0} aria-valuemax={tuning.rupture.max} aria-valuenow={boss.broken ? tuning.rupture.max : boss.rupture}>
         <span>{boss.broken ? 'Brisé' : 'Rupture'}</span>

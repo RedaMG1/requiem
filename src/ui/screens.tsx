@@ -1,7 +1,7 @@
 import type { PointerEvent } from 'react';
 import type { CombatState } from '../core/combat';
 import { avoidedShare, type Best } from '../core/rank';
-import { BOSS } from '../data/boss';
+import type { Foe } from '../data/foes';
 import { DIFFICULTIES, DIFFICULTY_IDS } from '../data/difficulty';
 import type { Game, GameView } from '../game';
 import type { Device } from '../input/input';
@@ -45,10 +45,10 @@ function Settings({ game, options }: { game: Game; options: Options }) {
 }
 
 /** Pendant l'ouverture : le nom du gardien, et rien d'autre. */
-export function Opening({ device }: { device: Device }) {
+export function Opening({ name, device }: { name: string; device: Device }) {
   return (
     <section className="opening">
-      <h1>{BOSS.name}</h1>
+      <h1>{name}</h1>
       <p>{device === 'touch' ? 'Touche l’écran pour passer' : device === 'gamepad' ? 'A pour passer' : 'Entrée pour passer'}</p>
     </section>
   );
@@ -71,14 +71,15 @@ export function Title({ game, options, best }: { game: Game; options: Options; b
   );
 }
 
-export function Paused({ game, options, training }: { game: Game; options: Options; training: boolean }) {
+/** `hosted` : le combat est né sur la carte, et on y retourne. */
+export function Paused({ game, options, training, hosted }: { game: Game; options: Options; training: boolean; hosted: boolean }) {
   return (
     <section className="screen paused" role="dialog" aria-label="Pause">
       <h1>Pause</h1>
       <div className="row">
         <button type="button" onClick={game.resume}>Reprendre</button>
         {!training && <button type="button" className="quiet" onClick={game.start}>Recommencer</button>}
-        <button type="button" className="quiet" onClick={game.quit}>{training ? 'Arrêter l’entraînement' : 'Écran titre'}</button>
+        <button type="button" className="quiet" onClick={game.quit}>{training ? 'Arrêter l’entraînement' : hosted ? 'Fuir le combat' : 'Écran titre'}</button>
       </div>
       <Difficulty game={game} options={options} />
       <Keys />
@@ -87,7 +88,7 @@ export function Paused({ game, options, training }: { game: Game; options: Optio
   );
 }
 
-export function Summary({ state, game, result }: { state: CombatState; game: Game; result: GameView['result'] }) {
+export function Summary({ state, game, result, foe, hosted }: { state: CombatState; game: Game; result: GameView['result']; foe: Foe; hosted: boolean }) {
   const won = state.status === 'victory';
   const { parried, perfect, dodged, jumped, hit, strikes, best, elapsedMs } = state.stats;
   const rows: [string, string][] = [
@@ -103,7 +104,7 @@ export function Summary({ state, game, result }: { state: CombatState; game: Gam
   return (
     <section className="screen summary" role="dialog" aria-label={won ? 'Victoire' : 'Défaite'}>
       <h1>{won ? 'Victoire' : 'Défaite'}</h1>
-      <p>{won ? `${BOSS.name} a cessé de veiller.` : `Les bougies sont éteintes. Il restait ${state.boss.hp} PV au boss.`}</p>
+      <p>{won ? foe.farewell : `Les bougies sont éteintes. Il lui restait ${state.boss.hp} PV.`}</p>
       {result && (
         <p className="rank" data-rank={result.rank}>
           Rang <strong>{result.rank}</strong> {result.record && 'Nouveau record'}
@@ -115,8 +116,10 @@ export function Summary({ state, game, result }: { state: CombatState; game: Gam
         ))}
       </dl>
       <div className="row">
-        <button type="button" onClick={game.start}>Recommencer</button>
-        <button type="button" className="quiet" onClick={won ? game.quit : game.train}>{won ? 'Écran titre' : 'S’entraîner'}</button>
+        {hosted && won && <button type="button" onClick={game.quit}>Continuer</button>}
+        {!(hosted && won) && <button type="button" onClick={game.start}>Recommencer</button>}
+        {!hosted && <button type="button" className="quiet" onClick={won ? game.quit : game.train}>{won ? 'Écran titre' : 'S’entraîner'}</button>}
+        {hosted && !won && <button type="button" className="quiet" onClick={game.quit}>Revenir sur la carte</button>}
       </div>
     </section>
   );

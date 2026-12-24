@@ -42,7 +42,7 @@ function fakeRig() {
   const actors = { duelist: actor('duelist'), colossus: actor('colossus'), mage: actor('mage'), boss: actor('boss') };
   const camera = { blend: vi.fn(), cut: vi.fn(), shake: vi.fn(), punch: vi.fn(), focus: vi.fn(), update: vi.fn() };
   const gaze: Record<ActorId, ActorId | null> = { duelist: 'boss', colossus: 'boss', mage: 'boss', boss: null };
-  const rig = { actors, gaze, homes: HOMES, facing: (id: ActorId) => (id === 'boss' ? 0 : Math.PI), camera, candles: { setLit: vi.fn() }, crown: { snuff: vi.fn() }, setDawn: vi.fn(), costumes: { boss: { setCracks: vi.fn() } } };
+  const rig = { stature: 1, actors, gaze, homes: HOMES, facing: (id: ActorId) => (id === 'boss' ? 0 : Math.PI), camera, candles: { setLit: vi.fn() }, crown: { snuff: vi.fn() }, setDawn: vi.fn(), costumes: { boss: { setCracks: vi.fn() } } };
   return { rig: rig as unknown as SceneRig, actors, camera, gaze };
 }
 

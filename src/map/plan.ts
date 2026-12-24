@@ -29,6 +29,9 @@ export const FOES: { path: [number, number][] }[] = [
   { path: [[27, -50], [40, -53], [41, -42], [29, -38]] },
 ];
 
+/** Fonds de salle où un veilleur poursuit. Au-delà, il renonce et retourne à sa ronde. */
+export const HOMES: Zone[] = [zone(-6.4, 2.4, -32, -8), zone(-46, -20, -56, -32), zone(20, 46, -58, -30)];
+
 const inside = ({ x0, x1, z0, z1 }: Zone, x: number, z: number, r: number) => x > x0 + r && x < x1 - r && z > z0 + r && z < z1 - r;
 
 export function walkable(x: number, z: number, r: number, gateOpen: boolean): boolean {
@@ -36,6 +39,16 @@ export function walkable(x: number, z: number, r: number, gateOpen: boolean): bo
   if (Math.hypot(x - TREE.x, z - TREE.z) < TREE.r + r) return false;
   if (!gateOpen && Math.abs(x) < 6 && Math.abs(z - GATE_Z) < 0.4 + r) return false;
   return Math.hypot(x - PLACE.x, z - PLACE.z) < PLACE.r - r || ZONES.some(area => inside(area, x, z, r));
+}
+
+/** Vrai si rien ne coupe la ligne entre deux points. On voit par-dessus le muret du jardin. */
+export function sightline(x0: number, z0: number, x1: number, z1: number, gateOpen: boolean): boolean {
+  const steps = Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 0.4);
+  for (let i = 1; i < steps; i++) {
+    const x = x0 + ((x1 - x0) * i) / steps, z = z0 + ((z1 - z0) * i) / steps;
+    if (!walkable(x, z, 0.05, gateOpen) && !inside(GARDEN, x, z, 0)) return false;
+  }
+  return true;
 }
 
 export function groundAt(_x: number, z: number): number {

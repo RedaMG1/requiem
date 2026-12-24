@@ -5,8 +5,8 @@ const CALM: readonly BossAttackId[] = ['slash', 'chain', 'wave', 'sweep', 'pierc
 const ENRAGED: readonly BossAttackId[] = ['slash', 'fury', 'wave', 'sweep', 'pierce'];
 
 /** Tirage pondéré, sans jamais donner trois fois de suite la même attaque. */
-export function chooseAttack(rng: Rng, history: readonly BossAttackId[], enraged: boolean): BossAttackId {
+export function chooseAttack(rng: Rng, history: readonly BossAttackId[], enraged: boolean, known: readonly BossAttackId[] = CALM): BossAttackId {
   const [last, previous] = [history.at(-1), history.at(-2)];
-  const options = (enraged ? ENRAGED : CALM).filter(id => !(id === last && id === previous));
+  const options = (enraged ? ENRAGED : known).filter(id => !(id === last && id === previous));
   return rng.pick(options, options.map(id => BOSS_ATTACKS[id].weight));
 }

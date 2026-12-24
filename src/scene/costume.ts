@@ -4,6 +4,7 @@ import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder';
 import { CreateLathe } from '@babylonjs/core/Meshes/Builders/latheBuilder';
 import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder';
+import { CreateTube } from '@babylonjs/core/Meshes/Builders/tubeBuilder';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
@@ -20,6 +21,8 @@ export interface Costume {
   /** Fissures du masque, de 0 à 1. Sans effet sur les héros. */
   setCracks(amount: number): void;
   update(dtMs: number, nowMs: number): void;
+  /** Change le Veilleur en veilleur errant : robe noire, et une lanterne de fer à la place de la tête. */
+  hood?(on: boolean): void;
 }
 
 interface Bones extends BodyBones {
@@ -133,16 +136,69 @@ export function createCostume(scene: Scene, id: Dressed, bones: Bones, cloth: PB
   for (const run of pending) run();
 
   const solid = parts.build();
+  const hooded = id === 'boss' ? createHood(scene, mount) : null;
+  if (hooded) loose.push(...hooded.meshes);
+  const face = solid.filter(m => m.parent === mount);
   const headgear = solid.filter(m => m.parent === mount && m.material === (id === 'colossus' ? kit.iron : kit.matte));
   return {
     meshes: [garment.mesh, ...solid, ...loose],
-    silhouette: [garment.mesh, ...headgear],
+    silhouette: [garment.mesh, ...headgear, ...(hooded ? [hooded.meshes[0], hooded.meshes[1]] : [])],
+    ...(hooded && {
+      hood(on: boolean) {
+        for (const mesh of hooded.meshes) mesh.setEnabled(on);
+        for (const mesh of face) mesh.setEnabled(!on);
+        garment.mesh.material = on ? hooded.shroud : cloth;
+      },
+    }),
     setCracks: amount => setCracks(amount),
-    update: (dtMs, nowMs) => garment.update(dtMs, nowMs),
+    update: (dtMs, nowMs) => {
+      garment.update(dtMs, nowMs);
+      const flame = hooded?.meshes[2];
+      if (flame?.isEnabled(false)) flame.scaling.set(1 + 0.06 * Math.sin(nowMs * 0.013), 1.15 + 0.12 * Math.sin(nowMs * 0.0171) + 0.07 * Math.sin(nowMs * 0.041), 1 + 0.06 * Math.sin(nowMs * 0.013));
+    },
   };
 }
 
 type Lathe = (points: readonly (readonly [number, number])[], arc?: number, tessellation?: number) => Mesh;
+
+/** Tête des veilleurs errants : une lanterne de fer, et la flamme qui leur tient lieu de regard. Aussi large que haute, dans le repère de la tête. */
+export function lanternHead(scene: Scene, iron: PBRMaterial, cloth: PBRMaterial, fire: PBRMaterial, parent: TransformNode): { meshes: [collar: Mesh, cage: Mesh, flame: Mesh] } {
+  const turn = (points: readonly (readonly [number, number])[], tessellation = 20) => CreateLathe('lathe', { shape: points.map(([x, y]) => new Vector3(x, y, 0)), tessellation }, scene);
+  const bars = Array.from({ length: 6 }, (_, i) => {
+    const angle = (i / 6) * Math.PI * 2 + Math.PI / 6;
+    const path = [[0.36, -0.22], [0.45, 0.02], [0.47, 0.26], [0.44, 0.5], [0.38, 0.66]].map(([r, y]) => new Vector3(Math.sin(angle) * r!, y!, Math.cos(angle) * r!));
+    return CreateTube('bar', { path, radius: 0.028, tessellation: 6 }, scene);
+  });
+  const ring = hoop(scene, 0.15, 0.045, 18);
+  ring.rotation.x = Math.PI / 2;
+  ring.position.y = 1.06;
+  const cage = Mesh.MergeMeshes([
+    turn([[0, -0.36], [0.24, -0.36], [0.4, -0.27], [0.42, -0.2], [0, -0.2]]),
+    turn([[0, 0.64], [0.5, 0.62], [0.52, 0.67], [0.44, 0.75], [0.26, 0.85], [0.12, 0.89], [0.09, 0.93], [0, 0.93]]),
+    ...bars, ring,
+  ], true, true)!;
+  cage.material = iron;
+  const collar = turn([[0.2, -0.86], [0.5, -0.74], [0.6, -0.56], [0.55, -0.4], [0.4, -0.34], [0.3, -0.38]], 26);
+  collar.material = cloth;
+  const flame = turn([[0, -0.14], [0.1, -0.08], [0.145, 0.04], [0.12, 0.17], [0.06, 0.31], [0, 0.42]], 12);
+  flame.material = fire;
+  const meshes: [Mesh, Mesh, Mesh] = [collar, cage, flame];
+  for (const mesh of meshes) {
+    mesh.parent = parent;
+    mesh.isPickable = false;
+  }
+  return { meshes };
+}
+
+/** De quoi changer le Veilleur en veilleur errant. */
+function createHood(scene: Scene, mount: TransformNode): { meshes: [Mesh, Mesh, Mesh]; shroud: PBRMaterial } {
+  const shroud = createMaterial(scene, 'shroud', { color: rgb(0.02, 0.019, 0.024), roughness: 0.82, twoSided: true });
+  const iron = createMaterial(scene, 'lantern-iron', { color: rgb(0.16, 0.125, 0.095), roughness: 0.46, metallic: 0.85, twoSided: true });
+  const fire = createMaterial(scene, 'lantern-fire', { color: Color3.Black(), emissive: rgb(6.5, 2.3, 0.5) });
+  const { meshes } = lanternHead(scene, iron, shroud, fire, mount);
+  for (const mesh of meshes) mesh.setEnabled(false);
+  return { meshes, shroud };
+}
 
 /** Visage du Veilleur : yeux clos, larmes de cire, capuche et cercle de fer. */
 function createWatcher(scene: Scene, add: Add, lathe: Lathe, kit: Kit, mount: TransformNode): { meshes: Mesh[]; set(amount: number): void } {

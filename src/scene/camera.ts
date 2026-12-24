@@ -14,6 +14,8 @@ export interface CameraRig {
   focus(amount: number): void;
   /** Petit à-coup vers l'avant, pour un choc net. */
   punch(power: number): void;
+  /** Taille de l'adversaire, comparée au Veilleur : le cadre descend pour garder son visage. */
+  stature: number;
   /** Assombrit l'image autour des lames pendant ce temps de jeu. */
   dim(ms: number): void;
   /** `realMs` : temps écoulé pour le joueur. Un choc dure autant pour lui, même quand le jeu ralentit. */
@@ -83,13 +85,24 @@ const NARROW = 1.5;
 export const frameFov = (fov: number, aspect: number): number =>
   aspect >= NARROW ? fov : 2 * Math.atan(Math.tan(fov / 2) * Math.sqrt(NARROW / aspect));
 
+/** Ces cadrages regardent un héros : la taille de l'adversaire n'y change rien. */
+const ON_HERO: readonly Shot[] = ['draw', 'charge', 'ultimate'];
+/** Ceux-ci sont à hauteur de son visage : la caméra descend avec lui. */
+const ON_FACE: readonly Shot[] = ['introNear', 'enrage', 'together'];
+
 const ease = (t: number) => t * t * (3 - 2 * t);
 
 export function createCameraRig(scene: Scene, homeOf: (actor: ActorId) => Vector3, bossNow: () => Vector3): CameraRig {
   const camera = new TargetCamera('camera', new Vector3(0, 2, 12), scene);
   camera.minZ = 0.1;
   camera.maxZ = 60;
-  const pose = (shot: Shot, focus: ActorId) => SHOTS[shot](homeOf(focus), shot === 'counter' || shot === 'together' ? bossNow() : homeOf('boss'));
+  let stature = 1;
+  const pose = (shot: Shot, focus: ActorId): Pose => {
+    const { from, to, fov } = SHOTS[shot](homeOf(focus), shot === 'counter' || shot === 'together' ? bossNow() : homeOf('boss'));
+    if (stature === 1 || ON_HERO.includes(shot)) return { from, to, fov };
+    const low = 0.25 + 0.75 * stature;
+    return { from: ON_FACE.includes(shot) ? v(from.x, from.y * low, from.z) : from, to: v(to.x, to.y * low, to.z), fov };
+  };
   let from = pose('title', 'duelist');
   let to = from;
   let progress = 1;
@@ -109,6 +122,12 @@ export function createCameraRig(scene: Scene, homeOf: (actor: ActorId) => Vector
 
   return {
     camera,
+    get stature() {
+      return stature;
+    },
+    set stature(value) {
+      stature = value;
+    },
     get tension() {
       return tight;
     },

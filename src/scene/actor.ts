@@ -185,8 +185,8 @@ export async function createActor(scene: Scene, def: ActorDef, made: Weapon | nu
       twistBone(chest, followTwist * 0.5, followArch * 0.55);
       twistBone(skull, (view.twist + followTwist) * -0.35, (view.arch + followArch) * -0.3);
       // Debout, le corps est rehaussé. À terre, il redescend au sol.
-      const height = Vector3.Distance(chest.getAbsolutePosition(), posture.getAbsolutePosition()) / def.scale;
-      const standing = Math.min(1, Math.max(0, (chest.getAbsolutePosition().y / def.scale - posture.position.y - LYING) / (UPRIGHT - LYING)));
+      const height = Vector3.Distance(chest.getAbsolutePosition(), posture.getAbsolutePosition()) / root.scaling.y;
+      const standing = Math.min(1, Math.max(0, (chest.getAbsolutePosition().y / root.scaling.y - posture.position.y - LYING) / (UPRIGHT - LYING)));
       posture.position.y = def.lift * standing * Math.min(1, height / UPRIGHT) * (1 - view.crouch * CROUCH_DEPTH);
       if (watched) {
         skull.computeWorldMatrix(true).invertToRef(toHead);

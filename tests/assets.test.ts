@@ -32,7 +32,8 @@ describe('la Duelliste d’Astra', () => {
     expect(nodes.filter(n => n.mesh !== undefined).map(n => n.name).sort()).toEqual(['Duelliste', 'Rapière']);
     expect(meshes.every(m => m.primitives.length === 1)).toBe(true);
     expect(skins).toHaveLength(1);
-    expect(animations.map(a => a.name).sort()).toEqual([...OWN, ...BORROWED].sort());
+    // La carte se sert en plus du repos et de la marche.
+    expect(animations.map(a => a.name).sort()).toEqual([...OWN, ...BORROWED, 'Idle', 'Walking_A', 'Running_A'].sort());
   });
   test('son fichier reste léger', () => expect(readFileSync('public/assets/duelist.glb').length).toBeLessThan(900 * 1024));
 

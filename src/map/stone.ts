@@ -2,6 +2,7 @@
 import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture';
 import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
+import { BaseTexture } from '@babylonjs/core/Materials/Textures/baseTexture';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { createRng } from '../core/rng';
 
@@ -105,5 +106,18 @@ export function plainMaterial(scene, name, color, rough = 0.9, metal = 0, emissi
   m.metallic = metal;
   m.maxSimultaneousLights = 6;
   if (emissive) m.emissiveColor = new Color3(...emissive);
+  return m;
+}
+
+/** La même matière dans une autre scène du même moteur : les images restent uniques sur la carte graphique. */
+export function lend(source, scene) {
+  const m = new PBRMaterial(source.name, scene);
+  m.albedoColor = source.albedoColor.clone(); m.roughness = source.roughness; m.metallic = source.metallic; m.maxSimultaneousLights = source.maxSimultaneousLights;
+  for (const slot of ['albedoTexture', 'bumpTexture']) {
+    const from = source[slot]; if (!from) continue;
+    const image = from.getInternalTexture(); image.incrementReferences();
+    const t = new BaseTexture(scene, image); t.wrapU = from.wrapU; t.wrapV = from.wrapV; t.gammaSpace = from.gammaSpace; t.anisotropicFilteringLevel = from.anisotropicFilteringLevel; t.coordinatesIndex = 0;
+    m[slot] = t;
+  }
   return m;
 }

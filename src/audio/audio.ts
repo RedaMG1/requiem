@@ -23,6 +23,8 @@ export interface Audio {
   muffle(on: boolean): void;
   setMuted(muted: boolean): void;
   readonly muted: boolean;
+  /** Suspend ou reprend tout, musique comprise. */
+  sleep(on: boolean): void;
   dispose(): void;
 }
 
@@ -139,6 +141,9 @@ export function createAudio(): Audio {
     },
     get muted() {
       return muted;
+    },
+    sleep(on) {
+      void (on ? context?.suspend() : context?.resume());
     },
     dispose() {
       void context?.close();

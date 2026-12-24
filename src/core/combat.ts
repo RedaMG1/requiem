@@ -1,6 +1,7 @@
 import { actionTiming, BOSS_RECOVERY_MS, BREAK_MS, counterTiming, DRILL_PAUSE_MS, ENRAGE_MS, RECOVER_MS, type ActionTiming, type StrikeType } from '../data/actions';
-import { ANSWERS, BOSS, BOSS_ATTACKS, PIERCE_DRAIN, HITS_EVERYONE, type BossAttackId, type BossHit } from '../data/boss';
+import { ANSWERS, BOSS_ATTACKS, PIERCE_DRAIN, HITS_EVERYONE, type BossAttackId, type BossHit } from '../data/boss';
 import { DIFFICULTIES, type DifficultyId } from '../data/difficulty';
+import { WATCHER, type Foe } from '../data/foes';
 import { HEROES, SPEEDS } from '../data/heroes';
 import { tuning } from '../data/tuning';
 import { chooseAttack } from './bossAi';
@@ -87,6 +88,8 @@ export interface Cue {
 
 export interface CombatSetup {
   seed: number;
+  /** L'adversaire. Sans précision, le Veilleur. */
+  foe?: Foe;
   start?: CombatStart;
   difficulty?: DifficultyId;
   /** Premières attaques du boss, avant que le tirage ne prenne la main. */
@@ -143,7 +146,7 @@ interface Swing {
 /** Après un coup, un appui un peu en retard ne gâche pas le suivant. */
 const STRIKE_LATE_MS = 90;
 
-export function createCombat({ seed, start = {}, difficulty = 'normal', opening = [], drill }: CombatSetup): Combat {
+export function createCombat({ seed, foe = WATCHER, start = {}, difficulty = 'normal', opening = [], drill }: CombatSetup): Combat {
   let level = difficulty;
   const rules = () => DIFFICULTIES[level];
   const timeline = createTimeline(SPEEDS);
@@ -166,7 +169,7 @@ export function createCombat({ seed, start = {}, difficulty = 'normal', opening 
     actor: 'duelist',
     order: [],
     heroes: { duelist: hero('duelist'), colossus: hero('colossus'), mage: hero('mage') },
-    boss: { hp: start.bossHp ?? BOSS.maxHp, maxHp: BOSS.maxHp, marks: start.marks ?? 0, enraged: start.enraged ?? false, rupture: start.rupture ?? 0, broken: start.broken ?? false },
+    boss: { hp: start.bossHp ?? foe.maxHp, maxHp: foe.maxHp, marks: start.marks ?? 0, enraged: start.enraged ?? false, rupture: start.rupture ?? 0, broken: start.broken ?? false },
     elan: start.elan ?? 0,
     guarding: start.guarding ?? false,
     potions: start.potions ?? tuning.potions,
@@ -218,7 +221,7 @@ export function createCombat({ seed, start = {}, difficulty = 'normal', opening 
   const endAction = () => {
     swing = null;
     if (drill) return repeatDrill();
-    if (!state.boss.enraged && state.boss.hp <= state.boss.maxHp * tuning.enrageAt) {
+    if (foe.enrages && !state.boss.enraged && state.boss.hp <= state.boss.maxHp * tuning.enrageAt) {
       enrage();
       state.status = 'enrage';
       emit({ type: 'enrage', endMs: ENRAGE_MS });
@@ -239,7 +242,7 @@ export function createCombat({ seed, start = {}, difficulty = 'normal', opening 
   /** Tout le monde retrouve ses forces, et le boss recommence. */
   const repeatDrill = () => {
     for (const id of HERO_IDS) Object.assign(state.heroes[id], { hp: HEROES[id].maxHp, ap: 0 });
-    Object.assign(state.boss, { hp: BOSS.maxHp, rupture: 0 });
+    Object.assign(state.boss, { hp: foe.maxHp, rupture: 0 });
     state.elan = 0;
     scheduler.after(DRILL_PAUSE_MS, () => beginTurn('boss'));
   };
@@ -266,7 +269,7 @@ export function createCombat({ seed, start = {}, difficulty = 'normal', opening 
   // --- Tour du boss ---
 
   const startBossAttack = () => {
-    const id = drill?.() ?? opening[history.length] ?? chooseAttack(rng, history, state.boss.enraged);
+    const id = drill?.() ?? opening[history.length] ?? chooseAttack(rng, history, state.boss.enraged, foe.attacks);
     history.push(id);
     const { hits } = BOSS_ATTACKS[id];
     const parryable = hits.filter(h => ANSWERS[h.kind].includes('parry'));
@@ -318,7 +321,7 @@ export function createCombat({ seed, start = {}, difficulty = 'normal', opening 
       for (const id of struck) gainAp(id, result.perfect && !group ? tuning.perfectAp : tuning.parryAp);
       if (struck.includes('duelist')) state.elan = Math.min(tuning.elanMax, state.elan + 1);
     }
-    const damage = result.outcome === 'hit' ? Math.round(hit.damage * rules().damage) : 0;
+    const damage = result.outcome === 'hit' ? Math.round(hit.damage * foe.might * rules().damage) : 0;
     for (const id of struck) {
       state.heroes[id].hp = Math.max(drill ? 1 : 0, state.heroes[id].hp - damage);
       emit({ type: 'hitResolved', hero: id, result, damage });

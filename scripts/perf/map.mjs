@@ -10,7 +10,7 @@ page.on('pageerror', e => console.log('ERREUR', e.message));
 await page.goto(`${base}/map.html`); await page.waitForSelector('body[data-ready=yes]', { timeout: 150_000 });
 const result = await page.evaluate(async minutes => {
   const m = window.map, gl = m.engine._gl, tally = { draws: 0, tris: 0, shaders: 0 };
-  m.engine.stopRenderLoop(); m.begin();
+  m.engine.stopRenderLoop(); m.begin(); m.peace(); // sans combat : ils sont mesurés dans encounters.mjs
   // On compte les ordres donnés à la carte graphique, sans les exécuter : ici, il n'y en a pas de vraie.
   for (const [name, count, copies] of [['drawElements', 1], ['drawArrays', 2], ['drawElementsInstanced', 1, 4], ['drawArraysInstanced', 2, 3]]) gl[name] = (...a) => { tally.draws++; tally.tris += a[count] / 3 * (copies ? a[copies] : 1); };
   for (const name of ['clear', 'blitFramebuffer', 'clearBufferfv', 'clearBufferfi', 'generateMipmap', 'invalidateFramebuffer']) gl[name] = () => {};

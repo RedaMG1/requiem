@@ -1,19 +1,21 @@
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { createCombat, type Combat, type CombatStart, type CombatState } from './core/combat';
 import type { ActorId, DefenseKind } from './core/types';
+import type { Engine } from '@babylonjs/core/Engines/engine';
 import { BOSS_ATTACKS, type BossAttackId } from './data/boss';
+import { WATCHER, type Foe } from './data/foes';
 import { rankOf, type Best, type Rank } from './core/rank';
 import { DIFFICULTIES, DIFFICULTY_IDS, isFactory, type DifficultyId } from './data/difficulty';
 import { createAutoplay } from './dev/autoplay';
 import { createClock } from './input/clock';
 import { createHaptics } from './input/haptics';
 import { createInput, type Device, type GameAction } from './input/input';
-import { createAudio } from './audio/audio';
+import { createAudio, type Audio } from './audio/audio';
 import type { Shot } from './scene/camera';
 import { CANDLE_COUNT } from './scene/candles';
 import { createDirector, type Director } from './scene/director';
 import { createEffects } from './scene/effects';
-import { createScene } from './scene/engine';
+import { createScene, type SceneRig } from './scene/engine';
 import { focusAt, ringAt } from './scene/focus';
 import { createSpectacle, type Spectacle } from './scene/spectacle';
 import { createQuality, LEVELS, startLevel } from './scene/quality';
@@ -55,6 +57,27 @@ export interface GameView {
   best: Best | undefined;
   /** Rang du combat qui vient d'être gagné. `record` : il bat l'ancien. */
   result: { rank: Rank; record: boolean } | null;
+  foe: Foe;
+  /** Vrai si le combat est né sur la carte : on y retourne après. */
+  hosted: boolean;
+}
+
+/** Un combat demandé par la carte. */
+export interface Encounter {
+  foe: Foe;
+  start?: CombatStart;
+  opening?: readonly BossAttackId[];
+  /** Vrai pour le gardien : les bougies s'allument et on découvre son visage. */
+  intro?: boolean;
+  /** Vrai s'il mérite un bilan. Sinon, on retourne tout de suite sur la carte. */
+  summary?: boolean;
+}
+
+/** La carte, quand c'est elle qui tient l'écran et l'horloge. */
+export interface Host {
+  engine: Engine;
+  /** Le combat est fini, ou le joueur l'a fui. */
+  leave(outcome: 'victory' | 'defeat' | 'fled'): void;
 }
 
 export interface Game {
@@ -76,6 +99,14 @@ export interface Game {
   toggle(option: 'sound' | 'reduced'): void;
   setDifficulty(level: DifficultyId): void;
   setBrightness(value: number): void;
+  /** Lance un combat né sur la carte. */
+  fight(encounter: Encounter): void;
+  /** Une image du combat. La carte l'appelle tant qu'il dure ; sans carte, le jeu s'en charge. */
+  frame(realNow: number): void;
+  /** Suspend ou reprend le son du combat, musique comprise. */
+  sleep(on: boolean): void;
+  play: Audio['play'];
+  readonly rig: SceneRig;
   dispose(): void;
 }
 
@@ -86,6 +117,8 @@ const HINT_STRIKES = 3;
 const OPENING: readonly BossAttackId[] = ['slash'];
 /** Laisse voir la fin avant d'afficher le bilan. Un appui l'abrège. */
 const END_DELAY_MS = { victory: 4200, defeat: 2600 };
+/** Contre un veilleur errant, on repart plus vite. */
+const SMALL_VICTORY_MS = 2500;
 
 const DEFENSES: readonly GameAction[] = ['parry', 'dodge', 'jump'];
 const MENU_ACTIONS: readonly GameAction[] = ['up', 'down', 'confirm', 'back'];
@@ -116,10 +149,10 @@ interface Session {
 }
 
 /** Relie l'horloge, les commandes, le moteur de combat, la scène et l'interface. */
-export async function createGame(canvas: HTMLCanvasElement): Promise<Game> {
+export async function createGame(canvas: HTMLCanvasElement, host?: Host): Promise<Game> {
   // Les sons se préparent pendant que la scène se charge.
   const audio = createAudio();
-  const rig = await createScene(canvas);
+  const rig = await createScene(canvas, host?.engine);
   const clock = createClock();
   const listeners = new Set<() => void>();
   const touch = matchMedia('(pointer: coarse)').matches;
@@ -149,6 +182,10 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<Game> {
   let drillStep = 0;
   let tuningOpen = false;
   let phase: Phase = 'title';
+  /** Combat demandé par la carte. Sans carte, c'est toujours le Veilleur. */
+  let encounter: Encounter = { foe: WATCHER, intro: true, summary: true };
+  /** Sur la carte, le combat dort : il n'écoute plus rien. */
+  let awake = host === undefined;
   let session = createSession();
   audio.music(0);
   let endAt = Infinity;
@@ -179,7 +216,7 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<Game> {
     const number = (name: string) => (query.has(name) ? Number(query.get(name)) : undefined);
     const ap = number('ap');
     return {
-      enraged: query.has('enraged'),
+      ...(query.has('enraged') && { enraged: true }),
       ...(ap !== undefined && { ap: { duelist: ap, colossus: ap, mage: ap } }),
       ...(query.has('actor') && { actor: query.get('actor') as ActorId }),
       ...(query.has('bossHp') && { bossHp: number('bossHp')! }),
@@ -197,8 +234,8 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<Game> {
 
   function createSession(): Session {
     const seed = Number(query.get('seed') ?? Math.floor(performance.timeOrigin + performance.now()) % 2 ** 31);
-    const opening = (query.get('open')?.split(',') as BossAttackId[] | undefined) ?? OPENING;
-    const combat = createCombat({ seed, difficulty: options.difficulty, opening, start: testStart(), ...(drill && { drill: nextDrill }) });
+    const opening = (query.get('open')?.split(',') as BossAttackId[] | undefined) ?? encounter.opening ?? OPENING;
+    const combat = createCombat({ seed, foe: encounter.foe, difficulty: options.difficulty, opening, start: { ...encounter.start, ...testStart() }, ...(drill && { drill: nextDrill }) });
     const feedback = createFeedback();
     const created: Session = {
       combat,
@@ -232,9 +269,9 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<Game> {
       if (event.type === 'heroAction' && combat.swing) created.heroStrikes += 1;
       if (event.type === 'victory' && !drill) {
         const rank = rankOf(combat.state.stats);
-        created.result = { rank, record: !created.tuned && saves.keepBest(created.easiest, { rank, ms: combat.state.stats.elapsedMs }) };
+        created.result = { rank, record: !created.tuned && encounter.foe === WATCHER && saves.keepBest(created.easiest, { rank, ms: combat.state.stats.elapsedMs }) };
       }
-      if (event.type === 'victory' || event.type === 'defeat') endAt = clock.now + END_DELAY_MS[event.type];
+      if (event.type === 'victory' || event.type === 'defeat') endAt = clock.now + (event.type === 'victory' && host && !encounter.summary ? SMALL_VICTORY_MS : END_DELAY_MS[event.type]);
     });
     return created;
   }
@@ -257,7 +294,9 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<Game> {
     endAt = Infinity;
     session = createSession();
     clock.resume(performance.now());
-    if (drill || (testing && !query.has('intro'))) {
+    if (drill || !encounter.intro || (!host && testing && !query.has('intro'))) {
+      // Depuis la carte, on arrive derrière l'équipe, d'où rien ne cache la vue.
+      if (host) rig.camera.cut('bossTurn', 'duelist');
       rig.camera.blend('heroMenu', 'duelist', 900);
       return setPhase('fight');
     }
@@ -276,6 +315,12 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<Game> {
     rig.actors.boss.play('Idle_Combat', { loop: true, fadeMs: 350 });
     rig.camera.blend('heroMenu', 'duelist', 1100);
     setPhase('fight');
+  };
+  /** Rend l'écran à la carte. */
+  const leave = (outcome: 'victory' | 'defeat' | 'fled') => {
+    awake = false;
+    quit();
+    host!.leave(outcome);
   };
   const quit = () => {
     session.director.dispose();
@@ -356,7 +401,8 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<Game> {
   };
 
   const drain = () => {
-    for (const { action, realMs } of input.drain()) handle(action, realMs);
+    const actions = input.drain();
+    if (awake) for (const { action, realMs } of actions) handle(action, realMs);
   };
 
   /** Donne à l'interface une nouvelle photo du jeu, s'il a changé. */
@@ -415,6 +461,8 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<Game> {
       options,
       best: saves.best(options.difficulty),
       result: session.result,
+      foe: encounter.foe,
+      hosted: host !== undefined,
     };
   };
   snapshot = takeSnapshot();
@@ -447,7 +495,11 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<Game> {
     if (phase === 'intro' && clock.now >= introEnd) endIntro();
     if (phase === 'fight') {
       session.advance(dt);
-      if (clock.now >= endAt) setPhase('end');
+      if (clock.now >= endAt) {
+        const won = session.combat.state.status === 'victory';
+        if (host && won && !encounter.summary) return leave('victory');
+        setPhase('end');
+      }
     }
     session.director.update(dt);
     session.spectacle.update();
@@ -458,7 +510,7 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<Game> {
     if (session.feedback.list(clock.now).length !== snapshot.feedback.length) dirty = true;
     publish();
   };
-  rig.engine.runRenderLoop(() => frame(performance.now()));
+  if (!host) rig.engine.runRenderLoop(() => frame(performance.now()));
 
   if (testing) {
     const shot = query.get('shot') as Shot | null;
@@ -485,9 +537,24 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<Game> {
       publish();
     },
     quit() {
+      const { status } = session.combat.state;
+      if (host) return leave(status === 'victory' || status === 'defeat' ? status : 'fled');
       quit();
       publish();
     },
+    fight(next) {
+      encounter = next;
+      awake = true;
+      input.drain();
+      rig.setQuality(quality.level);
+      quality.settle();
+      start();
+      publish();
+    },
+    frame,
+    sleep: audio.sleep,
+    play: audio.play,
+    rig,
     pause() {
       pause();
       publish();

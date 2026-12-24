@@ -13,7 +13,7 @@ import '@babylonjs/loaders/glTF/2.0';
 import { createRng } from '../core/rng';
 import type { ActorId } from '../core/types';
 import { createActor, type ActorDef, type ActorView } from './actor';
-import { candleSpots, createArena } from './arena';
+import { candleSpots, createArena, NAVE, type Mood } from './arena';
 import { createCameraRig, type CameraRig } from './camera';
 import { CANDLE_COUNT, createCandles, createCrown, type CandleField, type Crown } from './candles';
 import { paintCloth, weaveTexture } from './clothPaint';
@@ -34,7 +34,21 @@ export class SceneError extends Error {
   }
 }
 
+/** Un décor apporté par la carte, à la place de la nef. */
+export interface Stage {
+  readonly mood: Mood;
+  /** À l'arrivée, puis au départ. */
+  show(on: boolean): void;
+  update(eye: Vector3, nowMs: number): void;
+}
+
 export interface SceneRig {
+  /** Taille de l'adversaire, comparée au Veilleur. */
+  readonly stature: number;
+  /** Où se passe le combat. `null` : dans la nef. */
+  setStage(stage: Stage | null): void;
+  /** Contre qui : le Veilleur, ou un veilleur errant, plus petit, une lanterne pour tête. */
+  setOpponent(hooded: boolean): void;
   readonly engine: Engine;
   readonly scene: Scene;
   readonly actors: Record<ActorId, ActorView>;
@@ -86,8 +100,11 @@ export const ACTORS: Record<ActorId, ActorDef> = {
   },
 };
 
+/** Taille d'un veilleur errant, comparée au Veilleur. */
+const WANDERER_SIZE = 0.72;
 const RESIZE_MS = 150;
 const DAWN_MS = 2600;
+const NAVE_STAGE = { mood: NAVE };
 
 export function createPipeline(scene: Scene): DefaultRenderingPipeline {
   const pipeline = new DefaultRenderingPipeline('image', true, scene, scene.cameras);
@@ -117,15 +134,16 @@ export function createPipeline(scene: Scene): DefaultRenderingPipeline {
   return pipeline;
 }
 
-export async function createScene(canvas: HTMLCanvasElement): Promise<SceneRig> {
+/** `shared` : le moteur de la carte, quand le combat s'y joue. */
+export async function createScene(canvas: HTMLCanvasElement, shared?: Engine): Promise<SceneRig> {
   let engine: Engine;
   try {
-    engine = new Engine(canvas, false, { powerPreference: 'high-performance', audioEngine: false });
+    engine = shared ?? new Engine(canvas, false, { powerPreference: 'high-performance', audioEngine: false });
   } catch (cause) {
     throw new SceneError('webgl', 'Ton navigateur ne peut pas afficher la 3D', { cause });
   }
   const sharpness = 1 / Math.min(window.devicePixelRatio || 1, 1.5);
-  engine.setHardwareScalingLevel(sharpness);
+  if (!shared) engine.setHardwareScalingLevel(sharpness);
   MeshoptCompression.Configuration.decoder.url = `${import.meta.env.BASE_URL}lib/meshopt_decoder.js`;
   // Garde les programmes déjà préparés : revenir à un niveau de qualité connu ne recompile rien.
   Effect.PersistentMode = true;
@@ -174,6 +192,8 @@ export async function createScene(canvas: HTMLCanvasElement): Promise<SceneRig> 
     scene.environmentIntensity = 0.9;
     const image = pipeline.imageProcessing;
     let brightness = 1;
+    let stage: Stage | null = null;
+    let mirrored = true;
     let dawn = 0;
     let wantedDawn = 0;
     const setQuality = (index: number) => {
@@ -181,7 +201,8 @@ export async function createScene(canvas: HTMLCanvasElement): Promise<SceneRig> 
       engine.setHardwareScalingLevel(sharpness * level.scale);
       pipeline.samples = level.samples;
       pipeline.fxaaEnabled = level.samples === 1;
-      wet.setEnabled(level.reflections);
+      mirrored = level.reflections;
+      wet.setEnabled(mirrored && !stage);
       mist.setEnabled(level.mist);
       if (arena.shadows.mapSize !== level.shadows) arena.shadows.mapSize = level.shadows;
       if ((cloth.bumpTexture !== null) === level.weave) return;
@@ -196,7 +217,7 @@ export async function createScene(canvas: HTMLCanvasElement): Promise<SceneRig> 
       clearTimeout(resizing);
       resizing = setTimeout(() => engine.resize(), RESIZE_MS);
     });
-    resize.observe(canvas);
+    if (!shared) resize.observe(canvas);
     // Un téléphone peut vider la carte graphique quand on change d'application.
     engine.onContextRestoredObservable.add(() => {
       crown.restore();
@@ -215,11 +236,12 @@ export async function createScene(canvas: HTMLCanvasElement): Promise<SceneRig> 
       dawn += Math.sign(wantedDawn - dawn) * Math.min(Math.abs(wantedDawn - dawn), dtMs / DAWN_MS);
       arena.update(glow, dawn, nowMs);
       mist.update(glow, nowMs);
-      wet.update();
+      if (stage) stage.update(camera.camera.position, nowMs);
+      else wet.update();
       // Pendant l'attente d'un coup, les bords s'assombrissent et la couleur se retire. Un choc éclaire tout.
       const { tension, jolt } = camera;
       image.vignetteWeight = 3.2 + 3.4 * tension;
-      image.exposure = (1.45 + 0.45 * jolt * jolt) * brightness;
+      image.exposure = ((stage?.mood ?? NAVE).exposure + 0.45 * jolt * jolt) * brightness;
       if (image.colorCurves) image.colorCurves.globalSaturation = -22 - 40 * tension;
     };
     const project = (id: ActorId) => {
@@ -229,7 +251,7 @@ export async function createScene(canvas: HTMLCanvasElement): Promise<SceneRig> 
     };
     const aimPoint = (id: ActorId, out: Vector3) => {
       out.copyFrom(actors[id].chest.getAbsolutePosition());
-      if (id === 'boss') out.y -= 1.1;
+      if (id === 'boss') out.y -= 1.1 * camera.stature;
     };
     const reset = () => {
       for (const id of ids) {
@@ -245,6 +267,22 @@ export async function createScene(canvas: HTMLCanvasElement): Promise<SceneRig> 
       crown.light();
       dawn = wantedDawn = 0;
     };
+    const setStage = (next: Stage | null) => {
+      if (next === stage) return;
+      stage?.show(false);
+      stage = next;
+      for (const mesh of arena.decor) mesh.setEnabled(!stage);
+      wet.setEnabled(mirrored && !stage);
+      arena.setMood((stage ?? NAVE_STAGE).mood);
+      camera.camera.maxZ = stage ? 420 : 60;
+      stage?.show(true);
+    };
+    const setOpponent = (hooded: boolean) => {
+      camera.stature = hooded ? WANDERER_SIZE : 1;
+      actors.boss.root.scaling.setAll(ACTORS.boss.scale * camera.stature);
+      costumes.boss.hood?.(hooded);
+      crown.setEnabled(!hooded);
+    };
     reset();
     update(0, 0);
     await scene.whenReadyAsync();
@@ -253,7 +291,10 @@ export async function createScene(canvas: HTMLCanvasElement): Promise<SceneRig> 
     return {
       engine, scene, actors, gaze, costumes, candles, crown, camera, homes, project, aimPoint, reset, update,
       facing: id => ACTORS[id].facing,
-      setQuality,
+      setQuality, setStage, setOpponent,
+      get stature() {
+        return camera.stature;
+      },
       setDawn(value) {
         wantedDawn = value;
       },
@@ -264,11 +305,12 @@ export async function createScene(canvas: HTMLCanvasElement): Promise<SceneRig> 
       dispose() {
         resize.disconnect();
         clearTimeout(resizing);
-        engine.dispose();
+        if (shared) scene.dispose();
+        else engine.dispose();
       },
     };
   } catch (cause) {
-    engine.dispose();
+    if (!shared) engine.dispose();
     throw new SceneError('assets', 'Un fichier du jeu n’a pas pu être chargé', { cause });
   }
 }

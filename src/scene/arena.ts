@@ -13,6 +13,7 @@ import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder'
 import { CreateLathe } from '@babylonjs/core/Meshes/Builders/latheBuilder';
 import { CreatePlane } from '@babylonjs/core/Meshes/Builders/planeBuilder';
 import { CreateTube } from '@babylonjs/core/Meshes/Builders/tubeBuilder';
+import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import '@babylonjs/core/Meshes/thinInstanceMesh';
@@ -23,7 +24,28 @@ import { createRng, type Rng } from '../core/rng';
 import { loadModel, setSurface } from './actor';
 import { createMaterial } from './materials';
 
+/** Lumière et air d'un décor. Les facteurs se comparent à ceux de la nef. */
+export interface Mood {
+  ambient: number;
+  sky: Color3;
+  ground: Color3;
+  back: number;
+  key: number;
+  lamps: number;
+  fog: Color3;
+  density: number;
+  clear: Color3;
+  exposure: number;
+}
+export const NAVE: Mood = {
+  ambient: 1, sky: new Color3(0.3, 0.27, 0.34), ground: new Color3(0.22, 0.12, 0.07), back: 1, key: 1, lamps: 1,
+  fog: new Color3(0.03, 0.022, 0.026), density: 0.034, clear: new Color3(0.012, 0.009, 0.012), exposure: 1.45,
+};
+
 export interface Arena {
+  /** Tout ce qui n'existe que dans la nef. */
+  readonly decor: readonly AbstractMesh[];
+  setMood(mood: Mood): void;
   readonly shadows: ShadowGenerator;
   /** Décor lointain, pour les reflets du sol et du métal. */
   readonly backdrop: readonly Mesh[];
@@ -382,8 +404,10 @@ export async function createArena(scene: Scene, rng: Rng): Promise<Arena> {
   const nave = createNave(scene);
   const rose = createRoseWindow(scene);
   const lancets = createLancets(scene);
+  const before = new Set<AbstractMesh>(scene.meshes);
   createDust(scene);
   const shine = createShafts(scene, createRng(12));
+  const air = scene.meshes.filter(m => !before.has(m));
 
   const ambient = new HemisphericLight('ambient', new Vector3(0, 1, 0), scene);
   ambient.diffuse = new Color3(0.3, 0.27, 0.34);
@@ -417,8 +441,18 @@ export async function createArena(scene: Scene, rng: Rng): Promise<Arena> {
     return lamp;
   });
 
+  let mood = NAVE;
   return {
     shadows,
+    decor: [...stones, rose, lancets, ...air],
+    setMood(next) {
+      mood = next;
+      ambient.diffuse = next.sky;
+      ambient.groundColor = next.ground;
+      scene.fogColor = next.fog;
+      scene.fogDensity = next.density;
+      scene.clearColor = new Color4(next.clear.r, next.clear.g, next.clear.b, 1);
+    },
     backdrop: [rose, lancets, ...nave],
     stones,
     update(glow, dawn, nowMs) {
@@ -426,11 +460,11 @@ export async function createArena(scene: Scene, rng: Rng): Promise<Arena> {
       const flicker = (i: number) => 0.93 + 0.05 * Math.sin(t * 7.3 + i * 2) + 0.03 * Math.sin(t * 17.1 + i * 5);
       const warmth = 0.12 + 0.88 * glow;
       shine(dawn, nowMs);
-      ambient.intensity = 0.32 + 0.22 * glow;
-      back.intensity = 3.6 + 3.4 * dawn;
-      key.intensity = 760 * warmth * flicker(0);
+      ambient.intensity = (0.32 + 0.22 * glow) * mood.ambient;
+      back.intensity = (3.6 + 3.4 * dawn) * mood.back;
+      key.intensity = 760 * warmth * flicker(0) * mood.key;
       lamps.forEach((lamp, i) => {
-        lamp.intensity = (i === 2 ? 42 : 60) * warmth * flicker(i + 1);
+        lamp.intensity = (i === 2 ? 42 : 60) * warmth * flicker(i + 1) * mood.lamps;
       });
     },
   };

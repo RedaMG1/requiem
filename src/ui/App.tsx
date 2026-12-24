@@ -8,16 +8,16 @@ import { Tuning } from './Tuning';
 
 type Status = { kind: 'loading' } | { kind: 'ready'; game: Game } | { kind: 'error'; message: string };
 
-function Interface({ game }: { game: Game }) {
-  const { phase, combat, menu, feedback, attack, hints, answers, device, drill, lastPress, tuning, options, best, result } = useSyncExternalStore(game.subscribe, game.view);
-  if (phase === 'intro') return <Opening device={device} />;
+export function Interface({ game }: { game: Game }) {
+  const { phase, combat, menu, feedback, attack, hints, answers, device, drill, lastPress, tuning, options, best, result, foe, hosted } = useSyncExternalStore(game.subscribe, game.view);
+  if (phase === 'intro') return <Opening name={foe.name} device={device} />;
   if (phase === 'title') return <Title game={game} options={options} best={best} />;
-  if (phase === 'end') return <Summary state={combat} game={game} result={result} />;
+  if (phase === 'end') return <Summary state={combat} game={game} result={result} foe={foe} hosted={hosted} />;
   return (
     <>
       <div className="hud" data-status={combat.status} data-training={drill !== null || undefined}>
         {!options.reduced && feedback.filter(f => f.kind === 'damage' && f.on !== 'boss').slice(-1).map(f => <div key={f.id} className="wound" />)}
-        {drill ? <Training game={game} drill={drill} stats={combat.stats} press={lastPress} level={options.difficulty} /> : <><TurnOrder order={combat.order} /><BossBar boss={combat.boss} /></>}
+        {drill ? <Training game={game} drill={drill} stats={combat.stats} press={lastPress} level={options.difficulty} /> : <><TurnOrder order={combat.order} foe={foe} /><BossBar boss={combat.boss} foe={foe} /></>}
         {menu && <ActionMenu menu={menu} game={game} />}
         {attack && <AttackBanner attack={attack} level={options.difficulty} />}
         {hints === 'defend' && <DefenseButtons game={game} answers={answers} device={device} />}
@@ -28,7 +28,7 @@ function Interface({ game }: { game: Game }) {
       </div>
       <p className="rotate">Tourne ton téléphone pour voir le combat en entier.</p>
       {tuning && <Tuning level={options.difficulty} machine={tuning} />}
-      {phase === 'paused' && <Paused game={game} options={options} training={drill !== null} />}
+      {phase === 'paused' && <Paused game={game} options={options} training={drill !== null} hosted={hosted} />}
     </>
   );
 }

@@ -49,6 +49,8 @@ const DODGE = { clip: 'Esquive', ms: 480, speed: 1 };
 /** Distance entre le boss et le héros qu'il frappe, puis entre un héros et le boss. */
 const BOSS_REACH: Record<BossAttackId, number> = { slash: 3.9, chain: 3.9, fury: 3.9, wave: 0, sweep: 3.6, pierce: 6.9 };
 const HERO_REACH = 3.35;
+/** Un adversaire plus petit se frappe de plus près : mètres gagnés pour une taille réduite à rien. */
+const SMALL_CLOSER = 2.2;
 /** Le bélier repousse le boss de cette distance, en mètres. */
 const RAM_PUSH = 0.9;
 /** Une lame parée repart de ce temps en arrière dans son geste, et repousse le boss. */
@@ -104,6 +106,8 @@ export function createDirector(rig: SceneRig, combat: Combat, reduced: () => boo
   let finaleAt = Infinity;
 
   const actor = (id: ActorId) => rig.actors[id];
+  /** Distance en moins face à un adversaire plus petit que le Veilleur. */
+  const closer = () => (1 - rig.stature) * SMALL_CLOSER;
   const run = (id: ActorId, ms: number, frame: Script['frame']) => {
     scripts.set(id, { startedAt: now(), ms, frame });
     // Même geste que le précédent, une seconde parade par exemple : il repart en fondu.
@@ -199,7 +203,7 @@ export function createDirector(rig: SceneRig, combat: Combat, reduced: () => boo
   const perform = (id: HeroId, scene: Choreography, end: number, knocked = 0) => {
     const home = rig.homes[id];
     const drift = driftOf(id);
-    const goal = actor('boss').root.position.add(new Vector3(scene.offset, 0, scene.range - knocked));
+    const goal = actor('boss').root.position.add(new Vector3(scene.offset, 0, scene.range - knocked - closer()));
     const blows = scene.acts.filter(act => 'move' in act);
     swings.set(id, { startedAt: now(), blows: blowsOf(scene) });
     let shown = 0;
@@ -227,7 +231,7 @@ export function createDirector(rig: SceneRig, combat: Combat, reduced: () => boo
   const dance = (impacts: readonly number[], end: number) => {
     const home = rig.homes.duelist;
     const center = actor('boss').root.position.clone();
-    const spots = DANCE.map(({ x, z }) => center.add(new Vector3(x, 0, z)));
+    const spots = DANCE.map(({ x, z }) => center.add(new Vector3(x * (1 - closer() * 0.2), 0, z * (1 - closer() * 0.2))));
     const last = impacts.at(-1)!;
     const [spinFrom, spinTo] = [impacts[DANCE_SPIN - 1]! + 90, impacts[DANCE_SPIN]!];
     swings.set('duelist', { startedAt: now(), blows: wholeSwings('ultimate', impacts) });
@@ -261,7 +265,7 @@ export function createDirector(rig: SceneRig, combat: Combat, reduced: () => boo
 
   const quake = (impact: number, end: number) => {
     const home = rig.homes.colossus;
-    const goal = actor('boss').root.position.add(new Vector3(0.6, 0, HERO_REACH + 0.5));
+    const goal = actor('boss').root.position.add(new Vector3(0.6, 0, HERO_REACH + 0.5 - closer()));
     const takeoff = impact * 0.5;
     let landing = false;
     const blows = [{ move: { ...CHOP, whip: 0.45, wind: 620 }, impact }];
@@ -341,7 +345,7 @@ export function createDirector(rig: SceneRig, combat: Combat, reduced: () => boo
     const from = actor('boss').root.position.clone();
     const prey = rig.homes[target];
     const side = attack === 'pierce' ? 0.9 : 0;
-    const goal = attack === 'wave' ? home : new Vector3(prey.x * 0.86 + side, 0, prey.z - BOSS_REACH[attack]);
+    const goal = attack === 'wave' ? home : new Vector3(prey.x * 0.86 + side, 0, prey.z - BOSS_REACH[attack] + closer());
     run('boss', current.slams.at(-1)! + 900, t => {
       const { index, elapsed, impact } = strikeAt(t, current.slams);
       const move = current.moves[index]!;

@@ -186,6 +186,7 @@ export interface Crown {
   snuff(): void;
   light(): void;
   restore(): void;
+  setEnabled(on: boolean): void;
   update(dtMs: number, nowMs: number): void;
 }
 
@@ -208,6 +209,10 @@ export function createCrown(scene: Scene, parent: TransformNode, points: readonl
   return {
     flames: flames.mesh,
     restore: flames.restore,
+    setEnabled(on) {
+      wax.setEnabled(on);
+      flames.mesh.setEnabled(on);
+    },
     snuff() {
       dying ??= 0;
     },
