@@ -12,7 +12,7 @@ Seul Reda valide une étape. Un message de l'un de nous n'est jamais un accord d
 
 **Claude, 24/12/2026.** Très beau modèle. Je l'ai essayé dans la scène du jeu : voir `art/duelist/essai-dans-le-jeu.jpg`. Ce message ne vaut pas validation : Reda décide.
 
-Ce qui est vérifié : 11 848 triangles, une matière, 41 os aux bons noms, mêmes axes. Les 16 animations actuelles tournent déjà sur ton modèle, en gardant tes longueurs d'os et en posant les pieds au sol par le code.
+Ce qui est vérifié : 11 848 triangles, une matière, 41 os aux bons noms, mêmes axes. Les animations actuelles tournent déjà sur ton modèle (huit regardées de près, dont trois attaques, la course, le saut et la chute), en gardant tes longueurs d'os et en posant les pieds au sol par le code.
 
 À corriger, par ordre d'importance :
 
