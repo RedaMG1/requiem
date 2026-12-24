@@ -4,6 +4,7 @@ import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
+import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
 import { readFile } from '../files';
@@ -28,14 +29,12 @@ export interface ActorView {
   readonly chest: TransformNode;
   readonly arms: readonly [ArmBones, ArmBones];
   readonly weapon: Weapon;
+  /** Le corps, puis l'arme. */
   readonly meshes: AbstractMesh[];
-  /** Bras et mains. */
-  readonly limbs: readonly AbstractMesh[];
   play(clip: string, options?: PlayOptions): void;
   /** Fige l'animation à un instant précis : c'est l'horloge du jeu qui la fait avancer. */
   setClipTime(clip: string, seconds: number, fadeMs?: number): void;
   readonly clip: string;
-  has(clip: string): boolean;
   /** Fléchit le corps, de 0 à 1 : la robe reste au sol et le torse descend. */
   crouch: number;
   /** Torsion du buste, en radians : positive, il se tourne vers sa gauche. */
@@ -64,6 +63,8 @@ export interface ActorDef {
   armScale: number;
   /** Avance dans sa boucle de repos, en secondes, pour que tous ne respirent pas ensemble. */
   breath: number;
+  /** Le modèle est complet : corps, habits, matières et arme, sous ce nom. Rien d'autre ne l'habille. */
+  held?: string;
   /** Incline l'arme dans la main, en radians. */
   weaponTilt?: number;
 }
@@ -82,18 +83,35 @@ export async function loadModel(scene: Scene, name: string) {
   return container;
 }
 
-export function setSurface(meshes: readonly AbstractMesh[], tint: Color3, metallic = 0, roughness = 0.82) {
-  for (const mesh of meshes) {
-    const { material } = mesh;
+/** Teinte un modèle. Sans `skin`, ses propres cartes de métal et de rugosité restent en place. */
+export function setSurface(meshes: readonly AbstractMesh[], tint: Color3, skin?: { metallic: number; roughness: number }) {
+  for (const { material } of meshes) {
     if (!(material instanceof PBRMaterial)) continue;
     material.albedoColor = tint;
-    material.metallic = metallic;
-    material.roughness = roughness;
+    if (skin) Object.assign(material, skin);
     material.maxSimultaneousLights = 6;
   }
 }
 
-export async function createActor(scene: Scene, def: ActorDef, weapon: Weapon): Promise<ActorView> {
+/** Arme déjà dans la main du modèle, la lame vers le haut de `hand`. */
+function heldWeapon(scene: Scene, mesh: AbstractMesh, hand: TransformNode): Weapon {
+  const blade = mesh as Mesh;
+  blade.computeWorldMatrix(true);
+  hand.computeWorldMatrix(true);
+  const toHand = blade.getWorldMatrix().multiply(Matrix.Invert(hand.getWorldMatrix()));
+  const length = Math.max(...blade.getBoundingInfo().boundingBox.vectors.map(corner => Vector3.TransformCoordinates(corner, toHand).y));
+  const node = new TransformNode(`${mesh.name}-weapon`, scene);
+  node.parent = hand;
+  // Plus claire que le corps, dont elle partage la matière : il faut suivre la lame dans le noir.
+  const steel = (blade.material as PBRMaterial).clone(`${mesh.name}-steel`);
+  steel.albedoColor = new Color3(1.5, 1.45, 1.4);
+  steel.emissiveColor = new Color3(0.1, 0.09, 0.08);
+  blade.material = steel;
+  return { node, meshes: [blade], blade, base: new Vector3(0, length * 0.35, 0), tip: new Vector3(0, length, 0), heat: () => {} };
+}
+
+/** `made` : l'arme fabriquée par le jeu, pour un modèle qui n'a pas la sienne. */
+export async function createActor(scene: Scene, def: ActorDef, made: Weapon | null): Promise<ActorView> {
   const body = await loadModel(scene, def.model);
   const root = new TransformNode(def.model, scene);
   root.position.copyFrom(def.position);
@@ -117,11 +135,13 @@ export async function createActor(scene: Scene, def: ActorDef, weapon: Weapon): 
   const chest = find('chest');
   for (const name of ['lowerarm.l', 'lowerarm.r', 'wrist.l', 'wrist.r']) find(name).position.scaleInPlace(def.reach);
   for (const name of ['upperarm.l', 'upperarm.r']) find(name).scaling.setAll(def.armScale);
-  setSurface(body.meshes, def.tint, 0, 0.62);
-  // Un seul maillage par personnage : `scripts/assets.mjs` a réuni les deux bras.
-  const limbs = body.meshes.filter(m => m.getTotalVertices() > 0);
-  weapon.node.parent = hand;
-  weapon.node.rotation.set(0, Math.PI, def.weaponTilt ?? 0);
+  setSurface(body.meshes, def.tint, made ? { metallic: 0, roughness: 0.62 } : undefined);
+  const weapon = made ?? heldWeapon(scene, find(def.held!) as AbstractMesh, hand);
+  if (made) {
+    made.node.parent = hand;
+    made.node.rotation.set(0, Math.PI, def.weaponTilt ?? 0);
+  }
+  const flesh = body.meshes.filter(m => m.getTotalVertices() > 0 && m !== weapon.blade);
   const armOf = (side: 'l' | 'r'): ArmBones => ({ shoulder: find(`upperarm.${side}`), elbow: find(`lowerarm.${side}`), wrist: find(`wrist.${side}`) });
 
   const spine = find('spine');
@@ -138,15 +158,13 @@ export async function createActor(scene: Scene, def: ActorDef, weapon: Weapon): 
     chest,
     arms: [armOf('l'), armOf('r')],
     weapon,
-    limbs,
-    meshes: [...limbs, ...weapon.meshes],
+    meshes: [...flesh, ...weapon.meshes],
     crouch: 0,
     twist: 0,
     arch: 0,
     get clip() {
       return player.top?.clip.name ?? '';
     },
-    has: clip => clips.has(clip),
     duration: clip => clips.get(clip)?.seconds ?? 0,
     play(clip, { loop = false, fadeMs: fade = 140, speed = 1 } = {}) {
       player.push(clip, { seconds: loop ? def.breath : 0, speed, loop, manual: false }, fade);

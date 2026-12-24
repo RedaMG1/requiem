@@ -10,7 +10,7 @@ Mise à jour le 24/12/2026.
 - [x] Parade plus juste : ralenti, cercle, trois niveaux, entraînement
 - [x] Contre-attaque, et choix entre parade et esquive
 - [ ] **En cours : animations et attaques**
-- [ ] Nouveaux personnages (la Duelliste d'Astra est livrée, quatre corrections à faire)
+- [ ] Nouveaux personnages (la Duelliste d'Astra est dans le jeu, quatre retouches à faire)
 - [ ] Validation de Reda
 
 ## Ensuite

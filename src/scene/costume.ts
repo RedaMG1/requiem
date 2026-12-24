@@ -8,6 +8,7 @@ import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
 import type { ActorId } from '../core/types';
+import type { ActorView } from './actor';
 import { faceLines, sculptFace, traceOnFace, waxTear } from './face';
 import { Garment, type BodyBones, type Clothes } from './garment';
 import { Assembly, createMaterial, hoop, rgb, type Kit } from './materials';
@@ -25,12 +26,18 @@ interface Bones extends BodyBones {
   head: TransformNode;
 }
 
-const CLOTHES: Record<ActorId, Clothes> = {
-  duelist: {
-    robe: { profile: [0.13, 0.23, 0.26, 0.255, 0.27, 0.32, 0.39, 0.47, 0.55, 0.61], depth: 0.86, folds: 9, foldDepth: 0.15, length: 1, collar: 0.34 },
-    mantle: { profile: [0.12, 0.24, 0.31, 0.34, 0.36, 0.4], depth: 0.84, folds: 7, foldDepth: 0.1, length: 0.36, collar: 0.35 },
-    sleeve: { radii: [0.12, 0.13, 0.13, 0.14, 0.17, 0.21, 0.26], droop: 1.5 },
-  },
+/** Ceux que le jeu habille lui-même. La Duelliste arrive avec ses habits. */
+type Dressed = Exclude<ActorId, 'duelist'>;
+
+/** Costume d'un modèle déjà habillé : son corps suffit à l'ombre et au reflet. */
+export const wornAlready = ({ meshes, weapon }: ActorView): Costume => ({
+  meshes: [],
+  silhouette: meshes.filter((mesh): mesh is Mesh => mesh instanceof Mesh && mesh !== weapon.blade),
+  setCracks: () => {},
+  update: () => {},
+});
+
+const CLOTHES: Record<Dressed, Clothes> = {
   colossus: {
     robe: { profile: [0.16, 0.33, 0.37, 0.36, 0.37, 0.41, 0.47, 0.53, 0.6], depth: 0.84, folds: 11, foldDepth: 0.11, length: 1, collar: 0.34 },
     mantle: { profile: [0.15, 0.34, 0.44, 0.48, 0.5, 0.54], depth: 0.8, folds: 9, foldDepth: 0.09, length: 0.4, collar: 0.35 },
@@ -53,14 +60,14 @@ const IRON = rgb(0.4, 0.36, 0.33);
 
 type Add = (mesh: Mesh, material: PBRMaterial, color: Color3, parent?: TransformNode) => Mesh;
 
-export function createCostume(scene: Scene, id: ActorId, bones: Bones, cloth: PBRMaterial, kit: Kit): Costume {
-  const phase = { duelist: 0, colossus: 1.7, mage: 3.1, boss: 4.6 }[id];
+export function createCostume(scene: Scene, id: Dressed, bones: Bones, cloth: PBRMaterial, kit: Kit): Costume {
+  const phase = { colossus: 1.7, mage: 3.1, boss: 4.6 }[id];
   const garment = new Garment(scene, id, CLOTHES[id], bones, cloth, phase);
 
   const mount = new TransformNode(`${id}-head`, scene);
   mount.parent = bones.head;
-  mount.scaling.setAll({ duelist: 0.68, colossus: 0.76, mage: 0.68, boss: 0.92 }[id]);
-  mount.position.y = { duelist: 0.06, colossus: 0.04, mage: 0.06, boss: 0.27 }[id];
+  mount.scaling.setAll({ colossus: 0.76, mage: 0.68, boss: 0.92 }[id]);
+  mount.position.y = { colossus: 0.04, mage: 0.06, boss: 0.27 }[id];
 
   const parts = new Assembly();
   const loose: Mesh[] = [];
@@ -79,41 +86,9 @@ export function createCostume(scene: Scene, id: ActorId, bones: Bones, cloth: PB
     return mesh;
   };
 
-  /** Capuche ouverte vers l'avant, avec une pointe qui retombe derrière. */
-  const hood = (color: Color3, width: number, lining: Color3) => {
-    const points = [[0.5, -0.24], [0.54, 0.02], [0.55, 0.3], [0.5, 0.58], [0.37, 0.84], [0.17, 1.02], [0, 1.08]] as const;
-    for (const [grow, tone] of [[1, color], [0.95, lining]] as const) {
-      const shell = lathe(points.map(([x, y]) => [x * grow, y * (grow === 1 ? 1 : 0.97)] as const), 0.74, 34);
-      shell.scaling.set(width, 1, width);
-      // L'ouverture de la capuche regarde vers l'avant (+Z).
-      shell.rotation.y = Math.PI * (1.5 - 0.26);
-      add(shell, kit.matte, tone);
-    }
-  };
-
   let setCracks = (_amount: number) => {};
 
-  if (id === 'duelist') {
-    hood(rgb(0.13, 0.014, 0.019), 0.98, rgb(0.035, 0.005, 0.007));
-    add(sphere(1, 14, [0, 0.32, -0.07], [0.8, 0.86, 0.62]), kit.matte, HOLLOW);
-    // Masque d'os, enfoncé dans l'ombre de la capuche.
-    const mask = new TransformNode('mask', scene);
-    mask.parent = mount;
-    mask.position.set(0, 0.02, 0.02);
-    mask.scaling.setAll(0.78);
-    const face = sculptFace(scene, 26);
-    face.parent = mask;
-    add(face, kit.satin, rgb(0.3, 0.25, 0.2));
-    for (const line of faceLines(scene)) {
-      line.parent = mask;
-      add(line, kit.matte, HOLLOW);
-    }
-    // Agrafe de cape.
-    const clasp = hoop(scene, 0.065, 0.03, 18);
-    clasp.position.set(0, 0.16, 0.255);
-    clasp.rotation.x = 1.25;
-    add(clasp, kit.iron, rgb(0.7, 0.42, 0.18), bones.chest);
-  } else if (id === 'colossus') {
+  if (id === 'colossus') {
     // Heaume : un seau de fer, une fente, une arête, des trous d'aération.
     add(lathe([[0, 1.12], [0.14, 1.09], [0.3, 0.94], [0.39, 0.7], [0.41, 0.36], [0.39, -0.1], [0.33, -0.24]]), kit.iron, IRON);
     add(sphere(1, 10, [0, 0.46, 0.28], [0.62, 0.05, 0.3]), kit.matte, HOLLOW);

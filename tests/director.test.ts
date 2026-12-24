@@ -20,7 +20,6 @@ function fakeRig() {
       twist: 0,
       arch: 0,
       get clip() { return clip; },
-      has: () => true,
       play: vi.fn((name: string) => { clip = name; }),
       setClipTime: vi.fn((name: string, seconds: number) => {
         if (!Number.isFinite(seconds) || seconds < 0) throw new Error(`temps invalide ${seconds} pour ${name}`);
@@ -34,6 +33,15 @@ function fakeRig() {
   const rig = { actors, gaze, homes: HOMES, facing: (id: ActorId) => (id === 'boss' ? 0 : Math.PI), camera, candles: { setLit: vi.fn() }, crown: { snuff: vi.fn() }, setDawn: vi.fn(), costumes: { boss: { setCracks: vi.fn() } } };
   return { rig: rig as unknown as SceneRig, actors, camera, gaze };
 }
+
+test.each(HERO_IDS)('ultime de %s : une coupe franche, la caméra ne traverse personne', id => {
+  const { combat } = setup({ actor: id, ap: { [id]: 6 }, marks: 2 });
+  const { rig, camera } = fakeRig();
+  createDirector(rig, combat, () => false);
+  combat.command({ type: 'ultimate' });
+  expect(camera.cut).toHaveBeenCalledWith('ultimate', id);
+  expect(camera.blend.mock.calls.some(c => c[0] === 'ultimate')).toBe(false);
+});
 
 describe('« Réduire les effets »', () => {
   test.each([[false, true], [true, false]])('option %s → secousse %s', (reduced, shaken) => {
@@ -224,7 +232,8 @@ describe('contre-attaque', () => {
   test('Fauche parée : les trois s’avancent, et chacun revient', () => {
     const { heroes, closest, actors, camera } = counter('sweep', 1296);
     expect(heroes).toHaveLength(3);
-    expect(closest.duelist).toBeLessThan(3.4);
+    // Bras tendu, sa rapière porte plus loin que la hache.
+    expect(closest.duelist).toBeLessThan(3.8);
     expect(closest.colossus).toBeLessThan(3.6);
     expect(camera.blend.mock.calls.some(c => c[0] === 'together')).toBe(true);
     for (const id of HERO_IDS) expect(Vector3.Distance(actors[id].root.position, HOMES[id])).toBeLessThan(0.02);
@@ -243,8 +252,9 @@ test('le boss encaisse dans le sens de la lame : d’un côté, puis de l’autr
     director.update(8);
     twists.push(actors.boss.twist);
   }
-  expect(Math.max(...twists.slice(70, 100))).toBeGreaterThan(0.08);
-  expect(Math.min(...twists.slice(100))).toBeLessThan(-0.08);
+  // Sa première entaille part vers sa gauche à elle : c'est la droite du boss, qui lui fait face.
+  expect(Math.min(...twists.slice(70, 100))).toBeLessThan(-0.08);
+  expect(Math.max(...twists.slice(100))).toBeGreaterThan(0.08);
 });
 
 test.each(['colossus', 'mage'] as const)('ultime de %s : le boss encaisse ce coup-là, pas le côté de l’attaque d’avant', id => {
@@ -357,5 +367,53 @@ describe('regards', () => {
     expect(combat.command({ type: 'revive', target: fallen })).toBe(true);
     for (let i = 0; i < 300; i++) combat.advance(10);
     expect(gaze[fallen]).toBe('boss');
+  });
+});
+
+describe('la Duelliste, avec ses gestes à elle', () => {
+  /** Dernier instant demandé pour ce geste. */
+  const shown = (actor: { setClipTime: { mock: { calls: unknown[][] } } }, clip: string) => actor.setClipTime.mock.calls.filter(c => c[0] === clip).map(c => c[1] as number);
+
+  test('ultime : la Danse suit l’horloge du jeu, et elle est face au boss à chaque coup', () => {
+    const { combat } = setup({ actor: 'duelist', ap: { duelist: 6 } });
+    const { rig, actors } = fakeRig();
+    const director = createDirector(rig, combat, () => false);
+    combat.advance(0);
+    combat.command({ type: 'ultimate' });
+    const { root } = actors.duelist;
+    for (let t = 8; t <= 2400; t += 8) {
+      combat.advance(8);
+      director.update(8);
+      expect(shown(actors.duelist, 'Danse').at(-1)).toBeCloseTo(t / 1000, 3);
+      if (![904, 1304, 1704, 2352].includes(t)) continue;
+      const toBoss = actors.boss.root.position.subtract(root.position);
+      const off = root.rotation.y - Math.atan2(toBoss.x, toBoss.z);
+      expect(Math.abs(Math.sin(off / 2))).toBeLessThan(0.15);
+    }
+    expect([actors.duelist.crouch, root.rotation.x, actors.duelist.twist]).toEqual([0, 0, 0]);
+  });
+
+  test('parade : la lame se met en travers, et n’encaisse qu’au moment du choc', () => {
+    const { combat } = bossTurn({ attack: 'slash', target: 'duelist' });
+    const { rig, actors } = fakeRig();
+    const director = createDirector(rig, combat, () => false);
+    const [hit] = BOSS_ATTACKS.slash.hits;
+    let parriedAt = Infinity;
+    combat.on(e => {
+      if (e.type === 'hitResolved' && e.result.outcome === 'parried') parriedAt = combat.now;
+    });
+    const seen: [number, number][] = [];
+    for (let t = 0; t < hit!.at + 200; t += 8) {
+      if (t >= hit!.at - 100 && t < hit!.at - 92) combat.press('parry', combat.now);
+      combat.advance(8);
+      director.update(8);
+      const last = shown(actors.duelist, 'Parade').at(-1);
+      if (last !== undefined) seen.push([combat.now, last]);
+    }
+    expect(parriedAt).toBeLessThan(Infinity);
+    const before = seen.filter(([at]) => at < parriedAt);
+    expect(before.length).toBeGreaterThan(5);
+    expect(before.every(([, seconds]) => seconds === 0)).toBe(true);
+    expect(seen.find(([at]) => at >= parriedAt + 100)![1]).toBeGreaterThan(0.08);
   });
 });

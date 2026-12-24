@@ -17,7 +17,7 @@ import { candleSpots, createArena } from './arena';
 import { createCameraRig, type CameraRig } from './camera';
 import { CANDLE_COUNT, createCandles, createCrown, type CandleField, type Crown } from './candles';
 import { paintCloth, weaveTexture } from './clothPaint';
-import { createCostume, CROWN, type Costume } from './costume';
+import { createCostume, CROWN, wornAlready, type Costume } from './costume';
 import { captureSurroundings, createMist, createWetFloor, noiseTexture } from './environment';
 import { createKit, createMaterial } from './materials';
 import { LEVELS } from './quality';
@@ -69,8 +69,8 @@ export interface SceneRig {
 
 export const ACTORS: Record<ActorId, ActorDef> = {
   duelist: {
-    model: 'duelist', breath: 0, idle: 'Idle', position: new Vector3(0, 0, 4), facing: Math.PI,
-    scale: 1.05, lift: 0.78, reach: 1.75, armScale: 0.74, tint: new Color3(0.16, 0.1, 0.1),
+    model: 'duelist', held: 'Rapière', breath: 0, idle: 'Garde', position: new Vector3(0, 0, 4), facing: Math.PI,
+    scale: 1.05, lift: 0, reach: 1, armScale: 1, tint: new Color3(0.72, 0.72, 0.72),
   },
   colossus: {
     model: 'colossus', breath: 0.7, idle: '2H_Melee_Idle', position: new Vector3(3.5, 0, 4.5), facing: Math.PI + 0.28,
@@ -142,10 +142,10 @@ export async function createScene(canvas: HTMLCanvasElement): Promise<SceneRig> 
     const weave = weaveTexture(scene);
     weave.uScale = weave.vScale = 40;
     cloth.bumpTexture = weave;
-    const [arena, ...views] = await Promise.all([createArena(scene, rng), ...ids.map(id => createActor(scene, ACTORS[id], createWeapon(scene, id, kit)))]);
+    const [arena, ...views] = await Promise.all([createArena(scene, rng), ...ids.map(id => createActor(scene, ACTORS[id], id === 'duelist' ? null : createWeapon(scene, id, kit)))]);
     const actors = Object.fromEntries(ids.map((id, i) => [id, views[i]!])) as Record<ActorId, ActorView>;
 
-    const costumes = Object.fromEntries(ids.map(id => [id, createCostume(scene, id, actors[id], cloth, kit)])) as Record<ActorId, Costume>;
+    const costumes = Object.fromEntries(ids.map(id => [id, id === 'duelist' ? wornAlready(actors[id]) : createCostume(scene, id, actors[id], cloth, kit)])) as Record<ActorId, Costume>;
     const crown = createCrown(scene, actors.boss.head, CROWN, 1.25);
     const candles = createCandles(scene, candleSpots(CANDLE_COUNT, rng), rng);
     for (const mesh of ids.flatMap(id => costumes[id].silhouette)) arena.shadows.addShadowCaster(mesh, false);

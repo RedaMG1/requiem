@@ -41,13 +41,32 @@ En ms depuis le début. En gras, le coup le plus fort, celui qui porte le cercle
 | Mage | Requiem | **1900** | 3100 | Elle flotte, et toute la nef répond |
 | Mage | Contre | **520** | 1350 | À bout portant, le souffle la renvoie en arrière |
 
+## Les animations d'un seul tenant
+
+Chaque attaque de la Duelliste est **une seule animation**, faite par Astra et jouée à sa vitesse, sans posture ajoutée par le code. Le jeu ne règle que le trajet, les bonds, les tours et la caméra.
+
+| Animation | Durée | Coups | Côté où part la lame |
+| --- | --- | --- | --- |
+| `Garde` | 2,40 s, en boucle | | |
+| `Taille` | 2,05 s | 0,56 · 0,80 · 1,24 | sa gauche, sa droite, tout droit |
+| `Estocade` | 2,25 s | 1,02 · 1,44 | tout droit, sa droite |
+| `Danse` | 3,30 s | 0,90 · 1,30 · 1,70 · 2,35 | gauche, droite, gauche, tout droit |
+| `Contre` | 1,45 s | 0,43 · 0,69 | gauche, droite |
+| `Parade` | 0,42 s | 0 | Lame en travers dès l'appui, immobile. Le choc ne part qu'au contact |
+| `Esquive` | 0,48 s | | |
+
+Elle emprunte cinq gestes à l'ancien pack (`Hit_A`, `Death_A`, `Lie_StandUp`, `Use_Item`, `Jump_Full_Short`). `scripts/retarget.mjs` les adapte à son corps et repose ses pieds au sol.
+
+**Pour livrer une nouvelle version :** remplacer `art/duelist.glb`, lancer `node scripts/assets.mjs`, puis `npm test`. Les tests vérifient les durées, l'instant et le côté de chaque coup.
+
 ## Où ça se règle
 
 | Je veux changer… | Fichier |
 | --- | --- |
 | Le moment d'un impact | `src/data/actions.ts` (héros), `src/data/boss.ts` (boss) |
 | Le trajet, les bonds, les tours, la caméra d'une attaque | `src/scene/choreography.ts` |
-| Le geste, et la force du buste (`coil` : torsion, `whip` : cambrure, `wind` : temps d'élan) | Les `Move` en haut du même fichier |
+| Les attaques d'un seul tenant de la Duelliste | `WHOLE`, dans le même fichier |
+| Le geste des autres, et la force du buste (`coil` : torsion, `whip` : cambrure, `wind` : temps d'élan) | Les `Move`, dans le même fichier |
 | Les gestes et réactions du boss | `src/scene/director.ts` |
 | Arrêts sur image, ralentis, étincelles, sons | `src/scene/spectacle.ts` |
 | La façon dont les gestes se mélangent | `src/scene/pose.ts` |
@@ -66,7 +85,6 @@ Pour regarder une attaque précise : `?actor=duelist&ap=6`, `?actor=boss&open=ch
 - [x] Pirouettes visibles
 - [x] Buste qui s'arme et se déroule
 - [x] Boss qui encaisse dans le sens du coup
-- [ ] Taille en une seule animation (Astra)
-- [ ] Les six autres animations de la Duelliste (Astra)
-- [ ] Le Colosse et la Mage
-- [ ] Des jambes : les robes cachent les appuis. Le nouveau modèle de la Duelliste règle ce point
+- [x] La Duelliste d'Astra, avec ses jambes et ses sept animations d'un seul tenant
+- [ ] Les attaques du boss en une seule animation chacune (Astra, mission dans `art/boss/ANIMATIONS.md`)
+- [ ] Le Colosse et la Mage : leurs robes cachent encore les appuis

@@ -72,7 +72,8 @@ const DARK_STEEL = rgb(0.3, 0.27, 0.25);
 const GOLD = rgb(0.66, 0.42, 0.18);
 const LEATHER = rgb(0.045, 0.024, 0.017);
 
-export function createWeapon(scene: Scene, id: ActorId, kit: Kit): Weapon {
+/** L'arme de chacun. La rapière de la Duelliste, elle, est déjà dans son modèle. */
+export function createWeapon(scene: Scene, id: Exclude<ActorId, 'duelist'>, kit: Kit): Weapon {
   const node = new TransformNode(`${id}-weapon`, scene);
   const parts = new Assembly();
   const steel = createMaterial(scene, `${id}-steel`, { color: Color3.White(), roughness: 0.27, metallic: 0.95, twoSided: true });
@@ -126,18 +127,6 @@ export function createWeapon(scene: Scene, id: ActorId, kit: Kit): Weapon {
     add(ball(-0.8, 0.1, 0.8), fittings, GOLD);
     base = new Vector3(0, 1.9, 0);
     tip = new Vector3(0, 3.42, 0);
-  } else if (id === 'duelist') {
-    // Épée fine à garde en croissant.
-    blade([[0.18, -0.034, 0.034, 0.018], [0.3, -0.04, 0.04, 0.018], [1.9, -0.024, 0.024, 0.012], [2.2, -0.0015, 0.0015, 0.002]], rgb(0.72, 0.68, 0.64));
-    add(rod(-0.24, 0.14, 0.026, 0.022), fittings, LEATHER);
-    for (let i = 0; i < 6; i++) add(collar(-0.19 + i * 0.055, 0.025, 0.008), fittings, GOLD);
-    add(tube(Array.from({ length: 15 }, (_, i) => {
-      const a = (i / 14 - 0.5) * 2.5;
-      return [Math.sin(a) * 0.24, 0.05 + Math.cos(a) * 0.12, 0] as const;
-    }), t => 0.006 + 0.017 * Math.sin(Math.PI * t)), fittings, GOLD);
-    add(ball(-0.28, 0.045), fittings, GOLD);
-    base = new Vector3(0, 0.7, 0);
-    tip = new Vector3(0, 2.18, 0);
   } else if (id === 'colossus') {
     // Grande hache : un croissant, une pointe derrière, une autre au sommet.
     add(rod(-0.75, 1.92, 0.032, 0.03), fittings, rgb(0.06, 0.035, 0.022));

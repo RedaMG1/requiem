@@ -21,9 +21,9 @@ TypeScript, Babylon.js 9 pour la 3D, React 19 pour l'interface, Vite, Vitest et 
 
 | Par image | Limite | Aujourd'hui |
 | --- | --- | --- |
-| Dessins, au pire moment | 90 | 87 |
-| Triangles, médiane | 150 000 | 123 000 |
-| Mémoire jetée, médiane | 150 Ko | 85 Ko |
+| Dessins, au pire moment | 90 | 81 |
+| Triangles, médiane | 150 000 | 137 000 |
+| Mémoire jetée, médiane | 150 Ko | 79 Ko |
 | Calcul, médiane | 5,9 ms | 1,7 ms |
 | Programmes graphiques créés en combat | 0 | 0 |
 

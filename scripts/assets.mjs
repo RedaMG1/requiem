@@ -9,6 +9,7 @@ import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { dedup, joinPrimitives, meshopt, prune, resample } from '@gltf-transform/functions';
 import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
 import sharp from 'sharp';
+import { retarget } from './retarget.mjs';
 
 const GITHUB = 'https://github.com/KayKit-Game-Assets';
 const PACKS = {
@@ -23,8 +24,9 @@ const COMMON = ['Block_Hit', 'Dodge_Backward', 'Jump_Full_Short', 'Hit_A', 'Deat
 const CHARACTERS = [
   {
     out: 'duelist', pack: 'adv', file: 'Rogue_Hooded',
-    clips: ['Idle', '1H_Melee_Attack_Slice_Diagonal', '1H_Melee_Attack_Slice_Horizontal', '1H_Melee_Attack_Stab', '1H_Melee_Attack_Chop',
-      '2H_Melee_Attack_Spinning', 'Dodge_Left', 'Dodge_Right', 'Running_A', ...COMMON],
+    // Corps, habits, rapière et attaques d'Astra. Elle n'emprunte au pack que ces gestes-là.
+    body: 'art/duelist.glb',
+    clips: ['Hit_A', 'Death_A', 'Lie_StandUp', 'Use_Item', 'Jump_Full_Short'],
   },
   {
     out: 'colossus', pack: 'adv', file: 'Barbarian',
@@ -95,10 +97,10 @@ await Promise.all([MeshoptDecoder.ready, MeshoptEncoder.ready]);
 const io = new NodeIO().setLogger(new Logger(Logger.Verbosity.WARN)).registerExtensions(ALL_EXTENSIONS)
   .registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder });
 
-async function save(doc, name) {
+async function save(doc, name, size = 512, kernel = 'nearest') {
   doc.setLogger(new Logger(Logger.Verbosity.WARN));
   for (const texture of doc.getRoot().listTextures()) {
-    const image = await sharp(texture.getImage()).removeAlpha().resize(512, 512, { kernel: 'nearest' }).webp({ quality: 90 }).toBuffer();
+    const image = await sharp(texture.getImage()).removeAlpha().resize(size, size, { kernel }).webp({ quality: 90 }).toBuffer();
     texture.setImage(image).setMimeType('image/webp').setURI('');
   }
   doc.createExtension(ALL_EXTENSIONS.find(e => e.EXTENSION_NAME === 'EXT_texture_webp')).setRequired(true);
@@ -125,6 +127,13 @@ for (const c of CHARACTERS) {
   for (const node of root.listNodes()) {
     if (node.getMesh() && !/_Arm(Left|Right)$/.test(node.getName())) node.dispose();
     if (node.getName() === 'head') node.setScale([HEAD_SCALE, HEAD_SCALE, HEAD_SCALE]);
+  }
+  if (c.body) {
+    const body = await io.read(c.body);
+    retarget(doc, body, c.clips);
+    slimAnimations(body.getRoot());
+    await save(body, c.out, 1024, 'lanczos3');
+    continue;
   }
   joinArms(root);
   for (const texture of root.listTextures()) texture.dispose();

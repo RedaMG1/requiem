@@ -30,6 +30,8 @@ interface Motion {
   clip: string;
   speed?: number;
   cycle?: number;
+  /** Instant du geste où l'on commence, en secondes. */
+  start?: number;
 }
 /** Coup réglé pour toucher à `impact`. */
 interface Blow {
@@ -39,12 +41,18 @@ interface Blow {
 }
 export type Act = Motion | Blow;
 
+/** Coup porté : son instant, et le côté où part la lame. 1 vers la gauche de celui qui frappe, −1 vers sa droite, 0 tout droit. */
+export interface Swing { impact: number; side: number }
+export const swingsOf = (blows: readonly { move: Move; impact: number }[]): Swing[] => blows.map(({ move, impact }) => ({ impact, side: Math.sign(move.coil ?? 0) }));
+
 export interface Choreography {
   melee: boolean;
   /** Distance au boss, à l'arrivée, et décalage sur le côté. */
   range: number;
   offset: number;
   acts: readonly Act[];
+  /** Coups déjà réglés dans un geste d'un seul tenant. Sinon, ce sont ceux de `acts`. */
+  blows?: readonly Swing[];
   /** Trajet vers la cible : 0 à sa place, 1 au contact. Négatif, il recule. */
   reach: Keys;
   /** Écart sur le côté et hauteur, en mètres. */
@@ -61,6 +69,8 @@ export interface Choreography {
   /** Moments où ses pieds soulèvent la poussière. */
   dust?: readonly number[];
 }
+
+export const blowsOf = (scene: Choreography): readonly Swing[] => scene.blows ?? swingsOf(scene.acts.filter(act => 'move' in act));
 
 const CURVES: Record<Curve, (t: number) => number> = {
   glide: t => t * t * (3 - 2 * t),
@@ -110,7 +120,7 @@ export function actAt(t: number, acts: readonly Act[]): { clip: string; seconds:
   for (const next of acts) if (next.from <= t) act = next;
   const elapsed = Math.max(0, t - act.from);
   if ('move' in act) return { clip: act.move.clip, seconds: clipSecond(act.move, elapsed, act.impact - act.from) };
-  const seconds = (elapsed / 1000) * (act.speed ?? 1);
+  const seconds = (act.start ?? 0) + (elapsed / 1000) * (act.speed ?? 1);
   return { clip: act.clip, seconds: act.cycle ? seconds % act.cycle : seconds };
 }
 
@@ -120,18 +130,26 @@ export function actAt(t: number, acts: readonly Act[]): { clip: string; seconds:
 
 /** De haut en bas, de sa gauche vers sa droite. */
 export const DIAGONAL: Move = { clip: '1H_Melee_Attack_Slice_Diagonal', contact: 0.4, lean: 0.24, coil: -0.5, whip: 0.16 };
-/** À l'horizontale, dans le même sens. */
-export const ACROSS: Move = { clip: '1H_Melee_Attack_Slice_Horizontal', contact: 0.27, lean: 0.2, coil: -0.5, whip: 0.08 };
 /** Le retour : de sa droite vers sa gauche, à partir de là où une première entaille l'a laissée. */
 export const BACK_ACROSS: Move = { clip: '1H_Melee_Attack_Slice_Horizontal', from: 0.44, contact: 0.27, follow: 0.09, lean: 0.2, coil: 0.55, whip: 0.08 };
 export const CHOP: Move = { clip: '2H_Melee_Attack_Chop', contact: 0.83, lean: 0.3, coil: -0.35, whip: 0.32, wind: 340 };
 export const SWEEP: Move = { clip: '2H_Melee_Attack_Slice', contact: 0.43, lean: 0.26, coil: -0.55, whip: 0.1, wind: 320 };
-export const CUT_DOWN: Move = { clip: '1H_Melee_Attack_Chop', contact: 0.6, lean: 0.3, coil: 0.12, whip: 0.42 };
-export const STAB: Move = { clip: '1H_Melee_Attack_Stab', contact: 0.45, follow: 0.16, coil: 0.6, whip: 0.14, wind: 460 };
-const TEAR: Move = { clip: '2H_Melee_Attack_Spinning', contact: 0.62, follow: 0.04, coil: 0.3 };
 const SHOVE: Move = { clip: 'Block_Attack', contact: 0.33, follow: 0.2, coil: 0.3, whip: 0.2 };
 const SHOOT: Move = { clip: 'Spellcast_Shoot', contact: 0.45, follow: 0.3, coil: 0.4, whip: 0.3 };
 const INVOKE: Move = { clip: 'Spellcast_Long', contact: 1.5, follow: 0.5, whip: 0.36, wind: 420 };
+
+/** Attaques d'un seul tenant de la Duelliste, animées par Astra : à la bonne vitesse, le corps et la lame y sont déjà réglés sur chaque coup. */
+export const WHOLE = {
+  attack: { clip: 'Taille', sides: [1, -1, 0] },
+  skill: { clip: 'Estocade', sides: [0, -1] },
+  ultimate: { clip: 'Danse', sides: [1, -1, 1, 0] },
+  counter: { clip: 'Contre', sides: [1, -1] },
+} as const;
+const whole = (id: keyof typeof WHOLE, impacts: readonly number[]) => ({
+  acts: [{ from: 0, clip: WHOLE[id].clip }],
+  blows: wholeSwings(id, impacts),
+});
+export const wholeSwings = (id: keyof typeof WHOLE, impacts: readonly number[]): Swing[] => impacts.map((impact, i) => ({ impact, side: WHOLE[id].sides[i] ?? 0 }));
 
 const TURN = Math.PI * 2;
 /** Temps de vol de la braise de la mage. */
@@ -147,60 +165,40 @@ type Scene = (impacts: readonly number[], end: number) => Choreography;
 
 /** Course, deux entailles croisées, pirouette, et la lame tombe d'en haut. */
 const slashes: Scene = ([a = 0, b = 0, c = 0], end) => ({
-  melee: true, range: 3.45, offset: 0.35,
-  acts: [
-    { from: 0, ...RUN, speed: 1.5 },
-    { from: 270, move: DIAGONAL, impact: a },
-    { from: a + 70, move: BACK_ACROSS, impact: b },
-    { from: b + 100, ...WHIRL },
-    { from: c - 250, move: CUT_DOWN, impact: c },
-    { from: c + 300, clip: HOP_BACK, speed: 0.75 },
-  ],
+  melee: true, range: 4, offset: 0.35,
+  ...whole('attack', [a, b, c]),
   reach: [[0, 0], [100, -0.05, 'land'], [a - 70, 1], [b, 1.04], [b + 120, 0.96], [c, 1.05, 'dash'], [c + 300, 1.05], [end - 90, 0]],
   side: [[0, 0], [a, -0.45], [b, 0.5], [c, 0], [end - 90, 0]],
   high: [[b + 90, 0], [c - 210, 1.1, 'land'], [c, 0, 'dash'], [c + 310, 0], [c + 520, 0.75, 'land'], [end - 90, 0, 'dash']],
-  turn: [[a - 220, 0], [a - 80, 0.3], [a + 70, -0.3], [b - 80, -0.35], [b + 60, 0.35], [c - 70, TURN], [end, TURN]],
-  crouch: [[0, 0], [100, 0.55, 'land'], [260, 0.2], [a, 0.4], [b, 0.35], [c - 210, 0], [c, 0.85, 'dash'], [c + 280, 0.55], [c + 520, 0], [end - 80, 0.5, 'land'], [end, 0]],
-  lean: [[0, 0], [100, 0.12], [300, 0.42], [a, 0.24], [b, 0.2], [c - 210, -0.12], [c, 0.4, 'dash'], [c + 300, 0.16], [c + 480, -0.2], [end - 80, 0.06], [end, 0]],
+  turn: [[b + 60, 0], [c - 70, TURN], [end, TURN]],
   shots: [{ at: 110, shot: 'heroAttack', ms: 0 }, { at: c - 230, shot: 'finisher', ms: 0 }],
   dust: [90, a - 80, c + 10, c + 320, end - 90],
 });
 
 /** Elle recule, arme sa lame, traverse la nef d'un trait, puis l'arrache en tournant. */
 const lunge: Scene = ([a = 0, b = 0], end) => ({
-  melee: true, range: 3.7, offset: 0.4,
-  acts: [
-    { from: 0, clip: HOP_BACK, speed: 0.8 },
-    { from: 260, move: STAB, impact: a },
-    { from: a + 190, move: TEAR, impact: b },
-    { from: b + 260, clip: HOP_BACK, speed: 0.7 },
-  ],
+  melee: true, range: 3.95, offset: 0.4,
+  ...whole('skill', [a, b]),
   reach: [[0, 0], [300, -0.2, 'land'], [a - 290, -0.24], [a, 1, 'dash'], [b - 150, 1.02], [b, 0.95], [b + 250, 0.95], [end - 90, 0]],
   high: [[0, 0], [130, 0.28, 'land'], [290, 0, 'dash'], [b + 260, 0], [b + 470, 0.8, 'land'], [end - 90, 0, 'dash']],
-  turn: [[180, 0], [a - 320, 0.55], [a - 200, 0.1], [a, 0], [a + 190, 0], [b + 60, TURN], [end, TURN]],
-  crouch: [[0, 0], [300, 0.6, 'land'], [a - 300, 0.95], [a - 120, 0.6], [a, 0.75], [b - 160, 0.75], [b, 0.2], [b + 260, 0.4], [b + 470, 0], [end - 80, 0.5, 'land'], [end, 0]],
-  lean: [[0, 0], [300, -0.08], [a - 300, 0.14], [a - 150, 0.5], [a, 0.46], [b - 160, 0.4], [b, 0.05], [b + 440, -0.18], [end - 80, 0.05], [end, 0]],
+  turn: [[b - 20, 0], [b + 250, TURN], [end, TURN]],
   shots: [{ at: 0, shot: 'draw', ms: 0 }, { at: a - 270, shot: 'lunge', ms: 0 }, { at: b - 170, shot: 'finisher', ms: 420 }],
   dust: [290, a - 280, a - 150, a, b + 270, end - 90],
 });
 
+const SHOCK_MS = 150;
 /** Elle passe sous le bras du boss en tournant, et remonte en deux coups. */
 const riposte: Scene = ([a = 0, b = 0], end) => ({
-  melee: true, range: 2.9, offset: 0.2,
-  acts: [
-    { from: 0, ...WHIRL },
-    { from: a - 220, move: DIAGONAL, impact: a },
-    { from: a + 60, move: BACK_ACROSS, impact: b },
-    { from: b + 270, clip: HOP_BACK, speed: 0.7 },
-  ],
-  reach: [[0, 0], [a - 90, 1, 'land'], [b, 1.05], [b + 260, 1.05], [end - 80, 0]],
+  melee: true, range: 3.5, offset: 0.2,
+  ...whole('counter', [a, b]),
+  // Le choc de la parade descend d'abord dans son bras et ses genoux : c'est de là qu'elle repart.
+  acts: [{ from: 0, clip: 'Parade' }, { from: SHOCK_MS, clip: WHOLE.counter.clip, start: SHOCK_MS / 1000 }],
+  reach: [[0, 0], [90, 0.02], [a - 70, 1, 'land'], [b, 1.05], [b + 260, 1.05], [end - 80, 0]],
   side: [[0, 0], [a - 170, -1, 'land'], [a, -0.55], [b, 0.35], [b + 260, 0.35], [end - 80, 0]],
-  high: [[a + 30, 0], [b - 60, 1.15, 'land'], [b + 170, 0, 'dash'], [b + 270, 0], [b + 450, 0.6, 'land'], [end - 80, 0, 'dash']],
-  turn: [[0, 0], [a - 70, TURN, 'land'], [end, TURN]],
-  crouch: [[0, 0], [150, 0.95, 'land'], [a, 0.35], [b - 60, 0], [b + 170, 0.6], [b + 450, 0], [end - 70, 0.4, 'land'], [end, 0]],
-  lean: [[0, 0], [150, 0.4], [a, 0.18], [b - 60, -0.1], [b + 100, 0.25], [b + 430, -0.18], [end - 70, 0.05], [end, 0]],
+  high: [[b - 10, 0], [b + 110, 0.7, 'land'], [b + 260, 0, 'dash'], [b + 280, 0], [b + 460, 0.6, 'land'], [end - 80, 0, 'dash']],
+  turn: [[110, 0], [a - 50, TURN], [end, TURN]],
   shots: [{ at: 0, shot: 'counter', ms: 240 }],
-  dust: [120, a - 60, b + 170, end - 80],
+  dust: [120, a - 60, b + 260, end - 80],
 });
 
 /** Course lourde, large fauchée, tour complet, et la hache s'abat. */
@@ -310,24 +308,27 @@ const blast: Scene = ([a = 0], end) => ({
   dust: [60, a + 300],
 });
 
+/** La première entaille de la Taille, seule : elle s'arrête au bout du geste. */
+const FIRST_CUT: Move = { clip: WHOLE.attack.clip, contact: 0.56, follow: 0.06 };
+
 /** Contre à trois : il accourt, frappe une fois, et s'écarte. */
 const together = (id: HeroId, impact: number, end: number): Choreography => {
   const start = Math.max(0, impact - 480);
   const back = Math.min(end - 80, impact + 850);
   const melee = id !== 'mage';
-  const move = id === 'duelist' ? DIAGONAL : id === 'colossus' ? { ...CHOP, follow: 0.28 } : SHOOT;
+  const move = id === 'duelist' ? FIRST_CUT : id === 'colossus' ? { ...CHOP, follow: 0.28 } : SHOOT;
   const heavy = id === 'colossus' ? 0.9 : 0.4;
   return {
-    melee, range: id === 'colossus' ? 3.1 : 2.9, offset: { duelist: -0.7, mage: -1.8, colossus: 1.3 }[id],
-    acts: [
-      { from: 0, ...RUN, speed: 1.4 },
-      { from: start + 60, move, impact: melee ? impact : impact - 40 },
-      { from: impact + 330, clip: HOP_BACK, speed: 0.7 },
-    ],
+    melee, range: { duelist: 3.6, colossus: 3.1, mage: 2.9 }[id], offset: { duelist: -0.7, mage: -1.8, colossus: 1.3 }[id],
+    acts: id === 'duelist'
+      ? [{ from: 0, clip: 'Garde' }, { from: start, move, impact }, { from: impact + 330, clip: WHOLE.attack.clip, start: 1.6 }]
+      : [{ from: 0, ...RUN, speed: 1.4 }, { from: start + 60, move, impact: melee ? impact : impact - 40 }, { from: impact + 330, clip: HOP_BACK, speed: 0.7 }],
     reach: [[start, 0], [impact - 50, melee ? 1 : 0.35], [impact + 330, melee ? 1 : 0.3], [back, 0]],
     high: [[start + 40, 0], [impact - 170, heavy, 'land'], [impact, 0, 'dash'], [impact + 340, 0], [impact + 520, 0.5, 'land'], [back, 0, 'dash']],
-    crouch: [[start, 0], [impact - 170, 0], [impact, heavy, 'dash'], [impact + 330, 0.4], [back, 0.4], [end, 0]],
-    lean: [[start, 0], [start + 200, 0.35], [impact - 150, -0.05], [impact, 0.36, 'dash'], [impact + 330, 0.1], [back, 0], [end, 0]],
+    ...(id !== 'duelist' && {
+      crouch: [[start, 0], [impact - 170, 0], [impact, heavy, 'dash'], [impact + 330, 0.4], [back, 0.4], [end, 0]],
+      lean: [[start, 0], [start + 200, 0.35], [impact - 150, -0.05], [impact, 0.36, 'dash'], [impact + 330, 0.1], [back, 0], [end, 0]],
+    } satisfies Pick<Choreography, 'crouch' | 'lean'>),
     shots: [],
     dust: melee ? [start + 60, impact, back] : [],
   };

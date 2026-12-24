@@ -3,7 +3,7 @@ import type { Combat, CombatEvent, Command } from '../core/combat';
 import { HERO_IDS, type ActorId, type DefenseKind, type HeroId } from '../core/types';
 import { BOSS_ATTACKS, HITS_EVERYONE, type BossAttackId } from '../data/boss';
 import { candlesLit } from './candles';
-import { actAt, BACK_ACROSS, CHOP, clipSecond, counterOf, counterTogether, CUT_DOWN, DIAGONAL, strikeOf, SWEEP, torsoAt, track, type Choreography, type Move, type Torso } from './choreography';
+import { actAt, BACK_ACROSS, blowsOf, CHOP, clipSecond, counterOf, counterTogether, DIAGONAL, strikeOf, SWEEP, swingsOf, torsoAt, track, WHOLE, wholeSwings, type Choreography, type Move, type Swing, type Torso } from './choreography';
 import { burstAt, reboundAt, strikeAt, WAVE_TRAVEL_MS, weightAt, weightOver } from './clipSync';
 import type { SceneRig } from './engine';
 
@@ -26,19 +26,22 @@ const BOSS_MOVES: Record<BossAttackId, readonly Move[]> = {
   fury: [DIAGONAL, BACK_ACROSS, DIAGONAL, BACK_ACROSS, CHOP, SLAM],
 };
 
-/** Danse des lames : place autour du boss pour chaque coup, puis geste. */
-const DANCE: readonly { move: Move; x: number; z: number; spin?: boolean }[] = [
-  { move: DIAGONAL, x: -0.5, z: 3.5 },
-  { move: BACK_ACROSS, x: 2.5, z: 2.5 },
-  { move: { clip: '2H_Melee_Attack_Spinning', contact: 0.62, follow: 0.04, coil: 0.3 }, x: 0.3, z: 3.7, spin: true },
-  { move: CUT_DOWN, x: 1.2, z: 3.0 },
-];
+/** Danse des lames : place autour du boss pour chaque coup. */
+const DANCE: readonly { x: number; z: number }[] = [{ x: -0.5, z: 3.9 }, { x: 2.5, z: 3 }, { x: 0.3, z: 3.9 }, { x: 1.3, z: 3.5 }];
+/** Elle fait un tour sur elle-même avant ce coup-là. */
+const DANCE_SPIN = 2;
+/** Elle quitte le boss d'un bond : départ et retombée, en ms après le dernier coup. */
+const DANCE_LEAVE = { from: 430, to: 830, high: 0.75 };
 
 const DEFENSE: Record<DefenseKind, { clip: string; ms: number; speed: number }> = {
   parry: { clip: 'Block_Hit', ms: 420, speed: 1.6 },
   dodge: { clip: 'Dodge_Backward', ms: 480, speed: 0.95 },
   jump: { clip: 'Jump_Full_Short', ms: 640, speed: 1.75 },
 };
+
+/** Gestes propres à la Duelliste : ils portent déjà leur flexion et leur cambrure. */
+const PARRY = { clip: 'Parade', ms: 420 };
+const DODGE = { clip: 'Esquive', ms: 480, speed: 1 };
 
 /** Distance entre le boss et le héros qu'il frappe, puis entre un héros et le boss. */
 const BOSS_REACH: Record<BossAttackId, number> = { slash: 3.9, chain: 3.9, fury: 3.9, wave: 0, sweep: 3.6, pierce: 6.9 };
@@ -93,7 +96,7 @@ export function createDirector(rig: SceneRig, combat: Combat, reduced: () => boo
   let overtime = 0;
   const now = () => combat.now + overtime;
   /** Coups du héros en train de frapper, pour savoir de quel côté le boss les prend. */
-  const swings = new Map<HeroId, { startedAt: number; blows: readonly { move: Move; impact: number }[] }>();
+  const swings = new Map<HeroId, { startedAt: number; blows: readonly Swing[] }>();
   /** Dernier plan, une fois le boss tombé. */
   let finaleAt = Infinity;
 
@@ -105,7 +108,7 @@ export function createDirector(rig: SceneRig, combat: Combat, reduced: () => boo
   const idleOf = (id: ActorId) => {
     if (id === 'boss') return 'Idle_Combat';
     if (id === 'colossus') return combat.state.guarding ? 'Blocking' : '2H_Melee_Idle';
-    return 'Idle';
+    return id === 'duelist' ? 'Garde' : 'Idle';
   };
   const kneeling = (id: ActorId) => id === 'boss' && combat.state.boss.broken;
   const rest = (id: ActorId) => {
@@ -191,7 +194,7 @@ export function createDirector(rig: SceneRig, combat: Combat, reduced: () => boo
     const drift = driftOf(id);
     const goal = actor('boss').root.position.add(new Vector3(scene.offset, 0, scene.range - knocked));
     const blows = scene.acts.filter(act => 'move' in act);
-    swings.set(id, { startedAt: now(), blows });
+    swings.set(id, { startedAt: now(), blows: blowsOf(scene) });
     let shown = 0;
     run(id, end, t => {
       for (let next = scene.shots[shown]; next && next.at <= t; next = scene.shots[++shown]) {
@@ -216,26 +219,28 @@ export function createDirector(rig: SceneRig, combat: Combat, reduced: () => boo
     const center = actor('boss').root.position.clone();
     const spots = DANCE.map(({ x, z }) => center.add(new Vector3(x, 0, z)));
     const last = impacts.at(-1)!;
-    const full = impacts.map(() => 1);
-    const leans = DANCE.map(({ move }) => move.lean ?? 0);
-    const blows = DANCE.map(({ move }, i) => ({ move, impact: impacts[i]! }));
-    swings.set('duelist', { startedAt: now(), blows });
-    rig.camera.blend('ultimate', 'duelist', 520);
+    const [spinFrom, spinTo] = [impacts[DANCE_SPIN - 1]! + 90, impacts[DANCE_SPIN]!];
+    swings.set('duelist', { startedAt: now(), blows: wholeSwings('ultimate', impacts) });
+    rig.camera.cut('ultimate', 'duelist');
     run('duelist', end, t => {
+      actor('duelist').setClipTime(WHOLE.ultimate.clip, t / 1000);
       const { index, elapsed, impact } = strikeAt(t, impacts);
-      gesture('duelist', DANCE[index]!.move, elapsed, impact);
       const from = index === 0 ? home : spots[index - 1]!;
       const dash = ease(clamp(elapsed / (impact * 0.72)));
       const position = Vector3.Lerp(from, spots[index]!, dash);
-      // Le dernier coup tombe d'un bond.
+      // Le dernier coup tombe d'un bond, et un autre la ramène.
       if (index === DANCE.length - 1) position.y = 2.3 * Math.sin(Math.PI * clamp(elapsed / impact));
-      const leave = ease(clamp((t - last - 260) / (end - last - 260)));
-      if (leave > 0) Vector3.LerpToRef(position, home, leave, position);
+      const flight = clamp((t - last - DANCE_LEAVE.from) / (DANCE_LEAVE.to - DANCE_LEAVE.from));
+      const leave = ease(flight);
+      if (flight > 0) {
+        Vector3.LerpToRef(position, home, leave, position);
+        position.y += DANCE_LEAVE.high * Math.sin(Math.PI * flight);
+      }
       place('duelist', position);
       const turnAt = (i: number) => (i < 0 ? 0 : -Math.atan2(center.x - spots[i]!.x, spots[i]!.z - center.z));
-      const spin = DANCE[index]!.spin ? Math.PI * 2 * ease(clamp(elapsed / (impact + 30))) : 0;
+      const spin = Math.PI * 2 * ease(clamp((t - spinFrom) / (spinTo - spinFrom)));
       face('duelist', (turnAt(index - 1) + (turnAt(index) - turnAt(index - 1)) * dash) * (1 - leave) + spin);
-      bend('duelist', weightOver(t, impacts, full) * 0.4, Math.max(weightOver(t, impacts, leans), 0.3 * Math.sin(Math.PI * dash) * (1 - leave)), 0, torsoAt(t, blows, torso));
+      bend('duelist', 0, 0);
     });
   };
 
@@ -245,8 +250,8 @@ export function createDirector(rig: SceneRig, combat: Combat, reduced: () => boo
     const takeoff = impact * 0.5;
     let landing = false;
     const blows = [{ move: { ...CHOP, whip: 0.45, wind: 620 }, impact }];
-    swings.set('colossus', { startedAt: now(), blows });
-    rig.camera.blend('ultimate', 'colossus', 380);
+    swings.set('colossus', { startedAt: now(), blows: swingsOf(blows) });
+    rig.camera.cut('ultimate', 'colossus');
     run('colossus', end, t => {
       const weight = gesture('colossus', { ...CHOP, follow: 0.3 }, t, impact);
       const flight = clamp((t - takeoff) / (impact - takeoff));
@@ -268,8 +273,8 @@ export function createDirector(rig: SceneRig, combat: Combat, reduced: () => boo
     const home = rig.homes.mage;
     let wide = false;
     const blows = [{ move: { clip: 'Spellcast_Raise', contact: 1.25, whip: 0.4, wind: 900 }, impact }];
-    swings.set('mage', { startedAt: now(), blows });
-    rig.camera.blend('ultimate', 'mage', 420);
+    swings.set('mage', { startedAt: now(), blows: swingsOf(blows) });
+    rig.camera.cut('ultimate', 'mage');
     run('mage', end, t => {
       gesture('mage', { clip: 'Spellcast_Raise', contact: 1.25, follow: 0.6 }, t, impact);
       const float = ease(clamp(t / 700)) * (1 - ease(clamp((t - impact - 250) / 700)));
@@ -354,13 +359,24 @@ export function createDirector(rig: SceneRig, combat: Combat, reduced: () => boo
     current.isGroup = current.isGroup.filter((_, i) => keep[i]);
   };
 
+  /** La lame en travers, elle attend le choc ; il descend ensuite dans son bras et dans ses jambes. */
+  const parry = (struck: boolean) => {
+    const drift = driftOf('duelist');
+    run('duelist', PARRY.ms, t => {
+      actor('duelist').setClipTime(PARRY.clip, struck ? t / 1000 : 0, 45);
+      place('duelist', rig.homes.duelist.add(drift(t)).add(new Vector3(0, 0, struck ? 0.22 * burstAt(t, 70, PARRY.ms) : 0)));
+      bend('duelist', 0, 0);
+    });
+  };
+
   const defend = (id: HeroId, kind: DefenseKind, group: boolean) => {
-    const { clip, ms, speed } = DEFENSE[kind];
+    if (id === 'duelist' && kind === 'parry') return parry(false);
+    const own = id === 'duelist' && kind === 'dodge';
+    const { clip, ms, speed } = own ? DODGE : DEFENSE[kind];
     const home = rig.homes[id];
     // On esquive tantôt à gauche, tantôt à droite, sauf face à un coup qui balaie toute la nef.
     const side = kind === 'dodge' && !group ? (steps++ % 2 ? 1 : -1) : 0;
-    const sideClip = side > 0 ? 'Dodge_Right' : 'Dodge_Left';
-    actor(id).play(side !== 0 && actor(id).has(sideClip) ? sideClip : clip, { fadeMs: 45, speed });
+    actor(id).play(clip, { fadeMs: 45, speed });
     const drift = driftOf(id);
     run(id, ms, t => {
       const arc = Math.sin(Math.PI * Math.min(1, t / ms));
@@ -369,7 +385,8 @@ export function createDirector(rig: SceneRig, combat: Combat, reduced: () => boo
         // Départ vif, retour plus lent.
         const burst = burstAt(t, DODGE_RISE_MS, ms);
         place(id, start.add(new Vector3(1.35 * side * burst, 0, (side ? 0.5 : 1.5) * burst)));
-        bend(id, 0.35 * burst, -0.18 * burst, 0.2 * side * burst);
+        if (own) bend(id, 0, 0, 0.1 * side * burst);
+        else bend(id, 0.35 * burst, -0.18 * burst, 0.2 * side * burst);
       } else if (kind === 'jump') {
         place(id, start.add(new Vector3(0, 1.4 * arc, 0)));
         bend(id, 0, 0);
@@ -384,7 +401,7 @@ export function createDirector(rig: SceneRig, combat: Combat, reduced: () => boo
   const sideOf = (by: HeroId) => {
     const swing = swings.get(by);
     const landed = swing?.blows.filter(({ impact }) => impact <= now() - swing.startedAt + 40).at(-1);
-    return landed?.move.coil ? -Math.sign(landed.move.coil) : 0;
+    return landed?.side ? -landed.side : 0;
   };
   /** Buste du boss sous le choc : il part avec la lame, puis revient. */
   const reel = (t: number, power: number, side: number): Torso => {
@@ -444,7 +461,10 @@ export function createDirector(rig: SceneRig, combat: Combat, reduced: () => boo
         return;
       }
       case 'hitResolved': {
-        if (event.result.outcome === 'parried' && volley) volley.parriedAt = now();
+        if (event.result.outcome === 'parried') {
+          if (volley) volley.parriedAt = now();
+          if (event.hero === 'duelist') parry(true);
+        }
         if (event.damage === 0) return;
         const home = rig.homes[event.hero];
         shake(0.7);

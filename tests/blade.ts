@@ -8,12 +8,18 @@ export interface Tip { t: number; x: number; y: number; z: number; speed: number
 
 /** Trajet de la pointe de l'arme pendant un geste, vu depuis le personnage : x vers sa gauche, z devant lui. */
 export async function bladePath(model: string, reach: number) {
+  const at = await rigPath(model);
+  return (clip: string): Tip[] => at(clip, 'handslot.r', reach);
+}
+
+/** Trajet d'un os, ou d'un point à `reach` de lui. */
+export async function rigPath(model: string) {
   await MeshoptDecoder.ready;
   const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
   const root = (await io.readBinary(new Uint8Array(readFileSync(`public/assets/${model}.glb`)))).getRoot();
-  const chain: Node[] = [];
-  for (let n: Node | null = root.listNodes().find(node => node.getName() === 'handslot.r')!; n; n = n.getParentNode()) chain.unshift(n);
-  return (clip: string): Tip[] => {
+  return (clip: string, bone: string, reach = 0): Tip[] => {
+    const chain: Node[] = [];
+    for (let n: Node | null = root.listNodes().find(node => node.getName() === bone)!; n; n = n.getParentNode()) chain.unshift(n);
     const animation = root.listAnimations().find(a => a.getName() === clip);
     if (!animation) throw new Error(`${model} : pas de geste ${clip}`);
     const tracks = new Map(animation.listChannels().map(c => [`${c.getTargetNode()!.getName()}.${c.getTargetPath()}`, c.getSampler()!]));

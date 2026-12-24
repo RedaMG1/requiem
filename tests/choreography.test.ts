@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { HERO_IDS } from '../src/core/types';
 import { actionTiming, counterTiming } from '../src/data/actions';
-import { actAt, counterOf, strikeOf, track, type Choreography } from '../src/scene/choreography';
+import { actAt, blowsOf, counterOf, strikeOf, track, type Choreography } from '../src/scene/choreography';
 
 describe('track : une valeur qui passe par des étapes datées', () => {
   test('avant la première et après la dernière, elle ne bouge plus', () => {
@@ -59,11 +59,27 @@ describe.each(all)('%s', (_, scene, impacts, end) => {
     }
   });
   test('au moins un coup est réglé sur chaque impact, ou juste avant pour un tir', () => {
-    const strikes = scene.acts.flatMap(act => ('move' in act ? [act.impact] : []));
+    const strikes = blowsOf(scene).map(({ impact }) => impact);
     if (scene.melee) expect(strikes).toEqual([...impacts]);
     else expect(strikes[0]!).toBeLessThanOrEqual(impacts[0]!);
   });
   test('en mêlée : au contact à chaque coup', () => {
     if (scene.melee) for (const impact of impacts) expect(track(impact, scene.reach)).toBeGreaterThan(0.9);
   });
+});
+
+describe('la Duelliste joue chaque attaque d’un seul tenant', () => {
+  test.each(all.filter(([name]) => name.startsWith('duelist')))('%s : un seul geste, à sa vitesse, sans posture par-dessus', (name, scene, impacts, end) => {
+    // Le contre part du choc de la parade.
+    expect(actAt(0, scene.acts).clip).toBe(name.endsWith('contre') ? 'Parade' : actAt(end, scene.acts).clip);
+    for (const t of [0, ...impacts, end]) expect(actAt(t, scene.acts).seconds).toBeCloseTo(t / 1000);
+    expect(scene.crouch).toBeUndefined();
+    expect(scene.lean).toBeUndefined();
+  });
+  test.each(all.filter(([name]) => name.startsWith('duelist')))('%s : elle fait face au boss au moment du coup', (_, scene, impacts) => {
+    for (const t of impacts) expect(Math.abs(Math.sin(track(t, scene.turn) / 2))).toBeLessThan(0.15);
+  });
+});
+test('un geste peut démarrer plus loin que son début', () => {
+  expect(actAt(150, [{ from: 100, clip: 'Taille', start: 1.5 }])).toEqual({ clip: 'Taille', seconds: 1.55 });
 });

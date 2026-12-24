@@ -46,7 +46,7 @@ const SHOTS: Record<Shot, (at: Vector3, boss: Vector3) => Pose> = {
   // Coup final : au ras du sol, le boss au-dessus de nous.
   finisher: (_, boss) => ({ from: boss.add(v(3.0, 0.7, 6.9)), to: boss.add(v(-0.35, 2.7, 0.2)), fov: 0.96 }),
   // Estocade : son visage et sa lame de près, puis la nef de profil quand elle part.
-  draw: at => ({ from: at.add(v(-2.1, 0.95, -2.3)), to: at.add(v(-0.55, 1.35, 0.5)), fov: 0.82 }),
+  draw: at => ({ from: at.add(v(-2.5, 1.1, -2.9)), to: at.add(v(-0.5, 1.65, 0.5)), fov: 0.86 }),
   lunge: (_, boss) => ({ from: v(7.0, 1.35, boss.z + 4.6), to: v(0, 2.0, boss.z + 3.0), fov: 1.04 }),
   // Bélier : il fonce vers nous.
   charge: (at, boss) => ({ from: v(at.x * 0.1 - 0.2, 0.95, boss.z + 3.5), to: at.add(v(-0.5, 1.7, 0)), fov: 0.9 }),

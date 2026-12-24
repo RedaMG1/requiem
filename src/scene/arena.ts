@@ -64,7 +64,7 @@ export function candleSpots(count: number, rng: Rng): Vector3[] {
 async function scatter(scene: Scene, model: string, places: readonly Placement[], tint: Color3): Promise<Mesh[]> {
   const container = await loadModel(scene, model);
   const meshes = container.meshes.filter(m => m.getTotalVertices() > 0) as Mesh[];
-  setSurface(meshes, tint, 0, 0.95);
+  setSurface(meshes, tint, { metallic: 0, roughness: 0.95 });
   for (const mesh of meshes) {
     const local = mesh.computeWorldMatrix(true).clone();
     mesh.parent = null;

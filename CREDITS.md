@@ -4,6 +4,7 @@ Les modèles 3D sont sous licence CC0 (domaine public), les polices sous SIL Ope
 
 | Fichiers | Auteur | Source |
 | --- | --- | --- |
+| Corps, habits, rapière et animations de la Duelliste (`art/duelist.glb`) | GPT-6.3 Astra, dirigé par Reda | Fait pour ce projet, sur le squelette de Kay Lousberg |
 | Squelettes, gestes et mains des héros | Kay Lousberg | https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0 |
 | Squelette, gestes et mains du boss | Kay Lousberg | https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Skeletons-1.0 |
 | Dalles du sol | Kay Lousberg | https://github.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0 |
