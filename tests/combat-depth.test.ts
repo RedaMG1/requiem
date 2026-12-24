@@ -168,7 +168,8 @@ describe('frappe juste', () => {
     combat.strike(combat.now);
     for (let i = 0; i < 400 && combat.state.status === 'acting'; i++) combat.advance(10);
     expect(combat.state.stats.strikes).toBe(2);
-    expect(combat.state.boss.hp).toBe(2000 - 72 * 2 - 55 * 2);
+    // 4 × 55, et 30 % de plus sur deux coups : le total exact, sans arrondi coup par coup.
+    expect(combat.state.boss.hp).toBe(2000 - 253);
   });
 });
 

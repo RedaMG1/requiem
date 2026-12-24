@@ -276,6 +276,7 @@ export function createSpectacle({ combat, effects, audio, tempo, camera, haptics
     dispose() {
       off();
       cues = [];
+      camera.dim(0);
     },
   };
 }

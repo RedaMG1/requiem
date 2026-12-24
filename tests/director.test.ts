@@ -2,7 +2,7 @@ import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { describe, expect, test, vi } from 'vitest';
 import { createCombat, type Combat, type CombatStart } from '../src/core/combat';
 import { HERO_IDS, type ActorId, type HeroId } from '../src/core/types';
-import type { BossAttackId } from '../src/data/boss';
+import { BOSS_ATTACKS, type BossAttackId } from '../src/data/boss';
 import { createAutoplay } from '../src/dev/autoplay';
 import { createDirector } from '../src/scene/director';
 import type { SceneRig } from '../src/scene/engine';
@@ -133,6 +133,31 @@ describe('pas de saut d’une image à l’autre', () => {
       }
     }
     expect(jumps).toEqual({});
+  });
+  test.each([200, 330])('Fureur parée puis sautée %i ms avant l’onde : on contre-attaque sans tomber d’un coup', early => {
+    const run = createCombat({ seed: 1, start: { actor: 'boss', enraged: true }, opening: ['fury'] });
+    const { rig, actors } = fakeRig();
+    const director = createDirector(rig, run, () => false);
+    const { hits } = BOSS_ATTACKS.fury;
+    const presses = hits.map(h => ({ at: h.at - (h.kind === 'wave' ? early : 40), kind: h.kind === 'wave' ? 'jump' as const : 'parry' as const }));
+    let countered = false;
+    let highest = 0;
+    let worst = 0;
+    run.on(e => { if (e.type === 'counter') countered = true; });
+    const heights = () => HERO_IDS.map(id => actors[id].root.position.y);
+    let before = heights();
+    for (let t = 0; t < 8000; t += 8) {
+      while (presses[0] && presses[0].at <= t) run.press(presses.shift()!.kind, run.now);
+      run.advance(8);
+      director.update(8);
+      const now = heights();
+      if (countered) highest = Math.max(highest, ...before);
+      worst = Math.max(worst, ...now.map((y, i) => Math.abs(y - before[i]!)));
+      before = now;
+    }
+    expect(countered).toBe(true);
+    expect(highest).toBeGreaterThan(0.3);
+    expect(worst).toBeLessThan(0.24);
   });
   test('défaite : le boss recule sans se téléporter', () => {
     const { worst, combat } = largestStep({ actor: 'boss', hp: { duelist: 10, colossus: 10, mage: 10 } }, ['sweep'], () => {});

@@ -185,7 +185,8 @@ export function createDirector(rig: SceneRig, combat: Combat, reduced: () => boo
       const position = Vector3.Lerp(home, goal, track(t, scene.reach)).addInPlace(drift(t));
       position.x += track(t, scene.side);
       position.z += track(t, scene.recoil);
-      position.y = track(t, scene.high);
+      // S'il était encore en l'air, il finit de retomber.
+      position.y += track(t, scene.high);
       place(id, position);
       face(id, track(t, scene.turn));
       bend(id, track(t, scene.crouch), track(t, scene.lean));

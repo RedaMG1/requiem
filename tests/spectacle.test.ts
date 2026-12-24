@@ -168,6 +168,8 @@ test('dispose arrête tout', () => {
   run.spectacle.dispose();
   play(run.combat, { type: 'attack' });
   expect(run.audio.play).not.toHaveBeenCalled();
+  // Recommencer pendant un contre parfait ne laisse pas l'image sombre.
+  expect(run.camera.dim).toHaveBeenLastCalledWith(0);
 });
 
 describe('braises de la colère', () => {

@@ -249,8 +249,15 @@ export function createCombat({ seed, start = {}, difficulty = 'normal', opening 
     timeline.setSpeed('boss', SPEEDS.boss * tuning.enrageSpeed);
   };
 
+  /** Dégâts exacts et arrondis de l'attaque en cours : le partage entre ses coups ne change pas le total. */
+  const tally = { exact: 0, dealt: 0 };
+  const openTally = () => Object.assign(tally, { exact: 0, dealt: 0 });
+
   const damageBoss = (amount: number, by: HeroId, { counter = false, timed = false, last = true } = {}) => {
-    const dealt = Math.min(state.boss.hp, Math.round(amount * (state.boss.broken ? tuning.brokenBoost : 1)));
+    tally.exact += amount * (state.boss.broken ? tuning.brokenBoost : 1);
+    const part = Math.round(tally.exact) - tally.dealt;
+    tally.dealt += part;
+    const dealt = Math.min(state.boss.hp, part);
     state.boss.hp -= dealt;
     emit({ type: 'bossDamaged', amount: dealt, by, counter, timed, last });
     if (state.boss.hp === 0) finish('victory');
@@ -354,6 +361,7 @@ export function createCombat({ seed, start = {}, difficulty = 'normal', opening 
     const { impacts, shares, by, end } = counterTiming(heroes);
     const base = together ? tuning.counterTogether * heroes.length : tuning.counterDamage + tuning.counterPerHit * (parryable - 1);
     const power = base * (perfect ? tuning.counterPerfect : 1);
+    openTally();
     emit({ type: 'counter', heroes, perfect, impactsMs: impacts, by, endMs: end });
     impacts.forEach((impact, i) =>
       scheduler.after(impact, () => {
@@ -428,7 +436,10 @@ export function createCombat({ seed, start = {}, difficulty = 'normal', opening 
     const { hero: id } = current;
     const timed = current.timing[index] === 'armed';
     current.done = index + 1;
-    if (index === 0) current.power = openStrike(id, type);
+    if (index === 0) {
+      openTally();
+      current.power = openStrike(id, type);
+    }
     if (timed) {
       state.stats.strikes += 1;
       fillRupture('strike');
@@ -519,7 +530,8 @@ export function createCombat({ seed, start = {}, difficulty = 'normal', opening 
     if (timing[ring] !== 'open') return;
     const elapsed = at - startedAt;
     const lead = impactsMs[ring]! - elapsed;
-    const justStruck = done > 0 && elapsed - impactsMs[done - 1]! < STRIKE_LATE_MS;
+    // Un appui en retard sur un cercle ne compte pas pour le suivant.
+    const justStruck = done > 0 && timing[done - 1] !== 'none' && elapsed - impactsMs[done - 1]! < STRIKE_LATE_MS;
     if (lead > tuning.strikeNotice || justStruck) return;
     const result = lead <= rules().window.parry ? 'armed' : 'early';
     timing[ring] = result === 'armed' ? 'armed' : 'missed';

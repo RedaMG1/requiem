@@ -5,11 +5,16 @@ import { focusAt, ringAt, RING_LEAD_MS } from '../src/scene/focus';
 const cue = (patch: Partial<Cue> = {}): Cue => ({ side: 'defend', id: 0, on: ['mage'], impactAt: 1000, windowMs: 170, windows: { parry: 170, dodge: 290 }, accepts: ['parry', 'dodge'], armed: false, lockedUntil: -Infinity, ...patch });
 
 describe('ralenti avant un impact', () => {
-  test.each([[679, 1], [680, 0.5], [999, 0.5], [1040, 0.5]])('à %i ms : vitesse %d', (now, expected) => {
+  test.each([[669, 1], [670, 0.5], [999, 0.5], [1040, 0.5]])('à %i ms : vitesse %d', (now, expected) => {
     expect(focusAt(cue(), now, 0.5)).toBe(expected);
   });
   test('commence avant l’ouverture de la fenêtre, même quand elle est large', () => {
     expect(focusAt(cue({ windowMs: 360, accepts: ['jump'] }), 610, 0.35)).toBe(0.35);
+  });
+  test('quand on a le choix, il précède l’esquive, qui s’ouvre la première', () => {
+    const story = cue({ windowMs: 220, windows: { parry: 220, dodge: 320 } });
+    expect(focusAt(story, 639, 0.35)).toBe(1);
+    expect(focusAt(story, 640, 0.35)).toBe(0.35);
   });
   test('s’arrête dès que la défense est lancée', () => {
     expect(focusAt(cue({ armed: true }), 950, 0.5)).toBe(1);

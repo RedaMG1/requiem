@@ -13,7 +13,7 @@ const START_SIZE = 3.1;
 export function focusAt(cue: Cue | null, now: number, strength: number): number {
   if (!cue || cue.side !== 'defend' || cue.armed) return 1;
   const lead = cue.impactAt - now;
-  return lead <= Math.max(FOCUS_LEAD_MS, cue.windowMs + BEFORE_WINDOW_MS) ? strength : 1;
+  return lead <= Math.max(FOCUS_LEAD_MS, Math.max(cue.windowMs, cue.windows.dodge ?? 0) + BEFORE_WINDOW_MS) ? strength : 1;
 }
 
 export interface Ring {

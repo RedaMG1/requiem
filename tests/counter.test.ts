@@ -122,6 +122,15 @@ describe('dégâts partagés entre les coups', () => {
   test('Estocade : 84, puis 36', () => expect(amounts('duelist', 'skill')).toEqual([84, 36]));
   test('Hache : 20, puis 30', () => expect(amounts('colossus', 'attack')).toEqual([20, 30]));
   test('Coup de bélier : 66, puis 44', () => expect(amounts('colossus', 'skill')).toEqual([66, 44]));
+  test.each([1, 2, 3, 4])('Élan %i : le partage n’ajoute ni ne perd un point de dégât', elan => {
+    for (const [type, whole] of [['attack', 40], ['skill', 120]] as const) {
+      for (const broken of [false, true]) {
+        const { combat, events } = setup({ elan, broken, ap: { duelist: 9 } });
+        play(combat, { type });
+        expect(total(events)).toBe(Math.round(whole * (1 + elan * 0.25) * (broken ? 1.5 : 1)));
+      }
+    }
+  });
   test('Éclat : 60 par marque, l’une après l’autre', () => {
     expect(amounts('mage', 'skill', 3)).toEqual([60, 60, 60]);
     const { combat } = setup({ actor: 'mage', ap: { mage: 9 }, marks: 3 });
@@ -159,6 +168,16 @@ describe('frappe juste sur une attaque à plusieurs coups', () => {
     combat.advance(2000);
     expect(damage(events).map(e => e.amount)).toEqual([10, 10, 32]);
     expect(damage(events).map(e => e.timed)).toEqual([false, false, true]);
+  });
+  test.each([1, 2, 3, 4])('Éclat à %i marques : toute la fenêtre allumée compte', marks => {
+    const { impacts, rings } = actionTiming('mage', 'skill', marks);
+    for (let lead = 0; lead <= 170; lead += 10) {
+      const { combat, events } = setup({ actor: 'mage', ap: { mage: 9 }, marks });
+      combat.command({ type: 'skill' });
+      combat.advance(impacts[rings[0]!]! - lead - 1);
+      combat.strike(combat.now + 1);
+      expect(events.filter(e => e.type === 'strike'), `${lead} ms avant`).toMatchObject([{ result: 'armed' }]);
+    }
   });
   test('appuyer sur les premiers coups ne gâche pas le dernier', () => {
     const { combat, events } = setup();

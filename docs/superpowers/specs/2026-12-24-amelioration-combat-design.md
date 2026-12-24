@@ -16,7 +16,7 @@ Toutes les durées sont en temps du jeu, sauf mention contraire : pendant un ral
 | Cercle de timing | oui | oui | non |
 | Dégâts reçus | × 0,7 | × 1 | × 1 |
 
-- **Ralenti :** il commence 320 ms avant l'impact, ou 40 ms avant l'ouverture de la fenêtre si elle s'ouvre plus tôt. Il s'arrête dès que la défense est lancée ou que le coup est tombé. C'est une aide à la défense : « Réduire les effets » ne le coupe pas.
+- **Ralenti :** il commence 320 ms avant l'impact, ou 40 ms avant l'ouverture de la première fenêtre (l'esquive, quand on a le choix) si elle s'ouvre plus tôt. Il s'arrête dès que la défense est lancée ou que le coup est tombé. C'est une aide à la défense : « Réduire les effets » ne le coupe pas.
 - **Cercle :** il apparaît 720 ms avant l'impact, se referme sur chaque héros visé et atteint sa cible exactement à l'impact. Il s'allume quand une réponse serait acceptée, s'éteint tant qu'un appui raté bloque la défense, et porte la touche à presser. Quand on a le choix, il porte les deux.
 - **Parer ou esquiver, au choix :** tout coup d'arme accepte les deux, Saignée comprise. Le cercle passe au **bleu** dès qu'on peut esquiver, puis à l'**or** dès qu'on peut aussi parer. L'esquive est plus facile et n'apporte rien. La parade est plus serrée, rapporte des PA, de la Rupture, et la contre-attaque. Seule l'Onde impose sa réponse, le saut : son cercle est rouge orangé.
 - **Lame du boss :** elle chauffe dans la couleur conseillée, or pour les coups ordinaires, bleu pour la Saignée, rouge orangé pour l'Onde. Une esquive réussie affiche « Esquive », sans reprocher de n'avoir pas paré.
@@ -122,7 +122,7 @@ Demande de Reda : une bonne parade doit déclencher une contre-attaque, comme da
 
 ### Chaque attaque a sa mise en scène
 
-Une attaque suit quatre temps : élan, course, coups, retour. Ses dégâts se partagent entre ses coups. Un seul coup, le plus fort, porte le cercle de la frappe juste, sauf dans la Danse des lames où tous les coups en ont un. Une frappe juste ajoute 30 % des dégâts de toute l'attaque.
+Une attaque suit quatre temps : élan, course, coups, retour. Ses dégâts se partagent entre ses coups. Un seul coup, le plus fort, porte le cercle de la frappe juste, sauf dans la Danse des lames où tous les coups en ont un. Une frappe juste ajoute 30 % des dégâts de toute l'attaque. Le partage ne change jamais le total : les arrondis se compensent d'un coup à l'autre.
 
 | Héros | Action | Mise en scène | Coups |
 | --- | --- | --- | --- |
