@@ -19,12 +19,12 @@ TypeScript, Babylon.js 9 pour la 3D, React 19 pour l'interface, Vite, Vitest et 
 
 ## Limites à tenir
 
-| Par image, au pire moment | Limite | Aujourd'hui |
+| Par image | Limite | Aujourd'hui |
 | --- | --- | --- |
-| Dessins | 90 | 87 |
-| Triangles | 150 000 | 123 000 |
-| Mémoire jetée | 150 Ko | 92 Ko |
-| Calcul, médiane | 5,9 ms | 1,9 ms |
+| Dessins, au pire moment | 90 | 87 |
+| Triangles, médiane | 150 000 | 123 000 |
+| Mémoire jetée, médiane | 150 Ko | 85 Ko |
+| Calcul, médiane | 5,9 ms | 1,7 ms |
 | Programmes graphiques créés en combat | 0 | 0 |
 
 Les mesures se font avec `scripts/perf`. Elles ne disent pas la fluidité sur un vrai PC : pour ça, touche **T** en jeu.

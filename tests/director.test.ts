@@ -247,6 +247,34 @@ test('le boss encaisse dans le sens de la lame : d’un côté, puis de l’autr
   expect(Math.min(...twists.slice(100))).toBeLessThan(-0.08);
 });
 
+test.each(['colossus', 'mage'] as const)('ultime de %s : le boss encaisse ce coup-là, pas le côté de l’attaque d’avant', id => {
+  const peak = (first: boolean) => {
+    const combat = createCombat({ seed: 1, start: { actor: id, ap: { [id]: 9 }, marks: 2 } });
+    const { rig, actors } = fakeRig();
+    const director = createDirector(rig, combat, () => false);
+    const until = (done: () => boolean) => {
+      let most = 0;
+      for (let i = 0; i < 4000 && !done(); i++) {
+        if (combat.state.status === 'hero' && combat.state.actor !== id) combat.command({ type: 'attack' });
+        combat.advance(8);
+        director.update(8);
+        if (Math.abs(actors.boss.twist) > Math.abs(most)) most = actors.boss.twist;
+      }
+      return most;
+    };
+    const mine = () => combat.state.status === 'hero' && combat.state.actor === id;
+    combat.advance(0);
+    if (first) {
+      combat.command({ type: 'attack' });
+      until(() => combat.state.status !== 'acting');
+      until(mine);
+    }
+    combat.command({ type: 'ultimate' });
+    return until(() => combat.state.status !== 'acting');
+  };
+  expect(peak(true)).toBeCloseTo(peak(false), 1);
+});
+
 test('une parade renvoie le boss en arrière', () => {
   const push = (parry: boolean) => {
     const { combat } = bossTurn({ attack: 'slash', target: 'duelist' });

@@ -146,6 +146,65 @@ export class Pose {
   }
 }
 
+export interface Playback {
+  seconds: number;
+  speed: number;
+  loop: boolean;
+  /** Vrai si la mise en scène fixe elle-même l'instant du geste. */
+  manual: boolean;
+}
+
+interface Layer extends Playback {
+  clip: Clip;
+  weight: number;
+}
+
+/** Enchaîne les gestes en fondu. Le même geste peut se succéder à lui-même : l'ancien s'efface pendant que le nouveau démarre. */
+export class ClipPlayer {
+  private readonly layers: Layer[] = [];
+  private fadeMs = 1;
+
+  constructor(private readonly clips: ReadonlyMap<string, Clip>, private readonly pose: Pose) {}
+
+  get top(): Readonly<Layer> | undefined {
+    return this.layers.at(-1);
+  }
+
+  push(name: string, playback: Playback, fadeMs: number): void {
+    const clip = this.clips.get(name);
+    if (!clip) throw new Error(`animation « ${name} » absente`);
+    this.layers.push({ ...playback, clip, weight: this.layers.length === 0 || fadeMs <= 0 ? 1 : 0 });
+    this.fadeMs = Math.max(1, fadeMs);
+  }
+
+  /** Place le dernier geste à cet instant. */
+  seek(seconds: number): void {
+    const top = this.layers.at(-1);
+    if (top) top.seconds = seconds;
+  }
+
+  update(dtMs: number): void {
+    const { layers, pose } = this;
+    const top = layers.at(-1);
+    if (!top) return;
+    top.weight = Math.min(1, top.weight + dtMs / this.fadeMs);
+    let rest = 1 - top.weight;
+    for (let i = layers.length - 2; i >= 0; i--) {
+      const layer = layers[i]!;
+      layer.weight = Math.min(layer.weight, rest);
+      rest = Math.max(0, rest - layer.weight);
+      if (layer.weight <= 0.001) layers.splice(i, 1);
+    }
+    pose.clear();
+    for (const layer of layers) {
+      const { seconds: length } = layer.clip;
+      if (!layer.manual) layer.seconds += (dtMs / 1000) * layer.speed;
+      pose.add(layer.clip, layer.loop && length > 0 ? layer.seconds % length : layer.seconds, layer.weight);
+    }
+    pose.apply();
+  }
+}
+
 const extra = new Quaternion();
 
 /** Tourne et cambre un os par-dessus son geste, dans le repère de ce qui le porte. */

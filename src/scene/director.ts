@@ -245,6 +245,7 @@ export function createDirector(rig: SceneRig, combat: Combat, reduced: () => boo
     const takeoff = impact * 0.5;
     let landing = false;
     const blows = [{ move: { ...CHOP, whip: 0.45, wind: 620 }, impact }];
+    swings.set('colossus', { startedAt: now(), blows });
     rig.camera.blend('ultimate', 'colossus', 380);
     run('colossus', end, t => {
       const weight = gesture('colossus', { ...CHOP, follow: 0.3 }, t, impact);
@@ -267,6 +268,7 @@ export function createDirector(rig: SceneRig, combat: Combat, reduced: () => boo
     const home = rig.homes.mage;
     let wide = false;
     const blows = [{ move: { clip: 'Spellcast_Raise', contact: 1.25, whip: 0.4, wind: 900 }, impact }];
+    swings.set('mage', { startedAt: now(), blows });
     rig.camera.blend('ultimate', 'mage', 420);
     run('mage', end, t => {
       gesture('mage', { clip: 'Spellcast_Raise', contact: 1.25, follow: 0.6 }, t, impact);

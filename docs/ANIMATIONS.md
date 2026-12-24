@@ -6,7 +6,7 @@ Le chantier en cours. Une attaque réussie se **sent** : on voit le corps se cha
 
 | Temps | Durée | Ce qu'on voit |
 | --- | --- | --- |
-| **Élan** | 260 à 520 ms | Le corps part dans l'autre sens. Plus le coup est fort, plus on attend |
+| **Élan** | 260 à 520 ms, jusqu'à 900 pour un ultime | Le corps part dans l'autre sens. Plus le coup est fort, plus on attend |
 | **Départ** | 100 ms | Le bassin d'abord, puis les épaules, puis la lame |
 | **Impact** | 1 image | La lame est au milieu de sa course, **sur la cible**. Arrêt sur image, étincelles, son |
 | **Dépassement** | 130 ms | La lame et le buste passent de l'autre côté, et tiennent |
@@ -16,7 +16,7 @@ Le chantier en cours. Une attaque réussie se **sent** : on voit le corps se cha
 
 1. **La lame touche au moment des dégâts.** `tests/moves.test.ts` mesure la pointe de l'arme dans chaque geste.
 2. **Deux coups qui se suivent partent de côtés opposés.** Le second repart d'où le premier a fini.
-3. **Un tour sur soi-même se fait dans le sens du dernier coup.** La mise en scène tourne le corps, jamais le geste.
+3. **Un tour sur soi-même se fait dans le sens du dernier coup.** Pour les héros, c'est la mise en scène qui tourne le corps, jamais le geste.
 4. **Le boss encaisse dans le sens de la lame.**
 5. **Rien ne saute d'une image à l'autre.** `tests/director.test.ts` joue des combats entiers et le vérifie.
 6. **Un choc dure autant pour le joueur au ralenti.** La secousse se compte en temps réel.
@@ -37,7 +37,7 @@ En ms depuis le début. En gras, le coup le plus fort, celui qui porte le cercle
 | Colosse | Séisme | **1500** | 2700 | Un bond de trois mètres |
 | Colosse | Contre | **580** | 1450 | Un pas dans la garde, et la hache s'abat |
 | Mage | Marque | **860** | 1600 | Elle s'élève en tournant et lance sa braise |
-| Mage | Éclat | **1150**, puis 170 par marque | 2000 | Les marques éclatent l'une après l'autre |
+| Mage | Éclat | 1150, puis 170 par marque de plus | 2000, et 170 par marque de plus | Les marques éclatent l'une après l'autre. Le cercle est sur la dernière |
 | Mage | Requiem | **1900** | 3100 | Elle flotte, et toute la nef répond |
 | Mage | Contre | **520** | 1350 | À bout portant, le souffle la renvoie en arrière |
 

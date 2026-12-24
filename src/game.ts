@@ -452,7 +452,7 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<Game> {
     session.director.update(dt);
     session.spectacle.update();
     showRing(rules.ring);
-    rig.update(dt, clock.now, dt / clock.scale);
+    rig.update(dt, clock.now, clock.scale > 0 ? dt / clock.scale : 0);
     effects.update(dt, clock.now);
     rig.render();
     if (session.feedback.list(clock.now).length !== snapshot.feedback.length) dirty = true;

@@ -9,7 +9,7 @@ import type { Scene } from '@babylonjs/core/scene';
 import { readFile } from '../files';
 import type { ArmBones } from './garment';
 import { easeGaze, gazeTo } from './gaze';
-import { bakeClips, Pose, twistBone, type Clip } from './pose';
+import { bakeClips, ClipPlayer, Pose, twistBone } from './pose';
 import type { Weapon } from './weapons';
 
 export interface PlayOptions {
@@ -66,15 +66,6 @@ export interface ActorDef {
   breath: number;
   /** Incline l'arme dans la main, en radians. */
   weaponTilt?: number;
-}
-
-interface Layer {
-  clip: Clip;
-  seconds: number;
-  speed: number;
-  loop: boolean;
-  weight: number;
-  manual: boolean;
 }
 
 /** Hauteur de l'os du torse couché, puis debout, en unités du modèle. */
@@ -135,25 +126,10 @@ export async function createActor(scene: Scene, def: ActorDef, weapon: Weapon): 
 
   const spine = find('spine');
   const { bones, clips } = bakeClips(body.animationGroups);
-  const pose = new Pose(bones);
-  const layers: Layer[] = [];
-  let fadeMs = 1;
+  const player = new ClipPlayer(clips, new Pose(bones));
   /** Torsion et cambrure du haut du buste : elles suivent celles du bas avec un temps de retard. */
   let followTwist = 0;
   let followArch = 0;
-
-  const clipOf = (name: string): Clip => {
-    const clip = clips.get(name);
-    if (!clip) throw new Error(`${def.model} : animation « ${name} » absente`);
-    return clip;
-  };
-  const push = (name: string, layer: Omit<Layer, 'clip' | 'weight'>, fade: number) => {
-    // Une animation relancée reprend sa place : deux couches du même geste se contrediraient.
-    const existing = layers.findIndex(l => l.clip.name === name);
-    if (existing >= 0) layers.splice(existing, 1);
-    layers.push({ ...layer, clip: clipOf(name), weight: layers.length === 0 || fade <= 0 ? 1 : 0 });
-    fadeMs = Math.max(1, fade);
-  };
 
   const view: ActorView = {
     root,
@@ -168,37 +144,20 @@ export async function createActor(scene: Scene, def: ActorDef, weapon: Weapon): 
     twist: 0,
     arch: 0,
     get clip() {
-      return layers.at(-1)?.clip.name ?? '';
+      return player.top?.clip.name ?? '';
     },
     has: clip => clips.has(clip),
     duration: clip => clips.get(clip)?.seconds ?? 0,
     play(clip, { loop = false, fadeMs: fade = 140, speed = 1 } = {}) {
-      push(clip, { seconds: loop ? def.breath : 0, speed, loop, manual: false }, fade);
+      player.push(clip, { seconds: loop ? def.breath : 0, speed, loop, manual: false }, fade);
     },
     setClipTime(clip, seconds, fade = 90) {
-      const top = layers.at(-1);
-      if (top?.clip.name !== clip || !top.manual) push(clip, { seconds, speed: 1, loop: false, manual: true }, fade);
-      layers.at(-1)!.seconds = seconds;
+      const { top } = player;
+      if (top?.clip.name !== clip || !top.manual) player.push(clip, { seconds, speed: 1, loop: false, manual: true }, fade);
+      player.seek(seconds);
     },
     update(dtMs, watched) {
-      const top = layers.at(-1);
-      if (!top) return;
-      top.weight = Math.min(1, top.weight + dtMs / fadeMs);
-      let rest = 1 - top.weight;
-      for (let i = layers.length - 2; i >= 0; i--) {
-        const layer = layers[i]!;
-        layer.weight = Math.min(layer.weight, rest);
-        rest = Math.max(0, rest - layer.weight);
-        if (layer.weight > 0.001) continue;
-        layers.splice(i, 1);
-      }
-      pose.clear();
-      for (const layer of layers) {
-        const { seconds: length } = layer.clip;
-        if (!layer.manual) layer.seconds += (dtMs / 1000) * layer.speed;
-        pose.add(layer.clip, layer.loop && length > 0 ? layer.seconds % length : layer.seconds, layer.weight);
-      }
-      pose.apply();
+      player.update(dtMs);
       // Le coup part du bassin : les reins tournent, puis les épaules, et la tête reste sur sa cible.
       const catchUp = 1 - Math.exp(-dtMs / FOLLOW_MS);
       followTwist += (view.twist - followTwist) * catchUp;

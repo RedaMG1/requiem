@@ -6,7 +6,7 @@ import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { Scene } from '@babylonjs/core/scene';
 import { afterEach, beforeEach, expect, test } from 'vitest';
-import { bakeClips, Pose } from '../src/scene/pose';
+import { bakeClips, ClipPlayer, Pose } from '../src/scene/pose';
 
 let engine: NullEngine;
 let scene: Scene;
@@ -79,6 +79,19 @@ test('le mélange prend le plus court chemin, même quand un geste compte ses an
   pose.add(clips.get('far')!, 0, 0.5);
   pose.apply();
   expect(Math.abs(angleOf(spine) % Math.PI)).toBeCloseTo(0.3, 2);
+});
+test('un geste relancé pendant qu’il joue repart en fondu, sans saut', () => {
+  const { bones, clips } = bakeClips([strike(), idle()]);
+  const mixer = new ClipPlayer(clips, new Pose(bones));
+  mixer.push('strike', { seconds: 0, speed: 1, loop: false, manual: false }, 0);
+  for (let t = 0; t < 900; t += 10) mixer.update(10);
+  const before = angleOf(spine);
+  mixer.push('strike', { seconds: 0, speed: 1, loop: false, manual: false }, 100);
+  mixer.update(10);
+  expect(before).toBeGreaterThan(0.8);
+  expect(Math.abs(angleOf(spine) - before)).toBeLessThan(0.15);
+  for (let t = 0; t < 200; t += 10) mixer.update(10);
+  expect(angleOf(spine)).toBeCloseTo(0.21, 1);
 });
 test('les gestes d’origine ne servent plus : rien ne tourne en double', () => {
   const groups = [strike(), idle()];

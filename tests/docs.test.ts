@@ -72,7 +72,7 @@ describe('docs/ANIMATIONS.md donne les vrais instants des coups', () => {
     const { impacts, end } = actionTiming(id, type);
     const [, , cell, last] = row(animations, name, { attack: attackName, skill: skillName, ultimate: ultimateName }[type]);
     expect(plain(cell!).startsWith(impacts.join(' · '))).toBe(true);
-    expect(last).toBe(String(end));
+    expect(last!.startsWith(String(end))).toBe(true);
   });
   test.each(HERO_IDS)('contre de %s', id => {
     const { impacts, end } = counterTiming([id]);

@@ -24,7 +24,7 @@ Trois promesses à tenir partout dans le jeu :
 | Réponse | Touche | Contre quoi | Ce qu'on gagne |
 | --- | --- | --- | --- |
 | Parade | F | Tout coup d'arme | 1 PA, de la Rupture, et la contre-attaque |
-| Parade parfaite | F, à 60 ms de l'impact ou moins | Tout coup d'arme | 2 PA, plus de Rupture |
+| Parade parfaite | F, à 60 ms de l'impact ou moins | Tout coup d'arme | 2 PA, plus de Rupture. Sur la Fauche : 1 PA pour chaque héros, même parfaite |
 | Esquive | D | Tout coup d'arme | Rien, mais elle est plus facile |
 | Saut | Espace | L'onde au sol | Rien |
 
