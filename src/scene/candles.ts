@@ -27,6 +27,8 @@ export function candlesLit(teamHp: number, teamMax: number): number {
 export interface CandleField {
   /** Allume ou éteint progressivement jusqu'au nombre voulu. */
   setLit(count: number): void;
+  /** Éteint tout d'un coup, pour qu'elles se rallument une à une. */
+  snuff(): void;
   /** Part de lumière encore présente, de 0 à 1. */
   readonly glow: number;
   readonly flames: Mesh;
@@ -233,6 +235,12 @@ export function createCandles(scene: Scene, spots: readonly Vector3[], rng: Rng)
     wax,
     setLit(lit) {
       target = Math.max(0, Math.min(count, lit));
+    },
+    snuff() {
+      life.fill(0);
+      shown = target = 0;
+      flame.thinInstanceBufferUpdated('life');
+      pool.thinInstanceBufferUpdated('life');
     },
     get glow() {
       return life.reduce((sum, v) => sum + v, 0) / count;

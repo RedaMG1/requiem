@@ -32,5 +32,7 @@ export const BOSS_RECOVERY_MS = 700;
 export const ENRAGE_MS = 3000;
 /** Le boss s'effondre, brisé. */
 export const BREAK_MS = 1900;
+/** Souffle entre deux attaques à l'entraînement. */
+export const DRILL_PAUSE_MS = 500;
 /** Il se relève avant de frapper. */
 export const RECOVER_MS = 900;

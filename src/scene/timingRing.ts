@@ -48,7 +48,7 @@ const FRAGMENT = `
 precision highp float;
 varying vec2 vUV;
 uniform sampler2D glyphs;
-uniform vec3 color; uniform float ring; uniform float open; uniform float shown; uniform float hit; uniform vec2 cell; uniform float hasGlyph;
+uniform vec3 color; uniform float dim; uniform float ring; uniform float open; uniform float shown; uniform float hit; uniform vec2 cell; uniform float hasGlyph;
 const float SPAN = 3.6;
 float line(float d, float at, float width) { return 1.0 - smoothstep(width * 0.55, width, abs(d - at)); }
 void main() {
@@ -66,6 +66,7 @@ void main() {
     if (g.x > 0.0 && g.x < 1.0 && g.y > 0.0 && g.y < 1.0) letter = texture2D(glyphs, (cell + g) * vec2(0.25, 0.5)).r;
   }
   glow += vec3(1.0, 0.95, 0.86) * letter * (0.85 + open);
+  glow *= dim;
   float alpha = clamp(max(dark, max(letter, max(target, moving))), 0.0, 1.0) * shown;
   if (hit > 0.0) { glow = color * burst * 3.0; alpha = burst * (1.0 - hit); }
   // Mélange prémultiplié : le halo s'ajoute, le fond sombre couvre.
@@ -107,7 +108,7 @@ export function createTimingRing(scene: Scene): TimingRing {
   const mesh = CreatePlane('ring', { size: 1 }, scene);
   const material = new ShaderMaterial('ring', scene, { vertexSource: VERTEX, fragmentSource: FRAGMENT }, {
     attributes: ['position', 'uv'],
-    uniforms: ['world', 'viewProjection', 'right', 'up', 'size', 'color', 'ring', 'open', 'shown', 'hit', 'cell', 'hasGlyph'],
+    uniforms: ['world', 'viewProjection', 'right', 'up', 'size', 'color', 'dim', 'ring', 'open', 'shown', 'hit', 'cell', 'hasGlyph'],
     samplers: ['glyphs'],
     needAlphaBlending: true,
   });
@@ -147,6 +148,7 @@ export function createTimingRing(scene: Scene): TimingRing {
       material.setColor3('color', TONE_COLOR[ring.tone]);
       material.setFloat('ring', ring.size);
       material.setFloat('open', ring.open ? 1 : 0);
+      material.setFloat('dim', ring.blocked ? 0.35 : 1);
       material.setVector2('cell', cell.set(TONES.indexOf(ring.tone), device === 'gamepad' ? 0 : 1));
       material.setFloat('hasGlyph', device === 'touch' ? 0 : 1);
     },

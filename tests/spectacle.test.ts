@@ -12,7 +12,7 @@ function watch(run: ReturnType<typeof setup>, reduced = false) {
     charge: vi.fn(), wave: vi.fn(), setMarks: vi.fn(), trail: vi.fn(), quake: vi.fn(), heat: vi.fn(), requiem: vi.fn(), rehearse: vi.fn(),
     ring: { show: vi.fn(), update: vi.fn(), clear: vi.fn() }, update: vi.fn(), clear: vi.fn(),
   } satisfies Effects;
-  const audio = { unlock: vi.fn(), play: vi.fn(), music: vi.fn(), setMuted: vi.fn(), muted: false, dispose: vi.fn() } satisfies Audio;
+  const audio = { ready: Promise.resolve(), unlock: vi.fn(), play: vi.fn(), music: vi.fn(), muffle: vi.fn(), setMuted: vi.fn(), muted: false, dispose: vi.fn() } satisfies Audio;
   const tempo = { hitStop: vi.fn(), slowMo: vi.fn(), focus: vi.fn(), update: vi.fn(), reset: vi.fn() };
   const camera = { shake: vi.fn(), punch: vi.fn() };
   const spectacle = createSpectacle({ combat: run.combat, effects, audio, tempo, camera, reduced: () => reduced });
@@ -53,6 +53,12 @@ test('l’appui s’entend tout de suite, avant l’impact', () => {
   run.combat.advance(820);
   run.combat.press('parry', 820);
   expect(run.sounds()).toEqual(['ready']);
+});
+test('un appui en retard s’entend aussi', () => {
+  const run = watch(bossTurn({ attack: 'slash', target: 'mage' }));
+  run.combat.advance(1000);
+  run.combat.press('parry', 1000);
+  expect(run.sounds().filter(s => s === 'refuse')).toHaveLength(1);
 });
 test('parade parfaite : arrêt plus long, son à elle, coup de cadre', () => {
   const run = watch(bossTurn({ attack: 'slash', target: 'mage' }));

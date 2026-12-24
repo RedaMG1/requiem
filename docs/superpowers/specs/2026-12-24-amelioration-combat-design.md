@@ -17,16 +17,20 @@ Toutes les durées sont en temps du jeu, sauf mention contraire : pendant un ral
 | Dégâts reçus | × 0,7 | × 1 | × 1 |
 
 - **Ralenti :** il commence 320 ms avant l'impact, ou 40 ms avant l'ouverture de la fenêtre si elle s'ouvre plus tôt. Il s'arrête dès que la défense est lancée ou que le coup est tombé. C'est une aide à la défense : « Réduire les effets » ne le coupe pas.
-- **Cercle :** il apparaît 720 ms avant l'impact, se referme sur chaque héros visé et atteint sa cible exactement à l'impact. Il s'allume quand un appui serait accepté, et porte la touche à presser. Sa couleur dit quoi faire : or pour parer ou esquiver, bleu pour esquiver seulement, rouge orangé pour sauter. La lame du boss chauffe dans la même couleur.
+- **Cercle :** il apparaît 720 ms avant l'impact, se referme sur chaque héros visé et atteint sa cible exactement à l'impact. Il s'allume quand la réponse conseillée serait acceptée, s'éteint tant qu'un appui raté bloque la défense, et porte la touche à presser. (L'esquive, plus tolérante, passe déjà un peu avant qu'il ne s'allume.) Sa couleur dit quoi faire : or pour parer ou esquiver, bleu pour esquiver seulement, rouge orangé pour sauter. La lame du boss chauffe dans la même couleur.
 - **Parade parfaite :** appui à 60 ms ou moins de l'impact. Rapporte 2 PA au lieu de 1 et remplit davantage la Rupture.
 - **Trop tard :** un appui en retard est signalé, mais ne bloque plus la défense du coup suivant.
-- **Son immédiat :** chaque appui s'entend tout de suite, accepté ou non.
+- **Son immédiat :** pendant une attaque, chaque appui s'entend tout de suite, accepté ou non. La musique s'étouffe tant que le temps ralentit.
 - Le choix du niveau se fait sur l'écran titre et en pause, à la souris ou aux flèches gauche et droite. Il est gardé dans le navigateur, et vaut dès le coup suivant.
 - Le premier coup du boss est toujours une Taillade, le plus simple à lire. Le nom de chaque coup s'affiche, avec sa réponse, sauf en Maître où seul le nom reste.
 
+**Entraînement.** Depuis l'écran titre ou après une défaite. Le boss attaque sans fin, personne ne tombe, et la vie revient après chaque attaque. On choisit le coup à travailler (haut et bas, ou un clic) parmi les six, ou tous à la suite. La série en cours, la meilleure et les parades parfaites restent affichées. Il suit le niveau choisi.
+
+**Réglages d'essai.** La touche T ouvre un panneau qui change en direct les fenêtres, la tolérance, la vitesse du ralenti et les dégâts du niveau en cours, et permet de les copier. Il ne garde rien après un rechargement.
+
 ## 2. Fluidité
 
-- Tous les effets, tous les sons et tous les niveaux de qualité sont préparés pendant le chargement. Rien n'est compilé ni téléchargé pendant le combat.
+- Tous les effets, tous les sons et tous les niveaux de qualité sont préparés pendant le chargement. Rien n'est compilé ni téléchargé pendant le combat. (Si le réseau est très lent, le jeu n'attend pas les sons plus de 8 s.)
 - Les pièces fixes d'un personnage sont fusionnées par matière.
 - Cinq niveaux de qualité : haute, moyenne, légère, basse, minimale. Un ordinateur commence en haute, un écran tactile en moyenne. Sous 56 images par seconde pendant 2 s, on descend d'un cran, seulement quand c'est au joueur de choisir ou hors combat. Un niveau qui a ramé n'est jamais réessayé. Si le plus léger ne change rien, l'écran est bridé : on revient à la belle image.
 - L'interface et les sons répondent à l'appui lui-même, sans attendre l'image suivante.
@@ -69,7 +73,9 @@ Limites vérifiées par `scripts/perf`, sur le combat complet : 90 dessins par i
 - Tissus brodés, avec un emblème par personnage. Le col suit le corps, l'ourlet traîne.
 - Le boss met tout son poids dans chaque coup : il se fléchit et se penche. Une parade renvoie sa lame et le repousse. Brisé, il s'agenouille.
 - Reflets des bougies et de la rosace sur le sol, brume basse, vitraux latéraux. Le métal et la cire reflètent la nef.
-- Le cadre se resserre pendant le ralenti. Chaque ultime a ses plans.
+- Pendant le ralenti, le cadre se resserre, les bords s'assombrissent et la couleur se retire. Chaque ultime a ses plans.
+- **Ouverture** de 3,4 s, qu'on peut passer : la nef est noire, les bougies s'allument une à une et la caméra monte jusqu'au visage du Veilleur.
+- Un coup reçu laisse une trace claire sur la barre de vie, qui se vide ensuite.
 
 ## Hors de cette passe
 

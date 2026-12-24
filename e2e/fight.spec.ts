@@ -152,3 +152,38 @@ test('le temps ralentit avant un coup, et une parade le relâche', async ({ page
   expect(scales.released).toBeGreaterThan(0.75);
   expect(scales.parried).toBe(1);
 });
+
+test('l’ouverture montre le boss, et se passe d’un appui', async ({ page }) => {
+  await open(page, 'seed=1&intro=1');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: 'Le Veilleur' })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Actions' })).toHaveCount(0);
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('navigation', { name: 'Actions' })).toBeVisible();
+});
+
+test('entraînement : choisir un coup, puis revenir au titre et lancer un vrai combat', async ({ page }) => {
+  await open(page, 'seed=1');
+  await page.getByRole('button', { name: /entraîner/ }).click();
+  const panel = page.getByRole('navigation', { name: 'Entraînement' });
+  await expect(panel.getByRole('button', { name: 'Taillade' })).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('ArrowDown');
+  await expect(panel.getByRole('button', { name: 'Enchaînement' })).toHaveAttribute('aria-pressed', 'true');
+  await panel.getByRole('button', { name: 'Onde' }).click();
+  await expect(page.locator('.attack')).toContainText('Onde', { timeout: 30_000 });
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Arrêter l’entraînement' }).click();
+  await begin(page);
+  await expect(page.getByRole('meter', { name: 'Vie du boss' })).toBeVisible();
+  await expect(panel).toHaveCount(0);
+});
+
+test('le panneau T change la fenêtre de parade du combat en cours', async ({ page }) => {
+  await open(page, 'seed=1');
+  await page.getByRole('button', { name: /entraîner/ }).click();
+  const window_ = () => page.evaluate(() => (window as any).requiem.session().combat.cue?.windowMs as number | undefined);
+  await expect.poll(window_, { timeout: 20_000 }).toBe(170);
+  await page.keyboard.press('KeyT');
+  await page.getByLabel(/Parade \(ms\)/).fill('300');
+  await expect.poll(window_, { timeout: 20_000 }).toBe(300);
+});

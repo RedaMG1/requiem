@@ -1,6 +1,6 @@
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { describe, expect, test, vi } from 'vitest';
-import { createCombat, type CombatStart } from '../src/core/combat';
+import { createCombat, type Combat, type CombatStart } from '../src/core/combat';
 import { HERO_IDS, type ActorId } from '../src/core/types';
 import type { BossAttackId } from '../src/data/boss';
 import { createAutoplay } from '../src/dev/autoplay';
@@ -50,7 +50,7 @@ describe('chacun retrouve sa place', () => {
     act(run);
     for (let i = 0; i < 700 && (run.combat.state.status === 'acting' || i < 5); i++) {
       run.combat.advance(8);
-      director.update();
+      director.update(8);
     }
     return actors;
   };
@@ -60,6 +60,71 @@ describe('chacun retrouve sa place', () => {
     expect(actors[hero].root.rotation.asArray()).toEqual([0, Math.PI, 0]);
     expect(actors[hero].crouch).toBe(0);
   });
+});
+
+describe('pas de saut d’une image à l’autre', () => {
+  /** Plus grand déplacement en une image de 8 ms, pour chacun. */
+  const largestStep = (start: CombatStart, opening: BossAttackId[], drive: (combat: Combat, now: number) => void, ms = 9000) => {
+    const combat = createCombat({ seed: 1, start, opening });
+    const { rig, actors } = fakeRig();
+    const director = createDirector(rig, combat, () => false);
+    const before = Object.values(actors).map(a => a.root.position.clone());
+    let worst = 0;
+    for (let t = 0; t < ms; t += 8) {
+      drive(combat, t);
+      combat.advance(8);
+      director.update(8);
+      Object.values(actors).forEach((a, i) => {
+        worst = Math.max(worst, Vector3.Distance(a.root.position, before[i]!));
+        before[i]!.copyFrom(a.root.position);
+      });
+    }
+    return { worst, actors, combat };
+  };
+  const attack = (combat: Combat) => void (combat.state.status === 'hero' && combat.command({ type: 'attack' }));
+
+  test('coup fatal : l’attaquant rentre à sa place en glissant', () => {
+    const { worst, actors, combat } = largestStep({ bossHp: 30 }, [], attack);
+    expect(combat.state.status).toBe('victory');
+    expect(worst).toBeLessThan(0.35);
+    expect(Vector3.Distance(actors.duelist.root.position, HOMES.duelist)).toBeLessThan(1e-6);
+  });
+  test('défaite : le boss recule sans se téléporter', () => {
+    const { worst, combat } = largestStep({ actor: 'boss', hp: { duelist: 10, colossus: 10, mage: 10 } }, ['sweep'], () => {});
+    expect(combat.state.status).toBe('defeat');
+    expect(worst).toBeLessThan(0.35);
+  });
+  test('brisé au contact : il s’effondre en revenant à sa place', () => {
+    const { worst, actors } = largestStep({ actor: 'boss', rupture: 95 }, ['slash'], (combat, t) => t === 864 && combat.press('parry', combat.now), 3000);
+    expect(worst).toBeLessThan(0.35);
+    expect(Vector3.Distance(actors.boss.root.position, HOMES.boss)).toBeLessThan(0.01);
+  });
+});
+
+test('brisé, puis en colère : il retombe à genoux après la scène', () => {
+  const combat = createCombat({ seed: 1, start: { actor: 'mage', broken: true, bossHp: 1020 } });
+  const { rig, actors } = fakeRig();
+  const director = createDirector(rig, combat, () => false);
+  combat.advance(0);
+  combat.command({ type: 'attack' });
+  for (let i = 0; i < 700; i++) {
+    combat.advance(8);
+    director.update(8);
+  }
+  expect(combat.state.boss).toMatchObject({ enraged: true, broken: true });
+  expect(actors.boss.clip).toBe('Sit_Floor_Down');
+  expect(actors.boss.crouch).toBeGreaterThan(0.5);
+});
+test('un héros tombé pendant une esquive ne reste pas de travers', () => {
+  const combat = createCombat({ seed: 1, start: { actor: 'boss', hp: { duelist: 10, colossus: 10, mage: 10 } }, opening: ['chain'] });
+  const { rig, actors } = fakeRig();
+  const director = createDirector(rig, combat, () => false);
+  for (let t = 0; t < 1500; t += 8) {
+    if (t === 720) combat.press('dodge', combat.now);
+    combat.advance(8);
+    director.update(8);
+  }
+  for (const id of HERO_IDS) expect(actors[id].root.rotation.z).toBe(0);
 });
 
 test('une parade renvoie le boss en arrière', () => {
@@ -73,7 +138,7 @@ test('une parade renvoie le boss en arrière', () => {
     for (let t = 0; t < 990; t += 10) {
       if (parry && t === 830) run.press('parry', run.now);
       run.advance(10);
-      director.update();
+      director.update(8);
     }
     return actors.boss.root.position.z;
   };
@@ -91,7 +156,7 @@ test.each<[string, BossAttackId[]]>([
     const advance = createAutoplay(combat, profile, seed);
     for (let i = 0; i < 40000 && !['victory', 'defeat'].includes(combat.state.status); i++) {
       advance(16);
-      director.update();
+      director.update(8);
       for (const { root } of Object.values(actors)) {
         if (!root.position.asArray().every(Number.isFinite)) throw new Error('position invalide');
         if (Math.abs(root.position.x) > 8 || root.position.y > 4 || root.position.y < -0.01) throw new Error(`hors du décor : ${root.position}`);

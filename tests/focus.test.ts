@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import type { Cue } from '../src/core/combat';
 import { focusAt, ringAt, RING_LEAD_MS } from '../src/scene/focus';
 
-const cue = (patch: Partial<Cue> = {}): Cue => ({ side: 'defend', id: 0, on: ['mage'], impactAt: 1000, windowMs: 170, accepts: ['parry', 'dodge'], armed: false, ...patch });
+const cue = (patch: Partial<Cue> = {}): Cue => ({ side: 'defend', id: 0, on: ['mage'], impactAt: 1000, windowMs: 170, accepts: ['parry', 'dodge'], armed: false, lockedUntil: -Infinity, ...patch });
 
 describe('ralenti avant un impact', () => {
   test.each([[679, 1], [680, 0.5], [999, 0.5], [1040, 0.5]])('à %i ms : vitesse %d', (now, expected) => {
@@ -34,6 +34,10 @@ describe('cercle', () => {
     expect(ringAt(cue(), 820)!.open).toBe(false);
     expect(ringAt(cue(), 830)!.open).toBe(true);
     expect(ringAt(cue(), 1030)!.open).toBe(true);
+  });
+  test('reste éteint tant qu’un appui raté bloque la défense', () => {
+    expect(ringAt(cue({ lockedUntil: 900 }), 880)).toMatchObject({ open: false, blocked: true });
+    expect(ringAt(cue({ lockedUntil: 900 }), 900)).toMatchObject({ open: true, blocked: false });
   });
   test('la couleur dit quoi faire', () => {
     const tone = (patch: Partial<Cue>) => ringAt(cue(patch), 900)!.tone;

@@ -7,8 +7,8 @@ import { clipTimeAt, reboundAt, strikeAt, travelAt, WAVE_TRAVEL_MS, weightAt } f
 import type { SceneRig } from './engine';
 
 export interface Director {
-  /** À appeler après avoir fait avancer le combat. */
-  update(): void;
+  /** À appeler après avoir fait avancer le combat, avec le temps de jeu écoulé. */
+  update(dtMs: number): void;
   dispose(): void;
 }
 
@@ -93,9 +93,12 @@ export function createDirector(rig: SceneRig, combat: Combat, reduced: () => boo
   /** Attaque du boss en cours : ses coups restants peuvent être annulés. */
   let volley: Volley | null = null;
   let steps = 0;
+  /** Le temps du combat s'arrête au coup fatal. Les gestes, eux, doivent finir. */
+  let overtime = 0;
+  const now = () => combat.now + overtime;
 
   const actor = (id: ActorId) => rig.actors[id];
-  const run = (id: ActorId, ms: number, frame: Script['frame']) => scripts.set(id, { startedAt: combat.now, ms, frame });
+  const run = (id: ActorId, ms: number, frame: Script['frame']) => scripts.set(id, { startedAt: now(), ms, frame });
   const standing = (id: ActorId) => id === 'boss' || combat.state.heroes[id].hp > 0;
   const shake = (power: number) => reduced() || rig.camera.shake(power);
 
@@ -114,16 +117,42 @@ export function createDirector(rig: SceneRig, combat: Combat, reduced: () => boo
   const bend = (id: ActorId, crouch: number, lean: number) => {
     actor(id).crouch = crouch;
     actor(id).root.rotation.x = lean;
+    actor(id).root.rotation.z = 0;
   };
   const face = (id: ActorId, turn: number) => {
     actor(id).root.rotation.y = rig.facing(id) + turn;
   };
   const settle = (id: ActorId) => {
+    // Il s'est relevé pour laisser éclater sa colère : brisé, il retombe.
+    if (kneeling(id) && actor(id).clip !== KNEEL.clip) return kneel(1200);
     place(id, rig.homes[id]);
     face(id, 0);
     if (kneeling(id)) bend(id, KNEEL.crouch, KNEEL.lean);
     else bend(id, 0, 0);
     rest(id);
+  };
+  /** Le boss s'effondre, en revenant à sa place s'il s'en était éloigné. */
+  const kneel = (ms: number) => {
+    const from = actor('boss').root.position.clone();
+    actor('boss').play(KNEEL.clip, { fadeMs: 200, speed: 1.1 });
+    run('boss', ms, t => {
+      const p = ease(clamp(t / 700));
+      place('boss', Vector3.Lerp(from, rig.homes.boss, p));
+      bend('boss', KNEEL.crouch * p, KNEEL.lean * p);
+    });
+  };
+  /** Ramène un personnage à sa place en douceur, d'où qu'il soit. */
+  const goHome = (id: ActorId, ms: number) => {
+    const { root, crouch } = actor(id);
+    const from = root.position.clone();
+    const turn = root.rotation.y - rig.facing(id);
+    const lean = root.rotation.x;
+    run(id, ms, t => {
+      const p = ease(clamp(t / ms));
+      place(id, Vector3.Lerp(from, rig.homes[id], p));
+      face(id, turn * (1 - p));
+      bend(id, crouch * (1 - p), lean * (1 - p));
+    });
   };
 
   const gesture = (id: ActorId, move: Move, elapsed: number, impact: number, back = 0) => {
@@ -245,7 +274,7 @@ export function createDirector(rig: SceneRig, combat: Combat, reduced: () => boo
     run('boss', current.slams.at(-1)! + 900, t => {
       const { index, elapsed, impact } = strikeAt(t, current.slams);
       const move = current.moves[index]!;
-      const rebound = reboundAt(combat.now - current.parriedAt);
+      const rebound = reboundAt(now() - current.parriedAt);
       const weight = gesture('boss', move, elapsed, impact, rebound * REBOUND_SEC) * (1 - rebound);
       const last = current.slams.at(-1)!;
       const arrive = Math.min(1, t / (current.slams[0]! * 0.7));
@@ -330,7 +359,7 @@ export function createDirector(rig: SceneRig, combat: Combat, reduced: () => boo
         return;
       }
       case 'hitResolved': {
-        if (event.result.outcome === 'parried' && volley) volley.parriedAt = combat.now;
+        if (event.result.outcome === 'parried' && volley) volley.parriedAt = now();
         if (event.damage === 0) return;
         const home = rig.homes[event.hero];
         shake(0.7);
@@ -374,11 +403,7 @@ export function createDirector(rig: SceneRig, combat: Combat, reduced: () => boo
         });
       case 'broken':
         rig.camera.blend('broken', 'boss', 640);
-        actor('boss').play('Sit_Floor_Down', { fadeMs: 200, speed: 1.1 });
-        return void run('boss', event.endMs, t => {
-          const p = ease(clamp(t / 620));
-          bend('boss', KNEEL.crouch * p, KNEEL.lean * p);
-        });
+        return kneel(event.endMs);
       case 'recovered':
         rig.camera.blend('bossTurn', 'duelist', 700);
         actor('boss').play('Sit_Floor_StandUp', { fadeMs: 120, speed: 1.35 });
@@ -387,14 +412,13 @@ export function createDirector(rig: SceneRig, combat: Combat, reduced: () => boo
           bend('boss', KNEEL.crouch * p, KNEEL.lean * p);
         });
       case 'victory':
-        scripts.clear();
-        for (const id of HERO_IDS) settle(id);
+        scripts.delete('boss');
+        for (const id of HERO_IDS) if (standing(id)) goHome(id, 760);
         bend('boss', 0, 0);
         actor('boss').play('Death_C_Skeletons', { fadeMs: 120, speed: 0.8 });
         return rig.camera.blend('end', 'boss', 1600);
       case 'defeat':
-        scripts.delete('boss');
-        settle('boss');
+        goHome('boss', 1100);
         return rig.camera.blend('title', 'boss', 1800);
     }
   };
@@ -411,15 +435,16 @@ export function createDirector(rig: SceneRig, combat: Combat, reduced: () => boo
   });
 
   return {
-    update() {
+    update(dtMs) {
+      const { status } = combat.state;
+      if (status === 'victory' || status === 'defeat') overtime += dtMs;
       for (const [id, script] of [...scripts]) {
-        const t = combat.now - script.startedAt;
+        const t = now() - script.startedAt;
         if (t < script.ms) {
           script.frame(t);
           continue;
         }
         scripts.delete(id);
-        actor(id).root.rotation.z = 0;
         settle(id);
       }
     },
@@ -428,4 +453,4 @@ export function createDirector(rig: SceneRig, combat: Combat, reduced: () => boo
 }
 
 /** Posture du boss brisé, à genoux, la tête basse. */
-const KNEEL = { crouch: 0.85, lean: 0.2 };
+const KNEEL = { clip: 'Sit_Floor_Down', crouch: 0.85, lean: 0.2 };

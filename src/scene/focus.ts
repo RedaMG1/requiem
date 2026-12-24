@@ -19,8 +19,10 @@ export function focusAt(cue: Cue | null, now: number, strength: number): number 
 export interface Ring {
   /** Rayon du cercle mobile, en rayons de la cible : 1 à l'impact. */
   size: number;
-  /** Un appui serait accepté maintenant. */
+  /** La réponse conseillée serait acceptée maintenant. */
   open: boolean;
+  /** Un appui raté bloque encore la défense. */
+  blocked: boolean;
   tone: DefenseKind | 'strike';
 }
 
@@ -28,9 +30,11 @@ export function ringAt(cue: Cue | null, now: number): Ring | null {
   if (!cue) return null;
   const lead = cue.impactAt - now;
   if (lead > RING_LEAD_MS) return null;
+  const blocked = now < cue.lockedUntil;
   return {
     size: 1 + ((START_SIZE - 1) * Math.max(-60, lead)) / RING_LEAD_MS,
-    open: lead <= cue.windowMs,
+    open: !blocked && lead <= cue.windowMs,
+    blocked,
     tone: cue.side === 'strike' ? 'strike' : cue.accepts[0]!,
   };
 }

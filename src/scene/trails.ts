@@ -32,20 +32,20 @@ void main() { vUV = uv; gl_Position = viewProjection * vec4(position, 1.0); }`;
 const FRAGMENT = `
 precision highp float;
 varying vec2 vUV;
-uniform vec3 color;
+uniform vec3 color; uniform float strength;
 void main() {
   // x : du milieu de la lame à la pointe. y : fraîcheur, 1 contre la lame.
   float edge = smoothstep(0.0, 0.85, vUV.x) * (1.0 - smoothstep(0.97, 1.0, vUV.x));
   float hot = smoothstep(0.72, 0.98, vUV.x);
   float fresh = vUV.y * vUV.y;
-  gl_FragColor = vec4((color * (edge * edge * 0.34 + hot * 0.9) + vec3(1.0, 0.9, 0.74) * hot * hot * 0.7) * fresh, 1.0);
+  gl_FragColor = vec4((color * (edge * edge * 0.34 + hot * 0.9) + vec3(1.0, 0.9, 0.74) * hot * hot * 0.7) * fresh * strength, 1.0);
 }`;
 
 const spline = (a: number, b: number, c: number, d: number, t: number) =>
   0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
 
 /** Ruban de lumière derrière une lame, tiré entre deux points de l'arme. */
-export function createTrail(scene: Scene, name: string, weapon: Weapon): Trail {
+export function createTrail(scene: Scene, name: string, weapon: Weapon, strength: number): Trail {
   const positions = new Float32Array(ROWS * 2 * 3);
   const uvs = new Float32Array(ROWS * 2 * 2);
   const indices: number[] = [];
@@ -57,11 +57,12 @@ export function createTrail(scene: Scene, name: string, weapon: Weapon): Trail {
   data.indices = indices;
   data.applyToMesh(mesh, true);
   const material = new ShaderMaterial('trail', scene, { vertexSource: VERTEX, fragmentSource: FRAGMENT }, {
-    attributes: ['position', 'uv'], uniforms: ['viewProjection', 'color'], needAlphaBlending: true,
+    attributes: ['position', 'uv'], uniforms: ['viewProjection', 'color', 'strength'], needAlphaBlending: true,
   });
   material.alphaMode = Constants.ALPHA_ADD;
   material.backFaceCulling = false;
   material.disableDepthWrite = true;
+  material.setFloat('strength', strength);
   mesh.material = material;
   mesh.alwaysSelectAsActiveMesh = true;
   mesh.isPickable = false;

@@ -59,7 +59,7 @@ const BUTTONS: [index: number, actions: GameAction[]][] = [
 const PAD_MAX_AGE_MS = 60;
 
 const isTyping = (target: EventTarget | null) =>
-  target instanceof HTMLElement && (target.isContentEditable || target.matches('input:not([type=checkbox]), textarea, select'));
+  target instanceof HTMLElement && (target.isContentEditable || target.matches('input:not([type=checkbox], [type=radio], [type=range]), textarea, select'));
 
 export function createInput(target: Window, { wake, surface, device: guess = 'keyboard' }: InputOptions = {}): Input {
   let queue: TimedAction[] = [];

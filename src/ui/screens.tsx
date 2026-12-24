@@ -30,12 +30,25 @@ function Settings({ game, options }: { game: Game; options: Options }) {
   );
 }
 
+/** Pendant l'ouverture : le nom du gardien, et rien d'autre. */
+export function Opening() {
+  return (
+    <section className="opening">
+      <h1>{BOSS.name}</h1>
+      <p>Entrée pour passer</p>
+    </section>
+  );
+}
+
 export function Title({ game, options }: { game: Game; options: Options }) {
   return (
     <section className="screen title">
       <h1>Requiem</h1>
       <p>Un gardien qui ne dort jamais. Choisis tes coups sans te presser, puis défends-toi au bon moment.</p>
-      <button type="button" onClick={game.start}>Commencer</button>
+      <div className="row">
+        <button type="button" onClick={game.start}>Commencer</button>
+        <button type="button" className="quiet" onClick={game.train}>S’entraîner à parer</button>
+      </div>
       <Difficulty game={game} options={options} />
       <Keys />
       <Settings game={game} options={options} />
@@ -44,13 +57,14 @@ export function Title({ game, options }: { game: Game; options: Options }) {
   );
 }
 
-export function Paused({ game, options }: { game: Game; options: Options }) {
+export function Paused({ game, options, training }: { game: Game; options: Options; training: boolean }) {
   return (
     <section className="screen paused" role="dialog" aria-label="Pause">
       <h1>Pause</h1>
       <div className="row">
         <button type="button" onClick={game.resume}>Reprendre</button>
-        <button type="button" className="quiet" onClick={game.start}>Recommencer</button>
+        {!training && <button type="button" className="quiet" onClick={game.start}>Recommencer</button>}
+        <button type="button" className="quiet" onClick={game.quit}>{training ? 'Arrêter l’entraînement' : 'Écran titre'}</button>
       </div>
       <Difficulty game={game} options={options} />
       <Keys />
@@ -83,7 +97,10 @@ export function Summary({ state, game }: { state: CombatState; game: Game }) {
           <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
         ))}
       </dl>
-      <button type="button" onClick={game.start}>Recommencer</button>
+      <div className="row">
+        <button type="button" onClick={game.start}>Recommencer</button>
+        <button type="button" className="quiet" onClick={won ? game.quit : game.train}>{won ? 'Écran titre' : 'S’entraîner'}</button>
+      </div>
     </section>
   );
 }

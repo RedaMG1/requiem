@@ -30,6 +30,7 @@ export function BossBar({ boss }: { boss: CombatState['boss'] }) {
     <section className="boss" aria-label={BOSS.name}>
       <h2>{BOSS.name}</h2>
       <div className="bar" role="meter" aria-label="Vie du boss" aria-valuemin={0} aria-valuemax={boss.maxHp} aria-valuenow={boss.hp}>
+        <s style={{ width: share(boss.hp, boss.maxHp) }} />
         <i style={{ width: share(boss.hp, boss.maxHp) }} />
         {/* Repère de la seconde moitié. */}
         <b style={{ left: share(tuning.enrageAt, 1) }} />
@@ -57,7 +58,7 @@ export function Team({ state }: { state: CombatState }) {
             <Emblem actor={id} />
             <h3>{HEROES[id].name}</h3>
             <span className="hp">{hp === 0 ? 'À terre' : <><strong>{hp}</strong> / {maxHp}</>}</span>
-            <div className="bar"><i style={{ width: share(hp, maxHp) }} /></div>
+            <div className="bar"><s style={{ width: share(hp, maxHp) }} /><i style={{ width: share(hp, maxHp) }} /></div>
             <div className="ap" aria-label={`${ap} points d’action`}>
               {count(tuning.apMax).map(i => <i key={i} data-on={i < ap || undefined} />)}
               <span>{ap} PA</span>

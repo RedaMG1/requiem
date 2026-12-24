@@ -1,4 +1,4 @@
-import { actionTiming, BOSS_RECOVERY_MS, BREAK_MS, COUNTER_MS, ENRAGE_MS, RECOVER_MS } from '../data/actions';
+import { actionTiming, BOSS_RECOVERY_MS, BREAK_MS, COUNTER_MS, DRILL_PAUSE_MS, ENRAGE_MS, RECOVER_MS } from '../data/actions';
 import { ANSWERS, BOSS, BOSS_ATTACKS, PIERCE_DRAIN, HITS_EVERYONE, type BossAttackId, type BossHit } from '../data/boss';
 import { DIFFICULTIES, type DifficultyId } from '../data/difficulty';
 import { HEROES, SPEEDS } from '../data/heroes';
@@ -34,7 +34,7 @@ export interface CombatState {
   elan: number;
   guarding: boolean;
   potions: number;
-  stats: { parried: number; perfect: number; dodged: number; jumped: number; hit: number; strikes: number; elapsedMs: number };
+  stats: { parried: number; perfect: number; dodged: number; jumped: number; hit: number; strikes: number; /** Défenses réussies à la suite, et meilleure série. */ streak: number; best: number; elapsedMs: number };
 }
 
 export type CombatEvent =
@@ -79,6 +79,8 @@ export interface Cue {
   accepts: readonly DefenseKind[];
   /** L'appui a déjà eu lieu. */
   armed: boolean;
+  /** Un appui raté bloque la défense jusqu'à cet instant. */
+  lockedUntil: number;
 }
 
 export interface CombatSetup {
@@ -87,6 +89,8 @@ export interface CombatSetup {
   difficulty?: DifficultyId;
   /** Premières attaques du boss, avant que le tirage ne prenne la main. */
   opening?: readonly BossAttackId[];
+  /** Entraînement : le boss attaque sans fin avec ces coups, et personne ne tombe. */
+  drill?: () => BossAttackId;
 }
 
 export interface Combat {
@@ -131,7 +135,7 @@ interface Swing {
 /** Après un coup, un appui un peu en retard ne gâche pas le suivant. */
 const STRIKE_LATE_MS = 90;
 
-export function createCombat({ seed, start = {}, difficulty = 'normal', opening = [] }: CombatSetup): Combat {
+export function createCombat({ seed, start = {}, difficulty = 'normal', opening = [], drill }: CombatSetup): Combat {
   let level = difficulty;
   const rules = () => DIFFICULTIES[level];
   const timeline = createTimeline(SPEEDS);
@@ -158,7 +162,7 @@ export function createCombat({ seed, start = {}, difficulty = 'normal', opening 
     elan: start.elan ?? 0,
     guarding: start.guarding ?? false,
     potions: start.potions ?? tuning.potions,
-    stats: { parried: 0, perfect: 0, dodged: 0, jumped: 0, hit: 0, strikes: 0, elapsedMs: 0 },
+    stats: { parried: 0, perfect: 0, dodged: 0, jumped: 0, hit: 0, strikes: 0, streak: 0, best: 0, elapsedMs: 0 },
   };
 
   const emit = (event: CombatEvent) => {
@@ -205,6 +209,7 @@ export function createCombat({ seed, start = {}, difficulty = 'normal', opening 
   /** Fin d'une action : la colère passe d'abord, puis la rupture, puis le tour suivant. */
   const endAction = () => {
     swing = null;
+    if (drill) return repeatDrill();
     if (!state.boss.enraged && state.boss.hp <= state.boss.maxHp * tuning.enrageAt) {
       enrage();
       state.status = 'enrage';
@@ -223,6 +228,14 @@ export function createCombat({ seed, start = {}, difficulty = 'normal', opening 
     beginTurn();
   };
 
+  /** Tout le monde retrouve ses forces, et le boss recommence. */
+  const repeatDrill = () => {
+    for (const id of HERO_IDS) Object.assign(state.heroes[id], { hp: HEROES[id].maxHp, ap: 0 });
+    Object.assign(state.boss, { hp: BOSS.maxHp, rupture: 0 });
+    state.elan = 0;
+    scheduler.after(DRILL_PAUSE_MS, () => beginTurn('boss'));
+  };
+
   const enrage = () => {
     state.boss.enraged = true;
     timeline.setSpeed('boss', SPEEDS.boss * tuning.enrageSpeed);
@@ -239,7 +252,7 @@ export function createCombat({ seed, start = {}, difficulty = 'normal', opening 
   // --- Tour du boss ---
 
   const startBossAttack = () => {
-    const id = opening[history.length] ?? chooseAttack(rng, history, state.boss.enraged);
+    const id = drill?.() ?? opening[history.length] ?? chooseAttack(rng, history, state.boss.enraged);
     history.push(id);
     const { hits } = BOSS_ATTACKS[id];
     const weaponHits = hits.filter(h => h.kind === 'weapon').length;
@@ -276,6 +289,8 @@ export function createCombat({ seed, start = {}, difficulty = 'normal', opening 
     if (!volley || !hit) return;
     volley.pending.delete(result.id);
     state.stats[result.outcome] += 1;
+    state.stats.streak = result.outcome === 'hit' ? 0 : state.stats.streak + 1;
+    state.stats.best = Math.max(state.stats.best, state.stats.streak);
     const group = HITS_EVERYONE[hit.kind];
     const struck = group ? standing() : [volley.target];
     if (result.outcome === 'parried') {
@@ -288,7 +303,7 @@ export function createCombat({ seed, start = {}, difficulty = 'normal', opening 
     }
     const damage = result.outcome === 'hit' ? Math.round(hit.damage * rules().damage) : 0;
     for (const id of struck) {
-      state.heroes[id].hp = Math.max(0, state.heroes[id].hp - damage);
+      state.heroes[id].hp = Math.max(drill ? 1 : 0, state.heroes[id].hp - damage);
       emit({ type: 'hitResolved', hero: id, result, damage });
       if (hit.kind === 'pierce' && damage > 0) drain(id);
       if (!alive(id)) knockOut(id);
@@ -487,16 +502,16 @@ export function createCombat({ seed, start = {}, difficulty = 'normal', opening 
       const next = defense.next;
       if (!next) return null;
       const on = expectsEveryone() ? standing() : [volley.target];
-      return { side: 'defend', id: next.id, on, impactAt: next.impactAt, windowMs: rules().window[next.accepts[0]!], accepts: next.accepts, armed: next.armed };
+      return { side: 'defend', id: next.id, on, impactAt: next.impactAt, windowMs: rules().window[next.accepts[0]!], accepts: next.accepts, armed: next.armed, lockedUntil: next.lockedUntil };
     }
     if (state.status !== 'acting' || !swing) return null;
     const { startedAt, impactsMs, timing, done } = swing;
     if (done >= impactsMs.length || timing[done] === 'missed') return null;
-    return { side: 'strike', id: done, on: ['boss'], impactAt: startedAt + impactsMs[done]!, windowMs: rules().window.parry, accepts: [], armed: timing[done] === 'armed' };
+    return { side: 'strike', id: done, on: ['boss'], impactAt: startedAt + impactsMs[done]!, windowMs: rules().window.parry, accepts: [], armed: timing[done] === 'armed', lockedUntil: -Infinity };
   };
 
   if (state.boss.enraged) enrage();
-  scheduler.after(0, () => beginTurn(start.actor));
+  scheduler.after(0, () => beginTurn(drill ? 'boss' : start.actor));
 
   return {
     get difficulty() {

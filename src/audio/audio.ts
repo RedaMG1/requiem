@@ -12,11 +12,15 @@ const LAYERS = ['music0', 'music1', 'music2'] as const;
 export type SoundId = (typeof SOUND_IDS)[number];
 
 export interface Audio {
+  /** Tenu quand tous les sons sont prêts, ou au plus tard après quelques secondes. N'échoue jamais. */
+  readonly ready: Promise<void>;
   /** Les navigateurs n'autorisent le son qu'après un geste du joueur. */
   unlock(): void;
   play(id: SoundId, options?: { volume?: number; rate?: number }): void;
   /** 0 : calme. 1 : combat. 2 : seconde moitié. */
   music(intensity: 0 | 1 | 2): void;
+  /** Étouffe la musique pendant que le temps ralentit. */
+  muffle(on: boolean): void;
   setMuted(muted: boolean): void;
   readonly muted: boolean;
   dispose(): void;
@@ -26,6 +30,10 @@ export interface Audio {
 const MIX: Record<0 | 1 | 2, readonly number[]> = { 0: [0.75, 0, 0], 1: [0.6, 0.6, 0], 2: [0.55, 0.75, 0.7] };
 const MUSIC_VOLUME = 0.5;
 const FADE_S = 1.6;
+/** Un réseau très lent ne doit pas empêcher de jouer sans son. */
+const PATIENCE_MS = 8000;
+const CLEAR_HZ = 19000;
+const MUFFLED_HZ = 380;
 
 /**
  * Sons du jeu. Un son absent ou un navigateur muet n'empêche jamais de jouer :
@@ -35,6 +43,8 @@ export function createAudio(): Audio {
   let context: AudioContext | null = null;
   let master: GainNode | null = null;
   let layers: GainNode[] = [];
+  let filter: BiquadFilterNode | null = null;
+  let muffled = false;
   let intensity: 0 | 1 | 2 = 0;
   let muted = false;
   const buffers = new Map<string, AudioBuffer>();
@@ -51,7 +61,7 @@ export function createAudio(): Audio {
   };
   // Décodés dès l'écran titre, sans attendre le premier clic : rien à faire pendant le combat.
   const decoder = typeof OfflineAudioContext === 'undefined' ? null : new OfflineAudioContext(1, 1, 44100);
-  const ready = decoder === null
+  const loaded: Promise<void> = decoder === null
     ? Promise.resolve()
     : Promise.allSettled([...SOUND_IDS, ...LAYERS].map(name => load(decoder, name))).then(results => {
         const failed = results.filter(r => r.status === 'rejected');
@@ -61,10 +71,15 @@ export function createAudio(): Audio {
   const startMusic = (ctx: AudioContext, output: AudioNode) => {
     // Les trois couches partent ensemble et restent calées : l'intensité ne fait que les mélanger.
     const at = ctx.currentTime + 0.1;
+    filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = CLEAR_HZ;
+    filter.connect(output);
+    const bus = filter;
     layers = LAYERS.map(name => {
       const gain = ctx.createGain();
       gain.gain.value = 0;
-      gain.connect(output);
+      gain.connect(bus);
       const buffer = buffers.get(name);
       if (buffer) {
         const source = ctx.createBufferSource();
@@ -79,6 +94,7 @@ export function createAudio(): Audio {
   };
 
   return {
+    ready: Promise.race([loaded, new Promise<void>(done => setTimeout(done, PATIENCE_MS))]),
     unlock() {
       if (context) return void context.resume();
       if (typeof AudioContext === 'undefined') return;
@@ -93,7 +109,7 @@ export function createAudio(): Audio {
       output.connect(limiter);
       context = ctx;
       master = output;
-      void ready.then(() => {
+      void loaded.then(() => {
         if (ctx.state !== 'closed') startMusic(ctx, output);
       });
     },
@@ -111,6 +127,11 @@ export function createAudio(): Audio {
     music(next) {
       intensity = next;
       applyMix();
+    },
+    muffle(on) {
+      if (on === muffled) return;
+      muffled = on;
+      if (context && filter) filter.frequency.setTargetAtTime(on ? MUFFLED_HZ : CLEAR_HZ, context.currentTime, on ? 0.05 : 0.16);
     },
     setMuted(value) {
       muted = value;

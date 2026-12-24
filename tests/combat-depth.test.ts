@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { DIFFICULTIES } from '../src/data/difficulty';
+import { createCombat, type CombatEvent } from '../src/core/combat';
+import type { BossAttackId } from '../src/data/boss';
 import { bossTurn, defend, play, setup } from './helpers';
 
 const types = (events: { type: string }[]) => events.map(e => e.type);
@@ -293,5 +295,57 @@ describe('repère pour l’affichage', () => {
     combat.advance(300);
     combat.strike(300);
     expect(combat.cue).toBeNull();
+  });
+});
+
+describe('entraînement', () => {
+  const drill = (...attacks: BossAttackId[]) => {
+    let i = 0;
+    const combat = createCombat({ seed: 1, drill: () => attacks[i++ % attacks.length]! });
+    const events: CombatEvent[] = [];
+    combat.on(e => events.push(e));
+    combat.advance(0);
+    return { combat, events, attacks: () => events.flatMap(e => (e.type === 'bossAttack' ? [e.attack] : [])) };
+  };
+  test('le boss attaque sans fin, avec les coups demandés', () => {
+    const { combat, attacks } = drill('slash', 'wave');
+    for (let i = 0; i < 1500; i++) combat.advance(10);
+    expect(attacks().length).toBeGreaterThan(4);
+    expect(attacks().slice(0, 4)).toEqual(['slash', 'wave', 'slash', 'wave']);
+  });
+  test('personne ne tombe, et la vie revient après chaque attaque', () => {
+    const { combat, events } = drill('fury', 'sweep');
+    for (let i = 0; i < 4000; i++) combat.advance(10);
+    expect(types(events)).not.toContain('down');
+    expect(types(events)).not.toContain('defeat');
+    const { combat: fresh } = drill('slash');
+    fresh.advance(1000);
+    expect(Object.values(fresh.state.heroes).some(h => h.hp < h.maxHp)).toBe(true);
+    fresh.advance(1200);
+    expect(Object.values(fresh.state.heroes).every(h => h.hp === h.maxHp)).toBe(true);
+  });
+  test('une contre-attaque n’y fait pas gagner le combat', () => {
+    const { combat, events } = drill('chain');
+    for (let i = 0; i < 40; i++) {
+      const start = combat.now;
+      while (combat.cue === null && combat.now < start + 5000) combat.advance(5);
+      const { cue } = combat;
+      if (!cue) break;
+      combat.advance(cue.impactAt - 40 - combat.now);
+      combat.press('parry', combat.now);
+      combat.advance(60);
+    }
+    expect(types(events)).toContain('counter');
+    expect(types(events)).not.toContain('enrage');
+    expect(combat.state.boss.hp).toBeGreaterThan(1800);
+  });
+  test('la série compte les défenses réussies à la suite', () => {
+    const { combat } = drill('slash');
+    combat.advance(870);
+    combat.press('parry', 870);
+    combat.advance(100);
+    expect(combat.state.stats.streak).toBe(1);
+    while (combat.state.stats.hit === 0) combat.advance(20);
+    expect(combat.state.stats).toMatchObject({ streak: 0, best: 1 });
   });
 });

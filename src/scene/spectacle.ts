@@ -135,7 +135,6 @@ export function createSpectacle({ combat, effects, audio, tempo, camera, reduced
       case 'bossAttack':
         return bossAttack(event.attack);
       case 'press':
-        if (event.result === 'late') return;
         // Un son tout de suite, même en parade : le joueur sait que son appui est compté.
         if (event.kind === 'parry') return event.result === 'armed' ? audio.play('ready') : audio.play('refuse', { volume: 0.5 });
         if (event.result !== 'armed') return audio.play('refuse', { volume: 0.5 });

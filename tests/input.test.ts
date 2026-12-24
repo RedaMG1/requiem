@@ -138,3 +138,11 @@ test('sait quel appareil sert, pour afficher les bonnes touches', () => {
   window.dispatchEvent(touch);
   expect(input.device).toBe('touch');
 });
+
+test.each(['radio', 'checkbox', 'range'])('un réglage « %s » sélectionné ne vole pas les touches du jeu', type => {
+  const field = Object.assign(document.createElement('input'), { type });
+  document.body.appendChild(field);
+  for (const code of ['Enter', 'Escape', 'KeyF']) field.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true }));
+  expect(actions()).toEqual(['confirm', 'pause', 'parry']);
+  field.remove();
+});

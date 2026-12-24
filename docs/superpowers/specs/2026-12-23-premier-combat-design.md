@@ -115,7 +115,7 @@ Une ruine presque noire, éclairée par 100 bougies, en or et rouge sombre. **Le
 | Moment | Ce qu’on ressent |
 | --- | --- |
 | Tour d’un héros | Caméra derrière lui, calme, le temps de réfléchir |
-| Tour du boss | Caméra basse qui montre le geste en entier |
+| Tour du boss | Caméra derrière le héros visé, qui montre le geste en entier |
 | Parade réussie | Bref arrêt sur image, étincelles, son métallique net |
 | Contre-attaque | Ralenti et caméra qui se rapproche |
 | Coup reçu | Choc sourd, image qui tremble, bougies soufflées |

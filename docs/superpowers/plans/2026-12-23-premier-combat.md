@@ -12,13 +12,13 @@
 
 ## Global Constraints
 
-- Nom affiché du jeu : **REQUIEM**. Textes du jeu en français, code en anglais.
+- Nom affiché du jeu : **Requiem**. Textes du jeu en français, code en anglais.
 - `src/core` et `src/data` n'importent ni Babylon, ni React, ni le DOM.
 - Aucun `Math.random`, `Date.now` ou `setTimeout` dans `src/core` : hasard par graine, temps reçu par `advance(dtMs)`.
 - Toutes les durées sont en millisecondes de jeu, jamais en nombre d'images.
 - PC uniquement : clavier, souris, manette. WebGL2 suffit pour ce combat.
 - Premier chargement sous 15 Mo ; 60 images/s sur un portable sans carte graphique dédiée.
-- Fichiers externes en CC0 seulement, listés dans `CREDITS.md`.
+- Modèles externes en CC0 seulement, polices en SIL OFL 1.1, tous listés dans `CREDITS.md`.
 - Versions exactes dans `package.json` (pas de `^`).
 
 ## Écarts avec la conception

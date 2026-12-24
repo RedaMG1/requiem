@@ -23,7 +23,7 @@ export interface HitResult {
 }
 
 /** Prochain coup attendu, et si une défense est déjà prête à le recevoir. */
-export type NextHit = IncomingHit & { armed: boolean };
+export type NextHit = IncomingHit & { armed: boolean; lockedUntil: number };
 
 export interface Defense {
   readonly next: NextHit | null;
@@ -67,7 +67,7 @@ export function createDefense(rules: () => Pick<Difficulty, 'window' | 'lateGrac
 
   return {
     get next() {
-      return pending[0] ? { ...pending[0], armed: armed !== null } : null;
+      return pending[0] ? { ...pending[0], armed: armed !== null, lockedUntil } : null;
     },
     queue(hit) {
       pending.push(hit);
@@ -78,6 +78,8 @@ export function createDefense(rules: () => Pick<Difficulty, 'window' | 'lateGrac
       const hit = pending[0];
       const justHit = at - lastHitTakenAt <= tuning.lateNotice;
       if (!hit) return justHit ? 'late' : 'idle';
+      // Une image lente peut nous donner l'appui avant d'avoir compté le coup : passé la tolérance, il est perdu.
+      if (at > hit.impactAt + rules().lateGrace) return 'late';
       const tooEarly = hit.impactAt - at > rules().window[kind];
       // En retard sur le coup d'avant : on le dit, sans pénaliser la défense du suivant.
       if (tooEarly && justHit) return 'late';

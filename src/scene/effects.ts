@@ -190,7 +190,7 @@ export function createEffects(rig: SceneRig): Effects {
   const shown = new Float32Array(tuning.marksMax);
   let marks = 0;
 
-  const trails = Object.fromEntries((Object.keys(rig.actors) as ActorId[]).map(id => [id, createTrail(scene, id, rig.actors[id].weapon)])) as Record<ActorId, Trail>;
+  const trails = Object.fromEntries((Object.keys(rig.actors) as ActorId[]).map(id => [id, createTrail(scene, id, rig.actors[id].weapon, id === 'boss' ? 0.42 : 1)])) as Record<ActorId, Trail>;
   const ring = createTimingRing(scene);
 
   /** Flammes du Requiem : chacune part d'un cierge de l'allée et rejoint le boss par une courbe. */
@@ -273,7 +273,7 @@ export function createEffects(rig: SceneRig): Effects {
       requiem.age = 0;
       requiem.ms = 3000;
       for (const trail of Object.values(trails)) trail.start(200, EMBER_TINT);
-      ring.show({ size: 2, open: true, tone: 'parry' }, [front], false, 'keyboard');
+      ring.show({ size: 2, open: true, blocked: false, tone: 'parry' }, [front], false, 'keyboard');
     },
     setMarks(count) {
       if (count < marks) emit('ember', contact('boss'), 1);

@@ -184,7 +184,7 @@ describe('parade parfaite', () => {
 describe('prochain impact', () => {
   test('donne le coup attendu, puis dit qu’une défense est prête', () => {
     const d = withHits(1000, 1500);
-    expect(d.next).toEqual({ id: 0, impactAt: 1000, accepts: WEAPON, armed: false });
+    expect(d.next).toMatchObject({ id: 0, impactAt: 1000, accepts: WEAPON, armed: false });
     d.press('parry', 950);
     expect(d.next).toMatchObject({ id: 0, armed: true });
     d.resolve(1000);
@@ -192,4 +192,24 @@ describe('prochain impact', () => {
     d.clear();
     expect(d.next).toBeNull();
   });
+});
+
+describe('image lente : le coup est passé mais pas encore compté', () => {
+  test('un appui au-delà de la tolérance est en retard, même si rien n’a été résolu', () => {
+    const d = create(() => DIFFICULTIES.normal);
+    d.queue({ id: 0, impactAt: 1000, accepts: WEAPON });
+    expect(d.press('parry', 1061)).toBe('late');
+    expect(d.resolve(1100)[0]).toMatchObject({ outcome: 'hit' });
+  });
+  test('dans la tolérance, il compte', () => {
+    const d = create(() => DIFFICULTIES.normal);
+    d.queue({ id: 0, impactAt: 1000, accepts: WEAPON });
+    expect(d.press('parry', 1060)).toBe('armed');
+  });
+});
+test('le prochain coup dit jusqu’à quand la défense est bloquée', () => {
+  const d = withHit();
+  expect(d.next!.lockedUntil).toBe(-Infinity);
+  d.press('parry', 700);
+  expect(d.next!.lockedUntil).toBe(1000);
 });

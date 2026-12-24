@@ -152,6 +152,7 @@ export async function createScene(canvas: HTMLCanvasElement): Promise<SceneRig> 
     scene.environmentIntensity = 0.9;
     const wet = createWetFloor(scene, noise, reflected);
     const pipeline = createPipeline(scene);
+    const image = pipeline.imageProcessing;
     const setQuality = (index: number) => {
       const level = LEVELS[index]!;
       engine.setHardwareScalingLevel(sharpness * level.scale);
@@ -176,6 +177,11 @@ export async function createScene(canvas: HTMLCanvasElement): Promise<SceneRig> 
       arena.update(glow, nowMs);
       mist.update(glow, nowMs);
       wet.update();
+      // Pendant l'attente d'un coup, les bords s'assombrissent et la couleur se retire. Un choc éclaire tout.
+      const { tension, jolt } = camera;
+      image.vignetteWeight = 3.2 + 3.4 * tension;
+      image.exposure = 1.45 + 0.45 * jolt * jolt;
+      if (image.colorCurves) image.colorCurves.globalSaturation = -22 - 40 * tension;
     };
     const project = (id: ActorId) => {
       const point = actors[id].head.getAbsolutePosition().add(new Vector3(0, id === 'boss' ? -0.6 : 0.5, 0));

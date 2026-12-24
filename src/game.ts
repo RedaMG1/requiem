@@ -8,6 +8,7 @@ import { createClock } from './input/clock';
 import { createInput, type Device, type GameAction } from './input/input';
 import { createAudio } from './audio/audio';
 import type { Shot } from './scene/camera';
+import { CANDLE_COUNT } from './scene/candles';
 import { createDirector, type Director } from './scene/director';
 import { createEffects } from './scene/effects';
 import { createScene } from './scene/engine';
@@ -18,7 +19,8 @@ import { createTempo } from './scene/tempo';
 import { createFeedback, type Feedback, type FeedbackQueue } from './ui/feedback';
 import { createMenu, type Menu, type MenuView } from './ui/menu';
 
-export type Phase = 'title' | 'fight' | 'paused' | 'end';
+export type Phase = 'title' | 'intro' | 'fight' | 'paused' | 'end';
+export type Drill = BossAttackId | 'all';
 
 export interface PlacedFeedback extends Feedback {
   x: number;
@@ -38,6 +40,10 @@ export interface GameView {
   /** Défenses qui répondent au prochain coup. */
   answers: readonly DefenseKind[];
   device: Device;
+  /** Entraînement en cours, ou `null` pendant un vrai combat. */
+  drill: Drill | null;
+  /** Panneau de réglage ouvert (touche T). */
+  tuning: boolean;
   options: Options;
 }
 
@@ -52,6 +58,10 @@ export interface Game {
   subscribe(listener: () => void): () => void;
   view(): GameView;
   start(): void;
+  /** Le boss attaque sans fin, sans danger. */
+  train(): void;
+  chooseDrill(drill: Drill): void;
+  quit(): void;
   resume(): void;
   choose(index: number): void;
   hover(index: number): void;
@@ -74,6 +84,11 @@ const END_DELAY_MS = 2600;
 
 const DEFENSES: readonly GameAction[] = ['parry', 'dodge', 'jump'];
 const MENU_ACTIONS: readonly GameAction[] = ['up', 'down', 'confirm', 'back'];
+/** Coups proposés à l'entraînement, du plus simple au plus long. */
+export const DRILLS: readonly Drill[] = ['slash', 'chain', 'sweep', 'pierce', 'wave', 'fury', 'all'];
+/** Les bougies s'allument une à une, et la caméra va jusqu'au visage. */
+const INTRO_MS = 3400;
+
 /** N'importe laquelle porte la frappe juste. */
 const STRIKES: readonly GameAction[] = ['parry', 'jump', 'confirm', 'tap'];
 
@@ -111,9 +126,10 @@ function saveOptions(options: Options) {
 
 /** Relie l'horloge, les commandes, le moteur de combat, la scène et l'interface. */
 export async function createGame(canvas: HTMLCanvasElement): Promise<Game> {
+  // Les sons se préparent pendant que la scène se charge.
+  const audio = createAudio();
   const rig = await createScene(canvas);
   const clock = createClock();
-  const input = createInput(window, { surface: canvas, wake: () => respond(), device: matchMedia('(pointer: coarse)').matches ? 'touch' : 'keyboard' });
   const listeners = new Set<() => void>();
   const touch = matchMedia('(pointer: coarse)').matches;
   const testing = import.meta.env.MODE === 'test' || import.meta.env.DEV;
@@ -123,12 +139,17 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<Game> {
 
   const tempo = createTempo(clock, speed);
   const effects = createEffects(rig);
-  const audio = createAudio();
   const quality = createQuality(Number(query.get('level') ?? startLevel(touch)));
-  await rehearse();
+  await Promise.all([rehearse(), audio.ready]);
+  // Seulement maintenant : un appui pendant le chargement ne doit rien lancer.
+  const input = createInput(window, { surface: canvas, wake: () => respond(), device: touch ? 'touch' : 'keyboard' });
   let options = loadOptions();
   audio.setMuted(!options.sound);
 
+  let introEnd = 0;
+  let drill: Drill | null = null;
+  let drillStep = 0;
+  let tuningOpen = false;
   let phase: Phase = 'title';
   let session = createSession();
   audio.music(0);
@@ -170,10 +191,16 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<Game> {
     };
   }
 
+  function nextDrill(): BossAttackId {
+    if (drill && drill !== 'all') return drill;
+    const attacks = DRILLS.filter((d): d is BossAttackId => d !== 'all');
+    return attacks[drillStep++ % attacks.length]!;
+  }
+
   function createSession(): Session {
     const seed = Number(query.get('seed') ?? Math.floor(performance.timeOrigin + performance.now()) % 2 ** 31);
     const opening = (query.get('open')?.split(',') as BossAttackId[] | undefined) ?? OPENING;
-    const combat = createCombat({ seed, difficulty: options.difficulty, opening, start: testStart() });
+    const combat = createCombat({ seed, difficulty: options.difficulty, opening, start: testStart(), ...(drill && { drill: nextDrill }) });
     const feedback = createFeedback();
     const created: Session = {
       combat,
@@ -205,8 +232,10 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<Game> {
     dirty = true;
   };
 
-  const start = () => {
+  const begin = (nextDrillChoice: Drill | null) => {
     audio.unlock();
+    drill = nextDrillChoice;
+    drillStep = 0;
     session.director.dispose();
     session.spectacle.dispose();
     rig.reset();
@@ -216,8 +245,46 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<Game> {
     endAt = Infinity;
     session = createSession();
     clock.resume(performance.now());
-    rig.camera.blend('heroMenu', 'duelist', 900);
+    if (drill || (testing && !query.has('intro'))) {
+      rig.camera.blend('heroMenu', 'duelist', 900);
+      return setPhase('fight');
+    }
+    introEnd = clock.now + INTRO_MS;
+    rig.candles.snuff();
+    rig.candles.setLit(CANDLE_COUNT);
+    rig.camera.cut('introFar', 'boss');
+    rig.camera.blend('introNear', 'boss', INTRO_MS);
+    rig.actors.boss.play('Taunt_Longer', { fadeMs: 0, speed: 0.92 });
+    audio.play('ultimate', { volume: 0.55, rate: 0.84 });
+    setPhase('intro');
+  };
+  const start = () => begin(null);
+  const endIntro = () => {
+    if (phase !== 'intro') return;
+    rig.actors.boss.play('Idle_Combat', { loop: true, fadeMs: 350 });
+    rig.camera.blend('heroMenu', 'duelist', 1100);
     setPhase('fight');
+  };
+  const quit = () => {
+    session.director.dispose();
+    session.spectacle.dispose();
+    rig.reset();
+    effects.clear();
+    tempo.reset();
+    drill = null;
+    endAt = Infinity;
+    session = createSession();
+    audio.music(0);
+    clock.resume(performance.now());
+    rig.camera.blend('title', 'duelist', 1200);
+    setPhase('title');
+  };
+  const chooseDrill = (next: Drill) => {
+    if (!drill) return;
+    drill = next;
+    drillStep = 0;
+    audio.play('move');
+    dirty = true;
   };
   const pause = () => {
     if (phase !== 'fight' || bot) return;
@@ -244,10 +311,20 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<Game> {
   const handle = (action: GameAction, realMs: number) => {
     if (action === 'suspend') return pause();
     if (action === 'pause') return phase === 'paused' ? resume() : pause();
+    if (action === 'tuning') {
+      tuningOpen = !tuningOpen;
+      dirty = true;
+      return;
+    }
+    if (phase === 'intro') return STRIKES.includes(action) ? endIntro() : undefined;
     if (phase !== 'fight') {
       if (action === 'confirm') return phase === 'paused' ? resume() : start();
       if (phase !== 'end' && (action === 'left' || action === 'right')) shiftDifficulty(action === 'left' ? -1 : 1);
       return;
+    }
+    if (drill && (action === 'up' || action === 'down')) {
+      const step = action === 'up' ? -1 : 1;
+      return chooseDrill(DRILLS[(DRILLS.indexOf(drill) + step + DRILLS.length) % DRILLS.length]!);
     }
     const { combat, menu } = session;
     // Heure de l'appui, ramenée au temps du combat.
@@ -293,8 +370,9 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<Game> {
   };
 
   const hintsFor = ({ combat, bossTurns, heroStrikes }: Session): GameView['hints'] => {
-    if (combat.state.status === 'boss') return bossTurns <= HINT_TURNS || touch ? 'defend' : null;
-    if (combat.state.status === 'acting' && combat.swing) return heroStrikes <= HINT_STRIKES || touch ? 'strike' : null;
+    const fingers = touch || input.device === 'touch';
+    if (combat.state.status === 'boss') return drill || bossTurns <= HINT_TURNS || fingers ? 'defend' : null;
+    if (combat.state.status === 'acting' && combat.swing) return heroStrikes <= HINT_STRIKES || fingers ? 'strike' : null;
     return null;
   };
 
@@ -312,6 +390,8 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<Game> {
       hints: hintsFor(session),
       answers: cue?.accepts ?? [],
       device: input.device,
+      drill,
+      tuning: tuningOpen,
       options,
     };
   };
@@ -336,14 +416,16 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<Game> {
     const rules = DIFFICULTIES[combat.difficulty];
     const slowed = phase === 'fight' ? focusAt(combat.cue, combat.now, rules.focus) : 1;
     tempo.focus(slowed);
+    audio.muffle(slowed < 1);
     rig.camera.focus(slowed < 1 && !options.reduced ? 1 : 0);
     tempo.update(realNow);
     const dt = clock.tick(realNow);
+    if (phase === 'intro' && clock.now >= introEnd) endIntro();
     if (phase === 'fight') {
       session.advance(dt);
       if (clock.now >= endAt) setPhase('end');
     }
-    session.director.update();
+    session.director.update(dt);
     session.spectacle.update();
     showRing(rules.ring);
     rig.update(dt, clock.now);
@@ -366,17 +448,45 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<Game> {
       return () => listeners.delete(listener);
     },
     view: () => snapshot,
-    start,
-    resume,
+    start() {
+      start();
+      publish();
+    },
+    train() {
+      begin('slash');
+      publish();
+    },
+    chooseDrill(next) {
+      chooseDrill(next);
+      publish();
+    },
+    quit() {
+      quit();
+      publish();
+    },
+    resume() {
+      resume();
+      publish();
+    },
     choose(index) {
       if (phase !== 'fight') return;
       pickAction(() => session.menu.choose(index), true);
+      publish();
     },
     hover(index) {
-      if (session.menu.view()?.index !== index) pickAction(() => session.menu.hover(index), false);
+      if (session.menu.view()?.index !== index) {
+        pickAction(() => session.menu.hover(index), false);
+        publish();
+      }
     },
-    defend: (kind, realMs) => handle(kind, realMs),
-    strike: realMs => handle('tap', realMs),
+    defend(kind, realMs) {
+      handle(kind, realMs);
+      publish();
+    },
+    strike(realMs) {
+      handle('tap', realMs);
+      publish();
+    },
     setDifficulty(level) {
       setDifficulty(level);
       publish();
