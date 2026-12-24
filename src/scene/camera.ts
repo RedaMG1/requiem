@@ -60,6 +60,15 @@ const SHOTS: Record<Shot, (at: Vector3, boss: Vector3) => Pose> = {
   end: () => ({ from: v(-4.4, 1.6, 9.4), to: v(0.4, 2.6, -2), fov: 0.8 }),
 };
 
+/** Les cadrages sont pensés pour un écran au moins aussi large que ça. */
+const NARROW = 1.5;
+/**
+ * Ouvre le cadre sur un écran étroit. À mi-chemin entre garder la hauteur, qui coupe les côtés,
+ * et garder la largeur, qui déforme tout.
+ */
+export const frameFov = (fov: number, aspect: number): number =>
+  aspect >= NARROW ? fov : 2 * Math.atan(Math.tan(fov / 2) * Math.sqrt(NARROW / aspect));
+
 const ease = (t: number) => t * t * (3 - 2 * t);
 
 export function createCameraRig(scene: Scene, homeOf: (actor: ActorId) => Vector3, bossNow: () => Vector3): CameraRig {
@@ -121,7 +130,7 @@ export function createCameraRig(scene: Scene, homeOf: (actor: ActorId) => Vector
       const shake = v(Math.sin(t * 61) * jolt, Math.sin(t * 73 + 1) * jolt, 0);
       camera.position.copyFrom(current.from).addInPlace(drift).addInPlace(shake);
       camera.setTarget(current.to.add(shake.scale(0.5)));
-      camera.fov = current.fov * (1 - 0.055 * tight - 0.05 * kick * kick);
+      camera.fov = frameFov(current.fov * (1 - 0.055 * tight - 0.05 * kick * kick), scene.getEngine().getScreenAspectRatio());
     },
   };
 }

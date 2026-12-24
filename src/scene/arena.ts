@@ -14,11 +14,12 @@ import { CreateLathe } from '@babylonjs/core/Meshes/Builders/latheBuilder';
 import { CreatePlane } from '@babylonjs/core/Meshes/Builders/planeBuilder';
 import { CreateTube } from '@babylonjs/core/Meshes/Builders/tubeBuilder';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
+import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import '@babylonjs/core/Meshes/thinInstanceMesh';
 import { ParticleSystem } from '@babylonjs/core/Particles/particleSystem';
 import '@babylonjs/core/Particles/particleSystemComponent';
 import { Scene } from '@babylonjs/core/scene';
-import type { Rng } from '../core/rng';
+import { createRng, type Rng } from '../core/rng';
 import { loadModel, setSurface } from './actor';
 import { createMaterial } from './materials';
 
@@ -147,38 +148,62 @@ function createRoseWindow(scene: Scene): Mesh {
   plane.position.set(0, 10.4, -20);
   plane.material = material;
 
-  // Faisceaux pâles qui descendent vers le boss.
-  const beamTexture = new DynamicTexture('beam', { width: 64, height: 256 }, scene, true);
-  const beam = beamTexture.getContext() as unknown as CanvasRenderingContext2D;
-  for (let x = 0; x < 64; x++) {
-    const side = Math.sin((x / 63) * Math.PI) ** 2;
-    const fade = beam.createLinearGradient(0, 0, 0, 256);
-    fade.addColorStop(0, `rgba(150,180,205,${0.55 * side})`);
-    fade.addColorStop(1, 'rgba(150,180,205,0)');
-    beam.fillStyle = fade;
-    beam.fillRect(x, 0, 1, 256);
-  }
-  beamTexture.hasAlpha = true;
-  beamTexture.update(true);
-  const beamMaterial = new StandardMaterial('beam', scene);
-  beamMaterial.disableLighting = true;
-  beamMaterial.emissiveTexture = beamTexture;
-  beamMaterial.opacityTexture = beamTexture;
-  beamMaterial.emissiveColor = Color3.Black();
-  beamMaterial.alpha = 0.3;
-  beamMaterial.alphaMode = Constants.ALPHA_ADD;
-  beamMaterial.backFaceCulling = false;
-  beamMaterial.disableDepthWrite = true;
-  beamMaterial.fogEnabled = false;
-  for (const [x, lean, width] of [[-3.1, 0.12, 2.2], [-0.4, 0.02, 3], [2.6, -0.1, 2]] as const) {
-    const shaft = CreatePlane('beam', { width, height: 17 }, scene);
-    shaft.position.set(x, 4.6, -10.5);
-    shaft.rotation.set(-0.72, 0, lean);
-    shaft.material = beamMaterial;
-    shaft.freezeWorldMatrix();
-  }
   plane.freezeWorldMatrix();
   return plane;
+}
+
+/** Rais de lumière pâle, de la rosace jusqu’au sol de la nef. Un seul dessin. Rend de quoi les faire vivre. */
+function createShafts(scene: Scene, rng: Rng): (nowMs: number) => void {
+  const texture = new DynamicTexture('shaft', { width: 32, height: 256 }, scene, true);
+  const ctx = texture.getContext() as unknown as CanvasRenderingContext2D;
+  for (let x = 0; x < 32; x++) {
+    const side = Math.sin((x / 31) * Math.PI) ** 2;
+    const fade = ctx.createLinearGradient(0, 0, 0, 256);
+    for (const [at, strength] of [[0, 0], [0.12, 0.75], [0.3, 1], [0.7, 0.4], [1, 0]] as const) fade.addColorStop(at, `rgba(150,182,210,${strength * side})`);
+    ctx.fillStyle = fade;
+    ctx.fillRect(x, 0, 1, 256);
+  }
+  texture.hasAlpha = true;
+  texture.update(true);
+
+  const positions: number[] = [];
+  const colors: number[] = [];
+  const uvs: number[] = [];
+  const indices: number[] = [];
+  const COUNT = 9;
+  for (let i = 0; i < COUNT; i++) {
+    const x = ((i + 0.5) / COUNT - 0.5) * 11 + (rng.next() - 0.5) * 0.9;
+    const top = { x, y: 9.2 + Math.cos(x * 0.24) * 2.6, z: -19, half: 0.35 + rng.next() * 0.3 };
+    const foot = { x: x * 1.35 + (rng.next() - 0.5) * 1.6, y: -0.4, z: -1 + rng.next() * 6, half: 0.9 + rng.next() * 0.9 };
+    const first = positions.length / 3;
+    for (const [end, v] of [[top, 1], [foot, 0]] as const) {
+      positions.push(end.x - end.half, end.y, end.z, end.x + end.half, end.y, end.z);
+      uvs.push(0, v, 1, v);
+    }
+    const strength = 0.45 + rng.next() * 0.55;
+    for (let k = 0; k < 4; k++) colors.push(1, 1, 1, strength);
+    indices.push(first, first + 1, first + 2, first + 1, first + 3, first + 2);
+  }
+  const data = new VertexData();
+  Object.assign(data, { positions, colors, uvs, indices });
+  const mesh = new Mesh('shafts', scene);
+  data.applyToMesh(mesh);
+  mesh.hasVertexAlpha = true;
+  mesh.isPickable = false;
+  mesh.freezeWorldMatrix();
+  const material = new StandardMaterial('shafts', scene);
+  material.disableLighting = true;
+  material.emissiveTexture = texture;
+  material.opacityTexture = texture;
+  material.emissiveColor = Color3.Black();
+  material.alphaMode = Constants.ALPHA_ADD;
+  material.backFaceCulling = false;
+  material.disableDepthWrite = true;
+  material.fogEnabled = false;
+  mesh.material = material;
+  return nowMs => {
+    material.alpha = 0.3 + 0.05 * Math.sin(nowMs * 0.00037) + 0.03 * Math.sin(nowMs * 0.00091 + 2);
+  };
 }
 
 /** Hautes lancettes des bas-côtés, entre les colonnes : de la profondeur là où il n'y avait que du noir. */
@@ -358,6 +383,7 @@ export async function createArena(scene: Scene, rng: Rng): Promise<Arena> {
   const rose = createRoseWindow(scene);
   const lancets = createLancets(scene);
   createDust(scene);
+  const shine = createShafts(scene, createRng(12));
 
   const ambient = new HemisphericLight('ambient', new Vector3(0, 1, 0), scene);
   ambient.diffuse = new Color3(0.3, 0.27, 0.34);
@@ -399,6 +425,7 @@ export async function createArena(scene: Scene, rng: Rng): Promise<Arena> {
       const t = nowMs * 0.001;
       const flicker = (i: number) => 0.93 + 0.05 * Math.sin(t * 7.3 + i * 2) + 0.03 * Math.sin(t * 17.1 + i * 5);
       const warmth = 0.12 + 0.88 * glow;
+      shine(nowMs);
       ambient.intensity = 0.32 + 0.22 * glow;
       back.intensity = 3.6;
       key.intensity = 760 * warmth * flicker(0);

@@ -19,6 +19,7 @@ test('du titre à la victoire, puis un nouveau combat intact', async ({ page }) 
   await begin(page);
   await expect(page.getByRole('dialog', { name: 'Victoire' })).toBeVisible({ timeout: 100_000 });
   await expect(page.getByRole('dialog')).toContainText('Coups reçus');
+  await expect(page.getByRole('dialog')).toContainText(/Rang [SABC] Nouveau record/);
   await page.getByRole('button', { name: 'Recommencer' }).click();
   await expect(page.getByRole('meter', { name: 'Vie du boss' })).toBeVisible();
   const state = await page.evaluate(() => {
@@ -112,6 +113,27 @@ test('les réglages restent après un rechargement, et tous les sons se chargent
   await page.waitForTimeout(1500);
   expect(late).toEqual([]);
   expect(warnings).toEqual([]);
+});
+
+test('le record et la luminosité restent, et les flèches règlent le curseur choisi', async ({ page }) => {
+  await open(page, 'seed=1&bot=expert&speed=12&bossHp=200');
+  await expect(page.getByText('Ton record')).toHaveCount(0);
+  await begin(page);
+  await expect(page.getByRole('dialog', { name: 'Victoire' })).toBeVisible({ timeout: 60_000 });
+  await page.getByRole('button', { name: 'Écran titre' }).click();
+  await expect(page.getByText(/Ton record : rang [SABC], en 0 min/)).toBeVisible();
+  const light = page.getByRole('slider', { name: 'Luminosité' });
+  await light.focus();
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  await expect(light).toHaveValue('1.2');
+  // Le niveau, lui, n'a pas bougé.
+  await expect(page.getByRole('radio', { name: 'Normal' })).toBeChecked();
+  await open(page, 'seed=1');
+  await expect(light).toHaveValue('1.2');
+  await expect(page.getByText(/Ton record/)).toBeVisible();
+  await page.getByRole('radio', { name: 'Maître' }).check({ force: true });
+  await expect(page.getByText(/Ton record/)).toHaveCount(0);
 });
 
 test('le niveau se choisit aux flèches ou à la souris, et reste après un rechargement', async ({ page }) => {

@@ -61,6 +61,10 @@ const PAD_MAX_AGE_MS = 60;
 const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement && (target.isContentEditable || target.matches('input:not([type=checkbox], [type=radio], [type=range]), textarea, select'));
 
+/** Un curseur choisi au clavier se règle avec les flèches. */
+const isSliding = (target: EventTarget | null, code: string) =>
+  code.startsWith('Arrow') && target instanceof HTMLElement && target.matches('input[type=range]');
+
 export function createInput(target: Window, { wake, surface, device: guess = 'keyboard' }: InputOptions = {}): Input {
   let queue: TimedAction[] = [];
   const held = new Set<number>();
@@ -76,7 +80,7 @@ export function createInput(target: Window, { wake, surface, device: guess = 'ke
     'keydown',
     event => {
       const actions = KEYS[event.code];
-      if (!actions || event.ctrlKey || event.metaKey || event.altKey || isTyping(event.target)) return;
+      if (!actions || event.ctrlKey || event.metaKey || event.altKey || isTyping(event.target) || isSliding(event.target, event.code)) return;
       event.preventDefault();
       device = 'keyboard';
       if (event.repeat) return;

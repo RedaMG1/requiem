@@ -9,10 +9,10 @@ import { Tuning } from './Tuning';
 type Status = { kind: 'loading' } | { kind: 'ready'; game: Game } | { kind: 'error'; message: string };
 
 function Interface({ game }: { game: Game }) {
-  const { phase, combat, menu, feedback, attack, hints, answers, device, drill, tuning, options } = useSyncExternalStore(game.subscribe, game.view);
+  const { phase, combat, menu, feedback, attack, hints, answers, device, drill, tuning, options, best, result } = useSyncExternalStore(game.subscribe, game.view);
   if (phase === 'intro') return <Opening />;
-  if (phase === 'title') return <Title game={game} options={options} />;
-  if (phase === 'end') return <Summary state={combat} game={game} />;
+  if (phase === 'title') return <Title game={game} options={options} best={best} />;
+  if (phase === 'end') return <Summary state={combat} game={game} result={result} />;
   return (
     <>
       <div className="hud" data-status={combat.status} data-training={drill !== null || undefined}>

@@ -2,7 +2,8 @@ import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { createCombat, type Combat, type CombatStart, type CombatState } from './core/combat';
 import type { ActorId, DefenseKind } from './core/types';
 import { BOSS_ATTACKS, type BossAttackId } from './data/boss';
-import { DIFFICULTIES, DIFFICULTY_IDS, type DifficultyId } from './data/difficulty';
+import { rankOf, type Best, type Rank } from './core/rank';
+import { DIFFICULTIES, DIFFICULTY_IDS, isFactory, type DifficultyId } from './data/difficulty';
 import { createAutoplay } from './dev/autoplay';
 import { createClock } from './input/clock';
 import { createInput, type Device, type GameAction } from './input/input';
@@ -16,6 +17,7 @@ import { focusAt, ringAt } from './scene/focus';
 import { createSpectacle, type Spectacle } from './scene/spectacle';
 import { createQuality, LEVELS, startLevel } from './scene/quality';
 import { createTempo } from './scene/tempo';
+import { createSaves, type Options } from './saves';
 import { createFeedback, type Feedback, type FeedbackQueue } from './ui/feedback';
 import { createMenu, type Menu, type MenuView } from './ui/menu';
 
@@ -45,13 +47,10 @@ export interface GameView {
   /** Panneau de réglage ouvert (touche T) : ce que la machine arrive à tenir. */
   tuning: { fps: number; quality: string } | null;
   options: Options;
-}
-
-export interface Options {
-  sound: boolean;
-  /** Coupe secousses, flashs, arrêts sur image et ralentis. */
-  reduced: boolean;
-  difficulty: DifficultyId;
+  /** Meilleur combat gagné au niveau choisi. */
+  best: Best | undefined;
+  /** Rang du combat qui vient d'être gagné. `record` : il bat l'ancien. */
+  result: { rank: Rank; record: boolean } | null;
 }
 
 export interface Game {
@@ -71,6 +70,7 @@ export interface Game {
   strike(realMs: number): void;
   toggle(option: 'sound' | 'reduced'): void;
   setDifficulty(level: DifficultyId): void;
+  setBrightness(value: number): void;
   dispose(): void;
 }
 
@@ -102,26 +102,11 @@ interface Session {
   bossTurns: number;
   heroStrikes: number;
   attack: BossAttackId | null;
-}
-
-const OPTIONS_KEY = 'requiem.options';
-
-/** Les réglages du joueur sont gardés dans son navigateur, quand il le permet. */
-function loadOptions(): Options {
-  const defaults: Options = { sound: true, difficulty: 'normal', reduced: matchMedia('(prefers-reduced-motion: reduce)').matches };
-  try {
-    const saved = { ...defaults, ...(JSON.parse(localStorage.getItem(OPTIONS_KEY) ?? '{}') as Partial<Options>) };
-    return DIFFICULTY_IDS.includes(saved.difficulty) ? saved : { ...saved, difficulty: defaults.difficulty };
-  } catch {
-    return defaults;
-  }
-}
-function saveOptions(options: Options) {
-  try {
-    localStorage.setItem(OPTIONS_KEY, JSON.stringify(options));
-  } catch {
-    // Navigation privée ou stockage plein : le réglage vaut pour cette partie.
-  }
+  /** Le plus facile des niveaux joués pendant ce combat. */
+  easiest: DifficultyId;
+  /** Vrai si le panneau d'essai a changé les règles pendant ce combat. */
+  tuned: boolean;
+  result: GameView['result'];
 }
 
 /** Relie l'horloge, les commandes, le moteur de combat, la scène et l'interface. */
@@ -143,7 +128,9 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<Game> {
   await Promise.all([rehearse(), audio.ready]);
   // Seulement maintenant : un appui pendant le chargement ne doit rien lancer.
   const input = createInput(window, { surface: canvas, wake: () => respond(), device: touch ? 'touch' : 'keyboard' });
-  let options = loadOptions();
+  const saves = createSaves({ getItem: key => localStorage.getItem(key), setItem: (key, value) => localStorage.setItem(key, value) });
+  let options = saves.options(matchMedia('(prefers-reduced-motion: reduce)').matches);
+  rig.setBrightness(options.brightness);
   audio.setMuted(!options.sound);
 
   let introEnd = 0;
@@ -212,16 +199,24 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<Game> {
       bossTurns: 0,
       heroStrikes: 0,
       attack: null,
+      easiest: options.difficulty,
+      tuned: false,
+      result: null,
     };
     combat.on(event => {
       dirty = true;
       feedback.push(event, clock.now);
+      created.tuned ||= !isFactory(combat.difficulty);
       if (event.type === 'bossAttack') {
         created.bossTurns += 1;
         created.attack = event.attack;
       }
       if (event.type === 'turn' || event.type === 'counter') created.attack = null;
       if (event.type === 'heroAction' && combat.swing) created.heroStrikes += 1;
+      if (event.type === 'victory' && !drill) {
+        const rank = rankOf(combat.state.stats);
+        created.result = { rank, record: !created.tuned && saves.keepBest(created.easiest, { rank, ms: combat.state.stats.elapsedMs }) };
+      }
       if (event.type === 'victory' || event.type === 'defeat') endAt = clock.now + END_DELAY_MS;
     });
     return created;
@@ -356,11 +351,15 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<Game> {
     publish();
   };
 
-  const setDifficulty = (level: DifficultyId) => {
-    options = { ...options, difficulty: level };
-    saveOptions(options);
-    session.combat.setDifficulty(level);
+  const change = (some: Partial<Options>) => {
+    options = { ...options, ...some };
+    saves.keepOptions(options);
     dirty = true;
+  };
+  const setDifficulty = (level: DifficultyId) => {
+    change({ difficulty: level });
+    session.combat.setDifficulty(level);
+    if (DIFFICULTY_IDS.indexOf(level) < DIFFICULTY_IDS.indexOf(session.easiest)) session.easiest = level;
   };
   const shiftDifficulty = (step: number) => {
     const next = DIFFICULTY_IDS[DIFFICULTY_IDS.indexOf(options.difficulty) + step];
@@ -393,6 +392,8 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<Game> {
       drill,
       tuning: tuningOpen ? { fps: Math.round(quality.fps), quality: LEVELS[quality.level]!.name } : null,
       options,
+      best: saves.best(options.difficulty),
+      result: session.result,
     };
   };
   snapshot = takeSnapshot();
@@ -493,10 +494,13 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<Game> {
       publish();
     },
     toggle(option) {
-      options = { ...options, [option]: !options[option] };
-      saveOptions(options);
+      change({ [option]: !options[option] });
       audio.setMuted(!options.sound);
-      dirty = true;
+      publish();
+    },
+    setBrightness(value) {
+      change({ brightness: value });
+      rig.setBrightness(value);
       publish();
     },
     dispose() {

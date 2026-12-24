@@ -1,7 +1,7 @@
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { describe, expect, test, vi } from 'vitest';
 import { createCombat, type Combat, type CombatStart } from '../src/core/combat';
-import { HERO_IDS, type ActorId } from '../src/core/types';
+import { HERO_IDS, type ActorId, type HeroId } from '../src/core/types';
 import type { BossAttackId } from '../src/data/boss';
 import { createAutoplay } from '../src/dev/autoplay';
 import { createDirector } from '../src/scene/director';
@@ -28,8 +28,9 @@ function fakeRig() {
   };
   const actors = { duelist: actor('duelist'), colossus: actor('colossus'), mage: actor('mage'), boss: actor('boss') };
   const camera = { blend: vi.fn(), cut: vi.fn(), shake: vi.fn(), punch: vi.fn(), focus: vi.fn(), update: vi.fn() };
-  const rig = { actors, homes: HOMES, facing: (id: ActorId) => (id === 'boss' ? 0 : Math.PI), camera, candles: { setLit: vi.fn() }, costumes: { boss: { setCracks: vi.fn() } } };
-  return { rig: rig as unknown as SceneRig, actors, camera };
+  const gaze: Record<ActorId, ActorId | null> = { duelist: 'boss', colossus: 'boss', mage: 'boss', boss: null };
+  const rig = { actors, gaze, homes: HOMES, facing: (id: ActorId) => (id === 'boss' ? 0 : Math.PI), camera, candles: { setLit: vi.fn() }, costumes: { boss: { setCracks: vi.fn() } } };
+  return { rig: rig as unknown as SceneRig, actors, camera, gaze };
 }
 
 describe('« Réduire les effets »', () => {
@@ -164,4 +165,50 @@ test.each<[string, BossAttackId[]]>([
     }
     expect(['victory', 'defeat']).toContain(combat.state.status);
   }
+});
+
+describe('regards', () => {
+  const watch = (start: CombatStart, opening: BossAttackId[] = ['slash']) => {
+    const combat = createCombat({ seed: 1, start, opening });
+    const { rig, gaze } = fakeRig();
+    createDirector(rig, combat, () => false);
+    let targets: readonly HeroId[] = [];
+    combat.on(e => { if (e.type === 'bossAttack') targets = e.targets; });
+    combat.advance(0);
+    return { combat, gaze, targets };
+  };
+  test('au tour d’un héros, le boss le surveille', () => {
+    expect(watch({ actor: 'mage' }).gaze.boss).toBe('mage');
+  });
+  test('il fixe celui qu’il va frapper', () => {
+    const { gaze, targets } = watch({ actor: 'boss' });
+    expect(targets).toHaveLength(1);
+    expect(gaze.boss).toBe(targets[0]);
+  });
+  test('un coup pour tous : il regarde devant lui', () => {
+    expect(watch({ actor: 'boss' }, ['sweep']).gaze.boss).toBeNull();
+  });
+  test('brisé, il baisse la tête, puis reprend sa garde', () => {
+    const { gaze, combat } = watch({ actor: 'boss', rupture: 95 });
+    combat.advance(860);
+    combat.press('parry', combat.now);
+    while (!combat.state.boss.broken) combat.advance(10);
+    expect(gaze.boss).toBeNull();
+    for (let i = 0; i < 4000 && combat.state.boss.broken; i++) {
+      if (combat.state.status === 'hero') combat.command({ type: 'attack' });
+      combat.advance(10);
+      if (combat.state.boss.broken) expect(gaze.boss).toBeNull();
+    }
+    expect(gaze.boss).not.toBeNull();
+  });
+  test('un héros à terre ne regarde plus rien, relevé il regarde le boss', () => {
+    const { gaze, combat } = watch({ actor: 'boss', hp: { duelist: 10, colossus: 10, mage: 10 }, ap: { duelist: 9, colossus: 9, mage: 9 } });
+    combat.advance(1500);
+    const fallen = HERO_IDS.find(id => combat.state.heroes[id].hp === 0)!;
+    expect(gaze[fallen]).toBeNull();
+    while (combat.state.status !== 'hero') combat.advance(10);
+    expect(combat.command({ type: 'revive', target: fallen })).toBe(true);
+    for (let i = 0; i < 300; i++) combat.advance(10);
+    expect(gaze[fallen]).toBe('boss');
+  });
 });

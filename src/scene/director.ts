@@ -255,6 +255,7 @@ export function createDirector(rig: SceneRig, combat: Combat, reduced: () => boo
     const { hits } = BOSS_ATTACKS[attack];
     const everyone = hits.every(h => HITS_EVERYONE[h.kind]);
     const target = everyone ? 'duelist' : targets[0]!;
+    rig.gaze.boss = everyone ? null : target;
     const current: Volley = {
       target,
       // La lame s'abat avant que l'onde n'atteigne les héros.
@@ -346,8 +347,9 @@ export function createDirector(rig: SceneRig, combat: Combat, reduced: () => boo
     switch (event.type) {
       case 'turn':
         volley = null;
-        if (event.actor !== 'boss') rig.camera.blend('heroMenu', event.actor, 750);
-        return;
+        if (event.actor === 'boss') return;
+        if (!combat.state.boss.broken) rig.gaze.boss = event.actor;
+        return rig.camera.blend('heroMenu', event.actor, 750);
       case 'heroAction':
         return heroAction(event.hero, event.command, event.impactsMs, event.endMs);
       case 'bossAttack':
@@ -375,16 +377,19 @@ export function createDirector(rig: SceneRig, combat: Combat, reduced: () => boo
       }
       case 'down':
         scripts.delete(event.hero);
+        rig.gaze[event.hero] = null;
         place(event.hero, rig.homes[event.hero]);
         bend(event.hero, 0, 0);
         actor(event.hero).play('Death_A', { fadeMs: 60 });
         if (volley?.target === event.hero) cancelStrikes(volley);
         return;
       case 'revived':
+        rig.gaze[event.hero] = 'boss';
         actor(event.hero).play('Lie_StandUp', { fadeMs: 80, speed: 2 });
         return void run(event.hero, 1150, () => {});
       case 'counter': {
         const { counter, melee } = HERO_MOVES[event.hero];
+        rig.gaze.boss = event.hero;
         rig.camera.blend(melee ? 'counter' : 'heroAttack', event.hero, 260);
         // Déséquilibré, il reste au contact jusqu'à ce que le coup parte.
         scripts.delete('boss');
@@ -396,15 +401,18 @@ export function createDirector(rig: SceneRig, combat: Combat, reduced: () => boo
         if (combat.state.boss.hp > 0) stagger(event.amount, event.counter);
         return;
       case 'enrage':
+        rig.gaze.boss = null;
         rig.camera.blend('enrage', 'boss', 700);
         actor('boss').play('Taunt_Longer', { fadeMs: 260 });
         return void run('boss', event.endMs, t => {
           rig.costumes.boss.setCracks(Math.min(1, Math.max(0, (t - 900) / 700)));
         });
       case 'broken':
+        rig.gaze.boss = null;
         rig.camera.blend('broken', 'boss', 640);
         return kneel(event.endMs);
       case 'recovered':
+        rig.gaze.boss = 'duelist';
         rig.camera.blend('bossTurn', 'duelist', 700);
         actor('boss').play('Sit_Floor_StandUp', { fadeMs: 120, speed: 1.35 });
         return void run('boss', event.endMs, t => {
@@ -412,12 +420,14 @@ export function createDirector(rig: SceneRig, combat: Combat, reduced: () => boo
           bend('boss', KNEEL.crouch * p, KNEEL.lean * p);
         });
       case 'victory':
+        rig.gaze.boss = null;
         scripts.delete('boss');
         for (const id of HERO_IDS) if (standing(id)) goHome(id, 760);
         bend('boss', 0, 0);
         actor('boss').play('Death_C_Skeletons', { fadeMs: 120, speed: 0.8 });
         return rig.camera.blend('end', 'boss', 1600);
       case 'defeat':
+        rig.gaze.boss = null;
         goHome('boss', 1100);
         return rig.camera.blend('title', 'boss', 1800);
     }

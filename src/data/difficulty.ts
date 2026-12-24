@@ -34,3 +34,8 @@ export const DIFFICULTIES: Record<DifficultyId, Difficulty> = {
     window: { parry: 130, dodge: 260, jump: 300 }, lateGrace: 40, focus: 1, ring: false, damage: 1,
   },
 };
+
+const FACTORY = structuredClone(DIFFICULTIES);
+/** Vrai si le panneau d’essai n’a rien changé à ce niveau. */
+export const isFactory = (id: DifficultyId) => JSON.stringify(DIFFICULTIES[id]) === JSON.stringify(FACTORY[id]);
+export const resetDifficulty = (id: DifficultyId) => Object.assign(DIFFICULTIES[id], structuredClone(FACTORY[id]));

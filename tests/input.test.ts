@@ -146,3 +146,17 @@ test.each(['radio', 'checkbox', 'range'])('un réglage « %s » sélectionné ne
   expect(actions()).toEqual(['confirm', 'pause', 'parry']);
   field.remove();
 });
+test('un curseur choisi garde les flèches pour lui, et rien d’autre', () => {
+  const slider = document.body.appendChild(Object.assign(document.createElement('input'), { type: 'range' }));
+  const press = (code: string) => {
+    const event = new KeyboardEvent('keydown', { code, bubbles: true, cancelable: true });
+    slider.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+  expect(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].map(press)).toEqual([false, false, false, false]);
+  expect(actions()).toEqual([]);
+  expect(press('KeyF')).toBe(true);
+  expect(press('Escape')).toBe(true);
+  expect(actions()).toEqual(['parry', 'pause']);
+  slider.remove();
+});

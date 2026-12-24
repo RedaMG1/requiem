@@ -3,13 +3,14 @@ import '@babylonjs/core/Animations/animatable';
 import { LoadAssetContainerAsync } from '@babylonjs/core/Loading/sceneLoader';
 import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
-import { Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
 import { readFile } from '../files';
 import type { ArmBones } from './garment';
+import { easeGaze, gazeTo } from './gaze';
 import type { Weapon } from './weapons';
 
 export interface PlayOptions {
@@ -22,6 +23,7 @@ export interface PlayOptions {
 
 export interface ActorView {
   readonly root: TransformNode;
+  /** Tête, regard compris : la coiffe s’y accroche. */
   readonly head: TransformNode;
   readonly hand: TransformNode;
   readonly chest: TransformNode;
@@ -38,7 +40,8 @@ export interface ActorView {
   /** Fléchit le corps, de 0 à 1 : la robe reste au sol et le torse descend. */
   crouch: number;
   duration(clip: string): number;
-  update(dtMs: number): void;
+  /** `watched` : ce que le personnage suit des yeux. */
+  update(dtMs: number, watched: Vector3 | null): void;
 }
 
 export interface ActorDef {
@@ -107,7 +110,11 @@ export async function createActor(scene: Scene, def: ActorDef, weapon: Weapon): 
     if (!node) throw new Error(`${def.model} : nœud « ${name} » absent`);
     return node;
   };
-  const head = find('head');
+  const skull = find('head');
+  const head = new TransformNode(`${def.model}-gaze`, scene);
+  head.parent = skull;
+  const toHead = new Matrix();
+  const seen = new Vector3();
   const hand = find('handslot.r');
   const chest = find('chest');
   for (const name of ['lowerarm.l', 'lowerarm.r', 'wrist.l', 'wrist.r']) find(name).position.scaleInPlace(def.reach);
@@ -174,7 +181,7 @@ export async function createActor(scene: Scene, def: ActorDef, weapon: Weapon): 
       if (top?.group.name !== clip || !top.manual) push(clip, { seconds, speed: 1, loop: false, manual: true }, fade);
       layers.at(-1)!.seconds = seconds;
     },
-    update(dtMs) {
+    update(dtMs, watched) {
       const top = layers.at(-1);
       if (!top) return;
       top.weight = Math.min(1, top.weight + dtMs / fadeMs);
@@ -199,6 +206,12 @@ export async function createActor(scene: Scene, def: ActorDef, weapon: Weapon): 
       const height = Vector3.Distance(chest.getAbsolutePosition(), posture.getAbsolutePosition()) / def.scale;
       const standing = Math.min(1, Math.max(0, (chest.getAbsolutePosition().y / def.scale - posture.position.y - LYING) / (UPRIGHT - LYING)));
       posture.position.y = def.lift * standing * Math.min(1, height / UPRIGHT) * (1 - view.crouch * CROUCH_DEPTH);
+      if (watched) {
+        skull.computeWorldMatrix(true).invertToRef(toHead);
+        Vector3.TransformCoordinatesToRef(watched, toHead, seen);
+      }
+      const { yaw, pitch } = gazeTo(watched && seen);
+      head.rotation.set(easeGaze(head.rotation.x, pitch, dtMs), easeGaze(head.rotation.y, yaw, dtMs), 0);
     },
   };
   view.play(def.idle, { loop: true, fadeMs: 0 });

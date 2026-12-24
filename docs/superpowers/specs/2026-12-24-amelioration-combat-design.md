@@ -77,6 +77,24 @@ Limites vérifiées par `scripts/perf`, sur le combat complet : 90 dessins par i
 - **Ouverture** de 3,4 s, qu'on peut passer : la nef est noire, les bougies s'allument une à une et la caméra monte jusqu'au visage du Veilleur.
 - Un coup reçu laisse une trace claire sur la barre de vie, qui se vide ensuite.
 
+- **Regards :** chacun suit des yeux ce qui compte. Le boss regarde celui qu'il va frapper, les héros regardent le boss. La tête tourne de 32° au plus sur le côté, jamais d'un coup. À terre ou brisé, on ne regarde plus rien.
+- **Acier :** le tranchant de chaque lame est plus clair que son plat, pour la suivre des yeux dans le noir.
+
+## 5. Confort et envie de rejouer
+
+- **Luminosité :** un curseur de 70 % à 160 %, par pas de 10, sur l'écran titre et en pause. Gardé dans le navigateur.
+- **Rang :** une victoire reçoit un rang, d'après la part de coups évités.
+
+| Rang | Coups évités | En plus |
+| --- | --- | --- |
+| S | 95 % et plus | un tiers des parades au moins sont parfaites, et il y en a au moins une |
+| A | 85 % et plus | |
+| B | 65 % et plus | |
+| C | toute autre victoire | |
+
+- **Record :** le meilleur combat de chaque niveau est gardé dans le navigateur : d'abord le rang, puis la durée. L'écran titre le montre sous le niveau choisi, et le bilan annonce un nouveau record. L'entraînement ne compte pas, ni un combat dont les réglages ont été changés avec T. Si le niveau a changé en route, le combat compte pour le plus facile des niveaux joués.
+- **Téléphone tenu droit :** le cadre s'élargit pour garder le héros visé à l'image. Le conseil de tourner le téléphone s'efface après quelques secondes. Les lignes du menu font au moins 44 px de haut au doigt.
+
 ## Hors de cette passe
 
 Exploration, histoire, sauvegarde, équipement : inchangé, après validation du combat. Un vrai réglage pour téléphone reste à faire : cette passe le rend jouable, sans plus.

@@ -26,15 +26,16 @@ export interface Weapon {
 /** Ligne d'une lame : hauteur, bord gauche, bord droit, demi-épaisseur. */
 type Row = readonly [y: number, left: number, right: number, thickness: number];
 
-/** Lame à quatre pans, arête au milieu : assez de facettes pour accrocher la lumière des bougies. */
-function blade(scene: Scene, rows: readonly Row[], ridge = 0.5): Mesh {
+/** Bande d’une lame, entre deux lignes qui suivent sa longueur, sur ses deux bords et ses deux faces. */
+function facets(scene: Scene, rows: readonly Row[], ridge: number, from: Line, to: Line): Mesh {
   const positions: number[] = [];
   const indices: number[] = [];
   for (const [side, face] of [[0, 1], [1, 1], [0, -1], [1, -1]] as const) {
     const first = positions.length / 3;
     for (const [y, left, right, thickness] of rows) {
+      const edge = side === 0 ? left : right;
       const middle = left + (right - left) * ridge;
-      positions.push(side === 0 ? left : right, y, 0, middle, y, thickness * face);
+      for (const { inward, depth } of [from, to]) positions.push(edge + (middle - edge) * inward, y, thickness * depth * face);
     }
     const flip = (side === 0) === (face === 1);
     for (let r = 0; r < rows.length - 1; r++) {
@@ -54,7 +55,19 @@ function blade(scene: Scene, rows: readonly Row[], ridge = 0.5): Mesh {
   return mesh;
 }
 
+/** Ligne de la lame : 0 au bord et 1 à l’arête, en largeur et en épaisseur. */
+interface Line {
+  inward: number;
+  depth: number;
+}
+const RIM: Line = { inward: 0, depth: 0 };
+/** Limite entre le tranchant, en pente raide, et le plat. */
+const GROUND: Line = { inward: 0.26, depth: 0.72 };
+const RIDGE: Line = { inward: 1, depth: 1 };
+
 const STEEL = rgb(0.62, 0.6, 0.58);
+/** Le tranchant, affûté : plus clair que le plat, pour suivre la lame dans le noir. */
+const WHETTED = rgb(1, 0.97, 0.92);
 const DARK_STEEL = rgb(0.3, 0.27, 0.25);
 const GOLD = rgb(0.66, 0.42, 0.18);
 const LEATHER = rgb(0.045, 0.024, 0.017);
@@ -68,6 +81,11 @@ export function createWeapon(scene: Scene, id: ActorId, kit: Kit): Weapon {
   const add = (mesh: Mesh, material: PBRMaterial, color: Color3, place?: (mesh: Mesh) => void) => {
     place?.(mesh);
     parts.add(mesh, material, color, node);
+  };
+  /** Lame à arête centrale : deux plats et un tranchant de chaque côté. */
+  const blade = (rows: readonly Row[], color: Color3, ridge = 0.5) => {
+    add(facets(scene, rows, ridge, GROUND, RIDGE), steel, color);
+    add(facets(scene, rows, ridge, RIM, GROUND), steel, WHETTED);
   };
   const rod = (from: number, to: number, bottom: number, top = bottom, sides = 10) => {
     const mesh = CreateCylinder('rod', { height: to - from, diameterBottom: bottom * 2, diameterTop: top * 2, tessellation: sides }, scene);
@@ -93,9 +111,9 @@ export function createWeapon(scene: Scene, id: ActorId, kit: Kit): Weapon {
 
   if (id === 'boss') {
     // Lame d'exécution : longue, large, sans pointe.
-    add(blade(scene, [[0.5, -0.13, 0.13, 0.045], [0.62, -0.185, 0.185, 0.05], [2.2, -0.2, 0.2, 0.042], [3.1, -0.235, 0.235, 0.036], [3.36, -0.22, 0.22, 0.03], [3.45, -0.15, 0.15, 0.012]]), steel, STEEL);
+    blade([[0.5, -0.13, 0.13, 0.045], [0.62, -0.185, 0.185, 0.05], [2.2, -0.2, 0.2, 0.042], [3.1, -0.235, 0.235, 0.036], [3.36, -0.22, 0.22, 0.03], [3.45, -0.15, 0.15, 0.012]], STEEL);
     // Gouttière sombre, et trois ajours près du bout.
-    add(blade(scene, [[0.66, -0.045, 0.045, 0.056], [2.5, -0.04, 0.04, 0.047], [2.58, -0.004, 0.004, 0.04]]), fittings, rgb(0.08, 0.05, 0.04));
+    add(facets(scene, [[0.66, -0.045, 0.045, 0.056], [2.5, -0.04, 0.04, 0.047], [2.58, -0.004, 0.004, 0.04]], 0.5, RIM, RIDGE), fittings, rgb(0.08, 0.05, 0.04));
     for (const y of [2.82, 2.98, 3.14]) {
       add(CreateCylinder('hole', { height: 0.1, diameter: 0.085, tessellation: 12 }, scene), fittings, rgb(0.004, 0.003, 0.003), m => {
         m.rotation.x = Math.PI / 2;
@@ -110,7 +128,7 @@ export function createWeapon(scene: Scene, id: ActorId, kit: Kit): Weapon {
     tip = new Vector3(0, 3.42, 0);
   } else if (id === 'duelist') {
     // Épée fine à garde en croissant.
-    add(blade(scene, [[0.18, -0.034, 0.034, 0.018], [0.3, -0.04, 0.04, 0.018], [1.9, -0.024, 0.024, 0.012], [2.2, -0.0015, 0.0015, 0.002]]), steel, rgb(0.72, 0.68, 0.64));
+    blade([[0.18, -0.034, 0.034, 0.018], [0.3, -0.04, 0.04, 0.018], [1.9, -0.024, 0.024, 0.012], [2.2, -0.0015, 0.0015, 0.002]], rgb(0.72, 0.68, 0.64));
     add(rod(-0.24, 0.14, 0.026, 0.022), fittings, LEATHER);
     for (let i = 0; i < 6; i++) add(collar(-0.19 + i * 0.055, 0.025, 0.008), fittings, GOLD);
     add(tube(Array.from({ length: 15 }, (_, i) => {
@@ -129,9 +147,9 @@ export function createWeapon(scene: Scene, id: ActorId, kit: Kit): Weapon {
       const u = t * 2 - 1;
       return [1.52 + u * 0.58, 0.05 + 0.4 * Math.abs(u) ** 2.2, 0.36 + 0.32 * Math.sqrt(Math.max(0, 1 - u * u)) + 0.09 * Math.abs(u) ** 3, 0.03 * (1 - u * u) + 0.003] as const;
     });
-    add(blade(scene, crescent, 0.38), steel, STEEL);
-    add(blade(scene, [[1.38, -0.05, -0.04, 0.03], [1.52, -0.42, -0.04, 0.034], [1.62, -0.06, -0.04, 0.03]], 0.9), steel, STEEL);
-    add(blade(scene, [[1.86, -0.05, 0.05, 0.03], [2.0, -0.065, 0.065, 0.03], [2.36, -0.001, 0.001, 0.002]]), steel, STEEL);
+    blade(crescent, STEEL, 0.38);
+    blade([[1.38, -0.05, -0.04, 0.03], [1.52, -0.42, -0.04, 0.034], [1.62, -0.06, -0.04, 0.03]], STEEL, 0.9);
+    blade([[1.86, -0.05, 0.05, 0.03], [2.0, -0.065, 0.065, 0.03], [2.36, -0.001, 0.001, 0.002]], STEEL);
     add(rod(1.3, 1.78, 0.06, 0.055, 8), fittings, DARK_STEEL);
     base = new Vector3(0.12, 0.95, 0);
     tip = new Vector3(0.6, 1.85, 0);

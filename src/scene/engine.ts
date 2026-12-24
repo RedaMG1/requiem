@@ -41,6 +41,8 @@ export interface SceneRig {
   readonly costumes: Record<ActorId, Costume>;
   readonly candles: CandleField;
   readonly camera: CameraRig;
+  /** Qui chacun suit des yeux. */
+  readonly gaze: Record<ActorId, ActorId | null>;
   /** Place de chacun au repos. */
   readonly homes: Record<ActorId, Vector3>;
   /** Orientation de chacun au repos. */
@@ -53,6 +55,8 @@ export interface SceneRig {
   reset(): void;
   /** Applique un niveau de `LEVELS`. */
   setQuality(level: number): void;
+  /** Multiplie la lumière de toute l'image. */
+  setBrightness(value: number): void;
   update(dtMs: number, nowMs: number): void;
   render(): void;
   dispose(): void;
@@ -146,6 +150,10 @@ export async function createScene(canvas: HTMLCanvasElement): Promise<SceneRig> 
     const mist = createMist(scene, noise);
     const reflected = [...arena.backdrop, candles.flames, candles.wax, crown.mesh, actors.boss.weapon.blade, ...ids.flatMap(id => costumes[id].silhouette)];
     const homes = Object.fromEntries(ids.map(id => [id, ACTORS[id].position])) as Record<ActorId, Vector3>;
+    const gaze: Record<ActorId, ActorId | null> = { duelist: null, colossus: null, mage: null, boss: null };
+    /** Le visage, un peu au-dessus de la base du cou. */
+    const faceOf = (id: ActorId) => actors[id].head.getAbsolutePosition().add(new Vector3(0, 0.35 * ACTORS[id].scale, 0));
+    const watchedBy = (id: ActorId) => (gaze[id] ? faceOf(gaze[id]) : null);
     const camera = createCameraRig(scene, id => homes[id], () => actors.boss.root.position.clone());
     scene.activeCamera = camera.camera;
     // Un plus, pas une nécessité : sans ces reflets, le jeu reste jouable.
@@ -154,6 +162,7 @@ export async function createScene(canvas: HTMLCanvasElement): Promise<SceneRig> 
     const wet = createWetFloor(scene, noise, reflected);
     const pipeline = createPipeline(scene);
     const image = pipeline.imageProcessing;
+    let brightness = 1;
     const setQuality = (index: number) => {
       const level = LEVELS[index]!;
       engine.setHardwareScalingLevel(sharpness * level.scale);
@@ -168,7 +177,7 @@ export async function createScene(canvas: HTMLCanvasElement): Promise<SceneRig> 
     resize.observe(canvas);
     const update = (dtMs: number, nowMs: number) => {
       for (const id of ids) {
-        actors[id].update(dtMs);
+        actors[id].update(dtMs, watchedBy(id));
         costumes[id].update(dtMs, nowMs);
       }
       camera.update(dtMs, nowMs);
@@ -181,7 +190,7 @@ export async function createScene(canvas: HTMLCanvasElement): Promise<SceneRig> 
       // Pendant l'attente d'un coup, les bords s'assombrissent et la couleur se retire. Un choc éclaire tout.
       const { tension, jolt } = camera;
       image.vignetteWeight = 3.2 + 3.4 * tension;
-      image.exposure = 1.45 + 0.45 * jolt * jolt;
+      image.exposure = (1.45 + 0.45 * jolt * jolt) * brightness;
       if (image.colorCurves) image.colorCurves.globalSaturation = -22 - 40 * tension;
     };
     const project = (id: ActorId) => {
@@ -198,20 +207,25 @@ export async function createScene(canvas: HTMLCanvasElement): Promise<SceneRig> 
         actors[id].root.position.copyFrom(homes[id]);
         actors[id].root.rotation.set(0, ACTORS[id].facing, 0);
         actors[id].crouch = 0;
+        gaze[id] = id === 'boss' ? null : 'boss';
         actors[id].weapon.heat(Color3.Black(), 0);
         actors[id].play(ACTORS[id].idle, { loop: true, fadeMs: 0 });
         costumes[id].setCracks(0);
       }
       candles.setLit(CANDLE_COUNT);
     };
+    reset();
     update(0, 0);
     await scene.whenReadyAsync();
     // Ces matières ne changent plus : inutile de les revérifier à chaque image. L'acier du boss, lui, chauffe.
     for (const material of [cloth, ...Object.values(kit), ...arena.stones.map(m => m.material), candles.wax.material]) material?.freeze();
     return {
-      engine, scene, actors, costumes, candles, camera, homes, project, aimPoint, reset, update,
+      engine, scene, actors, gaze, costumes, candles, camera, homes, project, aimPoint, reset, update,
       facing: id => ACTORS[id].facing,
       setQuality,
+      setBrightness(value) {
+        brightness = value;
+      },
       render: () => scene.render(),
       dispose() {
         resize.disconnect();

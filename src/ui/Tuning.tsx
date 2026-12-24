@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { DIFFICULTIES, type Difficulty, type DifficultyId } from '../data/difficulty';
+import { releaseSlider } from './screens';
+import { DIFFICULTIES, resetDifficulty, type Difficulty, type DifficultyId } from '../data/difficulty';
 
 interface Row {
   label: string;
@@ -18,7 +19,6 @@ const ROWS: readonly Row[] = [
   { label: 'Vitesse du ralenti', min: 0.2, max: 1, step: 0.05, read: d => d.focus, write: (d, v) => { d.focus = v; } },
   { label: 'Dégâts reçus', min: 0, max: 2, step: 0.1, read: d => d.damage, write: (d, v) => { d.damage = v; } },
 ];
-const FACTORY = structuredClone(DIFFICULTIES);
 
 /** Panneau d'essai (touche T) : change le niveau en cours, tout de suite, jusqu'au prochain rechargement. */
 export function Tuning({ level, machine }: { level: DifficultyId; machine: { fps: number; quality: string } }) {
@@ -41,12 +41,12 @@ export function Tuning({ level, machine }: { level: DifficultyId; machine: { fps
       {ROWS.map(({ label, min, max, step, read, write }) => (
         <label key={label}>
           {label} <b>{read(rules)}</b>
-          <input type="range" min={min} max={max} step={step} value={read(rules)} onChange={event => change(() => write(rules, Number(event.target.value)))} />
+          <input type="range" min={min} max={max} step={step} value={read(rules)} onChange={event => change(() => write(rules, Number(event.target.value)))} onPointerUp={releaseSlider} />
         </label>
       ))}
       <div className="row">
         <button type="button" onClick={copy}>{copied ? 'Copié' : 'Copier'}</button>
-        <button type="button" className="quiet" onClick={() => change(() => Object.assign(rules, structuredClone(FACTORY[level])))}>Remettre</button>
+        <button type="button" className="quiet" onClick={() => change(() => resetDifficulty(level))}>Remettre</button>
       </div>
     </aside>
   );
