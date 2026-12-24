@@ -14,7 +14,7 @@ function watch(run: ReturnType<typeof setup>, reduced = false) {
   } satisfies Effects;
   const audio = { ready: Promise.resolve(), unlock: vi.fn(), play: vi.fn(), music: vi.fn(), muffle: vi.fn(), setMuted: vi.fn(), muted: false, dispose: vi.fn() } satisfies Audio;
   const tempo = { hitStop: vi.fn(), slowMo: vi.fn(), focus: vi.fn(), update: vi.fn(), reset: vi.fn() };
-  const camera = { shake: vi.fn(), punch: vi.fn() };
+  const camera = { shake: vi.fn(), punch: vi.fn(), dim: vi.fn() };
   const haptics = { pulse: vi.fn() };
   const spectacle = createSpectacle({ combat: run.combat, effects, audio, tempo, camera, haptics, reduced: () => reduced });
   return { ...run, haptics, effects, audio, tempo, camera, spectacle, sounds: () => audio.play.mock.calls.map(c => c[0] as string) };
@@ -71,9 +71,10 @@ test('parade parfaite : arrêt plus long, son à elle, coup de cadre', () => {
 test('fauche parée : étincelles sur les trois, mais un seul choc', () => {
   const run = watch(bossTurn({ attack: 'sweep' }));
   defend(run.combat, [[1300, 'parry']]);
-  expect(run.effects.sparks).toHaveBeenCalledTimes(3);
+  expect(run.effects.sparks.mock.calls.filter(([on]) => on !== 'boss')).toHaveLength(3);
   expect(run.sounds().filter(s => s === 'parry')).toHaveLength(1);
-  expect(run.tempo.hitStop).toHaveBeenCalledTimes(1);
+  // Puis un choc par héros, pour le contre à trois.
+  expect(run.tempo.hitStop).toHaveBeenCalledTimes(1 + 3);
 });
 test('chaque coup laisse une traînée de la couleur de sa réponse', () => {
   const color = (attack: BossAttackId) => {
@@ -124,6 +125,32 @@ test('contre-attaque : ralenti à 0,35 pendant 600 ms', () => {
   const run = watch(bossTurn({ attack: 'chain', target: 'colossus' }));
   defend(run.combat, [[720, 'parry'], [1220, 'parry'], [2120, 'parry']]);
   expect(run.tempo.slowMo).toHaveBeenCalledWith(0.35, 600);
+  expect(run.camera.dim).not.toHaveBeenCalled();
+});
+test('contre parfait : ralenti plus fort, et l’image s’assombrit autour des lames', () => {
+  const run = watch(bossTurn({ attack: 'slash', target: 'duelist' }));
+  defend(run.combat, [[880, 'parry']]);
+  expect(run.tempo.slowMo).toHaveBeenCalledWith(0.25, 800);
+  expect(run.camera.dim).toHaveBeenCalledTimes(1);
+});
+test('chaque coup d’une attaque a son bruit de lame, et seul le dernier est le plus fort', () => {
+  const run = watch(setup({ actor: 'duelist' }));
+  run.combat.command({ type: 'attack' });
+  while (run.combat.state.status === 'acting') { run.combat.advance(10); run.spectacle.update(); }
+  expect(run.sounds().filter(s => s === 'swing')).toHaveLength(3);
+  expect(run.sounds().filter(s => s === 'slash')).toHaveLength(3);
+  const stops = run.tempo.hitStop.mock.calls.map(c => c[0] as number);
+  expect(stops.at(-1)).toBeGreaterThan(stops[0]!);
+  expect(run.effects.gust.mock.calls.length).toBeGreaterThan(2);
+});
+test('contre à trois : trois traînées au moins et trois chocs', () => {
+  const run = watch(bossTurn({ attack: 'sweep' }));
+  run.combat.advance(1290);
+  run.combat.press('parry', 1290);
+  while (run.combat.state.status === 'boss') { run.combat.advance(10); run.spectacle.update(); }
+  expect(run.sounds().filter(s => s === 'counter')).toHaveLength(3);
+  expect(new Set(run.effects.trail.mock.calls.map(c => c[0]))).toEqual(new Set(['duelist', 'colossus']));
+  expect(run.effects.bolt).toHaveBeenCalledTimes(1);
 });
 test('marques de la mage affichées sur le boss', () => {
   const run = watch(setup({ actor: 'mage', marks: 1 }));

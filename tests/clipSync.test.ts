@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { burstAt, clipTimeAt, reboundAt, strikeAt, travelAt, weightAt, weightOver } from '../src/scene/clipSync';
+import { burstAt, clipTimeAt, reboundAt, strikeAt, weightAt, weightOver } from '../src/scene/clipSync';
 
 describe('clipTimeAt : la lame touche à l’impact', () => {
   test.each([[0, 0], [650, 0.18], [900, 0.43], [1000, 0.53]])('à %i ms → %f s', (t, seconds) => {
@@ -43,15 +43,6 @@ describe('strikeAt : quel coup de l’enchaînement joue maintenant', () => {
   });
   test('après le dernier coup, il reste sur le dernier geste', () => {
     expect(strikeAt(3000, impacts).index).toBe(2);
-  });
-});
-
-describe('travelAt : aller, frapper, revenir', () => {
-  test('part de sa place, est arrivé avant l’impact, et revient à la fin', () => {
-    expect(travelAt(0, 600, 1300)).toBe(0);
-    expect(travelAt(500, 600, 1300)).toBe(1);
-    expect(travelAt(600, 600, 1300)).toBe(1);
-    expect(travelAt(1300, 600, 1300)).toBe(0);
   });
 });
 

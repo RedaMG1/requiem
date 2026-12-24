@@ -13,6 +13,7 @@ Jeu d'aventure au tour par tour, en 3D, dans le navigateur. Pendant le tour de l
 | Menus | Flèches, Entrée, Retour arrière | Croix, A, B | Toucher |
 | Pause | Échap | Start | Bouton |
 
+- **Parer ou esquiver, au choix :** chaque coup d'arme accepte les deux. L'esquive est plus facile. La parade rapporte des PA, et parer **tous** les coups d'une attaque déclenche une contre-attaque. L'onde au sol, elle, se saute.
 - **Entraînement** (écran titre) : le boss attaque sans fin, sans danger, et une ligne montre de combien chaque appui a manqué.
 - **Touche T** : images par seconde, qualité en cours, et réglage en direct des fenêtres de défense.
 - Les réglages et le meilleur combat de chaque niveau sont gardés dans le navigateur.

@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import type { Cue } from '../src/core/combat';
 import { focusAt, ringAt, RING_LEAD_MS } from '../src/scene/focus';
 
-const cue = (patch: Partial<Cue> = {}): Cue => ({ side: 'defend', id: 0, on: ['mage'], impactAt: 1000, windowMs: 170, accepts: ['parry', 'dodge'], armed: false, lockedUntil: -Infinity, ...patch });
+const cue = (patch: Partial<Cue> = {}): Cue => ({ side: 'defend', id: 0, on: ['mage'], impactAt: 1000, windowMs: 170, windows: { parry: 170, dodge: 290 }, accepts: ['parry', 'dodge'], armed: false, lockedUntil: -Infinity, ...patch });
 
 describe('ralenti avant un impact', () => {
   test.each([[679, 1], [680, 0.5], [999, 0.5], [1040, 0.5]])('à %i ms : vitesse %d', (now, expected) => {
@@ -30,20 +30,29 @@ describe('cercle', () => {
     expect(sizes.at(-1)).toBe(1);
     expect([...sizes].sort((a, b) => b - a)).toEqual(sizes);
   });
-  test('s’allume quand la fenêtre est ouverte', () => {
-    expect(ringAt(cue(), 820)!.open).toBe(false);
-    expect(ringAt(cue(), 830)!.open).toBe(true);
-    expect(ringAt(cue(), 1030)!.open).toBe(true);
+  test('on a le choix : bleu dès qu’on peut esquiver, or dès qu’on peut parer', () => {
+    const at = (now: number) => ringAt(cue(), now)!;
+    expect(at(700)).toMatchObject({ open: false, tone: 'parry', either: true });
+    expect(at(710)).toMatchObject({ open: true, tone: 'dodge', either: true });
+    expect(at(829)).toMatchObject({ open: true, tone: 'dodge' });
+    expect(at(830)).toMatchObject({ open: true, tone: 'parry' });
+    expect(at(1030)).toMatchObject({ open: true, tone: 'parry' });
+  });
+  test('un coup qui conseille l’esquive se pare quand même', () => {
+    const pierce = cue({ accepts: ['dodge', 'parry'], windowMs: 290 });
+    expect(ringAt(pierce, 600)).toMatchObject({ open: false, tone: 'dodge', either: true });
+    expect(ringAt(pierce, 900)).toMatchObject({ open: true, tone: 'parry' });
+  });
+  test('une seule réponse : une seule touche, et sa couleur', () => {
+    const wave = cue({ accepts: ['jump'], windowMs: 330, windows: { jump: 330 } });
+    expect(ringAt(wave, 660)).toMatchObject({ open: false, tone: 'jump', either: false });
+    expect(ringAt(wave, 670)).toMatchObject({ open: true, tone: 'jump' });
+    const strike = cue({ side: 'strike', accepts: [], windows: {} });
+    expect(ringAt(strike, 820)).toMatchObject({ open: false, tone: 'strike', either: false });
+    expect(ringAt(strike, 840)).toMatchObject({ open: true, tone: 'strike' });
   });
   test('reste éteint tant qu’un appui raté bloque la défense', () => {
     expect(ringAt(cue({ lockedUntil: 900 }), 880)).toMatchObject({ open: false, blocked: true });
     expect(ringAt(cue({ lockedUntil: 900 }), 900)).toMatchObject({ open: true, blocked: false });
-  });
-  test('la couleur dit quoi faire', () => {
-    const tone = (patch: Partial<Cue>) => ringAt(cue(patch), 900)!.tone;
-    expect(tone({})).toBe('parry');
-    expect(tone({ accepts: ['dodge'] })).toBe('dodge');
-    expect(tone({ accepts: ['jump'] })).toBe('jump');
-    expect(tone({ side: 'strike', accepts: [] })).toBe('strike');
   });
 });

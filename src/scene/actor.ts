@@ -5,7 +5,6 @@ import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
-import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
 import { readFile } from '../files';
@@ -125,16 +124,8 @@ export async function createActor(scene: Scene, def: ActorDef, weapon: Weapon): 
   for (const name of ['lowerarm.l', 'lowerarm.r', 'wrist.l', 'wrist.r']) find(name).position.scaleInPlace(def.reach);
   for (const name of ['upperarm.l', 'upperarm.r']) find(name).scaling.setAll(def.armScale);
   setSurface(body.meshes, def.tint, 0, 0.62);
-  const arms = body.meshes.filter((m): m is Mesh => m instanceof Mesh && m.getTotalVertices() > 0);
-  // Les deux bras partagent le même squelette : un seul dessin suffit.
-  const { skeleton } = arms[0]!;
-  const joined = arms.every(m => m.skeleton === skeleton) ? Mesh.MergeMeshes(arms, true) : null;
-  if (joined) {
-    joined.skeleton = skeleton;
-    joined.name = `${def.model}-arms`;
-    joined.parent = posture;
-  }
-  const limbs = joined ? [joined] : arms;
+  // Un seul maillage par personnage : `scripts/assets.mjs` a réuni les deux bras.
+  const limbs = body.meshes.filter(m => m.getTotalVertices() > 0);
   weapon.node.parent = hand;
   weapon.node.rotation.set(0, Math.PI, def.weaponTilt ?? 0);
   const armOf = (side: 'l' | 'r'): ArmBones => ({ shoulder: find(`upperarm.${side}`), elbow: find(`lowerarm.${side}`), wrist: find(`wrist.${side}`) });

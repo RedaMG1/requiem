@@ -100,8 +100,8 @@ describe('pas de saut d’une image à l’autre', () => {
     expect(rig.crown.snuff).toHaveBeenCalledTimes(1);
     expect(rig.setDawn).toHaveBeenCalledWith(1);
   });
-  /** Ce qu'un corps peut faire en 8 ms sans qu'on voie un saut : mètres, radians, flexion. */
-  const LIMITS = { x: 0.24, y: 0.24, z: 0.24, lean: 0.08, turn: 0.12, roll: 0.08, crouch: 0.12 };
+  /** Ce qu'un corps peut faire en 8 ms sans qu'on voie un saut : mètres, radians, flexion. Une pirouette tourne vite. */
+  const LIMITS = { x: 0.24, y: 0.24, z: 0.32, lean: 0.08, turn: 0.3, roll: 0.08, crouch: 0.12 };
   test.each(['average', 'expert', 'none'])('des combats entiers joués par « %s » : personne ne se téléporte ni ne se redresse d’un coup', profile => {
     const jumps: Record<string, number> = {};
     for (let seed = 1; seed <= 8; seed++) {
@@ -124,7 +124,8 @@ describe('pas de saut d’une image à l’autre', () => {
         for (const id of ids) {
           const now = pose(id);
           for (const key of Object.keys(LIMITS) as (keyof typeof LIMITS)[]) {
-            const step = Math.abs(now[key] - before[id][key]);
+            // Un tour complet ramène au même endroit.
+            const step = key === 'turn' ? Math.abs(Math.asin(Math.sin((now.turn - before[id].turn) / 2))) * 2 : Math.abs(now[key] - before[id][key]);
             if (step > LIMITS[key]) jumps[`${id} ${key} après ${last}`] = Math.max(jumps[`${id} ${key} après ${last}`] ?? 0, step);
           }
           before[id] = now;
@@ -169,6 +170,38 @@ test('un héros tombé pendant une esquive ne reste pas de travers', () => {
     director.update(8);
   }
   for (const id of HERO_IDS) expect(actors[id].root.rotation.z).toBe(0);
+});
+
+describe('contre-attaque', () => {
+  const counter = (attack: BossAttackId, at: number) => {
+    const { combat } = bossTurn({ attack });
+    const { rig, actors, camera } = fakeRig();
+    const director = createDirector(rig, combat, () => false);
+    const closest = Object.fromEntries(HERO_IDS.map(id => [id, Infinity])) as Record<HeroId, number>;
+    let heroes: readonly HeroId[] = [];
+    combat.on(e => { if (e.type === 'counter') heroes = e.heroes; });
+    for (let t = 0; combat.state.status === 'boss' && t < 6000; t += 8) {
+      if (t >= at && t < at + 8) combat.press('parry', combat.now);
+      combat.advance(8);
+      director.update(8);
+      if (heroes.length) for (const id of HERO_IDS) closest[id] = Math.min(closest[id], Vector3.Distance(actors[id].root.position, actors.boss.root.position));
+    }
+    return { heroes, closest, camera, actors };
+  };
+  test('le héros va chercher le boss là où il est', () => {
+    const { heroes, closest, camera } = counter('slash', 800);
+    expect(heroes).toHaveLength(1);
+    expect(closest[heroes[0]!]).toBeLessThan(3.4);
+    expect(camera.blend.mock.calls.some(c => c[0] === 'counter')).toBe(true);
+  });
+  test('Fauche parée : les trois s’avancent, et chacun revient', () => {
+    const { heroes, closest, actors, camera } = counter('sweep', 1296);
+    expect(heroes).toHaveLength(3);
+    expect(closest.duelist).toBeLessThan(3.4);
+    expect(closest.colossus).toBeLessThan(3.6);
+    expect(camera.blend.mock.calls.some(c => c[0] === 'together')).toBe(true);
+    for (const id of HERO_IDS) expect(Vector3.Distance(actors[id].root.position, HOMES[id])).toBeLessThan(0.02);
+  });
 });
 
 test('une parade renvoie le boss en arrière', () => {

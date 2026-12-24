@@ -5,7 +5,7 @@ import type { HitResult } from '../src/core/defense';
 
 const hit = (result: Partial<HitResult>, hero: 'mage' | 'duelist' = 'mage', damage = 0): CombatEvent => ({
   type: 'hitResolved', hero, damage,
-  result: { id: 1, outcome: 'hit', offsetMs: null, perfect: false, parryable: false, miss: null, ...result },
+  result: { id: 1, outcome: 'hit', offsetMs: null, perfect: false, miss: null, ...result },
 });
 const words = (...events: CombatEvent[]) => {
   const feedback = createFeedback();
@@ -17,7 +17,6 @@ test.each([
   [{ outcome: 'parried' }, 'Parade'],
   [{ outcome: 'parried', perfect: true }, 'Parade parfaite'],
   [{ outcome: 'dodged' }, 'Esquive'],
-  [{ outcome: 'dodged', parryable: true }, 'Parable !'],
   [{ outcome: 'jumped' }, 'Saut'],
   [{ outcome: 'hit', miss: 'early' }, 'Trop tôt'],
   [{ outcome: 'hit', miss: 'wrong' }, 'Mauvaise défense'],
@@ -36,7 +35,7 @@ test('une onde sur trois héros ne donne qu’un mot', () => {
 test('les dégâts s’affichent sur celui qui les prend', () => {
   const feedback = createFeedback();
   feedback.push(hit({ miss: 'none' }, 'mage', 30), 0);
-  feedback.push({ type: 'bossDamaged', amount: 40, by: 'duelist', counter: false, timed: false }, 0);
+  feedback.push({ type: 'bossDamaged', amount: 40, by: 'duelist', counter: false, timed: false, last: true }, 0);
   expect(feedback.list(0).map(f => [f.on, f.text])).toEqual([['mage', '30'], ['boss', '40']]);
 });
 test('un message disparaît après un moment', () => {
@@ -55,7 +54,7 @@ test('un nouveau mot remplace l’ancien, les chiffres restent', () => {
 });
 test('frappe juste : le mot et un chiffre qui ressort', () => {
   const feedback = createFeedback();
-  feedback.push({ type: 'bossDamaged', amount: 52, by: 'duelist', counter: false, timed: true }, 0);
+  feedback.push({ type: 'bossDamaged', amount: 52, by: 'duelist', counter: false, timed: true, last: true }, 0);
   expect(feedback.list(0).map(f => [f.text, f.tone])).toEqual([['Frappe juste', 'perfect'], ['52', 'perfect']]);
 });
 test('frappe manquée : Trop tôt', () => {
@@ -71,4 +70,16 @@ test('PA volés, soins et rupture se voient', () => {
   expect(feedback.list(0).map(f => [f.on, f.kind, f.text])).toEqual([
     ['mage', 'drain', '−2 PA'], ['duelist', 'heal', '+30'], ['boss', 'word', 'Brisé'],
   ]);
+});
+
+test('contre-attaque : le mot vient avec le premier coup, sans effacer « Parade »', () => {
+  const words = (perfect: boolean) => {
+    const feedback = createFeedback();
+    feedback.push({ type: 'counter', heroes: ['duelist'], perfect, impactsMs: [430, 690], by: ['duelist', 'duelist'], endMs: 1450 }, 0);
+    expect(feedback.list(0)).toEqual([]);
+    for (const last of [false, true]) feedback.push({ type: 'bossDamaged', amount: 30, by: 'duelist', counter: true, timed: false, last }, last ? 690 : 430);
+    return feedback.list(700).filter(f => f.kind === 'word').map(f => [f.text, f.tone, f.at]);
+  };
+  expect(words(false)).toEqual([['Contre', 'good', 430]]);
+  expect(words(true)).toEqual([['Contre parfait', 'perfect', 430]]);
 });

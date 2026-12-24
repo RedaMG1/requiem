@@ -17,8 +17,6 @@ export interface HitResult {
   offsetMs: number | null;
   /** Parade tout près de l'impact : elle rapporte davantage. */
   perfect: boolean;
-  /** Vrai pour une esquive qui aurait aussi réussi en parade. */
-  parryable: boolean;
   miss: 'early' | 'wrong' | 'none' | null;
 }
 
@@ -54,7 +52,7 @@ export function createDefense(rules: () => Pick<Difficulty, 'window' | 'lateGrac
   const settle = (hit: IncomingHit): HitResult => {
     if (!armed) {
       lastHitTakenAt = hit.impactAt;
-      return { id: hit.id, outcome: 'hit', offsetMs: null, perfect: false, parryable: false, miss: lastMiss ?? 'none' };
+      return { id: hit.id, outcome: 'hit', offsetMs: null, perfect: false, miss: lastMiss ?? 'none' };
     }
     const offsetMs = armed.at - hit.impactAt;
     return {
@@ -62,7 +60,6 @@ export function createDefense(rules: () => Pick<Difficulty, 'window' | 'lateGrac
       outcome: OUTCOME[armed.kind],
       offsetMs,
       perfect: armed.kind === 'parry' && Math.abs(offsetMs) <= tuning.perfectMs,
-      parryable: armed.kind === 'dodge' && hit.accepts.includes('parry') && -offsetMs <= rules().window.parry,
       miss: null,
     };
   };

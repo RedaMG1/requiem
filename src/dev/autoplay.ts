@@ -19,7 +19,7 @@ export function createAutoplay(combat: Combat, profileName: string, seed: number
   combat.on(event => {
     if (event.type === 'turn') think = 500;
     if (event.type === 'bossAttack') presses = planDefense(rng, event.attack, combat.now, profile);
-    if (event.type === 'heroAction') strikes = planStrikes(rng, event.impactsMs, combat.now, profile);
+    if (event.type === 'heroAction') strikes = planStrikes(rng, event, combat.now, profile);
   });
   return dtMs => {
     for (let left = dtMs; left > 0; left -= STEP_MS) {

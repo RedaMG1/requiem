@@ -84,20 +84,10 @@ describe('résolution', () => {
   test('parade réussie, avec son écart', () => {
     const d = withHit();
     d.press('parry', 940);
-    expect(d.resolve(1041)).toEqual([{ id: 0, outcome: 'parried', offsetMs: -60, perfect: true, parryable: false, miss: null }]);
+    expect(d.resolve(1041)).toEqual([{ id: 0, outcome: 'parried', offsetMs: -60, perfect: true, miss: null }]);
   });
   test('aucun appui', () => {
     expect(withHit().resolve(1041)[0]).toMatchObject({ outcome: 'hit', miss: 'none', offsetMs: null });
-  });
-  test('esquive qui aurait été une parade', () => {
-    const d = withHit();
-    d.press('dodge', 900);
-    expect(d.resolve(1041)[0]).toMatchObject({ outcome: 'dodged', parryable: true, offsetMs: -100 });
-  });
-  test('esquive trop en avance pour une parade', () => {
-    const d = withHit();
-    d.press('dodge', 800);
-    expect(d.resolve(1041)[0]).toMatchObject({ outcome: 'dodged', parryable: false });
   });
   test('une parade réussie libère la suivante', () => {
     const d = withHits(1000, 1450);

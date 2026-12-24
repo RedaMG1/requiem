@@ -19,10 +19,13 @@ export function focusAt(cue: Cue | null, now: number, strength: number): number 
 export interface Ring {
   /** Rayon du cercle mobile, en rayons de la cible : 1 à l'impact. */
   size: number;
-  /** La réponse conseillée serait acceptée maintenant. */
+  /** Une réponse serait acceptée maintenant. */
   open: boolean;
+  /** On a le choix entre parer et esquiver. */
+  either: boolean;
   /** Un appui raté bloque encore la défense. */
   blocked: boolean;
+  /** Couleur : ce qu'on peut faire maintenant, ou ce qui est conseillé tant qu'il est trop tôt. */
   tone: DefenseKind | 'strike';
 }
 
@@ -31,10 +34,16 @@ export function ringAt(cue: Cue | null, now: number): Ring | null {
   const lead = cue.impactAt - now;
   if (lead > RING_LEAD_MS) return null;
   const blocked = now < cue.lockedUntil;
+  const { parry = 0, dodge = 0 } = cue.windows;
+  const either = parry > 0 && dodge > 0;
+  // L'esquive s'ouvre la première, puis la parade, qui rapporte plus.
+  const ready = !either ? (lead <= cue.windowMs ? 'advised' : null) : lead <= parry ? 'parry' : lead <= dodge ? 'dodge' : null;
+  const advised = cue.side === 'strike' ? 'strike' : cue.accepts[0]!;
   return {
     size: 1 + ((START_SIZE - 1) * Math.max(-60, lead)) / RING_LEAD_MS,
-    open: !blocked && lead <= cue.windowMs,
+    open: !blocked && ready !== null,
     blocked,
-    tone: cue.side === 'strike' ? 'strike' : cue.accepts[0]!,
+    either,
+    tone: ready === null || ready === 'advised' ? advised : ready,
   };
 }

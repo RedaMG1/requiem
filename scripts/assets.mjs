@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Logger, NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
-import { dedup, meshopt, prune, resample } from '@gltf-transform/functions';
+import { dedup, joinPrimitives, meshopt, prune, resample } from '@gltf-transform/functions';
 import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
 import sharp from 'sharp';
 
@@ -24,13 +24,13 @@ const CHARACTERS = [
   {
     out: 'duelist', pack: 'adv', file: 'Rogue_Hooded',
     clips: ['Idle', '1H_Melee_Attack_Slice_Diagonal', '1H_Melee_Attack_Slice_Horizontal', '1H_Melee_Attack_Stab', '1H_Melee_Attack_Chop',
-      '2H_Melee_Attack_Spinning', 'Dodge_Left', 'Dodge_Right', ...COMMON],
+      '2H_Melee_Attack_Spinning', 'Dodge_Left', 'Dodge_Right', 'Running_A', ...COMMON],
   },
   {
     out: 'colossus', pack: 'adv', file: 'Barbarian',
-    clips: ['2H_Melee_Idle', '2H_Melee_Attack_Slice', '2H_Melee_Attack_Chop', '2H_Melee_Attack_Spin', 'Blocking', ...COMMON],
+    clips: ['2H_Melee_Idle', '2H_Melee_Attack_Slice', '2H_Melee_Attack_Chop', '2H_Melee_Attack_Spinning', 'Blocking', 'Block_Attack', 'Running_A', 'Running_B', ...COMMON],
   },
-  { out: 'mage', pack: 'adv', file: 'Mage', clips: ['Idle', 'Spellcast_Shoot', 'Spellcast_Long', 'Spellcast_Raise', ...COMMON] },
+  { out: 'mage', pack: 'adv', file: 'Mage', clips: ['Idle', 'Spellcast_Shoot', 'Spellcast_Long', 'Spellcast_Raise', 'Running_A', ...COMMON] },
   {
     out: 'boss', pack: 'skel', file: 'Skeleton_Warrior',
     clips: ['Idle_Combat', '2H_Melee_Attack_Slice', '1H_Melee_Attack_Slice_Diagonal', '1H_Melee_Attack_Slice_Horizontal', '2H_Melee_Attack_Chop',
@@ -72,6 +72,15 @@ function slimAnimations(root) {
       }
     }
   }
+}
+
+/** Réunit les deux bras en un seul maillage. À faire avant la compression, qui donne à chaque maillage son propre squelette. */
+function joinArms(root) {
+  const [left, right] = root.listNodes().filter(node => node.getMesh());
+  const [arm, other] = [left, right].map(node => node.getMesh().listPrimitives()[0]);
+  left.getMesh().removePrimitive(arm).addPrimitive(joinPrimitives([arm, other.setMaterial(arm.getMaterial())]));
+  left.setName('arms');
+  right.dispose();
 }
 
 const given = process.argv[2];
@@ -117,6 +126,7 @@ for (const c of CHARACTERS) {
     if (node.getMesh() && !/_Arm(Left|Right)$/.test(node.getName())) node.dispose();
     if (node.getName() === 'head') node.setScale([HEAD_SCALE, HEAD_SCALE, HEAD_SCALE]);
   }
+  joinArms(root);
   for (const texture of root.listTextures()) texture.dispose();
   slimAnimations(root);
   await save(doc, c.out);

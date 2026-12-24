@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { DIFFICULTIES } from '../src/data/difficulty';
 import { createCombat, type CombatEvent } from '../src/core/combat';
 import type { BossAttackId } from '../src/data/boss';
+import { ANSWERS, BOSS_ATTACKS } from '../src/data/boss';
 import { bossTurn, defend, play, setup } from './helpers';
 
 const types = (events: { type: string }[]) => events.map(e => e.type);
@@ -77,6 +78,12 @@ describe('fauche', () => {
   });
 });
 
+test.each(['slash', 'chain', 'sweep', 'pierce', 'fury'] as const)('%s : chaque coup d’arme laisse le choix entre parer et esquiver', attack => {
+  for (const { kind } of BOSS_ATTACKS[attack].hits) {
+    if (kind !== 'wave') expect([...ANSWERS[kind]].sort()).toEqual(['dodge', 'parry']);
+  }
+});
+
 describe('saignée', () => {
   test('subie : 55 dégâts et 2 PA perdus', () => {
     const { combat, events } = bossTurn({ attack: 'pierce', target: 'colossus' }, { ap: { colossus: 5 } });
@@ -90,10 +97,11 @@ describe('saignée', () => {
     expect(combat.state.heroes.mage.ap).toBe(0);
     expect(events).toContainEqual({ type: 'drained', hero: 'mage', amount: 1 });
   });
-  test('ne se pare pas', () => {
-    const { combat } = bossTurn({ attack: 'pierce', target: 'duelist' });
-    defend(combat, [[1300, 'parry']]);
-    expect(combat.state.heroes.duelist.hp).toBe(45);
+  test('se pare aussi : aucun PA perdu, et une contre-attaque', () => {
+    const { combat, events } = bossTurn({ attack: 'pierce', target: 'duelist' }, { ap: { duelist: 3 } });
+    defend(combat, [[1240, 'parry']]);
+    expect(combat.state.heroes.duelist).toMatchObject({ hp: 100, ap: 4 });
+    expect(types(events)).toContain('counter');
   });
   test('s’esquive', () => {
     const { combat } = bossTurn({ attack: 'pierce', target: 'duelist' });
@@ -107,37 +115,39 @@ describe('saignée', () => {
 });
 
 describe('frappe juste', () => {
-  test('appui juste avant l’impact : dégâts × 1,3', () => {
-    const { combat, events } = setup();
-    combat.command({ type: 'attack' });
-    combat.advance(500);
-    combat.strike(500);
+  // La Marque n'a qu'un coup : 25 dégâts à 860 ms.
+  const cast = () => {
+    const run = setup({ actor: 'mage' });
+    run.combat.command({ type: 'attack' });
+    return run;
+  };
+  test('appui juste avant l’impact : 30 % de dégâts en plus', () => {
+    const { combat, events } = cast();
+    combat.advance(760);
+    combat.strike(760);
     combat.advance(100);
-    expect(combat.state.boss.hp).toBe(2000 - 52);
-    expect(events).toContainEqual({ type: 'strike', hero: 'duelist', result: 'armed' });
-    expect(events).toContainEqual({ type: 'bossDamaged', amount: 52, by: 'duelist', counter: false, timed: true });
+    expect(events).toContainEqual({ type: 'strike', hero: 'mage', result: 'armed' });
+    expect(events).toContainEqual({ type: 'bossDamaged', amount: 33, by: 'mage', counter: false, timed: true, last: true });
     expect(combat.state.stats.strikes).toBe(1);
   });
   test('appui trop tôt : dégâts normaux, et plus de seconde chance', () => {
-    const { combat, events } = setup();
-    combat.command({ type: 'attack' });
-    combat.advance(300);
-    combat.strike(300);
+    const { combat, events } = cast();
+    combat.advance(560);
+    combat.strike(560);
     combat.advance(250);
-    combat.strike(550);
+    combat.strike(810);
     combat.advance(50);
-    expect(combat.state.boss.hp).toBe(1960);
-    expect(events).toContainEqual({ type: 'strike', hero: 'duelist', result: 'early' });
+    expect(combat.state.boss.hp).toBe(1975);
+    expect(events).toContainEqual({ type: 'strike', hero: 'mage', result: 'early' });
   });
   test('l’appui qui vient de lancer l’ordre ne gâche rien', () => {
-    const { combat, events } = setup();
-    combat.command({ type: 'attack' });
+    const { combat, events } = cast();
     combat.advance(50);
     combat.strike(50);
-    combat.advance(480);
-    combat.strike(530);
+    combat.advance(740);
+    combat.strike(790);
     combat.advance(100);
-    expect(combat.state.boss.hp).toBe(1948);
+    expect(combat.state.boss.hp).toBe(1967);
     expect(events.filter(e => e.type === 'strike')).toHaveLength(1);
   });
   test('sans effet sur un soin', () => {
@@ -212,7 +222,8 @@ describe('rupture', () => {
       defend(combat, [[at, 'parry']]);
       return combat.state.boss.rupture;
     };
-    expect([fill(780), fill(880)]).toEqual([10, 16]);
+    // Une Taillade parée donne aussi son contre : + 10.
+    expect([fill(780), fill(880)]).toEqual([20, 26]);
   });
   test('pleine : le boss est brisé à la fin de l’action, et perd un tour', () => {
     const { combat, events } = setup({ rupture: 98 });
@@ -277,23 +288,23 @@ describe('repère pour l’affichage', () => {
     combat.advance(30);
     expect(combat.cue).toMatchObject({ impactAt: 1300, armed: false });
   });
-  test('la saignée et l’onde annoncent leur seule réponse', () => {
-    expect(bossTurn({ attack: 'pierce' }).combat.cue).toMatchObject({ accepts: ['dodge'], windowMs: 290 });
-    expect(bossTurn({ attack: 'wave' }).combat.cue).toMatchObject({ accepts: ['jump'], windowMs: 330, on: ['duelist', 'colossus', 'mage'] });
+  test('la saignée laisse le choix, l’onde n’a qu’une réponse', () => {
+    expect(bossTurn({ attack: 'pierce' }).combat.cue).toMatchObject({ accepts: ['dodge', 'parry'], windowMs: 290, windows: { dodge: 290, parry: 170 } });
+    expect(bossTurn({ attack: 'wave' }).combat.cue).toMatchObject({ accepts: ['jump'], windowMs: 330, windows: { jump: 330 }, on: ['duelist', 'colossus', 'mage'] });
   });
   test('pendant l’attaque d’un héros : le moment de la frappe', () => {
     const { combat } = setup();
     expect(combat.cue).toBeNull();
     combat.command({ type: 'attack' });
-    expect(combat.cue).toMatchObject({ side: 'strike', on: ['boss'], impactAt: 600, armed: false });
-    combat.advance(700);
+    expect(combat.cue).toMatchObject({ side: 'strike', on: ['boss'], impactAt: 1240, armed: false });
+    combat.advance(1300);
     expect(combat.cue).toBeNull();
   });
   test('une frappe manquée n’a plus de repère', () => {
     const { combat } = setup();
     combat.command({ type: 'attack' });
-    combat.advance(300);
-    combat.strike(300);
+    combat.advance(1000);
+    combat.strike(1000);
     expect(combat.cue).toBeNull();
   });
 });

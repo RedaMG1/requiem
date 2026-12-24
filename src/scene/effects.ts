@@ -340,7 +340,7 @@ export function createEffects(rig: SceneRig): Effects {
       requiem.age = 0;
       requiem.ms = 3000;
       for (const trail of Object.values(trails)) trail.start(200, EMBER_TINT);
-      ring.show({ size: 2, open: true, blocked: false, tone: 'parry' }, [front], false, 'keyboard');
+      ring.show({ size: 2, open: true, either: true, blocked: false, tone: 'parry' }, [front], false, 'keyboard');
     },
     setMarks(count) {
       if (count < marks) emit('ember', contact('boss'), 1);

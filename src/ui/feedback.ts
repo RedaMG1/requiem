@@ -23,7 +23,7 @@ function wordFor(result: HitResult): Pick<Feedback, 'text' | 'tone'> | null {
     case 'parried':
       return result.perfect ? { text: 'Parade parfaite', tone: 'perfect' } : { text: 'Parade', tone: 'good' };
     case 'dodged':
-      return result.parryable ? { text: 'Parable !', tone: 'info' } : { text: 'Esquive', tone: 'info' };
+      return { text: 'Esquive', tone: 'info' };
     case 'jumped':
       return { text: 'Saut', tone: 'good' };
     case 'hit':
@@ -39,6 +39,8 @@ export function createFeedback(): FeedbackQueue {
   let nextId = 0;
   /** Une onde touche trois héros, mais ne mérite qu'un mot. */
   let lastHitId = -1;
+  /** Mot de la contre-attaque en cours, montré avec son premier coup. */
+  let counterWord: Pick<Feedback, 'text' | 'tone'> | null = null;
 
   const add = (item: Omit<Feedback, 'id'>) => {
     // Un seul mot à la fois : dans un enchaînement, le dernier compte.
@@ -59,7 +61,10 @@ export function createFeedback(): FeedbackQueue {
         if (word) add({ kind: 'word', ...word, on: event.hero, at });
         if (event.damage > 0) add({ kind: 'damage', tone: 'bad', text: String(event.damage), on: event.hero, at });
       }
+      if (event.type === 'counter') counterWord = event.perfect ? { text: 'Contre parfait', tone: 'perfect' } : { text: 'Contre', tone: 'good' };
       if (event.type === 'bossDamaged') {
+        if (event.counter && counterWord) add({ kind: 'word', ...counterWord, on: 'boss', at });
+        counterWord = null;
         if (event.timed) add({ kind: 'word', tone: 'perfect', text: 'Frappe juste', on: 'boss', at });
         add({ kind: 'damage', tone: event.timed ? 'perfect' : 'good', text: String(event.amount), on: 'boss', at });
       }

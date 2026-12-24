@@ -17,7 +17,9 @@ Toutes les durées sont en temps du jeu, sauf mention contraire : pendant un ral
 | Dégâts reçus | × 0,7 | × 1 | × 1 |
 
 - **Ralenti :** il commence 320 ms avant l'impact, ou 40 ms avant l'ouverture de la fenêtre si elle s'ouvre plus tôt. Il s'arrête dès que la défense est lancée ou que le coup est tombé. C'est une aide à la défense : « Réduire les effets » ne le coupe pas.
-- **Cercle :** il apparaît 720 ms avant l'impact, se referme sur chaque héros visé et atteint sa cible exactement à l'impact. Il s'allume quand la réponse conseillée serait acceptée, s'éteint tant qu'un appui raté bloque la défense, et porte la touche à presser. (L'esquive, plus tolérante, passe déjà un peu avant qu'il ne s'allume.) Sa couleur dit quoi faire : or pour parer ou esquiver, bleu pour esquiver seulement, rouge orangé pour sauter. La lame du boss chauffe dans la même couleur.
+- **Cercle :** il apparaît 720 ms avant l'impact, se referme sur chaque héros visé et atteint sa cible exactement à l'impact. Il s'allume quand une réponse serait acceptée, s'éteint tant qu'un appui raté bloque la défense, et porte la touche à presser. Quand on a le choix, il porte les deux.
+- **Parer ou esquiver, au choix :** tout coup d'arme accepte les deux, Saignée comprise. Le cercle passe au **bleu** dès qu'on peut esquiver, puis à l'**or** dès qu'on peut aussi parer. L'esquive est plus facile et n'apporte rien. La parade est plus serrée, rapporte des PA, de la Rupture, et la contre-attaque. Seule l'Onde impose sa réponse, le saut : son cercle est rouge orangé.
+- **Lame du boss :** elle chauffe dans la couleur conseillée, or pour les coups ordinaires, bleu pour la Saignée, rouge orangé pour l'Onde. Une esquive réussie affiche « Esquive », sans reprocher de n'avoir pas paré.
 - **Parade parfaite :** appui à 60 ms ou moins de l'impact. Rapporte 2 PA au lieu de 1 et remplit davantage la Rupture.
 - **Trop tard :** un appui en retard est signalé, mais ne bloque plus la défense du coup suivant.
 - **Son immédiat :** pendant une attaque, chaque appui s'entend tout de suite, accepté ou non. La musique s'étouffe tant que le temps ralentit.
@@ -38,10 +40,12 @@ Toutes les durées sont en temps du jeu, sauf mention contraire : pendant un ral
 
 Limites vérifiées par `scripts/perf`, sur le combat complet : 90 dessins par image au plus, ombres et reflets compris ; 150 000 triangles ; 150 Ko de mémoire jetée par image ; aucun programme graphique ni aucune texture créés pendant le combat.
 
+Relevé avec les contre-attaques et les nouvelles attaques : 87 dessins au pire moment, 92 Ko jetés par image, 1,9 ms de calcul par image en médiane. Les deux bras de chaque personnage sont réunis dans les fichiers 3D (`scripts/assets.mjs`) : un seul dessin au lieu de deux.
+
 ## 3. Combat plus riche
 
-- **Frappe juste :** pendant l'attaque, la compétence ou l'ultime d'un héros, appuyer quand le cercle se ferme sur le boss donne × 1,3 aux dégâts du coup. La fenêtre est celle de la parade du niveau. F, Espace, Entrée, un clic ou un toucher de la scène, RB ou A à la manette. Un appui trop tôt annule le bonus de ce coup ; à plus de 420 ms de l'impact, il est ignoré.
-- **Rupture :** une jauge de 0 à 100 sous la vie du boss. Parade +10, parade parfaite +16, contre-attaque +16, attaque +3, compétence +6 (bélier +14), ultime +12 (Séisme +24), frappe juste +3 en plus. À 100, à la fin de l'action en cours, le boss est **brisé** : il perd un tour et subit × 1,5 jusqu'à son tour suivant. La jauge repart à 0 et ne monte pas pendant ce temps. Si la colère arrive en même temps, elle passe d'abord.
+- **Frappe juste :** pendant l'attaque, la compétence ou l'ultime d'un héros, appuyer quand le cercle se ferme sur le boss ajoute 30 % des dégâts de toute l'attaque (partie 6). La fenêtre est celle de la parade du niveau. F, Espace, Entrée, un clic ou un toucher de la scène, RB ou A à la manette. Un appui trop tôt annule le bonus de ce coup ; à plus de 420 ms de l'impact, il est ignoré.
+- **Rupture :** une jauge de 0 à 100 sous la vie du boss. Parade +10, parade parfaite +16, contre-attaque +10, attaque +3, compétence +6 (bélier +14), ultime +12 (Séisme +24), frappe juste +3 en plus. À 100, à la fin de l'action en cours, le boss est **brisé** : il perd un tour et subit × 1,5 jusqu'à son tour suivant. La jauge repart à 0 et ne monte pas pendant ce temps. Si la colère arrive en même temps, elle passe d'abord.
 - **Ultimes, 6 PA :**
 
 | Héros | Ultime | Effet |
@@ -55,7 +59,7 @@ Limites vérifiées par `scripts/perf`, sur le combat complet : 90 dessins par i
 | Coup | Cible | Dégâts | Impact | Réponse |
 | --- | --- | --- | --- | --- |
 | Fauche | Les trois | 35 | 1,4 s | Parade ou esquive, un seul appui pour tous. Parée : +1 PA à chacun, même parfaite |
-| Saignée | 1 héros | 55, et retire 2 PA | 1,35 s | Esquive seulement |
+| Saignée | 1 héros | 55, et retire 2 PA | 1,35 s | Parade ou esquive. Évitée, elle ne retire aucun PA |
 
 - **Rempart** prend les coups qui visent un seul héros, Saignée comprise. Il ne détourne ni la Fauche ni l'Onde, et reste levé.
 - **Vie du boss :** 2 000 PV au lieu de 1 400, pour compenser les nouveaux dégâts.
@@ -63,9 +67,11 @@ Limites vérifiées par `scripts/perf`, sur le combat complet : 90 dessins par i
 
 | Joueur | Victoires | Durée d'une victoire | Objectif |
 | --- | --- | --- | --- |
-| Débutant | 12 % | 3,9 min | 10 à 40 % |
-| Moyen | 91 % | 3,0 min | 60 à 93 % |
-| Bon | 100 % | 2,3 min | 93 % et plus |
+| Débutant | 21 % | 3,8 min | 10 à 40 % |
+| Moyen | 95 % | 2,8 min | 60 à 96 % |
+| Bon | 100 % | 2,1 min | 93 % et plus |
+
+  Reda trouvait la parade trop dure : entre un combat un peu facile et un peu dur, on penche vers le facile.
 
 ## 4. Animations et image
 
@@ -99,6 +105,36 @@ Limites vérifiées par `scripts/perf`, sur le combat complet : 90 dessins par i
 - **Record :** le meilleur combat de chaque niveau est gardé dans le navigateur : d'abord le rang, puis la durée. L'écran titre le montre sous le niveau choisi, et le bilan annonce un nouveau record. L'entraînement ne compte pas, ni un combat dont les réglages ont été changés avec T. Si le niveau a changé en route, le combat compte pour le plus facile des niveaux joués.
 - **Vibrations :** à la manette et sur un téléphone qui sait vibrer, on sent les parades, les coups reçus et les coups forts. « Réduire les effets » les coupe.
 - **Téléphone tenu droit :** le cadre s'élargit pour garder le héros visé à l'image. Le conseil de tourner le téléphone s'efface après quelques secondes. Les lignes du menu font au moins 44 px de haut au doigt, et un bouton met le combat en pause.
+
+## 6. Contre-attaque et attaques des héros
+
+Demande de Reda : une bonne parade doit déclencher une contre-attaque, comme dans *Clair Obscur*, et les attaques doivent être plus belles.
+
+### Contre-attaque
+
+- **Règle :** parer **tous** les coups parables d'une attaque déclenche une contre-attaque, seule, sans autre appui. Une Taillade n'a qu'un coup : une seule parade suffit.
+- Une esquive, un coup reçu ou un coup raté dans l'attaque : pas de contre-attaque. Un saut n'en donne pas non plus. L'onde de la Fureur ne compte pas : elle ne se pare pas.
+- **Dégâts :** 60 pour une attaque à un coup, + 15 par coup de plus. Taillade 60, Enchaînement 90, Fureur 120.
+- **Contre parfait :** si toutes les parades étaient parfaites, dégâts × 1,5 et image assombrie autour des lames.
+- **Contre à trois :** la Fauche vise toute l'équipe. Parée, chaque héros debout contre-attaque, l'un après l'autre, pour 40 chacun.
+- **Rupture :** + 10 par contre-attaque.
+- À l'entraînement aussi.
+
+### Chaque attaque a sa mise en scène
+
+Une attaque suit quatre temps : élan, course, coups, retour. Ses dégâts se partagent entre ses coups. Un seul coup, le plus fort, porte le cercle de la frappe juste, sauf dans la Danse des lames où tous les coups en ont un. Une frappe juste ajoute 30 % des dégâts de toute l'attaque.
+
+| Héros | Action | Mise en scène | Coups |
+| --- | --- | --- | --- |
+| Duelliste | Taille | Course, deux entailles croisées, pirouette et coup plongeant | 25 %, 25 %, 50 % |
+| Duelliste | Estocade | Elle recule et arme sa lame, traverse la nef d'un trait, puis arrache la lame en tournant | 70 %, 30 % |
+| Duelliste | Contre | Elle passe sous le bras du boss en tournant, puis frappe en remontant | 40 %, 60 % |
+| Colosse | Hache | Course lourde, large fauchée, tour complet et hache qui s'abat | 40 %, 60 % |
+| Colosse | Coup de bélier | Il se ramasse, charge de l'épaule, projette le boss, puis relève la hache | 60 %, 40 % |
+| Colosse | Contre | Un pas dans la garde du boss, et la hache s'abat | 100 % |
+| Mage | Marque | Elle s'élève en tournant, et lance sa braise | 100 % |
+| Mage | Éclat | Elle s'élève, et les marques éclatent l'une après l'autre | une part par marque |
+| Mage | Contre | Elle vise à bout portant, et le recul la renvoie en arrière | 100 % |
 
 ## Hors de cette passe
 

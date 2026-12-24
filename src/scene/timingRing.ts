@@ -18,12 +18,14 @@ export interface TimingRing {
   clear(): void;
 }
 
-/** Lettre au centre du cercle. Une image de 4 × 2 cases : clavier, puis manette. */
+/** Lettre au centre du cercle. Une image de 5 × 2 cases : clavier, puis manette. La dernière case porte les deux touches, quand on a le choix. */
 const GLYPHS: Record<Exclude<Device, 'touch'>, Record<Ring['tone'], string>> = {
   keyboard: { parry: 'F', dodge: 'D', jump: '␣', strike: 'F' },
   gamepad: { parry: 'RB', dodge: 'B', jump: 'A', strike: 'A' },
 };
 const TONES: readonly Ring['tone'][] = ['parry', 'dodge', 'jump', 'strike'];
+const EITHER = TONES.length;
+const CELL = 128;
 export const TONE_COLOR: Record<Ring['tone'], Color3> = {
   parry: new Color3(1, 0.66, 0.2),
   dodge: new Color3(0.42, 0.74, 1),
@@ -60,12 +62,14 @@ void main() {
   float burst = line(d, 1.0 + hit * 1.9, 0.10) * (1.0 - hit) * step(0.001, hit);
   vec3 glow = color * (target * (0.8 + open * 1.2) + moving * (1.3 + open * 1.6) + halo + burst * 2.4) + vec3(1.0) * open * (target + moving) * 0.55;
   float dark = max(disc * 0.42, max(line(d, 1.0, 0.12), line(d, ring, 0.14)) * 0.5);
-  float letter = 0.0;
+  vec2 letters = vec2(0.0);
   if (hasGlyph > 0.5) {
     vec2 g = vUV * SPAN / 1.35 * 0.5 + 0.5;
-    if (g.x > 0.0 && g.x < 1.0 && g.y > 0.0 && g.y < 1.0) letter = texture2D(glyphs, (cell + g) * vec2(0.25, 0.5)).r;
+    if (g.x > 0.0 && g.x < 1.0 && g.y > 0.0 && g.y < 1.0) letters = texture2D(glyphs, (cell + g) * vec2(0.2, 0.5)).rg;
   }
-  glow += vec3(1.0, 0.95, 0.86) * letter * (0.85 + open);
+  // Rouge : la lettre ordinaire. Vert : celle de l'esquive, en bleu.
+  float letter = max(letters.r, letters.g);
+  glow += (vec3(1.0, 0.95, 0.86) * letters.r + vec3(0.5, 0.8, 1.0) * letters.g) * (0.85 + open);
   glow *= dim;
   float alpha = clamp(max(dark, max(letter, max(target, moving))), 0.0, 1.0) * shown;
   if (hit > 0.0) { glow = color * burst * 3.0; alpha = burst * (1.0 - hit); }
@@ -79,17 +83,17 @@ const SPAN = 3.6;
 const HIT_MS = 260;
 
 export function createTimingRing(scene: Scene): TimingRing {
-  const glyphs = new DynamicTexture('glyphs', { width: 512, height: 256 }, scene, true);
+  const glyphs = new DynamicTexture('glyphs', { width: 5 * CELL, height: 2 * CELL }, scene, true);
   const ctx = glyphs.getContext() as unknown as CanvasRenderingContext2D;
   ctx.fillStyle = '#000';
-  ctx.fillRect(0, 0, 512, 256);
-  ctx.fillStyle = ctx.strokeStyle = '#fff';
+  ctx.fillRect(0, 0, 5 * CELL, 2 * CELL);
+  ctx.fillStyle = ctx.strokeStyle = '#f00';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  (['keyboard', 'gamepad'] as const).forEach((device, row) =>
+  (['keyboard', 'gamepad'] as const).forEach((device, row) => {
     TONES.forEach((tone, column) => {
       const text = GLYPHS[device][tone];
-      const x = column * 128 + 64, y = row * 128 + 66;
+      const x = (column + 0.5) * CELL, y = row * CELL + 66;
       if (text === '␣') {
         ctx.lineWidth = 12;
         ctx.beginPath();
@@ -102,7 +106,15 @@ export function createTimingRing(scene: Scene): TimingRing {
       }
       ctx.font = `700 ${text.length > 1 ? 64 : 88}px 'Alegreya Sans', sans-serif`;
       ctx.fillText(text, x, y);
-    }));
+    });
+    const { parry, dodge } = GLYPHS[device];
+    ctx.font = `700 ${parry.length > 1 ? 46 : 66}px 'Alegreya Sans', sans-serif`;
+    const gap = parry.length > 1 ? 32 : 27;
+    ctx.fillText(parry, (EITHER + 0.5) * CELL - gap, row * CELL + 66);
+    ctx.fillStyle = '#0f0';
+    ctx.fillText(dodge, (EITHER + 0.5) * CELL + gap, row * CELL + 66);
+    ctx.fillStyle = '#f00';
+  });
   glyphs.update(true);
 
   const mesh = CreatePlane('ring', { size: 1 }, scene);
@@ -149,7 +161,7 @@ export function createTimingRing(scene: Scene): TimingRing {
       material.setFloat('ring', ring.size);
       material.setFloat('open', ring.open ? 1 : 0);
       material.setFloat('dim', ring.blocked ? 0.35 : 1);
-      material.setVector2('cell', cell.set(TONES.indexOf(ring.tone), device === 'gamepad' ? 0 : 1));
+      material.setVector2('cell', cell.set(ring.either ? EITHER : TONES.indexOf(ring.tone), device === 'gamepad' ? 0 : 1));
       material.setFloat('hasGlyph', device === 'touch' ? 0 : 1);
     },
     update(dtMs) {

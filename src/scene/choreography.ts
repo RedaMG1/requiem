@@ -1,0 +1,312 @@
+import type { HeroId } from '../core/types';
+import { clipTimeAt } from './clipSync';
+import type { Shot } from './camera';
+
+export interface Move {
+  clip: string;
+  /** Instant du geste où l'arme touche, en secondes. */
+  contact: number;
+  /** Suite du geste après l'impact, en secondes. */
+  follow?: number;
+  /** Inclinaison du corps vers l'avant à l'impact, en radians. */
+  lean?: number;
+}
+
+/** Façon d'arriver à une étape : posée, en prenant de l'élan, en s'amortissant, ou régulière. */
+type Curve = 'glide' | 'dash' | 'land' | 'line';
+export type Keys = readonly (readonly [at: number, value: number, curve?: Curve])[];
+
+/** Geste joué librement, en boucle si `cycle` donne sa durée en secondes. */
+interface Motion {
+  from: number;
+  clip: string;
+  speed?: number;
+  cycle?: number;
+}
+/** Coup réglé pour toucher à `impact`. */
+interface Blow {
+  from: number;
+  move: Move;
+  impact: number;
+}
+export type Act = Motion | Blow;
+
+export interface Choreography {
+  melee: boolean;
+  /** Distance au boss, à l'arrivée, et décalage sur le côté. */
+  range: number;
+  offset: number;
+  acts: readonly Act[];
+  /** Trajet vers la cible : 0 à sa place, 1 au contact. Négatif, il recule. */
+  reach: Keys;
+  /** Écart sur le côté et hauteur, en mètres. */
+  side?: Keys;
+  high?: Keys;
+  /** Recul depuis ce trajet, en mètres. */
+  recoil?: Keys;
+  /** Tour sur soi-même et inclinaison, en radians. */
+  turn?: Keys;
+  lean?: Keys;
+  crouch?: Keys;
+  /** Changements de plan. `ms` à 0 : une coupe. */
+  shots: readonly { at: number; shot: Shot; ms: number }[];
+  /** Moments où ses pieds soulèvent la poussière. */
+  dust?: readonly number[];
+}
+
+const CURVES: Record<Curve, (t: number) => number> = {
+  glide: t => t * t * (3 - 2 * t),
+  dash: t => t ** 1.7,
+  land: t => 1 - (1 - t) ** 1.9,
+  line: t => t,
+};
+
+/** Valeur à l'instant `t`, entre l'étape passée et la suivante. */
+export function track(t: number, keys: Keys | undefined): number {
+  if (!keys?.length) return 0;
+  if (t <= keys[0]![0]) return keys[0]![1];
+  for (let i = 1; i < keys.length; i++) {
+    const [at, value, curve = 'glide'] = keys[i]!;
+    if (t >= at) continue;
+    const [before, from] = keys[i - 1]!;
+    return from + (value - from) * CURVES[curve]((t - before) / (at - before));
+  }
+  return keys.at(-1)![1];
+}
+
+const FOLLOW_SEC = 0.4;
+
+/** Geste à montrer à l'instant `t`, et où il en est. */
+export function actAt(t: number, acts: readonly Act[]): { clip: string; seconds: number } {
+  let act = acts[0]!;
+  for (const next of acts) if (next.from <= t) act = next;
+  const elapsed = Math.max(0, t - act.from);
+  if ('move' in act) {
+    const { clip, contact, follow = FOLLOW_SEC } = act.move;
+    return { clip, seconds: Math.max(0, clipTimeAt(elapsed, act.impact - act.from, contact, undefined, follow)) };
+  }
+  const seconds = (elapsed / 1000) * (act.speed ?? 1);
+  return { clip: act.clip, seconds: act.cycle ? seconds % act.cycle : seconds };
+}
+
+// --- Gestes ---
+
+export const DIAGONAL: Move = { clip: '1H_Melee_Attack_Slice_Diagonal', contact: 0.4, lean: 0.24 };
+export const ACROSS: Move = { clip: '1H_Melee_Attack_Slice_Horizontal', contact: 0.27, lean: 0.2 };
+export const CHOP: Move = { clip: '2H_Melee_Attack_Chop', contact: 0.83, lean: 0.3 };
+export const SWEEP: Move = { clip: '2H_Melee_Attack_Slice', contact: 0.43, lean: 0.26 };
+const CUT_DOWN: Move = { clip: '1H_Melee_Attack_Chop', contact: 0.5, lean: 0.3 };
+const STAB: Move = { clip: '1H_Melee_Attack_Stab', contact: 0.48, follow: 0.16 };
+const TEAR: Move = { clip: '2H_Melee_Attack_Spinning', contact: 0.62, follow: 0.04 };
+const SHOVE: Move = { clip: 'Block_Attack', contact: 0.33, follow: 0.2 };
+const SHOOT: Move = { clip: 'Spellcast_Shoot', contact: 0.45, follow: 0.3 };
+const INVOKE: Move = { clip: 'Spellcast_Long', contact: 1.5, follow: 0.5 };
+
+const TURN = Math.PI * 2;
+/** Temps de vol de la braise de la mage. */
+export const BOLT_MS = 260;
+
+const RUN = { clip: 'Running_A', cycle: 0.8 };
+const HEAVY_RUN = { clip: 'Running_B', cycle: 1.067 };
+const WHIRL = { clip: '2H_Melee_Attack_Spinning', cycle: 0.667 };
+const HOP_BACK = 'Dodge_Backward';
+
+type Scene = (impacts: readonly number[], end: number) => Choreography;
+
+/** Course, deux entailles croisées, pirouette, et la lame tombe d'en haut. */
+const slashes: Scene = ([a = 0, b = 0, c = 0], end) => ({
+  melee: true, range: 3.45, offset: 0.35,
+  acts: [
+    { from: 0, ...RUN, speed: 1.5 },
+    { from: 270, move: DIAGONAL, impact: a },
+    { from: a + 70, move: ACROSS, impact: b },
+    { from: b + 100, ...WHIRL, speed: 1.6 },
+    { from: c - 250, move: CUT_DOWN, impact: c },
+    { from: c + 300, clip: HOP_BACK, speed: 0.75 },
+  ],
+  reach: [[0, 0], [100, -0.05, 'land'], [a - 70, 1], [b, 1.04], [b + 120, 0.96], [c, 1.05, 'dash'], [c + 300, 1.05], [end - 90, 0]],
+  side: [[0, 0], [a, -0.45], [b, 0.5], [c, 0], [end - 90, 0]],
+  high: [[b + 90, 0], [c - 210, 1.1, 'land'], [c, 0, 'dash'], [c + 310, 0], [c + 520, 0.75, 'land'], [end - 90, 0, 'dash']],
+  turn: [[a - 60, 0], [a, 0.3], [b, -0.35], [b + 40, -0.35], [c - 70, TURN], [end, TURN]],
+  crouch: [[0, 0], [100, 0.55, 'land'], [260, 0.2], [a, 0.4], [b, 0.35], [c - 210, 0], [c, 0.85, 'dash'], [c + 280, 0.55], [c + 520, 0], [end - 80, 0.5, 'land'], [end, 0]],
+  lean: [[0, 0], [100, 0.12], [300, 0.42], [a, 0.24], [b, 0.2], [c - 210, -0.12], [c, 0.4, 'dash'], [c + 300, 0.16], [c + 480, -0.2], [end - 80, 0.06], [end, 0]],
+  shots: [{ at: 110, shot: 'heroAttack', ms: 0 }, { at: c - 230, shot: 'finisher', ms: 0 }],
+  dust: [90, a - 80, c + 10, c + 320, end - 90],
+});
+
+/** Elle recule, arme sa lame, traverse la nef d'un trait, puis l'arrache en tournant. */
+const lunge: Scene = ([a = 0, b = 0], end) => ({
+  melee: true, range: 3.7, offset: 0.4,
+  acts: [
+    { from: 0, clip: HOP_BACK, speed: 0.8 },
+    { from: 260, move: STAB, impact: a },
+    { from: a + 190, move: TEAR, impact: b },
+    { from: b + 260, clip: HOP_BACK, speed: 0.7 },
+  ],
+  reach: [[0, 0], [300, -0.2, 'land'], [a - 290, -0.24], [a, 1, 'dash'], [b - 150, 1.02], [b, 0.95], [b + 250, 0.95], [end - 90, 0]],
+  high: [[0, 0], [130, 0.28, 'land'], [290, 0, 'dash'], [b + 260, 0], [b + 470, 0.8, 'land'], [end - 90, 0, 'dash']],
+  turn: [[180, 0], [a - 320, 0.55], [a - 200, 0.1], [a, 0], [a + 190, 0], [b + 60, TURN], [end, TURN]],
+  crouch: [[0, 0], [300, 0.6, 'land'], [a - 300, 0.95], [a - 120, 0.6], [a, 0.75], [b - 160, 0.75], [b, 0.2], [b + 260, 0.4], [b + 470, 0], [end - 80, 0.5, 'land'], [end, 0]],
+  lean: [[0, 0], [300, -0.08], [a - 300, 0.14], [a - 150, 0.5], [a, 0.46], [b - 160, 0.4], [b, 0.05], [b + 440, -0.18], [end - 80, 0.05], [end, 0]],
+  shots: [{ at: 0, shot: 'draw', ms: 0 }, { at: a - 270, shot: 'lunge', ms: 0 }, { at: b - 170, shot: 'finisher', ms: 420 }],
+  dust: [290, a - 280, a - 150, a, b + 270, end - 90],
+});
+
+/** Elle passe sous le bras du boss en tournant, et remonte en deux coups. */
+const riposte: Scene = ([a = 0, b = 0], end) => ({
+  melee: true, range: 2.9, offset: 0.2,
+  acts: [
+    { from: 0, ...WHIRL, speed: 1.5 },
+    { from: a - 220, move: DIAGONAL, impact: a },
+    { from: a + 60, move: ACROSS, impact: b },
+    { from: b + 270, clip: HOP_BACK, speed: 0.7 },
+  ],
+  reach: [[0, 0], [a - 90, 1, 'land'], [b, 1.05], [b + 260, 1.05], [end - 80, 0]],
+  side: [[0, 0], [a - 170, -1, 'land'], [a, -0.55], [b, 0.35], [b + 260, 0.35], [end - 80, 0]],
+  high: [[a + 30, 0], [b - 60, 1.15, 'land'], [b + 170, 0, 'dash'], [b + 270, 0], [b + 450, 0.6, 'land'], [end - 80, 0, 'dash']],
+  turn: [[0, 0], [a - 70, TURN, 'land'], [end, TURN]],
+  crouch: [[0, 0], [150, 0.95, 'land'], [a, 0.35], [b - 60, 0], [b + 170, 0.6], [b + 450, 0], [end - 70, 0.4, 'land'], [end, 0]],
+  lean: [[0, 0], [150, 0.4], [a, 0.18], [b - 60, -0.1], [b + 100, 0.25], [b + 430, -0.18], [end - 70, 0.05], [end, 0]],
+  shots: [{ at: 0, shot: 'counter', ms: 240 }],
+  dust: [120, a - 60, b + 170, end - 80],
+});
+
+/** Course lourde, large fauchée, tour complet, et la hache s'abat. */
+const axe: Scene = ([a = 0, b = 0], end) => ({
+  melee: true, range: 3.6, offset: 0.9,
+  acts: [
+    { from: 0, ...HEAVY_RUN, speed: 1.15 },
+    { from: 340, move: SWEEP, impact: a },
+    { from: a + 130, ...WHIRL, speed: 1.15 },
+    { from: b - 380, move: { ...CHOP, follow: 0.3 }, impact: b },
+    { from: b + 380, clip: HOP_BACK, speed: 0.6 },
+  ],
+  reach: [[0, 0], [180, -0.06, 'land'], [a - 60, 0.98], [a + 160, 1], [b - 230, 0.92], [b, 1.05, 'dash'], [b + 380, 1.05], [end - 100, 0]],
+  high: [[b - 420, 0], [b - 230, 0.7, 'land'], [b, 0, 'dash'], [b + 390, 0], [b + 590, 0.45, 'land'], [end - 100, 0, 'dash']],
+  turn: [[a - 250, 0], [a - 150, -0.45], [a + 60, 0.4], [b - 190, TURN], [end, TURN]],
+  crouch: [[0, 0], [180, 0.5, 'land'], [340, 0.2], [a, 0.5], [a + 200, 0.25], [b - 230, 0], [b, 1, 'dash'], [b + 360, 0.75], [b + 590, 0.1], [end - 90, 0.65, 'land'], [end, 0]],
+  lean: [[0, 0], [180, -0.06], [380, 0.36], [a, 0.22], [a + 200, 0.05], [b - 230, -0.16], [b, 0.42, 'dash'], [b + 360, 0.28], [b + 560, -0.12], [end - 90, 0.1], [end, 0]],
+  shots: [{ at: 170, shot: 'heroAttack', ms: 0 }, { at: b - 330, shot: 'finisher', ms: 0 }],
+  dust: [200, 420, a - 80, b, b + 400, end - 100],
+});
+
+/** Il se ramasse, charge de l'épaule, projette le boss, puis relève la hache. */
+const ram: Scene = ([a = 0, b = 0], end) => ({
+  melee: true, range: 2.7, offset: 0.7,
+  acts: [
+    { from: 0, clip: 'Blocking', cycle: 1.067 },
+    { from: 400, ...RUN, speed: 1.45 },
+    { from: a - 170, move: SHOVE, impact: a },
+    { from: a + 130, move: SWEEP, impact: b },
+    { from: b + 330, clip: HOP_BACK, speed: 0.6 },
+  ],
+  reach: [[0, 0], [360, -0.16, 'land'], [430, -0.16], [a, 1, 'dash'], [b - 130, 1.02], [b, 1.08], [b + 320, 1.08], [end - 100, 0]],
+  high: [[b + 330, 0], [b + 540, 0.45, 'land'], [end - 100, 0, 'dash']],
+  turn: [[120, 0], [380, 0.35], [a, 0.45], [a + 180, 0.6], [b, -0.3], [b + 320, -0.25], [end - 100, 0]],
+  crouch: [[0, 0], [360, 0.95, 'land'], [560, 0.6], [a, 0.4], [a + 200, 0.85], [b, 0], [b + 320, 0.2], [b + 520, 0], [end - 90, 0.65, 'land'], [end, 0]],
+  lean: [[0, 0], [360, 0.3], [600, 0.55], [a, 0.5], [a + 200, 0.32], [b, -0.16], [b + 320, -0.05], [end - 90, 0.1], [end, 0]],
+  shots: [{ at: 0, shot: 'charge', ms: 0 }, { at: a - 240, shot: 'impact', ms: 0 }, { at: b - 200, shot: 'finisher', ms: 380 }],
+  dust: [180, 330, 520, 680, 830, a, b + 340, end - 100],
+});
+
+/** Un pas dans la garde du boss, et la hache s'abat. */
+const crush: Scene = ([a = 0], end) => ({
+  melee: true, range: 3.0, offset: 0.3,
+  acts: [
+    { from: 0, clip: 'Block_Attack', speed: 1.8 },
+    { from: 170, move: { ...CHOP, follow: 0.28 }, impact: a },
+    { from: a + 400, clip: HOP_BACK, speed: 0.6 },
+  ],
+  reach: [[0, 0], [170, 0.55, 'land'], [a - 190, 0.6], [a, 1.05, 'dash'], [a + 390, 1.05], [end - 80, 0]],
+  high: [[170, 0], [a - 180, 0.95, 'land'], [a, 0, 'dash'], [a + 400, 0], [a + 570, 0.35, 'land'], [end - 80, 0, 'dash']],
+  turn: [[0, 0], [170, 0.4], [a, 0], [end, 0]],
+  crouch: [[0, 0], [150, 0.6, 'land'], [a - 180, 0], [a, 1, 'dash'], [a + 380, 0.7], [a + 570, 0.1], [end - 70, 0.5, 'land'], [end, 0]],
+  lean: [[0, 0], [150, 0.35], [a - 180, -0.2], [a, 0.45, 'dash'], [a + 380, 0.3], [end - 70, 0.08], [end, 0]],
+  shots: [{ at: 0, shot: 'counter', ms: 240 }],
+  dust: [160, a, a + 410, end - 80],
+});
+
+/** Elle s'élève en tournant, et lance sa braise au bout du tour. */
+const mark: Scene = ([a = 0], end) => {
+  const cast = a - BOLT_MS;
+  return {
+    melee: false, range: 4, offset: 0,
+    acts: [
+      { from: 0, clip: 'Spellcast_Raise', speed: 1.7 },
+      { from: cast - 260, move: SHOOT, impact: cast },
+    ],
+    reach: [[0, 0], [cast - 120, 0.1], [cast + 70, 0.2, 'land'], [end - 100, 0]],
+    high: [[0, 0], [cast - 160, 0.55, 'land'], [cast + 120, 0.5], [end - 200, 0]],
+    turn: [[40, 0], [cast - 40, TURN], [end, TURN]],
+    crouch: [[0, 0], [90, 0.35, 'land'], [cast - 160, 0], [end - 210, 0], [end - 150, 0.3], [end, 0]],
+    lean: [[0, 0], [cast - 160, -0.16], [cast, 0.26, 'dash'], [a + 150, 0.12], [end - 100, 0]],
+    shots: [{ at: 0, shot: 'heroAttack', ms: 420 }],
+    dust: [60, end - 200],
+  };
+};
+
+/** Elle s'élève, appelle les marques, et reste suspendue tant qu'elles éclatent. */
+const shatter: Scene = (impacts, end) => {
+  const first = impacts[0]!, last = impacts.at(-1)!;
+  return {
+    melee: false, range: 4, offset: 0,
+    acts: [
+      { from: 0, clip: 'Spellcast_Raise', speed: 1.35 },
+      { from: first - 560, move: INVOKE, impact: first - 40 },
+    ],
+    reach: [[0, 0], [first - 200, 0.08], [first, 0.24, 'dash'], [last + 120, 0.24], [end - 120, 0]],
+    high: [[0, 0], [first - 300, 1, 'land'], [last + 100, 0.95], [end - 200, 0]],
+    turn: [[60, 0], [first - 320, TURN], [end, TURN]],
+    crouch: [[0, 0], [110, 0.45, 'land'], [first - 300, 0], [end - 210, 0], [end - 140, 0.35], [end, 0]],
+    lean: [[0, 0], [first - 250, -0.24], [first, 0.32, 'dash'], [last + 120, 0.24], [end - 200, 0]],
+    shots: [{ at: 0, shot: 'ultimate', ms: 0 }, { at: first - 220, shot: 'requiem', ms: 0 }],
+    dust: [60, end - 200],
+  };
+};
+
+/** À bout portant : le souffle la renvoie en arrière. */
+const blast: Scene = ([a = 0], end) => ({
+  melee: false, range: 2.4, offset: -0.3,
+  acts: [{ from: 0, move: SHOOT, impact: a }],
+  reach: [[0, 0], [240, 0.9, 'land'], [a - 60, 0.95], [a + 200, 0.95], [end - 80, 0]],
+  recoil: [[a, 0], [a + 260, 2.1, 'land'], [a + 400, 2.1], [end - 80, 0]],
+  high: [[0, 0], [240, 0.2, 'land'], [a, 0.25], [a + 130, 0.5, 'land'], [a + 300, 0, 'dash']],
+  turn: [[0, 0], [a - 180, TURN, 'land'], [end, TURN]],
+  crouch: [[0, 0], [160, 0.5, 'land'], [a, 0.1], [a + 300, 0.6], [end - 80, 0]],
+  lean: [[0, 0], [240, 0.12], [a, 0.36], [a + 120, -0.36, 'land'], [a + 420, 0.1], [end - 80, 0]],
+  shots: [{ at: 0, shot: 'counter', ms: 240 }],
+  dust: [60, a + 300],
+});
+
+/** Contre à trois : il accourt, frappe une fois, et s'écarte. */
+const together = (id: HeroId, impact: number, end: number): Choreography => {
+  const start = Math.max(0, impact - 480);
+  const back = Math.min(end - 80, impact + 850);
+  const melee = id !== 'mage';
+  const move = id === 'duelist' ? DIAGONAL : id === 'colossus' ? { ...CHOP, follow: 0.28 } : SHOOT;
+  const heavy = id === 'colossus' ? 0.9 : 0.4;
+  return {
+    melee, range: id === 'colossus' ? 3.1 : 2.9, offset: { duelist: -0.7, mage: -1.8, colossus: 1.3 }[id],
+    acts: [
+      { from: 0, ...RUN, speed: 1.4 },
+      { from: start + 60, move, impact: melee ? impact : impact - 40 },
+      { from: impact + 330, clip: HOP_BACK, speed: 0.7 },
+    ],
+    reach: [[start, 0], [impact - 50, melee ? 1 : 0.35], [impact + 330, melee ? 1 : 0.3], [back, 0]],
+    high: [[start + 40, 0], [impact - 170, heavy, 'land'], [impact, 0, 'dash'], [impact + 340, 0], [impact + 520, 0.5, 'land'], [back, 0, 'dash']],
+    crouch: [[start, 0], [impact - 170, 0], [impact, heavy, 'dash'], [impact + 330, 0.4], [back, 0.4], [end, 0]],
+    lean: [[start, 0], [start + 200, 0.35], [impact - 150, -0.05], [impact, 0.36, 'dash'], [impact + 330, 0.1], [back, 0], [end, 0]],
+    shots: [],
+    dust: melee ? [start + 60, impact, back] : [],
+  };
+};
+
+const STRIKES: Record<HeroId, { attack: Scene; skill: Scene; counter: Scene }> = {
+  duelist: { attack: slashes, skill: lunge, counter: riposte },
+  colossus: { attack: axe, skill: ram, counter: crush },
+  mage: { attack: mark, skill: shatter, counter: blast },
+};
+
+export const strikeOf = (id: HeroId, type: 'attack' | 'skill', impacts: readonly number[], end: number): Choreography => STRIKES[id][type](impacts, end);
+export const counterOf = (id: HeroId, impacts: readonly number[], end: number): Choreography => STRIKES[id].counter(impacts, end);
+export const counterTogether = together;

@@ -44,7 +44,7 @@ export function chooseCommand(combat: Combat, rng: Rng): Command {
 /** Décide comment défendre un coup, ou `null` si le joueur le rate. */
 export function chooseDefense(rng: Rng, kind: HitKind, profile: Profile): DefenseKind | null {
   if (kind === 'wave') return rng.next() < profile.jump ? 'jump' : null;
-  if (kind !== 'pierce' && rng.next() < profile.parry) return 'parry';
+  if (rng.next() < profile.parry) return 'parry';
   return rng.next() < profile.dodge ? 'dodge' : null;
 }
 
@@ -58,8 +58,8 @@ export function planDefense(rng: Rng, attack: BossAttackId, now: number, profile
 }
 
 /** Moments où appuyer pendant l'attaque d'un héros. */
-export function planStrikes(rng: Rng, impactsMs: readonly number[], now: number, profile: Profile): number[] {
-  return impactsMs.filter(() => rng.next() < profile.strike).map(impact => now + impact - STRIKE_LEAD_MS);
+export function planStrikes(rng: Rng, { impactsMs, rings }: { impactsMs: readonly number[]; rings: readonly number[] }, now: number, profile: Profile): number[] {
+  return rings.map(ring => impactsMs[ring]!).filter(() => rng.next() < profile.strike).map(impact => now + impact - STRIKE_LEAD_MS);
 }
 
 /** Combat complet, sans affichage. Sert à vérifier l'équilibre. */
@@ -70,7 +70,7 @@ export function runFight(seed: number, profile: Profile, difficulty: DifficultyI
   let strikes: number[] = [];
   combat.on(event => {
     if (event.type === 'bossAttack') presses = planDefense(rng, event.attack, combat.now, profile);
-    if (event.type === 'heroAction') strikes = planStrikes(rng, event.impactsMs, combat.now, profile);
+    if (event.type === 'heroAction') strikes = planStrikes(rng, event, combat.now, profile);
   });
   let thinking = 0;
   while (combat.state.status !== 'victory' && combat.state.status !== 'defeat') {

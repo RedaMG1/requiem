@@ -44,15 +44,6 @@ export function strikeAt(tMs: number, impacts: readonly number[]): { index: numb
   throw new Error('strikeAt : aucun impact');
 }
 
-/** Part du trajet vers la cible : 0 à sa place, 1 au contact. */
-export function travelAt(tMs: number, impactMs: number, endMs: number): number {
-  const arrive = impactMs * 0.75;
-  const leave = impactMs + (endMs - impactMs) * 0.35;
-  if (tMs < arrive) return ease(clamp(tMs / arrive));
-  if (tMs < leave) return 1;
-  return 1 - ease(clamp((tMs - leave) / (endMs - leave)));
-}
-
 const LEAN_MS = 260;
 const HOLD_MS = 130;
 const RISE_MS = 440;

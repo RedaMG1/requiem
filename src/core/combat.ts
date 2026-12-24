@@ -1,4 +1,4 @@
-import { actionTiming, BOSS_RECOVERY_MS, BREAK_MS, COUNTER_MS, DRILL_PAUSE_MS, ENRAGE_MS, RECOVER_MS } from '../data/actions';
+import { actionTiming, BOSS_RECOVERY_MS, BREAK_MS, counterTiming, DRILL_PAUSE_MS, ENRAGE_MS, RECOVER_MS, type ActionTiming, type StrikeType } from '../data/actions';
 import { ANSWERS, BOSS, BOSS_ATTACKS, PIERCE_DRAIN, HITS_EVERYONE, type BossAttackId, type BossHit } from '../data/boss';
 import { DIFFICULTIES, type DifficultyId } from '../data/difficulty';
 import { HEROES, SPEEDS } from '../data/heroes';
@@ -39,16 +39,16 @@ export interface CombatState {
 
 export type CombatEvent =
   | { type: 'turn'; actor: ActorId }
-  | { type: 'heroAction'; hero: HeroId; command: Command; impactsMs: readonly number[]; endMs: number }
+  | { type: 'heroAction'; hero: HeroId; command: Command; impactsMs: readonly number[]; /** Impacts qui portent un cercle. */ rings: readonly number[]; endMs: number }
   | { type: 'bossAttack'; attack: BossAttackId; targets: HeroId[]; redirected: boolean; impactsMs: number[] }
   | { type: 'press'; heroes: HeroId[]; kind: DefenseKind; result: PressResult; /** Écart avec l'impact du coup concerné. Négatif : en avance. */ offsetMs: number }
   | { type: 'strike'; hero: HeroId; result: 'armed' | 'early' }
   | { type: 'hitResolved'; hero: HeroId; result: HitResult; damage: number }
   | { type: 'drained'; hero: HeroId; amount: number }
-  | { type: 'bossDamaged'; amount: number; by: HeroId; counter: boolean; timed: boolean }
+  | { type: 'bossDamaged'; amount: number; by: HeroId; counter: boolean; timed: boolean; /** Dernier coup de l'attaque. */ last: boolean }
   | { type: 'healed'; hero: HeroId; amount: number }
   | { type: 'revived' | 'down'; hero: HeroId }
-  | { type: 'counter'; hero: HeroId; impactMs: number; endMs: number }
+  | { type: 'counter'; heroes: readonly HeroId[]; /** Toutes les parades étaient parfaites. */ perfect: boolean; impactsMs: readonly number[]; by: readonly HeroId[]; endMs: number }
   | { type: 'enrage' | 'broken' | 'recovered'; endMs: number }
   | { type: 'victory' }
   | { type: 'defeat' };
@@ -75,7 +75,9 @@ export interface Cue {
   id: number;
   on: readonly ActorId[];
   impactAt: number;
+  /** Fenêtre de la réponse conseillée, puis de chaque réponse acceptée. */
   windowMs: number;
+  windows: Partial<Record<DefenseKind, number>>;
   accepts: readonly DefenseKind[];
   /** L'appui a déjà eu lieu. */
   armed: boolean;
@@ -114,8 +116,12 @@ export interface Combat {
 /** Attaque du boss en cours. */
 interface Volley {
   target: HeroId;
-  weaponHits: number;
+  /** Coups qui se parent, coups parés, et parades parfaites. */
+  parryable: number;
   parried: number;
+  perfect: number;
+  /** Le coup paré visait toute l'équipe. */
+  together: boolean;
   /** Coups pas encore tombés. */
   pending: Map<number, BossHit & { impactAt: number }>;
   closed: boolean;
@@ -126,10 +132,12 @@ interface Swing {
   hero: HeroId;
   startedAt: number;
   impactsMs: readonly number[];
-  /** Où en est la frappe juste de chaque coup. */
-  timing: ('open' | 'armed' | 'missed')[];
+  /** Où en est la frappe juste de chaque coup. `none` : ce coup n'a pas de cercle. */
+  timing: ('none' | 'open' | 'armed' | 'missed')[];
   /** Coups déjà portés. */
   done: number;
+  /** Dégâts de toute l'attaque, fixés au premier coup. */
+  power: number;
 }
 
 /** Après un coup, un appui un peu en retard ne gâche pas le suivant. */
@@ -241,11 +249,10 @@ export function createCombat({ seed, start = {}, difficulty = 'normal', opening 
     timeline.setSpeed('boss', SPEEDS.boss * tuning.enrageSpeed);
   };
 
-  const damageBoss = (amount: number, by: HeroId, { counter = false, timed = false } = {}) => {
-    const boost = (state.boss.broken ? tuning.brokenBoost : 1) * (timed ? tuning.strikeBoost : 1);
-    const dealt = Math.min(state.boss.hp, Math.round(amount * boost));
+  const damageBoss = (amount: number, by: HeroId, { counter = false, timed = false, last = true } = {}) => {
+    const dealt = Math.min(state.boss.hp, Math.round(amount * (state.boss.broken ? tuning.brokenBoost : 1)));
     state.boss.hp -= dealt;
-    emit({ type: 'bossDamaged', amount: dealt, by, counter, timed });
+    emit({ type: 'bossDamaged', amount: dealt, by, counter, timed, last });
     if (state.boss.hp === 0) finish('victory');
   };
 
@@ -255,7 +262,7 @@ export function createCombat({ seed, start = {}, difficulty = 'normal', opening 
     const id = drill?.() ?? opening[history.length] ?? chooseAttack(rng, history, state.boss.enraged);
     history.push(id);
     const { hits } = BOSS_ATTACKS[id];
-    const weaponHits = hits.filter(h => h.kind === 'weapon').length;
+    const parryable = hits.filter(h => ANSWERS[h.kind].includes('parry'));
     const heroes = standing();
     const picked = rng.pick(heroes, heroes.map(() => 1));
     const everyone = hits.every(h => HITS_EVERYONE[h.kind]);
@@ -272,7 +279,7 @@ export function createCombat({ seed, start = {}, difficulty = 'normal', opening 
       scheduler.after(hit.at, settleHits);
       scheduler.after(hit.at + rules().lateGrace + 1, settleHits);
     }
-    volley = { target, weaponHits, parried: 0, pending, closed: false };
+    volley = { target, parryable: parryable.length, parried: 0, perfect: 0, together: parryable.some(h => HITS_EVERYONE[h.kind]), pending, closed: false };
     emit({ type: 'bossAttack', attack: id, targets: everyone ? heroes : [target], redirected, impactsMs: hits.map(h => h.at) });
   };
 
@@ -295,7 +302,10 @@ export function createCombat({ seed, start = {}, difficulty = 'normal', opening 
     const struck = group ? standing() : [volley.target];
     if (result.outcome === 'parried') {
       volley.parried += 1;
-      if (result.perfect) state.stats.perfect += 1;
+      if (result.perfect) {
+        volley.perfect += 1;
+        state.stats.perfect += 1;
+      }
       fillRupture(result.perfect ? 'perfect' : 'parry');
       // Sur un coup de groupe, chacun gagne la même chose : 1 PA.
       for (const id of struck) gainAp(id, result.perfect && !group ? tuning.perfectAp : tuning.parryAp);
@@ -332,14 +342,25 @@ export function createCombat({ seed, start = {}, difficulty = 'normal', opening 
 
   const closeVolley = (done: Volley) => {
     done.closed = true;
-    const countered = done.weaponHits > 1 && done.parried === done.weaponHits && alive(done.target);
+    const heroes = done.together ? standing() : [done.target].filter(alive);
+    const countered = done.parryable > 0 && done.parried === done.parryable && heroes.length > 0;
     if (!countered) return void scheduler.after(BOSS_RECOVERY_MS, endAction);
-    const { impact, end } = COUNTER_MS;
-    emit({ type: 'counter', hero: done.target, impactMs: impact, endMs: end });
-    scheduler.after(impact, () => {
-      fillRupture('counter');
-      damageBoss(tuning.counterDamage, done.target, { counter: true });
-    });
+    counterAttack(done, heroes);
+  };
+
+  /** Tout a été paré : les héros visés rendent les coups. */
+  const counterAttack = ({ parryable, parried, perfect: flawless, together }: Volley, heroes: readonly HeroId[]) => {
+    const perfect = flawless === parried;
+    const { impacts, shares, by, end } = counterTiming(heroes);
+    const base = together ? tuning.counterTogether * heroes.length : tuning.counterDamage + tuning.counterPerHit * (parryable - 1);
+    const power = base * (perfect ? tuning.counterPerfect : 1);
+    emit({ type: 'counter', heroes, perfect, impactsMs: impacts, by, endMs: end });
+    impacts.forEach((impact, i) =>
+      scheduler.after(impact, () => {
+        if (i === 0) fillRupture('counter');
+        damageBoss(power * shares[i]!, by[i]!, { counter: true, last: i === impacts.length - 1 });
+      }),
+    );
     scheduler.after(end, endAction);
   };
 
@@ -376,52 +397,50 @@ export function createCombat({ seed, start = {}, difficulty = 'normal', opening 
     emit({ type: 'healed', hero: id, amount: given });
   };
 
-  const attack = (id: HeroId, timed: boolean) => {
-    gainAp(id);
-    fillRupture('attack');
-    if (id === 'mage') state.boss.marks = Math.min(tuning.marksMax, state.boss.marks + 1);
-    damageBoss(HEROES[id].attackDamage * (id === 'duelist' ? spendElan() : 1), id, { timed });
-  };
-
-  const skill = (id: HeroId, timed: boolean) => {
-    fillRupture(id === 'colossus' ? 'ram' : 'skill');
-    if (id === 'duelist') return damageBoss(tuning.estocDamage * spendElan(), id, { timed });
-    if (id === 'mage') return damageBoss(tuning.markDamage * spendMarks(), id, { timed });
-    timeline.delay('boss', tuning.ramDelay);
-    damageBoss(tuning.ramDamage, id, { timed });
-  };
-  const spendMarks = () => {
+  /** Début d'une attaque : ce qu'elle coûte et rapporte une seule fois, et ses dégâts en tout. */
+  const openStrike = (id: HeroId, type: StrikeType): number => {
     const { marks } = state.boss;
-    state.boss.marks = 0;
-    return marks;
-  };
-
-  /** Multiplicateur d'Élan de la Danse des lames, fixé au premier coup. */
-  let danceBoost = 1;
-  const ultimate = (id: HeroId, index: number, timed: boolean) => {
-    if (id === 'duelist') {
-      if (index === 0) danceBoost = spendElan();
-      if (index === actionTiming(id, 'ultimate').impacts.length - 1) fillRupture('ultimate');
-      return damageBoss(tuning.danceDamage * danceBoost, id, { timed });
+    if (type === 'attack') {
+      gainAp(id);
+      fillRupture('attack');
+      if (id === 'mage') state.boss.marks = Math.min(tuning.marksMax, marks + 1);
+      return HEROES[id].attackDamage * (id === 'duelist' ? spendElan() : 1);
     }
+    if (type === 'skill') {
+      fillRupture(id === 'colossus' ? 'ram' : 'skill');
+      if (id === 'duelist') return tuning.estocDamage * spendElan();
+      if (id === 'mage') return tuning.markDamage * marks;
+      timeline.delay('boss', tuning.ramDelay);
+      return tuning.ramDamage;
+    }
+    fillRupture(id === 'colossus' ? 'quake' : 'ultimate');
+    if (id === 'duelist') return tuning.danceDamage * actionTiming(id, type).impacts.length * spendElan();
     if (id === 'colossus') {
-      fillRupture('quake');
       timeline.delay('boss', tuning.quakeDelay);
-      return damageBoss(tuning.quakeDamage, id, { timed });
+      return tuning.quakeDamage;
     }
-    fillRupture('ultimate');
     for (const ally of standing()) heal(ally, tuning.requiemHeal);
-    damageBoss(tuning.requiemDamage + tuning.requiemPerMark * spendMarks(), id, { timed });
+    state.boss.marks = 0;
+    return tuning.requiemDamage + tuning.requiemPerMark * marks;
   };
 
-  const effect = (id: HeroId, command: Command, index: number, timed: boolean) => {
+  const land = (current: Swing, type: StrikeType, { shares, rings, impacts }: ActionTiming, index: number) => {
+    const { hero: id } = current;
+    const timed = current.timing[index] === 'armed';
+    current.done = index + 1;
+    if (index === 0) current.power = openStrike(id, type);
+    if (timed) {
+      state.stats.strikes += 1;
+      fillRupture('strike');
+    }
+    // Éclat : chaque coup consume sa marque.
+    if (id === 'mage' && type === 'skill') state.boss.marks = Math.max(0, state.boss.marks - 1);
+    const boost = timed ? (tuning.strikeBoost - 1) / rings.length : 0;
+    damageBoss(current.power * (shares[index]! + boost), id, { timed, last: index === impacts.length - 1 });
+  };
+
+  const support = (command: Exclude<Command, { type: StrikeType }>) => {
     switch (command.type) {
-      case 'attack':
-        return attack(id, timed);
-      case 'skill':
-        return skill(id, timed);
-      case 'ultimate':
-        return ultimate(id, index, timed);
       case 'guard':
         state.guarding = true;
         return;
@@ -461,42 +480,49 @@ export function createCombat({ seed, start = {}, difficulty = 'normal', opening 
   const command = (order: Command): boolean => {
     if (!can(order) || state.actor === 'boss') return false;
     const id = state.actor;
-    const { impacts, end } = actionTiming(id, order.type);
+    const action = actionTiming(id, order.type, state.boss.marks);
+    const { impacts, rings, end } = action;
     state.status = 'acting';
     if (order.type === 'skill') state.heroes[id].ap -= HEROES[id].skillCost;
     if (order.type === 'ultimate') state.heroes[id].ap -= tuning.ultimateCost;
     if (order.type === 'guard') state.heroes[id].ap -= tuning.guardCost;
     if (order.type === 'heal') state.potions -= 1;
-    const strikes = order.type === 'attack' || order.type === 'skill' || order.type === 'ultimate';
-    const current: Swing = { hero: id, startedAt: scheduler.now, impactsMs: impacts, timing: impacts.map(() => 'open'), done: 0 };
-    swing = strikes ? current : null;
-    emit({ type: 'heroAction', hero: id, command: order, impactsMs: impacts, endMs: end });
-    impacts.forEach((impact, index) =>
-      scheduler.after(impact, () => {
-        const timed = current.timing[index] === 'armed';
-        current.done = index + 1;
-        if (timed) {
-          state.stats.strikes += 1;
-          fillRupture('strike');
-        }
-        effect(id, order, index, timed);
+    const { type } = order;
+    if (type === 'attack' || type === 'skill' || type === 'ultimate') {
+      const current: Swing = { hero: id, startedAt: scheduler.now, impactsMs: impacts, timing: impacts.map((_, i) => (rings.includes(i) ? 'open' : 'none')), done: 0, power: 0 };
+      swing = current;
+      impacts.forEach((impact, index) =>
+        scheduler.after(impact, () => {
+          land(current, type, action, index);
+          refreshOrder();
+        }),
+      );
+    } else {
+      swing = null;
+      scheduler.after(impacts[0]!, () => {
+        support(order);
         refreshOrder();
-      }),
-    );
+      });
+    }
+    emit({ type: 'heroAction', hero: id, command: order, impactsMs: impacts, rings, endMs: end });
     scheduler.after(end, endAction);
     return true;
   };
 
+  /** Prochain coup qui porte un cercle. */
+  const nextRing = ({ timing, done }: Swing) => timing.findIndex((ring, i) => i >= done && ring !== 'none');
+
   const strike = (at: number) => {
     if (!swing || state.status !== 'acting') return;
     const { hero, startedAt, impactsMs, timing, done } = swing;
-    if (timing[done] !== 'open') return;
+    const ring = nextRing(swing);
+    if (timing[ring] !== 'open') return;
     const elapsed = at - startedAt;
-    const lead = impactsMs[done]! - elapsed;
+    const lead = impactsMs[ring]! - elapsed;
     const justStruck = done > 0 && elapsed - impactsMs[done - 1]! < STRIKE_LATE_MS;
     if (lead > tuning.strikeNotice || justStruck) return;
     const result = lead <= rules().window.parry ? 'armed' : 'early';
-    timing[done] = result === 'armed' ? 'armed' : 'missed';
+    timing[ring] = result === 'armed' ? 'armed' : 'missed';
     emit({ type: 'strike', hero, result });
   };
 
@@ -505,12 +531,13 @@ export function createCombat({ seed, start = {}, difficulty = 'normal', opening 
       const next = defense.next;
       if (!next) return null;
       const on = expectsEveryone() ? standing() : [volley.target];
-      return { side: 'defend', id: next.id, on, impactAt: next.impactAt, windowMs: rules().window[next.accepts[0]!], accepts: next.accepts, armed: next.armed, lockedUntil: next.lockedUntil };
+      return { side: 'defend', id: next.id, on, impactAt: next.impactAt, windowMs: rules().window[next.accepts[0]!], windows: Object.fromEntries(next.accepts.map(kind => [kind, rules().window[kind]])), accepts: next.accepts, armed: next.armed, lockedUntil: next.lockedUntil };
     }
     if (state.status !== 'acting' || !swing) return null;
-    const { startedAt, impactsMs, timing, done } = swing;
-    if (done >= impactsMs.length || timing[done] === 'missed') return null;
-    return { side: 'strike', id: done, on: ['boss'], impactAt: startedAt + impactsMs[done]!, windowMs: rules().window.parry, accepts: [], armed: timing[done] === 'armed', lockedUntil: -Infinity };
+    const { startedAt, impactsMs, timing } = swing;
+    const ring = nextRing(swing);
+    if (ring < 0 || timing[ring] === 'missed') return null;
+    return { side: 'strike', id: ring, on: ['boss'], impactAt: startedAt + impactsMs[ring]!, windowMs: rules().window.parry, windows: {}, accepts: [], armed: timing[ring] === 'armed', lockedUntil: -Infinity };
   };
 
   if (state.boss.enraged) enrage();

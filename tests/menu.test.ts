@@ -84,7 +84,7 @@ describe('navigation', () => {
     const { menu, combat } = open({ actor: 'colossus', ap: { colossus: 3 } });
     menu.handle('down');
     menu.handle('confirm');
-    combat.advance(1900);
+    combat.advance(2300);
     expect(combat.state.actor).toBe('duelist');
     expect(menu.view()!.index).toBe(0);
   });

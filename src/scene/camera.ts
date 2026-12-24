@@ -3,7 +3,7 @@ import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { Scene } from '@babylonjs/core/scene';
 import type { ActorId } from '../core/types';
 
-export type Shot = 'title' | 'introFar' | 'introNear' | 'heroMenu' | 'heroAttack' | 'bossTurn' | 'counter' | 'ultimate' | 'impact' | 'broken' | 'enrage' | 'requiem' | 'endFar' | 'end';
+export type Shot = 'title' | 'introFar' | 'introNear' | 'heroMenu' | 'heroAttack' | 'finisher' | 'draw' | 'lunge' | 'charge' | 'bossTurn' | 'counter' | 'together' | 'ultimate' | 'impact' | 'broken' | 'enrage' | 'requiem' | 'endFar' | 'end';
 
 export interface CameraRig {
   readonly camera: TargetCamera;
@@ -14,6 +14,8 @@ export interface CameraRig {
   focus(amount: number): void;
   /** Petit à-coup vers l'avant, pour un choc net. */
   punch(power: number): void;
+  /** Assombrit l'image autour des lames pendant ce temps de jeu. */
+  dim(ms: number): void;
   update(dtMs: number, nowMs: number): void;
   /** Ce que le cadre ressent, de 0 à 1 : l'attente d'un coup, et le choc. */
   readonly tension: number;
@@ -40,12 +42,21 @@ const SHOTS: Record<Shot, (at: Vector3, boss: Vector3) => Pose> = {
     at.x < -1
       ? { from: at.add(v(1.7, 2.0, 3.5)), to: v(-0.9, 3.1, boss.z + 1.4), fov: 0.9 }
       : { from: v(6.4, 1.7, boss.z + 6.1), to: v(-0.35, 2.75, boss.z + 1.5), fov: 0.96 },
+  // Coup final : au ras du sol, le boss au-dessus de nous.
+  finisher: (_, boss) => ({ from: boss.add(v(3.0, 0.7, 6.9)), to: boss.add(v(-0.35, 2.7, 0.2)), fov: 0.96 }),
+  // Estocade : son visage et sa lame de près, puis la nef de profil quand elle part.
+  draw: at => ({ from: at.add(v(-2.1, 0.95, -2.3)), to: at.add(v(-0.55, 1.35, 0.5)), fov: 0.82 }),
+  lunge: (_, boss) => ({ from: v(7.0, 1.35, boss.z + 4.6), to: v(0, 2.0, boss.z + 3.0), fov: 1.04 }),
+  // Bélier : il fonce vers nous.
+  charge: (at, boss) => ({ from: v(at.x * 0.1 - 0.2, 0.95, boss.z + 3.5), to: at.add(v(-0.5, 1.7, 0)), fov: 0.9 }),
   bossTurn: at => ({ from: v(at.x * 0.55 + 0.9, 2.6, at.z + 6.9), to: v(at.x * 0.68 - 0.1, 3.05, -1.2), fov: 0.88 }),
-  // De profil aussi. Contre le colosse, le boss est à droite : on passe au-dessus de la duelliste, loin des colonnes et de sa lame.
-  counter: (_, boss) =>
-    boss.x > 1
-      ? { from: boss.add(v(-1.6, 3.7, 7.6)), to: boss.add(v(1.5, 2.3, 1.2)), fov: 0.9 }
-      : { from: boss.add(v(5.9, 1.6, 1.1)), to: boss.add(v(0, 2.8, 1.15)), fov: 1.0 },
+  // Contre : au ras du sol, derrière l'épaule du héros, du côté où aucun allié ne cache la vue.
+  counter: (_, boss) => {
+    const side = boss.x > 1 ? -1 : 1;
+    return { from: boss.add(v(1.9 * side, 0.65, 5.9)), to: boss.add(v(-0.25 * side, 2.7, 0)), fov: 1.0 };
+  },
+  // Contre à trois : de haut, pour les voir converger.
+  together: (_, boss) => ({ from: boss.add(v(-4.4, 3.1, 8.6)), to: boss.add(v(1.3, 2.0, 1.4)), fov: 0.98 }),
   enrage: (_, boss) => ({ from: boss.add(v(0.9, 3.9, 6.2)), to: boss.add(v(0, 5.75, 0.4)), fov: 0.7 }),
   // Colosse et mage : de face, pendant qu'ils rassemblent leurs forces. Puis `impact` et `requiem` prennent la suite.
   ultimate: (at, boss) =>
@@ -77,7 +88,7 @@ export function createCameraRig(scene: Scene, homeOf: (actor: ActorId) => Vector
   const camera = new TargetCamera('camera', new Vector3(0, 2, 12), scene);
   camera.minZ = 0.1;
   camera.maxZ = 60;
-  const pose = (shot: Shot, focus: ActorId) => SHOTS[shot](homeOf(focus), shot === 'counter' ? bossNow() : homeOf('boss'));
+  const pose = (shot: Shot, focus: ActorId) => SHOTS[shot](homeOf(focus), shot === 'counter' || shot === 'together' ? bossNow() : homeOf('boss'));
   let from = pose('title', 'duelist');
   let to = from;
   let progress = 1;
@@ -85,6 +96,7 @@ export function createCameraRig(scene: Scene, homeOf: (actor: ActorId) => Vector
   let trauma = 0;
   let wanted = 0;
   let tight = 0;
+  let gloomMs = 0;
   let kick = 0;
 
   const mix = (): Pose => {
@@ -119,8 +131,12 @@ export function createCameraRig(scene: Scene, homeOf: (actor: ActorId) => Vector
     punch(power) {
       kick = Math.max(kick, power);
     },
+    dim(ms) {
+      gloomMs = ms;
+    },
     update(dtMs, nowMs) {
-      tight += (wanted - tight) * (1 - Math.exp(-dtMs / 90));
+      gloomMs -= dtMs;
+      tight += (Math.max(wanted, gloomMs > 0 ? 1 : 0) - tight) * (1 - Math.exp(-dtMs / 90));
       kick = Math.max(0, kick - dtMs / 240);
       progress = Math.min(1, progress + dtMs / duration);
       trauma = Math.max(0, trauma - dtMs / 450);

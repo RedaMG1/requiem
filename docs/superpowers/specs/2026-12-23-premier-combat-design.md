@@ -51,10 +51,10 @@ Parade
 | Esquive | D | B | 0 dégât | Coups d’arme |
 | Saut | Espace | A | 0 dégât | Onde au sol |
 
-- **Contre-attaque :** parer tous les coups d’un enchaînement inflige 80 dégâts au boss.
+- **Contre-attaque :** parer tous les coups d’une attaque la déclenche. Dégâts et mise en scène : document du 24/12, partie 6.
 - **Attaque de groupe :** un seul appui défend pour les trois héros.
 - **Pas de martelage :** un appui raté bloque la défense 300 ms (parade) ou 400 ms (esquive, saut). Un appui réussi la libère aussitôt.
-- **On comprend ses erreurs :** après chaque coup, l’écran affiche « trop tôt » ou « trop tard ». Une esquive qui aurait été une parade réussie affiche « parable ! ».
+- **On comprend ses erreurs :** après chaque coup, l’écran affiche « trop tôt » ou « trop tard ».
 
 ## Les trois héros
 

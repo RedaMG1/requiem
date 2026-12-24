@@ -22,12 +22,11 @@ describe('taillade', () => {
     expect(combat.state.elan).toBe(1);
     expect(combat.state.stats.parried).toBe(1);
   });
-  test('parée par la mage : 1 PA, pas d’Élan, pas de contre-attaque', () => {
-    const { combat, events } = bossTurn({ attack: 'slash', target: 'mage' });
+  test('parée par la mage : 1 PA, pas d’Élan', () => {
+    const { combat } = bossTurn({ attack: 'slash', target: 'mage' });
     defend(combat, [[820, 'parry']]);
     expect(combat.state.heroes.mage.ap).toBe(1);
     expect(combat.state.elan).toBe(0);
-    expect(types(events)).not.toContain('counter');
   });
   test('esquivée : 0 dégât, rien gagné', () => {
     const { combat } = bossTurn({ attack: 'slash', target: 'duelist' });
@@ -61,12 +60,12 @@ test('la parade est annoncée à l’impact, à la milliseconde près', () => {
 describe('enchaînement', () => {
   const PARRY_ALL: [number, 'parry'][] = [[720, 'parry'], [1220, 'parry'], [2120, 'parry']];
 
-  test('tout paré : contre-attaque de 80', () => {
+  test('tout paré : contre-attaque de 90', () => {
     const { combat, events } = bossTurn({ attack: 'chain', target: 'colossus' });
     defend(combat, PARRY_ALL);
     expect(combat.state.heroes.colossus).toMatchObject({ hp: 160, ap: 3 });
-    expect(combat.state.boss.hp).toBe(1920);
-    expect(events).toContainEqual({ type: 'bossDamaged', amount: 80, by: 'colossus', counter: true, timed: false });
+    expect(combat.state.boss.hp).toBe(1910);
+    expect(events).toContainEqual({ type: 'bossDamaged', amount: 90, by: 'colossus', counter: true, timed: false, last: true });
   });
   test('deux parades sur trois : pas de contre-attaque', () => {
     const { combat, events } = bossTurn({ attack: 'chain', target: 'colossus' });
@@ -145,7 +144,7 @@ describe('seconde moitié', () => {
     const { combat, events } = bossTurn({ attack: 'fury', target: 'colossus' }, { bossHp: 600, enraged: true });
     defend(combat, [[620, 'parry'], [1070, 'parry'], [1920, 'parry'], [2370, 'parry'], [3170, 'parry'], [4200, 'jump']]);
     expect(combat.state.heroes.colossus).toMatchObject({ hp: 160, ap: 5 });
-    expect(combat.state.boss.hp).toBe(520);
+    expect(combat.state.boss.hp).toBe(480);
     expect(types(events).lastIndexOf('counter')).toBeGreaterThan(types(events).lastIndexOf('hitResolved'));
   });
   test('fureur : cible à terre, l’onde part quand même sur les autres', () => {

@@ -18,10 +18,10 @@ describe('duelliste', () => {
   test('les dégâts tombent à l’impact, pas à l’appui', () => {
     const { combat } = setup();
     combat.command({ type: 'attack' });
-    combat.advance(599);
+    combat.advance(559);
     expect(combat.state.boss.hp).toBe(2000);
     combat.advance(1);
-    expect(combat.state.boss.hp).toBe(1960);
+    expect(combat.state.boss.hp).toBe(1990);
   });
   test('Élan 2 : 60 dégâts, puis l’Élan est dépensé', () => {
     const { combat } = setup({ elan: 2 });
@@ -76,8 +76,8 @@ describe('colosse', () => {
     const ram = setup({ actor: 'colossus', ap: { colossus: 3 } }).combat;
     attack.command({ type: 'attack' });
     ram.command({ type: 'skill' });
-    attack.advance(1000);
-    ram.advance(1000);
+    attack.advance(1450);
+    ram.advance(1450);
     expect(ram.state.boss.hp).toBe(1890);
     expect(attack.state.order.slice(1, 4)).toEqual(['duelist', 'boss', 'mage']);
     expect(ram.state.order.slice(1, 4)).toEqual(['duelist', 'mage', 'boss']);
@@ -129,7 +129,7 @@ test('double appui sur Attaque : un seul ordre accepté', () => {
   const { combat, events } = setup();
   expect(combat.command({ type: 'attack' })).toBe(true);
   expect(combat.command({ type: 'attack' })).toBe(false);
-  combat.advance(1200);
+  combat.advance(1300);
   expect(combat.state.boss.hp).toBe(1960);
   expect(events.filter(e => e.type === 'heroAction')).toHaveLength(1);
 });
