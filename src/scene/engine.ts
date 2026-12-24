@@ -15,7 +15,7 @@ import type { ActorId } from '../core/types';
 import { createActor, type ActorDef, type ActorView } from './actor';
 import { candleSpots, createArena } from './arena';
 import { createCameraRig, type CameraRig } from './camera';
-import { attachCandles, CANDLE_COUNT, createCandles, type CandleField } from './candles';
+import { CANDLE_COUNT, createCandles, createCrown, type CandleField, type Crown } from './candles';
 import { paintCloth, weaveTexture } from './clothPaint';
 import { createCostume, CROWN, type Costume } from './costume';
 import { captureSurroundings, createMist, createWetFloor, noiseTexture } from './environment';
@@ -40,6 +40,8 @@ export interface SceneRig {
   readonly actors: Record<ActorId, ActorView>;
   readonly costumes: Record<ActorId, Costume>;
   readonly candles: CandleField;
+  /** Bougies autour de la tête du boss. */
+  readonly crown: Crown;
   readonly camera: CameraRig;
   /** Qui chacun suit des yeux. */
   readonly gaze: Record<ActorId, ActorId | null>;
@@ -55,6 +57,8 @@ export interface SceneRig {
   reset(): void;
   /** Applique un niveau de `LEVELS`. */
   setQuality(level: number): void;
+  /** Lumière du jour dans la rosace : 0 pendant le combat, 1 quand le boss est tombé. */
+  setDawn(value: number): void;
   /** Multiplie la lumière de toute l'image. */
   setBrightness(value: number): void;
   update(dtMs: number, nowMs: number): void;
@@ -82,6 +86,7 @@ export const ACTORS: Record<ActorId, ActorDef> = {
 };
 
 const RESIZE_MS = 150;
+const DAWN_MS = 2600;
 
 function createPipeline(scene: Scene): DefaultRenderingPipeline {
   const pipeline = new DefaultRenderingPipeline('image', true, scene, scene.cameras);
@@ -140,7 +145,7 @@ export async function createScene(canvas: HTMLCanvasElement): Promise<SceneRig> 
     const actors = Object.fromEntries(ids.map((id, i) => [id, views[i]!])) as Record<ActorId, ActorView>;
 
     const costumes = Object.fromEntries(ids.map(id => [id, createCostume(scene, id, actors[id], cloth, kit)])) as Record<ActorId, Costume>;
-    const crown = attachCandles(scene, actors.boss.head, CROWN, 1.25);
+    const crown = createCrown(scene, actors.boss.head, CROWN, 1.25);
     const candles = createCandles(scene, candleSpots(CANDLE_COUNT, rng), rng);
     for (const mesh of ids.flatMap(id => costumes[id].silhouette)) arena.shadows.addShadowCaster(mesh, false);
     for (const id of ids) arena.shadows.addShadowCaster(actors[id].weapon.blade, false);
@@ -150,7 +155,7 @@ export async function createScene(canvas: HTMLCanvasElement): Promise<SceneRig> 
     }
     const noise = noiseTexture(scene);
     const mist = createMist(scene, noise);
-    const reflected = [...arena.backdrop, candles.flames, candles.wax, crown.mesh, actors.boss.weapon.blade, ...ids.flatMap(id => costumes[id].silhouette)];
+    const reflected = [...arena.backdrop, candles.flames, candles.wax, crown.flames, actors.boss.weapon.blade, ...ids.flatMap(id => costumes[id].silhouette)];
     const homes = Object.fromEntries(ids.map(id => [id, ACTORS[id].position])) as Record<ActorId, Vector3>;
     const gaze: Record<ActorId, ActorId | null> = { duelist: null, colossus: null, mage: null, boss: null };
     /** Le visage, un peu au-dessus de la base du cou. */
@@ -168,6 +173,8 @@ export async function createScene(canvas: HTMLCanvasElement): Promise<SceneRig> 
     scene.environmentIntensity = 0.9;
     const image = pipeline.imageProcessing;
     let brightness = 1;
+    let dawn = 0;
+    let wantedDawn = 0;
     const setQuality = (index: number) => {
       const level = LEVELS[index]!;
       engine.setHardwareScalingLevel(sharpness * level.scale);
@@ -202,9 +209,10 @@ export async function createScene(canvas: HTMLCanvasElement): Promise<SceneRig> 
       }
       camera.update(dtMs, nowMs);
       candles.update(dtMs, nowMs);
-      crown.update(nowMs);
+      crown.update(dtMs, nowMs);
       const { glow } = candles;
-      arena.update(glow, nowMs);
+      dawn += Math.sign(wantedDawn - dawn) * Math.min(Math.abs(wantedDawn - dawn), dtMs / DAWN_MS);
+      arena.update(glow, dawn, nowMs);
       mist.update(glow, nowMs);
       wet.update();
       // Pendant l'attente d'un coup, les bords s'assombrissent et la couleur se retire. Un choc éclaire tout.
@@ -233,6 +241,8 @@ export async function createScene(canvas: HTMLCanvasElement): Promise<SceneRig> 
         costumes[id].setCracks(0);
       }
       candles.setLit(CANDLE_COUNT);
+      crown.light();
+      dawn = wantedDawn = 0;
     };
     for (const id of ids) actors[id].rehearse();
     reset();
@@ -241,9 +251,12 @@ export async function createScene(canvas: HTMLCanvasElement): Promise<SceneRig> 
     // Ces matières ne changent plus : inutile de les revérifier à chaque image. L'acier du boss, lui, chauffe.
     for (const material of [cloth, ...Object.values(kit), ...arena.stones.map(m => m.material), candles.wax.material]) material?.freeze();
     return {
-      engine, scene, actors, gaze, costumes, candles, camera, homes, project, aimPoint, reset, update,
+      engine, scene, actors, gaze, costumes, candles, crown, camera, homes, project, aimPoint, reset, update,
       facing: id => ACTORS[id].facing,
       setQuality,
+      setDawn(value) {
+        wantedDawn = value;
+      },
       setBrightness(value) {
         brightness = value;
       },

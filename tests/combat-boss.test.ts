@@ -43,8 +43,8 @@ describe('taillade', () => {
   test('chaque appui est annoncé avec son résultat', () => {
     const { combat, events } = bossTurn({ attack: 'slash', target: 'mage' });
     defend(combat, [[300, 'parry'], [820, 'parry']]);
-    expect(events).toContainEqual({ type: 'press', heroes: ['mage'], kind: 'parry', result: 'early' });
-    expect(events).toContainEqual({ type: 'press', heroes: ['mage'], kind: 'parry', result: 'armed' });
+    expect(events).toContainEqual({ type: 'press', heroes: ['mage'], kind: 'parry', result: 'early', offsetMs: -600 });
+    expect(events).toContainEqual({ type: 'press', heroes: ['mage'], kind: 'parry', result: 'armed', offsetMs: -80 });
   });
 });
 

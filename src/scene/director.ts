@@ -67,6 +67,8 @@ const HERO_REACH = 3.35;
 /** Une lame parée repart de ce temps en arrière dans son geste, et repousse le boss. */
 const REBOUND_SEC = 0.2;
 const REBOUND_PUSH = 0.55;
+/** On regarde le boss tomber avant de changer de plan. */
+const FINALE_MS = 950;
 
 const ease = (t: number) => t * t * (3 - 2 * t);
 const clamp = (t: number) => Math.min(1, Math.max(0, t));
@@ -96,6 +98,8 @@ export function createDirector(rig: SceneRig, combat: Combat, reduced: () => boo
   /** Le temps du combat s'arrête au coup fatal. Les gestes, eux, doivent finir. */
   let overtime = 0;
   const now = () => combat.now + overtime;
+  /** Dernier plan, une fois le boss tombé. */
+  let finaleAt = Infinity;
 
   const actor = (id: ActorId) => rig.actors[id];
   const run = (id: ActorId, ms: number, frame: Script['frame']) => scripts.set(id, { startedAt: now(), ms, frame });
@@ -421,11 +425,18 @@ export function createDirector(rig: SceneRig, combat: Combat, reduced: () => boo
         });
       case 'victory':
         rig.gaze.boss = null;
+        rig.crown.snuff();
+        rig.setDawn(1);
         scripts.delete('boss');
-        for (const id of HERO_IDS) if (standing(id)) goHome(id, 760);
+        for (const id of HERO_IDS) {
+          if (!standing(id)) continue;
+          actor(id).play(idleOf(id), { loop: true, fadeMs: 520 });
+          goHome(id, 760);
+        }
         bend('boss', 0, 0);
         actor('boss').play('Death_C_Skeletons', { fadeMs: 120, speed: 0.8 });
-        return rig.camera.blend('end', 'boss', 1600);
+        finaleAt = now() + FINALE_MS;
+        return;
       case 'defeat':
         rig.gaze.boss = null;
         goHome('boss', 1100);
@@ -448,6 +459,11 @@ export function createDirector(rig: SceneRig, combat: Combat, reduced: () => boo
     update(dtMs) {
       const { status } = combat.state;
       if (status === 'victory' || status === 'defeat') overtime += dtMs;
+      if (now() >= finaleAt) {
+        finaleAt = Infinity;
+        rig.camera.cut('endFar', 'boss');
+        rig.camera.blend('end', 'boss', 3600);
+      }
       for (const [id, script] of [...scripts]) {
         const t = now() - script.startedAt;
         if (t < script.ms) {

@@ -29,7 +29,7 @@ function fakeRig() {
   const actors = { duelist: actor('duelist'), colossus: actor('colossus'), mage: actor('mage'), boss: actor('boss') };
   const camera = { blend: vi.fn(), cut: vi.fn(), shake: vi.fn(), punch: vi.fn(), focus: vi.fn(), update: vi.fn() };
   const gaze: Record<ActorId, ActorId | null> = { duelist: 'boss', colossus: 'boss', mage: 'boss', boss: null };
-  const rig = { actors, gaze, homes: HOMES, facing: (id: ActorId) => (id === 'boss' ? 0 : Math.PI), camera, candles: { setLit: vi.fn() }, costumes: { boss: { setCracks: vi.fn() } } };
+  const rig = { actors, gaze, homes: HOMES, facing: (id: ActorId) => (id === 'boss' ? 0 : Math.PI), camera, candles: { setLit: vi.fn() }, crown: { snuff: vi.fn() }, setDawn: vi.fn(), costumes: { boss: { setCracks: vi.fn() } } };
   return { rig: rig as unknown as SceneRig, actors, camera, gaze };
 }
 
@@ -89,6 +89,16 @@ describe('pas de saut d’une image à l’autre', () => {
     expect(combat.state.status).toBe('victory');
     expect(worst).toBeLessThan(0.35);
     expect(Vector3.Distance(actors.duelist.root.position, HOMES.duelist)).toBeLessThan(1e-6);
+  });
+  test('coup fatal : la couronne du boss s’éteint, et le jour se lève', () => {
+    const combat = createCombat({ seed: 1, start: { bossHp: 30 } });
+    const { rig } = fakeRig();
+    createDirector(rig, combat, () => false);
+    combat.advance(0);
+    combat.command({ type: 'attack' });
+    combat.advance(2000);
+    expect(rig.crown.snuff).toHaveBeenCalledTimes(1);
+    expect(rig.setDawn).toHaveBeenCalledWith(1);
   });
   test('défaite : le boss recule sans se téléporter', () => {
     const { worst, combat } = largestStep({ actor: 'boss', hp: { duelist: 10, colossus: 10, mage: 10 } }, ['sweep'], () => {});

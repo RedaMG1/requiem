@@ -43,6 +43,8 @@ export interface Effects {
   quake(at: ActorId): void;
   /** Toutes les bougies envoient une flamme au boss, qui arrivent après `ms`. */
   requiem(ms: number): void;
+  /** Braises qui montent du boss en colère. */
+  aura(on: boolean): void;
   readonly ring: TimingRing;
   /** Montre chaque effet une fois, pour que rien ne se prépare pendant le combat. */
   rehearse(): void;
@@ -155,6 +157,7 @@ const BURSTS = {
   ember: { count: 80, color1: new Color4(1, 0.6, 0.2, 1), color2: new Color4(1, 0.25, 0.05, 1), size: [0.03, 0.11], life: [0.3, 1], power: [1.5, 6], spread: 1, lift: 0.7, gravity: -1.5 },
   gust: { count: 26, color1: new Color4(0.5, 0.42, 0.36, 0.35), color2: new Color4(0.35, 0.3, 0.27, 0.25), size: [0.12, 0.4], life: [0.3, 0.75], power: [0.8, 2.4], spread: 1, lift: 0.18, gravity: 0.4 },
   rubble: { count: 90, color1: new Color4(0.5, 0.43, 0.38, 0.9), color2: new Color4(0.28, 0.23, 0.2, 0.8), size: [0.05, 0.22], life: [0.4, 1.1], power: [3, 9], spread: 0.8, lift: 1.5, gravity: -13 },
+  aura: { count: 2, color1: new Color4(1, 0.55, 0.18, 1), color2: new Color4(1, 0.28, 0.06, 1), size: [0.025, 0.075], life: [0.9, 2], power: [0.2, 0.8], spread: 0.35, lift: 1.4, gravity: 0.9 },
   motes: { count: 44, color1: new Color4(1, 0.85, 0.55, 1), color2: new Color4(1, 0.65, 0.3, 1), size: [0.03, 0.08], life: [0.7, 1.5], power: [0.5, 1.5], spread: 0.35, lift: 1.3, gravity: 0.6 },
 } satisfies Record<string, Burst>;
 
@@ -251,6 +254,8 @@ export function createEffects(rig: SceneRig): Effects {
     return { x: side * (4.6 + spread * 2.6), z: 7 - (i / SOULS) * 17, high: 3.5 + ((i * 31) % 17) / 6, late: (((i * 53) % 29) / 29) * 0.42, swirl: side * (0.8 + spread) };
   });
   const requiem = { age: Infinity, ms: 1 };
+  const AURA_MS = 45;
+  const aura = { on: false, wait: 0, step: 0 };
   const heat = { age: Infinity, ms: 1, color: EMBER_TINT };
 
   const chest = (id: ActorId) => rig.actors[id].chest.getAbsolutePosition().clone();
@@ -310,6 +315,9 @@ export function createEffects(rig: SceneRig): Effects {
     requiem(ms) {
       requiem.age = 0;
       requiem.ms = ms;
+    },
+    aura(on) {
+      aura.on = on;
     },
     ring,
     rehearse() {
@@ -408,6 +416,17 @@ export function createEffects(rig: SceneRig): Effects {
         souls.update(nowMs);
       }
 
+      aura.wait -= dtMs;
+      if (aura.on && aura.wait <= 0) {
+        aura.wait = AURA_MS;
+        aura.step += 1;
+        // Une spirale plutôt que le hasard : les essais restent rejouables.
+        const angle = aura.step * 2.4;
+        const high = (aura.step * 0.618) % 1;
+        const reach = 1.5 - high * 0.9;
+        emit('aura', rig.actors.boss.root.position.add(new Vector3(Math.sin(angle) * reach, 0.3 + high * 3.8, Math.cos(angle) * reach)));
+      }
+
       const center = chest('boss');
       for (let i = 0; i < tuning.marksMax; i++) {
         const goal = i < marks ? 1 : 0;
@@ -419,6 +438,7 @@ export function createEffects(rig: SceneRig): Effects {
     },
     clear() {
       charge.age = wave.age = bolt.age = requiem.age = heat.age = Infinity;
+      aura.on = false;
       marks = 0;
       ring.clear();
       for (const system of Object.values(systems)) system.reset();

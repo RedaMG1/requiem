@@ -28,7 +28,7 @@ test('aucun appui : pas de mot, les dégâts suffisent', () => {
   expect(words(hit({ miss: 'none' }))).toEqual([]);
 });
 test('un appui tardif affiche Trop tard', () => {
-  expect(words(hit({ miss: 'none' }), { type: 'press', heroes: ['mage'], kind: 'parry', result: 'late' })).toEqual(['Trop tard']);
+  expect(words(hit({ miss: 'none' }), { type: 'press', heroes: ['mage'], kind: 'parry', result: 'late', offsetMs: 90 })).toEqual(['Trop tard']);
 });
 test('une onde sur trois héros ne donne qu’un mot', () => {
   expect(words(hit({ outcome: 'jumped' }, 'mage'), hit({ outcome: 'jumped' }, 'duelist'))).toEqual(['Saut']);

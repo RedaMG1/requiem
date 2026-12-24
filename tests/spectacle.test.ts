@@ -9,7 +9,7 @@ import { bossTurn, defend, play, setup } from './helpers';
 function watch(run: ReturnType<typeof setup>, reduced = false) {
   const effects = {
     sparks: vi.fn(), flash: vi.fn(), gust: vi.fn(), motes: vi.fn(), burst: vi.fn(), bolt: vi.fn(),
-    charge: vi.fn(), wave: vi.fn(), setMarks: vi.fn(), trail: vi.fn(), quake: vi.fn(), heat: vi.fn(), clash: vi.fn(), requiem: vi.fn(), rehearse: vi.fn(),
+    charge: vi.fn(), wave: vi.fn(), setMarks: vi.fn(), trail: vi.fn(), quake: vi.fn(), heat: vi.fn(), clash: vi.fn(), requiem: vi.fn(), aura: vi.fn(), rehearse: vi.fn(),
     ring: { show: vi.fn(), update: vi.fn(), clear: vi.fn() }, update: vi.fn(), clear: vi.fn(),
   } satisfies Effects;
   const audio = { ready: Promise.resolve(), unlock: vi.fn(), play: vi.fn(), music: vi.fn(), muffle: vi.fn(), setMuted: vi.fn(), muted: false, dispose: vi.fn() } satisfies Audio;
@@ -140,4 +140,23 @@ test('dispose arrête tout', () => {
   run.spectacle.dispose();
   play(run.combat, { type: 'attack' });
   expect(run.audio.play).not.toHaveBeenCalled();
+});
+
+describe('braises de la colère', () => {
+  test('elles montent dès la scène de colère, et se taisent à sa chute', () => {
+    const run = watch(setup({ actor: 'duelist', bossHp: 1010 }));
+    expect(run.effects.aura).toHaveBeenLastCalledWith(false);
+    play(run.combat, { type: 'attack' });
+    run.combat.advance(3000);
+    expect(run.effects.aura).toHaveBeenLastCalledWith(true);
+  });
+  test('un combat repris en colère les a tout de suite', () => {
+    expect(watch(setup({ enraged: true })).effects.aura).toHaveBeenLastCalledWith(true);
+  });
+  test('victoire : plus rien', () => {
+    const run = watch(setup({ actor: 'duelist', enraged: true, bossHp: 10 }));
+    play(run.combat, { type: 'attack' });
+    expect(run.combat.state.status).toBe('victory');
+    expect(run.effects.aura).toHaveBeenLastCalledWith(false);
+  });
 });

@@ -200,6 +200,29 @@ test('entraînement : choisir un coup, puis revenir au titre et lancer un vrai c
   await expect(panel).toHaveCount(0);
 });
 
+test('à l’entraînement, la ligne dit de combien l’appui a manqué', async ({ page }) => {
+  await open(page, 'seed=1');
+  await page.getByRole('button', { name: 'S’entraîner à parer' }).click();
+  const line = page.getByRole('navigation', { name: 'Entraînement' }).getByRole('status');
+  await expect(line).toHaveText('Ton appui s’affichera ici');
+  // Un appui 400 ms avant l'impact : la fenêtre est de 170 ms, il en manque 230.
+  await page.evaluate(async () => {
+    const { combat } = (window as any).requiem.session();
+    while (!combat.cue || combat.cue.impactAt - combat.now > 400) await new Promise(r => setTimeout(r));
+    combat.press('parry', combat.cue.impactAt - 400);
+  });
+  await expect(line).toHaveText('Trop tôt de 230 ms');
+});
+
+test('au doigt : un bouton met en pause, et permet de quitter l’entraînement', async ({ browser }) => {
+  const page = await (await browser.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true })).newPage();
+  await open(page, 'seed=1');
+  await page.getByRole('button', { name: 'S’entraîner à parer' }).tap();
+  await page.getByRole('button', { name: 'Pause' }).tap();
+  await page.getByRole('button', { name: 'Arrêter l’entraînement' }).tap();
+  await expect(page.getByRole('heading', { name: 'Requiem' })).toBeVisible();
+});
+
 test('le panneau T change la fenêtre de parade du combat en cours', async ({ page }) => {
   await open(page, 'seed=1');
   await page.getByRole('button', { name: /entraîner/ }).click();

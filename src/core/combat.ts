@@ -41,7 +41,7 @@ export type CombatEvent =
   | { type: 'turn'; actor: ActorId }
   | { type: 'heroAction'; hero: HeroId; command: Command; impactsMs: readonly number[]; endMs: number }
   | { type: 'bossAttack'; attack: BossAttackId; targets: HeroId[]; redirected: boolean; impactsMs: number[] }
-  | { type: 'press'; heroes: HeroId[]; kind: DefenseKind; result: PressResult }
+  | { type: 'press'; heroes: HeroId[]; kind: DefenseKind; result: PressResult; /** Écart avec l'impact du coup concerné. Négatif : en avance. */ offsetMs: number }
   | { type: 'strike'; hero: HeroId; result: 'armed' | 'early' }
   | { type: 'hitResolved'; hero: HeroId; result: HitResult; damage: number }
   | { type: 'drained'; hero: HeroId; amount: number }
@@ -346,9 +346,12 @@ export function createCombat({ seed, start = {}, difficulty = 'normal', opening 
   const press = (kind: DefenseKind, at: number) => {
     if (state.status !== 'boss' || !volley) return;
     const group = expectsEveryone();
+    const upcoming = defense.next?.impactAt ?? Infinity;
     const result = defense.press(kind, at);
+    // En retard, l'appui répondait au coup qui vient de tomber, pas au suivant.
+    const impactAt = result === 'late' && at < upcoming ? defense.lastTakenAt : upcoming;
     const heroes = group || !alive(volley.target) ? standing() : [volley.target];
-    if (result !== 'idle') emit({ type: 'press', heroes, kind, result });
+    if (result !== 'idle') emit({ type: 'press', heroes, kind, result, offsetMs: at - impactAt });
   };
   /** Vrai si le prochain coup vise tous les héros. */
   const expectsEveryone = () => {

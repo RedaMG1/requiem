@@ -24,7 +24,7 @@ Toutes les durées sont en temps du jeu, sauf mention contraire : pendant un ral
 - Le choix du niveau se fait sur l'écran titre et en pause, à la souris ou aux flèches gauche et droite. Il est gardé dans le navigateur, et vaut dès le coup suivant.
 - Le premier coup du boss est toujours une Taillade, le plus simple à lire. Le nom de chaque coup s'affiche, avec sa réponse, sauf en Maître où seul le nom reste.
 
-**Entraînement.** Depuis l'écran titre ou après une défaite. Le boss attaque sans fin, personne ne tombe, et la vie revient après chaque attaque. On choisit le coup à travailler (haut et bas, ou un clic) parmi les six, ou tous à la suite. La série en cours, la meilleure et les parades parfaites restent affichées. Il suit le niveau choisi.
+**Entraînement.** Depuis l'écran titre ou après une défaite. Le boss attaque sans fin, personne ne tombe, et la vie revient après chaque attaque. On choisit le coup à travailler (haut et bas, ou un clic) parmi les six, ou tous à la suite. La série en cours, la meilleure et les parades parfaites restent affichées. Une ligne montre où est tombé le dernier appui par rapport à l'impact, la zone acceptée et la zone parfaite, et dit de combien il a manqué. Il suit le niveau choisi.
 
 **Réglages d'essai.** La touche T ouvre un panneau qui change en direct les fenêtres, la tolérance, la vitesse du ralenti et les dégâts du niveau en cours, et permet de les copier. Il ne garde rien après un rechargement.
 
@@ -79,6 +79,9 @@ Limites vérifiées par `scripts/perf`, sur le combat complet : 90 dessins par i
 - Un coup reçu laisse une trace claire sur la barre de vie, qui se vide ensuite.
 
 - **Regards :** chacun suit des yeux ce qui compte. Le boss regarde celui qu'il va frapper, les héros regardent le boss. La tête tourne de 32° au plus sur le côté, jamais d'un coup. À terre ou brisé, on ne regarde plus rien.
+- **Colère :** des braises montent du boss jusqu'à la fin du combat.
+- **Lumière :** des rais pâles tombent de la rosace jusqu'au sol de la nef.
+- **Dernier plan :** le boss tombe au ralenti, les bougies de sa couronne s'éteignent une à une, puis le jour se lève derrière la rosace. L'interface s'efface. Le bilan arrive après 4,2 s, ou dès qu'on appuie sur Entrée.
 - **Acier :** le tranchant de chaque lame est plus clair que son plat, pour la suivre des yeux dans le noir.
 
 ## 5. Confort et envie de rejouer
@@ -94,7 +97,7 @@ Limites vérifiées par `scripts/perf`, sur le combat complet : 90 dessins par i
 | C | toute autre victoire | |
 
 - **Record :** le meilleur combat de chaque niveau est gardé dans le navigateur : d'abord le rang, puis la durée. L'écran titre le montre sous le niveau choisi, et le bilan annonce un nouveau record. L'entraînement ne compte pas, ni un combat dont les réglages ont été changés avec T. Si le niveau a changé en route, le combat compte pour le plus facile des niveaux joués.
-- **Téléphone tenu droit :** le cadre s'élargit pour garder le héros visé à l'image. Le conseil de tourner le téléphone s'efface après quelques secondes. Les lignes du menu font au moins 44 px de haut au doigt.
+- **Téléphone tenu droit :** le cadre s'élargit pour garder le héros visé à l'image. Le conseil de tourner le téléphone s'efface après quelques secondes. Les lignes du menu font au moins 44 px de haut au doigt, et un bouton met le combat en pause.
 
 ## Hors de cette passe
 

@@ -29,7 +29,7 @@ export interface Arena {
   readonly backdrop: readonly Mesh[];
   readonly stones: readonly Mesh[];
   /** Ajuste la lumière aux bougies encore allumées. */
-  update(glow: number, nowMs: number): void;
+  update(glow: number, dawn: number, nowMs: number): void;
 }
 
 interface Placement {
@@ -153,7 +153,7 @@ function createRoseWindow(scene: Scene): Mesh {
 }
 
 /** Rais de lumière pâle, de la rosace jusqu’au sol de la nef. Un seul dessin. Rend de quoi les faire vivre. */
-function createShafts(scene: Scene, rng: Rng): (nowMs: number) => void {
+function createShafts(scene: Scene, rng: Rng): (dawn: number, nowMs: number) => void {
   const texture = new DynamicTexture('shaft', { width: 32, height: 256 }, scene, true);
   const ctx = texture.getContext() as unknown as CanvasRenderingContext2D;
   for (let x = 0; x < 32; x++) {
@@ -201,8 +201,8 @@ function createShafts(scene: Scene, rng: Rng): (nowMs: number) => void {
   material.disableDepthWrite = true;
   material.fogEnabled = false;
   mesh.material = material;
-  return nowMs => {
-    material.alpha = 0.3 + 0.05 * Math.sin(nowMs * 0.00037) + 0.03 * Math.sin(nowMs * 0.00091 + 2);
+  return (dawn, nowMs) => {
+    material.alpha = 0.3 + 0.38 * dawn + 0.05 * Math.sin(nowMs * 0.00037) + 0.03 * Math.sin(nowMs * 0.00091 + 2);
   };
 }
 
@@ -421,13 +421,13 @@ export async function createArena(scene: Scene, rng: Rng): Promise<Arena> {
     shadows,
     backdrop: [rose, lancets, ...nave],
     stones,
-    update(glow, nowMs) {
+    update(glow, dawn, nowMs) {
       const t = nowMs * 0.001;
       const flicker = (i: number) => 0.93 + 0.05 * Math.sin(t * 7.3 + i * 2) + 0.03 * Math.sin(t * 17.1 + i * 5);
       const warmth = 0.12 + 0.88 * glow;
-      shine(nowMs);
+      shine(dawn, nowMs);
       ambient.intensity = 0.32 + 0.22 * glow;
-      back.intensity = 3.6;
+      back.intensity = 3.6 + 3.4 * dawn;
       key.intensity = 760 * warmth * flicker(0);
       lamps.forEach((lamp, i) => {
         lamp.intensity = (i === 2 ? 42 : 60) * warmth * flicker(i + 1);

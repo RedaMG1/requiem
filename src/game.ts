@@ -19,6 +19,7 @@ import { createQuality, LEVELS, startLevel } from './scene/quality';
 import { createTempo } from './scene/tempo';
 import { createSaves, type Options } from './saves';
 import { createFeedback, type Feedback, type FeedbackQueue } from './ui/feedback';
+import type { Press } from './ui/timing';
 import { createMenu, type Menu, type MenuView } from './ui/menu';
 
 export type Phase = 'title' | 'intro' | 'fight' | 'paused' | 'end';
@@ -44,6 +45,8 @@ export interface GameView {
   device: Device;
   /** Entraînement en cours, ou `null` pendant un vrai combat. */
   drill: Drill | null;
+  /** Dernier appui de défense, montré à l'entraînement. */
+  lastPress: Press | null;
   /** Panneau de réglage ouvert (touche T) : ce que la machine arrive à tenir. */
   tuning: { fps: number; quality: string } | null;
   options: Options;
@@ -61,6 +64,7 @@ export interface Game {
   train(): void;
   chooseDrill(drill: Drill): void;
   quit(): void;
+  pause(): void;
   resume(): void;
   choose(index: number): void;
   hover(index: number): void;
@@ -79,8 +83,8 @@ const HINT_TURNS = 3;
 const HINT_STRIKES = 3;
 /** Le premier coup est toujours le plus lisible, pour apprendre à parer. */
 const OPENING: readonly BossAttackId[] = ['slash'];
-/** Laisse voir la fin avant d'afficher le bilan. */
-const END_DELAY_MS = 2600;
+/** Laisse voir la fin avant d'afficher le bilan. Un appui l'abrège. */
+const END_DELAY_MS = { victory: 4200, defeat: 2600 };
 
 const DEFENSES: readonly GameAction[] = ['parry', 'dodge', 'jump'];
 const MENU_ACTIONS: readonly GameAction[] = ['up', 'down', 'confirm', 'back'];
@@ -102,6 +106,7 @@ interface Session {
   bossTurns: number;
   heroStrikes: number;
   attack: BossAttackId | null;
+  lastPress: Press | null;
   /** Le plus facile des niveaux joués pendant ce combat. */
   easiest: DifficultyId;
   /** Vrai si le panneau d'essai a changé les règles pendant ce combat. */
@@ -203,6 +208,7 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<Game> {
       bossTurns: 0,
       heroStrikes: 0,
       attack: null,
+      lastPress: null,
       easiest: options.difficulty,
       tuned: false,
       result: null,
@@ -216,12 +222,15 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<Game> {
         created.attack = event.attack;
       }
       if (event.type === 'turn' || event.type === 'counter') created.attack = null;
+      if (event.type === 'press' && event.result !== 'locked' && event.result !== 'idle') {
+        created.lastPress = { kind: event.kind, result: event.result, offsetMs: event.offsetMs };
+      }
       if (event.type === 'heroAction' && combat.swing) created.heroStrikes += 1;
       if (event.type === 'victory' && !drill) {
         const rank = rankOf(combat.state.stats);
         created.result = { rank, record: !created.tuned && saves.keepBest(created.easiest, { rank, ms: combat.state.stats.elapsedMs }) };
       }
-      if (event.type === 'victory' || event.type === 'defeat') endAt = clock.now + END_DELAY_MS;
+      if (event.type === 'victory' || event.type === 'defeat') endAt = clock.now + END_DELAY_MS[event.type];
     });
     return created;
   }
@@ -335,6 +344,8 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<Game> {
       if (DEFENSES.includes(kind)) combat.press(kind as DefenseKind, at);
     } else if (combat.state.status === 'acting') {
       if (STRIKES.includes(action)) combat.strike(at);
+    } else if (combat.state.status === 'victory' || combat.state.status === 'defeat') {
+      if (action === 'confirm' || action === 'tap') endAt = Math.min(endAt, clock.now);
     } else if (combat.state.status === 'hero' && MENU_ACTIONS.includes(action)) {
       pickAction(() => menu.handle(action as 'up' | 'down' | 'confirm' | 'back'), action === 'confirm');
     }
@@ -396,6 +407,7 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<Game> {
       answers: cue?.accepts ?? [],
       device: input.device,
       drill,
+      lastPress: session.lastPress,
       tuning: tuningOpen ? { fps: Math.round(quality.fps), quality: LEVELS[quality.level]!.name } : null,
       options,
       best: saves.best(options.difficulty),
@@ -470,6 +482,10 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<Game> {
     },
     quit() {
       quit();
+      publish();
+    },
+    pause() {
+      pause();
       publish();
     },
     resume() {

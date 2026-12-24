@@ -27,6 +27,8 @@ export type NextHit = IncomingHit & { armed: boolean; lockedUntil: number };
 
 export interface Defense {
   readonly next: NextHit | null;
+  /** Impact du dernier coup encaissé. */
+  readonly lastTakenAt: number;
   queue(hit: IncomingHit): void;
   press(kind: DefenseKind, at: number): PressResult;
   /** Rend les coups tombés : dès l'impact si une défense est armée, sinon une fois la tolérance écoulée. */
@@ -68,6 +70,9 @@ export function createDefense(rules: () => Pick<Difficulty, 'window' | 'lateGrac
   return {
     get next() {
       return pending[0] ? { ...pending[0], armed: armed !== null, lockedUntil } : null;
+    },
+    get lastTakenAt() {
+      return lastHitTakenAt;
     },
     queue(hit) {
       pending.push(hit);

@@ -4,6 +4,7 @@ import { avoidedShare, type Best } from '../core/rank';
 import { BOSS } from '../data/boss';
 import { DIFFICULTIES, DIFFICULTY_IDS } from '../data/difficulty';
 import type { Game, GameView } from '../game';
+import type { Device } from '../input/input';
 import { BRIGHTNESS, type Options } from '../saves';
 import { Keys } from './Hud';
 
@@ -44,11 +45,11 @@ function Settings({ game, options }: { game: Game; options: Options }) {
 }
 
 /** Pendant l'ouverture : le nom du gardien, et rien d'autre. */
-export function Opening() {
+export function Opening({ device }: { device: Device }) {
   return (
     <section className="opening">
       <h1>{BOSS.name}</h1>
-      <p>Entrée pour passer</p>
+      <p>{device === 'touch' ? 'Touche l’écran pour passer' : device === 'gamepad' ? 'A pour passer' : 'Entrée pour passer'}</p>
     </section>
   );
 }

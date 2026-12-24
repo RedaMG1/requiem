@@ -27,7 +27,9 @@ kbd { display: inline-grid; place-content: center; min-width: 1.9em; height: 1.9
 /* Pendant le combat */
 .hud { position: absolute; inset: 0; pointer-events: none; text-shadow: var(--shade); }
 .hud::after { content: ''; position: absolute; inset: 55% 0 0; z-index: -1; background: linear-gradient(#0b080900, #0b0809c9); }
-.hud { z-index: 0; }
+.hud { z-index: 0; transition: opacity .7s .3s; }
+/* Plus rien à lire : on regarde le jour se lever. */
+.hud[data-status=victory] { opacity: 0; }
 
 .order { position: absolute; top: 2.2vh; left: 2vw; display: flex; align-items: center; gap: .35em; }
 .order li { display: flex; align-items: center; gap: .5em; opacity: .62; }
@@ -93,6 +95,9 @@ kbd { display: inline-grid; place-content: center; min-width: 1.9em; height: 1.9
 .defenses button { opacity: .5; transition: opacity .12s; }
 .defenses button[data-answer] { opacity: 1; }
 .defenses button[data-answer] kbd { background: #ffd08a; box-shadow: 0 2px 0 #a86f2c, 0 0 18px #ffb84d80; }
+.pause { position: absolute; top: 1.6vh; left: 47%; translate: -50% 0; z-index: 2; width: 44px; padding: 0; background: #0b080990; border-radius: 50%; pointer-events: auto; }
+.pause svg { width: 22px; fill: var(--bone); vertical-align: middle; }
+.hud[data-training] .pause { left: auto; right: 3vw; translate: none; }
 .attack { position: absolute; left: 3vw; bottom: 17vh; display: grid; gap: .15em; max-width: 26vw; animation: announce .3s ease-out both; }
 .attack strong { font: 400 2.3em/1 'IM Fell English', Georgia, serif; }
 .attack span { color: #e6d6bb; font-size: 1.1em; }
@@ -100,6 +105,16 @@ kbd { display: inline-grid; place-content: center; min-width: 1.9em; height: 1.9
 .training { bottom: auto; top: 9vh; }
 .training dl { display: flex; gap: 1.6em; margin-top: 1em; padding-left: .8em; }
 .training dd { font-size: 1.8em; }
+.hud[data-training] .attack { top: 4vh; bottom: auto; left: 50%; translate: -50% 0; justify-items: center; max-width: none; }
+.timing { margin-top: 1.1em; padding-left: .8em; }
+.timing .line { position: relative; height: 12px; background: #0b0809c4; box-shadow: 0 0 0 1px #eadfcb38; }
+.timing i { position: absolute; inset-block: 0; background: #ea9a4866; }
+.timing i[data-perfect] { background: #ffd9a0; }
+.timing b { position: absolute; top: -5px; width: 3px; height: 22px; margin-left: -1.5px; background: var(--bone); box-shadow: 0 0 0 1px #000a; animation: land .22s ease-out both; }
+.timing b[data-tone=bad] { background: #ff7a63; }
+@keyframes land { from { transform: scaleY(2.4); opacity: 0; } to { transform: none; opacity: 1; } }
+.timing p { min-height: 1.4em; margin-top: .5em; padding: 0; border: 0; color: var(--dim); }
+.timing p[data-tone=perfect] { color: #fff3d6; } .timing p[data-tone=good] { color: #ffd08a; } .timing p[data-tone=bad] { color: #ff9a86; }
 .opening { position: absolute; inset: 0; display: grid; align-content: end; justify-items: center; gap: 1.2vh; padding-bottom: 11vh; text-shadow: var(--shade); pointer-events: none; }
 .opening::before, .opening::after { content: ''; position: absolute; left: 0; right: 0; height: 8vh; background: #000; }
 .opening::before { top: 0; } .opening::after { bottom: 0; }
@@ -166,7 +181,7 @@ dd { font-size: 1.9em; font-weight: 700; line-height: 1.1; font-variant-numeric:
   .defenses { left: 3vw; right: 3vw; bottom: 4vh; translate: none; justify-content: space-between; z-index: 2; }
   .defenses button { flex: 1; justify-content: center; min-height: 64px; font-size: 1.35em; background: #0b0809b0; border: 1px solid #eadfcb80; }
   .defenses button:active { background: var(--bone); color: #1b110b; text-shadow: none; }
-  .defenses kbd, .keys kbd, .title footer { display: none; }
+  .defenses kbd, .keys kbd, .title footer, .training > p { display: none; }
   .menu button { min-height: 44px; align-items: center; }
   .hud:is([data-status=boss], [data-status=acting]) .team { bottom: calc(4vh + 80px); }
   .attack { bottom: calc(4vh + 84px); max-width: 40vw; }
@@ -185,7 +200,16 @@ dd { font-size: 1.9em; font-weight: 700; line-height: 1.1; font-variant-numeric:
   .screen { padding: 3vh 4vw; gap: 1vh; } .screen h1 { font-size: 48px; }
   .screen .keys small { display: none; }
 }
+@media (max-height: 480px) {
+  .training { top: 3vh; width: min(48vw, 420px); }
+  .training ul { display: grid; grid-template-columns: 1fr 1fr; }
+  .training > p { display: none; }
+  .training dl, .timing { margin-top: .5em; }
+  .training dd { font-size: 1.4em; }
+}
 @media (max-width: 600px) and (orientation: portrait) {
+  .hud[data-training] .attack { top: 70vh; }
+  .hud[data-training] ~ .rotate { display: none; }
   .rotate { position: absolute; inset: 13vh 0 auto; display: block; padding: 0 16px; text-align: center; text-shadow: var(--shade); pointer-events: none; animation: leave .8s 5s ease-in both; }
   dl { grid-template-columns: repeat(2, 1fr); }
   .hud[data-status] .menu { width: 46vw; } .team { width: 42vw; }

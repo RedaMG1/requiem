@@ -138,3 +138,12 @@ export function FeedbackLayer({ items }: { items: readonly PlacedFeedback[] }) {
     </div>
   );
 }
+
+/** Au doigt, il n'y a pas de touche Échap. */
+export function PauseButton({ game }: { game: Game }) {
+  return (
+    <button type="button" className="pause" aria-label="Pause" onClick={game.pause}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3v14H7zM14 5h3v14h-3z" /></svg>
+    </button>
+  );
+}

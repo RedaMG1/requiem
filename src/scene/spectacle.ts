@@ -199,6 +199,7 @@ export function createSpectacle({ combat, effects, audio, tempo, camera, reduced
         return effects.motes(event.hero);
       case 'enrage':
         audio.play('enrage');
+        effects.aura(true);
         audio.music(2);
         later(900, () => {
           audio.play('crack');
@@ -217,6 +218,7 @@ export function createSpectacle({ combat, effects, audio, tempo, camera, reduced
       case 'victory':
         cues = [];
         effects.clear();
+        effects.aura(false);
         audio.music(0);
         return audio.play('victory');
       case 'defeat':
@@ -234,6 +236,7 @@ export function createSpectacle({ combat, effects, audio, tempo, camera, reduced
   };
 
   audio.music(combat.state.boss.enraged ? 2 : 1);
+  effects.aura(combat.state.boss.enraged);
   showMarks();
   const off = combat.on(event => {
     react(event);

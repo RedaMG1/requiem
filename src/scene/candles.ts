@@ -170,8 +170,27 @@ export function createFlames(scene: Scene, count: number, size: number): Flames 
   };
 }
 
+/** La couronne met ce temps à s'éteindre, d'un bord à l'autre. */
+export const CROWN_SNUFF_MS = 2200;
+const CROWN_FADE_MS = 260;
+
+/** Vie de la flamme `index` sur `count`, `sinceMs` après le coup fatal. */
+export function crownLife(index: number, count: number, sinceMs: number): number {
+  const starts = (index / Math.max(1, count - 1)) * (CROWN_SNUFF_MS - CROWN_FADE_MS);
+  return Math.min(1, Math.max(0, 1 - (sinceMs - starts) / CROWN_FADE_MS));
+}
+
+export interface Crown {
+  readonly flames: Mesh;
+  /** Éteint les flammes une à une. */
+  snuff(): void;
+  light(): void;
+  restore(): void;
+  update(dtMs: number, nowMs: number): void;
+}
+
 /** Petites bougies fixées sur un personnage : elles bougent avec lui. */
-export function attachCandles(scene: Scene, parent: TransformNode, points: readonly Vector3[], size: number): Flames {
+export function createCrown(scene: Scene, parent: TransformNode, points: readonly Vector3[], size: number): Crown {
   const wax = CreateCylinder('crownWax', { height: 0.2, diameterTop: 0.07, diameterBottom: 0.09, tessellation: 7 }, scene);
   wax.material = createWaxMaterial(scene);
   const matrices = new Float32Array(points.length * 16);
@@ -182,8 +201,28 @@ export function attachCandles(scene: Scene, parent: TransformNode, points: reado
   wax.isPickable = false;
   const flames = createFlames(scene, points.length, size);
   flames.mesh.parent = parent;
-  points.forEach((p, i) => flames.set(i, p.x, p.y + 0.2, p.z, 1));
-  return flames;
+  /** Temps depuis l'extinction. `null` : tout brûle. */
+  let dying: number | null = null;
+  const show = () => points.forEach((p, i) => flames.set(i, p.x, p.y + 0.2, p.z, dying === null ? 1 : crownLife(i, points.length, dying)));
+  show();
+  return {
+    flames: flames.mesh,
+    restore: flames.restore,
+    snuff() {
+      dying ??= 0;
+    },
+    light() {
+      dying = null;
+      show();
+    },
+    update(dtMs, nowMs) {
+      if (dying !== null && dying <= CROWN_SNUFF_MS) {
+        dying += dtMs;
+        show();
+      }
+      flames.update(nowMs);
+    },
+  };
 }
 
 export function createCandles(scene: Scene, spots: readonly Vector3[], rng: Rng): CandleField {

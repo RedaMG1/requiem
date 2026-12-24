@@ -3,7 +3,7 @@ import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { Scene } from '@babylonjs/core/scene';
 import type { ActorId } from '../core/types';
 
-export type Shot = 'title' | 'introFar' | 'introNear' | 'heroMenu' | 'heroAttack' | 'bossTurn' | 'counter' | 'ultimate' | 'impact' | 'broken' | 'enrage' | 'requiem' | 'end';
+export type Shot = 'title' | 'introFar' | 'introNear' | 'heroMenu' | 'heroAttack' | 'bossTurn' | 'counter' | 'ultimate' | 'impact' | 'broken' | 'enrage' | 'requiem' | 'endFar' | 'end';
 
 export interface CameraRig {
   readonly camera: TargetCamera;
@@ -57,7 +57,9 @@ const SHOTS: Record<Shot, (at: Vector3, boss: Vector3) => Pose> = {
   impact: (_, boss) => ({ from: v(4.5, 1.2, boss.z + 8.6), to: v(0.4, 2.9, boss.z + 2.0), fov: 1.02 }),
   requiem: () => ({ from: v(1.5, 2.3, 11.2), to: v(0, 4.1, -4), fov: 0.95 }),
   broken: (_, boss) => ({ from: boss.add(v(2.5, 1.4, 6.4)), to: boss.add(v(0, 3.0, 0.2)), fov: 0.82 }),
-  end: () => ({ from: v(-4.4, 1.6, 9.4), to: v(0.4, 2.6, -2), fov: 0.8 }),
+  // Entre la mage et la duelliste : le boss à terre, sous la lumière de la rosace.
+  endFar: () => ({ from: v(-1.9, 1.5, 11.8), to: v(-0.3, 4.2, -6), fov: 0.9 }),
+  end: () => ({ from: v(-1.9, 2.3, 10.2), to: v(-0.3, 3.1, -6), fov: 0.84 }),
 };
 
 /** Les cadrages sont pensés pour un écran au moins aussi large que ça. */
