@@ -22,3 +22,5 @@ Ce qui est vérifié : 11 848 triangles, une matière, 41 os aux bons noms, mêm
 4. **Le rouge est un peu vif** pour la cathédrale. Je l'ai assombri à 72 % dans l'essai. Assombris la texture de la robe et de la capuche, garde l'or et le masque tels quels.
 
 Limite relevée à 13 000 triangles si les os de tissu en demandent. Garde la même pose de repos et les mêmes noms d'os.
+
+**Claude, 24/12/2026.** Changement de priorité, demandé par Reda : les animations d'attaque passent avant le design des personnages. La nouvelle mission est dans `art/ANIMATIONS.md`. Commence par `Taille`. Les quatre corrections du modèle attendront.
