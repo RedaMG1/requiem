@@ -1,108 +1,17 @@
 // Fabrique les sons du prologue : l'air de la petite, la guitare, les grillons, le toit arraché. Aucun fichier externe, aucune licence.
 // Usage : node scripts/make-prologue-sounds.mjs [noms…]   (ffmpeg doit être installé)
 import { mkdirSync } from 'node:fs';
-import { add, attack, bell, buffer, crunch, decay, drawFrom, hz, noise, OUT, random, RATE, redraw, reverb, save, sound, strike, string, TAU, thump, voice, whoosh } from './synth.mjs';
+import { add, bell, buffer, crunch, cycle, hum, hz, noise, OUT, pluck, random, RATE, recipes, reverb, save, sound, strike, string, TAU, thump, voice, wash, whoosh } from './synth.mjs';
 
 mkdirSync(OUT, { recursive: true });
-const wanted = process.argv.slice(2);
-/** Chaque son part du même tirage : on peut en refaire un seul sans changer les autres. */
-const make = (name, draw) => {
-  if (wanted.length > 0 && !wanted.includes(name)) return;
-  redraw([...name].reduce((sum, c) => (Math.imul(sum, 31) + c.charCodeAt(0)) >>> 0, 7));
-  draw(`p-${name}`);
-};
+const make = recipes('p-');
 
 // --- L'air de la petite ---
 // Il commence par fa mi fa ré, les quatre notes du Dies irae que chante déjà la musique du Veilleur, mais en majeur et à trois temps :
 // la même phrase, avant et après.
 const TUNE = [[65, 2], [64, 1], [65, 2], [62, 1], [60, 1], [62, 1], [65, 1], [69, 3], [67, 2], [69, 1], [70, 1], [69, 1], [67, 1], [65, 2], [64, 1], [65, 3]];
 
-/**
- * Une voix qui fredonne, bouche fermée : un son rond, presque sans aigus, qui glisse d'une note à l'autre.
- * `size` : longueur de la gorge, 1 pour un adulte. `events` : [hauteur, durée en s, force].
- */
-function hum(out, at, events, { size = 1, volume = 0.7, vibrato = 0.004, breath = 0.03, glide = 0.055, shake = 0 } = {}) {
-  let start = at;
-  const notes = events.map(([midi, seconds, force = 1]) => { const note = { from: start, to: start + seconds, midi, force }; start += seconds; return note; });
-  const total = start - at;
-  const lines = [[250, 95, 1], [560, 120, 0.2], [980, 160, 0.13], [2250, 320, 0.045]].map(([c, w, g]) => [c / size, w / size, g]);
-  const wander = Array.from({ length: 5 }, (_, i) => [0.7 + i * 1.13 + random(), random() * TAU]);
-  let phase = 0, pitch = notes[0].midi, level = 0, low = 0, band = 0;
-  add(out, at, total, t => {
-    const now = at + t;
-    const note = notes.find(n => now < n.to) ?? notes.at(-1);
-    const since = now - note.from, left = note.to - now;
-    const silent = note.force === 0;
-    pitch += (note.midi - pitch) * (1 - Math.exp(-1 / (RATE * glide * 0.5)));
-    const drift = wander.reduce((s, [f, p]) => s + Math.sin(TAU * f * t + p), 0) * 0.0011;
-    const wave = vibrato * Math.sin(TAU * 5.3 * t) * attack(Math.max(0, since - 0.18), 0.3);
-    const f0 = hz(pitch) * (1 + drift + wave + shake * noise() * 0.02);
-    phase += (TAU * f0) / RATE;
-    // Chaque note repart d'un petit coup de lèvres.
-    const want = silent ? 0 : note.force * (0.35 + 0.65 * Math.min(1, since / 0.07)) * Math.min(1, left / 0.05 + 0.45);
-    level += (want - level) * 0.0012;
-    let s = 0;
-    for (let n = 1; n <= 9; n++) {
-      const f = n * f0;
-      if (f > 4200) break;
-      let shape = 0.012;
-      for (const [c, w, g] of lines) shape += g * Math.exp(-(((f - c) / (w * 1.9)) ** 2));
-      s += Math.sin(phase * n) * shape / n ** 0.35;
-    }
-    const filter = 0.09;
-    low += filter * band;
-    band += filter * (noise() - low - band * 0.6);
-    return (s * 0.8 + band * breath * 6) * level * volume;
-  });
-  return total;
-}
 const sung = (notes, beat, shift = 0) => notes.map(([midi, beats]) => [midi + shift, beats * beat]);
-
-/** Corde de guitare pincée : une boucle de bruit qui s'adoucit à chaque tour. */
-function pluck(out, at, midi, volume, { ring = 0.9965, soft = 0.45, seconds = 3.2 } = {}) {
-  const period = RATE / hz(midi);
-  const size = Math.floor(period - 0.5);
-  const tune = period - 0.5 - size;
-  const line = new Float32Array(size + 2);
-  let y = 0;
-  for (let i = 0; i < size; i++) line[i] = y += soft * (noise() - y);
-  // Pincée au quart de la corde : certaines harmoniques manquent, comme sous un doigt.
-  const pinch = Math.floor(size * 0.23);
-  const plucked = line.map((v, i) => v - line[(i + pinch) % size]);
-  let head = 0, before = 0, body = 0, body2 = 0;
-  add(out, at, seconds, (t, p) => {
-    const a = plucked[head], b = plucked[(head + 1) % size];
-    const now = a * (1 - tune) + b * tune;
-    plucked[head] = (now + before) * 0.5 * ring;
-    before = now;
-    head = (head + 1) % size;
-    // La caisse : un peu de grave rond autour de 100 et 200 Hz.
-    body += 0.014 * (now - body);
-    body2 += 0.05 * (now - body2);
-    return (now * 0.7 + body * 1.9 + body2 * 0.8) * volume * Math.min(1, (1 - p) * 8);
-  });
-}
-/** Une boucle rendue deux fois : on garde la seconde, qui contient déjà la fin de la première. */
-function cycle(name, seconds, draw, { peak = 0.7, mix = 0.3, time = 1.8, quality = 3 } = {}) {
-  const length = Math.round(seconds * RATE) / RATE;
-  const out = buffer(length * 2 + 0.01);
-  const drawn = drawFrom();
-  for (const pass of [0, 1]) {
-    redraw(drawn);
-    draw(out, pass * length);
-  }
-  const start = Math.round(length * RATE);
-  save(name, reverb(out, { mix, time }).map(c => c.slice(start, start + Math.round(length * RATE))), { peak, fade: 0, quality });
-}
-/** Bruit continu, dont la couleur bouge lentement et retombe sur ses pieds : `f(p)` rend [fréquence, volume]. */
-function wash(out, at, seconds, f, q = 0.8) {
-  const grains = Math.ceil(seconds / 0.5);
-  // Des vagues qui se chevauchent : la fin de la boucle rejoint son début sans couture.
-  for (let i = 0; i < grains; i++) {
-    const [freq, volume] = f((i + 0.5) / grains);
-    whoosh(out, at + i * 0.5, 1, freq * (0.9 + random() * 0.2), freq * (0.9 + random() * 0.2), volume, q, p => Math.sin(Math.PI * p) ** 2);
-  }
-}
 
 // Fredonné le matin : elle s'éloigne en sautillant. À l'aube, son frère le reprend, plus bas, et sa voix lâche.
 make('humGirl', name => {

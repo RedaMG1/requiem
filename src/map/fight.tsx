@@ -6,7 +6,8 @@ import type { Audio } from '../audio/audio';
 import { createGame, type Encounter, type Game, type Host } from '../game';
 import type { Stage } from '../scene/engine';
 import { Interface } from '../ui/App';
-import { FOES, type Ground } from './plan';
+import { PLACES, surfaceAt } from './ambience';
+import { FOES, GROUNDS, type Ground } from './plan';
 import '../ui/ui.css';
 
 /** Comment le combat commence : elle a frappé la première, dans le dos ou de face, ou c'est elle qu'on a surprise. */
@@ -55,16 +56,21 @@ export async function createFight(canvas: HTMLCanvasElement, engine: Engine, pla
     await rig.scene.whenReadyAsync();
     rig.render();
   }
-  const begin = (encounter: Encounter, stage: Stage | null) => {
+  const begin = (encounter: Encounter, ground: Ground | null) => {
+    const stage = ground && stages[ground];
     rig.setStage(stage);
     rig.setOpponent(encounter.foe !== WATCHER);
+    game.score.ground(ground ? surfaceAt(GROUNDS[ground].x, GROUNDS[ground].z) : 'stone');
+    // Contre le Veilleur, la musique du parvis monte sans coupure.
+    if (ground) game.score.theme(PLACES[ground].battle, { fresh: true });
+    else game.score.theme('watcher');
     game.fight(encounter);
     root.render(<Interface game={game} />);
   };
   return {
     wanderer(index, opening) {
       const foe = WANDERERS[index]!;
-      begin({ foe, start: STARTS[opening]!, opening: foe.attacks.slice(0, 1) }, stages[FOES[index]!.ground]);
+      begin({ foe, start: STARTS[opening]!, opening: foe.attacks.slice(0, 1) }, FOES[index]!.ground);
     },
     watcher() {
       begin({ foe: WATCHER, intro: true, summary: true }, null);

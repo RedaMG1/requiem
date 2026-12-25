@@ -11,7 +11,7 @@ import { createClock } from './input/clock';
 import { createHaptics } from './input/haptics';
 import { createInput, type Device, type GameAction, type Shortcut } from './input/input';
 import { createLayout } from './input/layout';
-import { createAudio, type Audio } from './audio/audio';
+import { createAudio, type Audio, type Score } from './audio/audio';
 import { BOSS_CLIPS } from './scene/bossMoves';
 import type { Shot } from './scene/camera';
 import { CANDLE_COUNT } from './scene/candles';
@@ -112,6 +112,8 @@ export interface Game {
   /** Suspend ou reprend le son du combat, musique comprise. */
   sleep(on: boolean): void;
   play: Audio['play'];
+  /** Le choix de la musique et du sol, pour la carte. */
+  score: Score;
   readonly rig: SceneRig;
   dispose(): void;
 }
@@ -163,7 +165,7 @@ interface Session {
 /** Relie l'horloge, les commandes, le moteur de combat, la scène et l'interface. */
 export async function createGame(canvas: HTMLCanvasElement, host?: Host): Promise<Game> {
   // Les sons se préparent pendant que la scène se charge.
-  const audio = createAudio();
+  const audio = createAudio(host ? null : 'watcher');
   const rig = await createScene(canvas, host?.engine, host?.lead);
   const clock = createClock();
   const listeners = new Set<() => void>();
@@ -582,6 +584,7 @@ export async function createGame(canvas: HTMLCanvasElement, host?: Host): Promis
     frame,
     sleep: audio.sleep,
     play: audio.play,
+    score: audio,
     rig,
     pause() {
       pause();
