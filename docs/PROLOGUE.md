@@ -172,6 +172,6 @@ Tout est dans `src/prologue`. `map.html` est la page du jeu : titre, prologue, p
 ## Reste à trouver
 
 - Les répliques provisoires, que Reda va retravailler.
-- Provisoire, à remplacer par des modèles d'Astra : la lanterne, le panier, le séchoir à bougies.
+- Des modèles d'Astra pour la lanterne et les meubles, aujourd'hui des formes simples. Le message est prêt. Fichier attendu : `maison-objets.glb`.
 - Pourquoi le Veilleur emporte la petite au lieu de la tuer.
 - Ce que sait la mère, qui ferme les volets et allume une bougie tous les soirs.
