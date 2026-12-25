@@ -1,24 +1,35 @@
 # Feuille de route
 
-Mise à jour le 24/12/2026.
+Mise à jour le 25/12/2026.
 
 ## Où on en est
 
-**Étape 1 : un premier combat excellent.** Tout le reste attend que Reda dise « c'est bon ».
+**Étape 1 : un premier combat excellent.** Le 24/12, Reda a dit de le garder comme ça pour l'instant : il suffit comme exemple.
 
 - [x] Combat complet, du titre au bilan
 - [x] Parade plus juste : ralenti, cercle, trois niveaux, entraînement
 - [x] Contre-attaque, et choix entre parade et esquive
-- [ ] **En cours : animations et attaques**
-- [ ] Nouveaux personnages (la Duelliste d'Astra est dans le jeu, quatre retouches à faire)
-- [ ] Validation de Reda
+- [x] La Duelliste d'Astra et ses attaques animées d'un seul tenant
+- [ ] En pause : animations du Veilleur, du Colosse et de la Mage, quatre retouches sur la Duelliste
+
+**Étape 2, à l'essai : une carte à explorer.** Sur la branche `essai-map`, tout est dans `CARTE.md`.
+
+- [x] Un lieu de la jetée à la cathédrale, marche et course souples, caméra à la souris
+- [x] Trois veilleurs errants, trois façons d'entrer en combat, et le retour sur la carte
+- [ ] **En cours : l'avis de Reda sur l'essai**
+- [ ] Conception écrite et validée, puis entrée dans `main`
+
+## En attente d'une réponse
+
+- **Bug de caméra dans le combat :** elle traverse le Colosse pendant une fraction de seconde quand son tour suit une rupture, et quand il porte le dernier coup. Correction proposée, pas encore acceptée.
+- **Animations du Veilleur par Astra :** la mission est prête sur `visuels`, dans `art/boss/ANIMATIONS.md`. En pause.
 
 ## Ensuite
 
-2. **L'histoire :** choisir une piste dans `HISTOIRE.md`.
-3. **Une tranche d'aventure :** un lieu, trois ennemis, un boss, des dialogues. Vingt minutes qui donnent envie de la suite.
-4. **Mise en ligne,** pour la faire jouer à d'autres.
-5. **Le reste de l'aventure.**
+3. **L'histoire :** choisir une piste dans `HISTOIRE.md`.
+4. **Une tranche d'aventure :** un lieu, trois ennemis, un boss, des dialogues. Vingt minutes qui donnent envie de la suite.
+5. **Mise en ligne,** pour la faire jouer à d'autres.
+6. **Le reste de l'aventure.**
 
 ## Qui fait quoi
 
@@ -37,6 +48,9 @@ Mise à jour le 24/12/2026.
 | 24/12 | La parade était trop dure : on penche vers le facile |
 | 24/12 | Parer déclenche une contre-attaque. On a toujours le choix entre parer et esquiver |
 | 24/12 | Les animations d'attaque passent avant le design des personnages |
+| 24/12 | Le combat reste comme ça pour l'instant. On passe à la carte et à l'exploration |
+| 24/12 | La vue du joueur d'abord. Le plan vu de dessus reste un outil de développement |
+| 25/12 | Une conversation par sujet, des agents plus légers pour les petites tâches, pas de vidéo sans demande |
 
 ## Questions ouvertes
 
