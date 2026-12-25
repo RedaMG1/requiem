@@ -16,7 +16,7 @@ import { createActor, type ActorDef, type ActorView } from './actor';
 import { candleSpots, createArena, NAVE, type Mood } from './arena';
 import { createCameraRig, type CameraRig } from './camera';
 import { CANDLE_COUNT, createCandles, createCrown, type CandleField, type Crown } from './candles';
-import { createCostume, CROWN, wornAlready, type Costume } from './costume';
+import { asIs, createCostume, CROWN, wornAlready, type Costume } from './costume';
 import { captureSurroundings, createMist, createWetFloor, noiseTexture } from './environment';
 import type { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 import { createKit, loadSkins } from './materials';
@@ -100,6 +100,14 @@ export const ACTORS: Record<ActorId, ActorDef> = {
   },
 };
 
+/** Qui tient la première place : la Duelliste du premier combat, ou le frère, dans l'aventure. Les mêmes gestes pour les deux. */
+export type Lead = 'duelist' | 'brother';
+export const LEADS: Record<Lead, ActorDef> = {
+  duelist: ACTORS.duelist,
+  // Depuis le prologue, il se bat avec ce qui reste de son épée.
+  brother: { ...ACTORS.duelist, model: 'brother', held: 'Épée brisée', scale: 1, tint: new Color3(0.86, 0.86, 0.86) },
+};
+
 /** Taille d'un veilleur errant, comparée au Veilleur. */
 const WANDERER_SIZE = 0.72;
 const RESIZE_MS = 150;
@@ -135,7 +143,7 @@ export function createPipeline(scene: Scene): DefaultRenderingPipeline {
 }
 
 /** `shared` : le moteur de la carte, quand le combat s'y joue. */
-export async function createScene(canvas: HTMLCanvasElement, shared?: Engine): Promise<SceneRig> {
+export async function createScene(canvas: HTMLCanvasElement, shared?: Engine, lead: Lead = 'duelist'): Promise<SceneRig> {
   let engine: Engine;
   try {
     engine = shared ?? new Engine(canvas, false, { powerPreference: 'high-performance', audioEngine: false });
@@ -159,10 +167,10 @@ export async function createScene(canvas: HTMLCanvasElement, shared?: Engine): P
     const { cloth } = kit;
     /** Matière des avant-bras et des mains. */
     const gloves: Partial<Record<ActorId, PBRMaterial>> = { colossus: kit.iron, mage: kit.leather, boss: kit.satin };
-    const [arena, ...views] = await Promise.all([createArena(scene, rng), ...ids.map(id => createActor(scene, ACTORS[id], id === 'duelist' ? null : createWeapon(scene, id, kit), gloves[id]))]);
+    const [arena, ...views] = await Promise.all([createArena(scene, rng), ...ids.map(id => createActor(scene, id === 'duelist' ? LEADS[lead] : ACTORS[id], id === 'duelist' ? null : createWeapon(scene, id, kit), gloves[id]))]);
     const actors = Object.fromEntries(ids.map((id, i) => [id, views[i]!])) as Record<ActorId, ActorView>;
 
-    const costumes = Object.fromEntries(ids.map(id => [id, id === 'duelist' ? wornAlready(scene, actors[id], kit.satin, skins.weave) : createCostume(scene, id, actors[id], kit)])) as Record<ActorId, Costume>;
+    const costumes = Object.fromEntries(ids.map(id => [id, id === 'duelist' ? (lead === 'brother' ? asIs(actors[id]) : wornAlready(scene, actors[id], kit.satin, skins.weave)) : createCostume(scene, id, actors[id], kit)])) as Record<ActorId, Costume>;
     const crown = createCrown(scene, actors.boss.head, CROWN, 1.25);
     const candles = createCandles(scene, candleSpots(CANDLE_COUNT, rng), rng);
     for (const mesh of ids.flatMap(id => costumes[id].silhouette)) arena.shadows.addShadowCaster(mesh, false);

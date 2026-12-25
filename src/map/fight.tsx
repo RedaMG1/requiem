@@ -37,6 +37,7 @@ export async function createFight(canvas: HTMLCanvasElement, engine: Engine, pla
   const root = createRoot(place);
   const game = await createGame(canvas, {
     engine,
+    lead: 'brother',
     leave(outcome) {
       root.render(null);
       onLeave(outcome);

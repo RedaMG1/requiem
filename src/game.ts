@@ -16,7 +16,7 @@ import type { Shot } from './scene/camera';
 import { CANDLE_COUNT } from './scene/candles';
 import { createDirector, type Director } from './scene/director';
 import { createEffects } from './scene/effects';
-import { createScene, type SceneRig } from './scene/engine';
+import { createScene, type Lead, type SceneRig } from './scene/engine';
 import { focusAt, ringAt } from './scene/focus';
 import { createSpectacle, type Spectacle } from './scene/spectacle';
 import { createQuality, LEVELS, startLevel } from './scene/quality';
@@ -77,6 +77,8 @@ export interface Encounter {
 /** La carte, quand c'est elle qui tient l'écran et l'horloge. */
 export interface Host {
   engine: Engine;
+  /** Qui mène l'équipe. Sans précision, la Duelliste. */
+  lead?: Lead;
   /** Le combat est fini, ou le joueur l'a fui. */
   leave(outcome: 'victory' | 'defeat' | 'fled'): void;
 }
@@ -161,7 +163,7 @@ interface Session {
 export async function createGame(canvas: HTMLCanvasElement, host?: Host): Promise<Game> {
   // Les sons se préparent pendant que la scène se charge.
   const audio = createAudio();
-  const rig = await createScene(canvas, host?.engine);
+  const rig = await createScene(canvas, host?.engine, host?.lead);
   const clock = createClock();
   const listeners = new Set<() => void>();
   const touch = matchMedia('(pointer: coarse)').matches;
