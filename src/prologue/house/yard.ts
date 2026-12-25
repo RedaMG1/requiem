@@ -25,7 +25,7 @@ export function buildGround(): Shape {
   const shape = new Shape(61), n = 33, reach = (t: number, far: number) => Math.sign(t - 0.5) * (Math.abs(t * 2 - 1) ** 1.75 * (far - 9) + Math.abs(t * 2 - 1) * 9);
   shape.patch(n, n, (u, v) => { const x = reach(u, 46), z = -9 - reach(v, 40); return [x, groundAt(x, z), z]; }, (_, __, [x, , z]) => [x / 4, z / 4], (_, __, [x, , z]) => {
     const g = grassAt(x, z), dry = 0.5 + wobble(x * 0.3, 7, z * 0.3) * 0.5, far = smooth(14, 40, Math.hypot(x, z + 9));
-    const soil: P3 = [1, 0.95, 0.88], turf: P3 = [lerp(0.7, 1, dry), lerp(0.84, 0.93, dry), lerp(0.4, 0.5, dry)];
+    const soil: P3 = [1, 0.95, 0.88], turf: P3 = [lerp(0.62, 0.95, dry), lerp(0.92, 1.0, dry), lerp(0.42, 0.52, dry)];
     const near = Math.min(1, Math.max(0, Math.max(Math.abs(x) - ROOM.x - WALL.base, Math.abs(z) - ROOM.z - WALL.base)) / 0.9), ao = Math.abs(x) < ROOM.x && Math.abs(z) < ROOM.z ? 0.3 : 0.5 + 0.5 * near;
     const tree = 1 - 0.4 * Math.exp(-((Math.hypot(x - TREE.x, z - TREE.z) / 1.6) ** 2)), k = ao * tree * (0.92 + wobble(x * 0.5, 9, z * 0.5) * 0.16) * lerp(1, 0.9, far);
     return { tint: [lerp(soil[0], turf[0], g) * k, lerp(soil[1], turf[1], g) * k, lerp(soil[2], turf[2], g) * k] };
@@ -177,7 +177,7 @@ export function buildGrave(): { shape: Shape; stone: P3 } {
   const shape = new Shape(66), { x, z, half } = GRAVE, soil = prop('soil');
   shape.patch(12, 18, (u, v) => {
     const lx = (u * 2 - 1) * 0.72, lz = (1 - v * 2) * (half + 0.12), edge = 1 - Math.max(Math.abs(u * 2 - 1) ** 2.4, Math.abs(v * 2 - 1) ** 5);
-    return [x + lx * (1 + wobble(lz * 1.4, 0, 1) * 0.12), groundAt(x + lx, z + lz) - 0.05 + Math.max(0, edge) ** 0.6 * (0.34 + wobble(lx * 5, lz * 5, 2) * 0.07) + wobble(lx * 12, 1, lz * 12) * 0.03, z + lz];
+    return [x + lx * (1 + wobble(lz * 1.4, 0, 1) * 0.12), groundAt(x + lx, z + lz) - 0.05 + Math.max(0, edge) ** 0.6 * (0.34 + wobble(lx * 4, lz * 4, 2) * 0.1) + wobble(lx * 9, 1, lz * 9) * 0.05, z + lz];
   }, (u, v) => within(soil, u, v), (u, v) => ({ tint: 0.7 + 0.35 * Math.min(1, 3 * (1 - Math.max(Math.abs(u * 2 - 1), Math.abs(v * 2 - 1)))) }));
   // La pierre : une dalle levée, à peine dégrossie.
   const sz = z - half - 0.25, y0 = groundAt(x, sz) - 0.1, w = 0.42, h = 1.02, region = prop('stone');

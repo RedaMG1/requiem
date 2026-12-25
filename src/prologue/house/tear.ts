@@ -21,7 +21,7 @@ const EASE = { fall: (t: number) => t * t, throw: (t: number) => 1 - (1 - t) ** 
 const REST: Key = [0, [0, 0, 0], [0, 0, 0]];
 /** Le Veilleur saisit le toit par le nord : tout pivote autour du mur sud avant de casser. */
 const HINGE = { y: EAVE, z: ROOM.z + 0.6 } as const;
-const liftAngle = (p: number) => 0.42 * smooth(0.1, 0.42, p) + 0.35 * smooth(0.4, 0.8, p);
+const liftAngle = (p: number) => 0.44 * smooth(0.1, 0.42, p) * (1 - 0.8 * smooth(0.5, 0.85, p));
 const shudder = (p: number) => smooth(0, 0.05, p) * (1 - smooth(0.12, 0.3, p));
 
 function plan(): Map<number, Motion> {
@@ -38,7 +38,7 @@ function plan(): Map<number, Motion> {
     else set(name, pivot, [
       [start, [0.08 * r(2), 0.25, -0.1], [0.1 * r(3), 0.06 * r(4), 0.08 * r(5)]],
       [start + 0.24, [out * 0.35 + r(6) * 0.8, 3.6 + r(7) * 1.4, -4.5 + r(8) * 1.5], [0.9 + r(9) * 0.8, r(10) * 0.9, r(11) * 0.9], 1, 'fall'],
-      [0.97, [out + r(6) * 3, 4.5 + r(7) * 3 - 5, -34 + r(8) * 7], [2.6 + r(9) * 2, r(10) * 2.4, r(11) * 2.2], 0.75],
+      [0.97, [out * 1.4 + r(6) * 4, r(7) * 2 - 4, -36 + r(8) * 8], [2.6 + r(9) * 2, r(10) * 2.4, r(11) * 2.2], 0.75],
       [1, [out + r(6) * 3, -14, -40], [3 + r(9) * 2, r(10) * 2.4, r(11) * 2.2], 0],
     ], true);
   }

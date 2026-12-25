@@ -68,13 +68,16 @@ export interface Shot {
   shutters?: number;
   tear?: number;
   grave?: boolean;
+  /** Souffle la bougie juste avant la photo. */
+  snuff?: boolean;
   /** Temps qui passe avant la photo. */
   settle?: number;
   now?: number;
 }
-const set = ({ mood, from, to, fov = 0.75, cut = [], people = [], candle, shutters, tear, grave = false, settle = 0, now = 5000 }: Shot) => {
+const set = ({ mood, from, to, fov = 0.75, cut = [], people = [], candle, shutters, tear, grave = false, settle = 0, now = 5000, snuff = false }: Shot) => {
   house.setMood(mood);
   if (candle !== undefined) house.setCandle(candle);
+  if (snuff) house.setCandle(0);
   if (shutters !== undefined) house.setShutters(shutters);
   if (tear !== undefined) house.tearRoof(tear);
   house.setGrave(grave);

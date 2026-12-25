@@ -21,7 +21,7 @@ export function buildFar(): Shape {
   shape.patch(spokes, rings, (u, v) => { const a = u * Math.PI * 2, r = 25 + (v ** 1.7) * 470; const x = Math.sin(a) * r, z = -9 + Math.cos(a) * r; return [x, land(x, z) - (v === 0 ? 4 : 0), z]; }, () => [0, 0], (_, __, [x, , z]) => {
     // Parcelles d'automne : chaumes, labours, prés.
     const plot = wobble(Math.floor(x / 23 + wobble(x * 0.02, 1, z * 0.02) * 1.4) * 3.7 + 0.5, 1.5, Math.floor(z / 31 + wobble(x * 0.02, 5, z * 0.02)) * 2.9 + 0.5), wood = smooth(0.1, 0.5, wobble(x * 0.022, 8, z * 0.022)) * smooth(110, 260, Math.hypot(x, z));
-    const fade = smooth(120, 240, Math.hypot(x, z)), raw: P3 = plot > 0.25 ? [0.2, 0.15, 0.075] : plot > -0.15 ? [0.105, 0.115, 0.045] : [0.09, 0.062, 0.038], field: P3 = [lerp(raw[0], 0.11, fade), lerp(raw[1], 0.1, fade), lerp(raw[2], 0.048, fade)], k = 0.9 + wobble(x * 0.1, 2, z * 0.1) * 0.2 * (1 - fade);
+    const fade = smooth(80, 165, Math.hypot(x, z)), raw: P3 = plot > 0.25 ? [0.2, 0.15, 0.075] : plot > -0.15 ? [0.105, 0.115, 0.045] : [0.09, 0.062, 0.038], field: P3 = [lerp(raw[0], 0.11, fade), lerp(raw[1], 0.1, fade), lerp(raw[2], 0.048, fade)], k = 0.9 + wobble(x * 0.1, 2, z * 0.1) * 0.2 * (1 - fade);
     return paint([lerp(field[0], 0.045, wood) * k, lerp(field[1], 0.05, wood) * k, lerp(field[2], 0.024, wood) * k]);
   });
   // Le chemin, clair, jusqu'à la ville.

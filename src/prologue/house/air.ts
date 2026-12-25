@@ -34,7 +34,7 @@ void main() {
     on = amount.z * smoothstep(seed * 0.45, seed * 0.45 + 0.18, tear); tint = fogged * 1.25; alpha = 0.34;
   } else if (kind < 3.5) {                              // Nappes de brume
     p.x += sin(time * 0.05 + seed * 12.0) * 2.0; p.z += cos(time * 0.04 + seed * 7.0) * 1.4;
-    c.y *= 0.3; side = right; rise = vec3(0.0, 1.0, 0.0); on = amount.w; tint = fogged; alpha = 0.2 * smoothstep(1.5, 6.0, distance(p, eye));
+    c.y *= 0.3; side = right; rise = vec3(0.0, 1.0, 0.0); on = amount.w; tint = fogged; alpha = 0.24 * smoothstep(1.5, 6.0, distance(p, eye));
   } else if (kind < 4.5) {                              // Le filet de fumée d'une bougie soufflée
     float t = fract(seed + time * 0.32), age = more.x; float bend = sin(t * 7.0 - time * 1.3) * 0.05 * t + sin(t * 3.0 + time * 0.6) * 0.09 * t;
     p = wick + vec3(bend, t * 1.25, bend * 0.6); size *= 0.35 + t * 1.6; c *= vec2(0.55, 2.1); rise = vec3(0.0, 1.0, 0.0);
@@ -51,6 +51,8 @@ void main() {
     on = more.w; tint = fogged; alpha = 0.24 * smoothstep(0.0, 0.1, t) * (1.0 - t);
   }
   p += (side * c.x + rise * c.y) * size * step(0.002, on);
+  // La brume et la poussière se posent sur le sol sans le couper.
+  if (kind > 1.5 && kind < 3.5) { alpha *= smoothstep(0.02, 0.7, p.y); p.y = max(p.y, 0.02); }
   vTint = vec4(tint, alpha * min(on, 1.0)); vKind = vec2(kind, add); vUV = corner; if (kind > 1.5 && kind < 3.5) vUV += vec2(seed * 9.0, seed * 4.0) * 0.0;
   gl_Position = viewProjection * vec4(p, 1.0);
   if (on <= 0.002) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);

@@ -115,7 +115,7 @@ function paintGround(): Picture {
   const size = 1024, lumps = fractal(341, 9, 9, 5), grit = fractal(342, 120, 120, 3), pebbles = cells(343, 34), big = cells(344, 13), sparse = fractal(345, 5, 5, 3), twigs = strands(size, size, 346, 6500, [8, 34], 1.6), crumbs = fractal(347, 44, 44, 3);
   return hollow(fill(size, size, (x, y, i, p) => {
     const g = grit(x, y), l = lumps(x, y), c = crumbs(x, y), [near, , id] = pebbles(x + (c - 0.5) * 0.014, y + (g - 0.5) * 0.008), [far] = big(x + (c - 0.5) * 0.02, y), reach = 0.1 + id * 0.16, stone = (1 - step(reach, reach + 0.07, near)) * step(0.5, 0.6, sparse(x, y) + (id - 0.75) * 0.4), slab = (1 - step(0.13, 0.19, far)) * step(0.55, 0.6, sparse(x + 0.5, y)), twig = twigs[i]! * step(0.42, 0.6, sparse(x, y + 0.4));
-    const soil = dim(mix([0.5, 0.405, 0.3], [0.425, 0.355, 0.27], l), 0.62 + g * 0.42 + c * 0.34), rock = dim([0.54, 0.5, 0.44], 0.62 + id * 0.25 + g * 0.3);
+    const soil = dim(mix([0.51, 0.435, 0.335], [0.43, 0.375, 0.295], l), 0.62 + g * 0.42 + c * 0.34), rock = dim([0.54, 0.5, 0.44], 0.62 + id * 0.25 + g * 0.3);
     const base = mix(soil, rock, Math.max(stone, slab));
     set(p, i, mix(base, [0.66, 0.54, 0.36], twig * 0.6), l * 16 + c * 6 + g * 2 + stone * (1 - near * 4) * 7 + slab * 5 + twig * 2.4, 0.95 - Math.max(stone, slab) * 0.12);
   }), 8, 0.14, 0.55);
@@ -155,7 +155,7 @@ function paintProps(): Picture {
     coal: (_, __, x, y) => { const [near] = pit(x * 0.5, y * 0.5), ash = step(0.42, 0.66, blotch(x, y)); return [mix([0.075, 0.068, 0.065], [0.42, 0.395, 0.37], ash * 0.8), near * 9 + g(x, y) * 3, 0.97]; },
     herbs: (_, __, x, y) => [dim([0.34, 0.35, 0.2], 0.5 + g(x, y) * 0.9), g(x, y) * 7, 0.95],
     rope: (u, v, x, y) => { const twist = Math.sin((u * 30 + v * 12) * 6.28); return [dim([0.55, 0.45, 0.3], 0.7 + twist * 0.2 + g(x, y) * 0.2), twist * 4, 0.95]; },
-    soil: (_, __, x, y) => { const [near] = pit(x * 0.5, y * 0.5), clod = 1 - step(0.2, 0.75, near); return [dim(mix([0.33, 0.245, 0.17], [0.24, 0.175, 0.125], m(x, y)), 0.55 + g(x, y) * 0.5 + clod * 0.35), clod * 9 + blotch(x, y) * 12 + g(x, y) * 3, 0.98]; },
+    soil: (_, __, x, y) => { const [near] = pit(x * 0.5, y * 0.5), clod = 1 - step(0.2, 0.75, near); return [dim(mix([0.32, 0.265, 0.205], [0.23, 0.19, 0.15], m(x, y)), 0.55 + g(x, y) * 0.5 + clod * 0.35), clod * 9 + blotch(x, y) * 12 + g(x, y) * 3, 0.98]; },
   };
   return hollow(fill(size, size, (x, y, i, p) => {
     const column = Math.min(3, Math.floor(x * 4)), row = Math.min(3, Math.floor(y * 4)), [c, lift, rough, metal = 0] = recipe[PROP_NAMES[row * 4 + column]!]((x * size - column * cell) / cell, 1 - (y * size - row * cell) / cell, x, y);

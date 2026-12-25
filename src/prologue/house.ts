@@ -226,9 +226,9 @@ export function assemble(scene: Scene, matter: Matter): Homestead {
 
     flames.set(0, CANDLE.x, CANDLE.y, CANDLE.z, flame * 0.85);
     const lick = hour.hearth > 3 ? 1 : 0;
-    flames.set(1, HEARTH.x + 0.3, 0.27, HEARTH.z + 0.05, lick * (1.25 + 0.4 * coals));
-    flames.set(2, HEARTH.x + 0.42, 0.25, HEARTH.z - 0.2, lick * (0.8 + 0.4 * waver));
-    flames.set(3, HEARTH.x + 0.4, 0.25, HEARTH.z + 0.26, lick * 0.9 * waver);
+    flames.set(1, HEARTH.x + 0.3, 0.27, HEARTH.z + 0.05, lick * (1.9 + 0.5 * coals));
+    flames.set(2, HEARTH.x + 0.42, 0.25, HEARTH.z - 0.2, lick * (1.3 + 0.5 * waver));
+    flames.set(3, HEARTH.x + 0.4, 0.25, HEARTH.z + 0.26, lick * 1.5 * waver);
     flames.update(nowMs);
   };
   const airAmount = [0, 0, 0, 0], airMore = [0, 0, 0, 0];
