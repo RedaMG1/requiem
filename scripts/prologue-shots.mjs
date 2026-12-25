@@ -25,6 +25,7 @@ try {
     window.draw = on => { for (const name in real) gl[name] = on ? real[name] : () => {}; };
     window.at = performance.now(); window.spent = 0;
     document.getElementById('veil').style.display = 'none';
+    P.stage.answers.night = night;
     void P.play(scene, scene);
     const rest = () => new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = r; c.port2.postMessage(0); });
     /** Avance jusqu'à cet instant, puis dessine. */
