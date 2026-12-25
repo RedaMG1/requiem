@@ -104,6 +104,8 @@ npx vite build -c vite.map.config.ts && node scripts/pack-map.mjs  # version à 
 
 Jamais mesuré sur une vraie carte graphique ni sur un téléphone.
 
+**À surveiller :** sur 12 marches mesurées, 2 ont préparé un programme graphique en route, au lieu de zéro. Un à-coup possible, une seule fois par partie. Cause pas encore trouvée.
+
 **Manque connu :** à la manette, on marche et on regarde, mais le bouton pour agir n'est pas encore branché.
 
 ## À décider
