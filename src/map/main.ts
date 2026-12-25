@@ -35,7 +35,7 @@ import { createSway } from './sway';
 import { mix, smoothDamp, smoothstep, turnDamp, wrap } from './smooth';
 import { createSound } from './sound';
 import { createView } from './view';
-import { plainMaterial } from './stone';
+import { loadTown, plainMaterial } from './stone';
 import { createWanderer, createWorld } from './world';
 
 const $ = id => document.getElementById(id);
@@ -56,7 +56,7 @@ export async function createMap(engine, { touch, sharp, tell, ended }) {
   const lantern = new PointLight('lantern', new Vector3(), scene); lantern.diffuse = new Color3(1, 0.55, 0.24); lantern.range = 17;
   const glows = [0, 1, 2].map(i => { const l = new PointLight(`glow${i}`, new Vector3(0, -50, 0), scene); l.diffuse = new Color3(1, 0.47, 0.17); l.range = 13; l.intensity = 0; return l; });
 
-  const world = createWorld(scene);
+  const world = createWorld(scene, await loadTown(scene));
   // La façade est à contre-jour : une lueur froide et rasante en dessine la pierre, et le feu du parvis la réchauffe par en bas.
   const relief = new DirectionalLight('relief', new Vector3(0.75, -0.42, -0.5).normalize(), scene); relief.diffuse = new Color3(0.4, 0.55, 0.8); relief.intensity = 1.5; relief.includedOnlyMeshes = world.minster;
   moon.excludedMeshes = world.minster;
@@ -72,7 +72,7 @@ export async function createMap(engine, { touch, sharp, tell, ended }) {
   const lights = createLights(scene, world.candles, 'path');
   const altars = createLights(scene, ALTARS.map(({ x, z }) => ({ x, y: 1.75, z, lit: false, size: 3.2, pool: 0.02 })), 'altar');
   // Le reflet se passe des boiseries et des dalles : dans l'eau ridée, on n'en voit rien.
-  const water = createWater(scene, noise, [sky.dome, floating.flame, lights.flame, ...world.meshes.filter(m => /^(quay|alley|town|cathedral|rose|port|canal)/.test(m.name) && !/-(flat|paving)$/.test(m.name))]);
+  const water = createWater(scene, noise, [sky.dome, floating.flame, lights.flame, ...world.meshes.filter(m => /^(quay|alley|town|cathedral|rose|port|canal)/.test(m.name) && !/-(trim|paving)$/.test(m.name))]);
   const haze = createHaze(scene, noise);
   // Rais de la rosace, jusque sur la place.
   const shine = createShafts(scene, createRng(12)), beams = scene.getMeshByName('shafts');

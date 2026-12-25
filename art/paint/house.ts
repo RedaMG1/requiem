@@ -1,43 +1,10 @@
 import { LEAF_NAMES, type Leaf, PROP_NAMES, type Prop } from '../../src/prologue/house/atlas';
 import { createRng } from '../../src/core/rng';
-import { blur, cells, clamp, fractal, ridge, step } from './noise';
-import { colorImage, createPicture, normalImage, type Picture, surfaceImage } from './picture';
-
-type Rgb = readonly [number, number, number];
-const mix = (a: Rgb, b: Rgb, t: number): Rgb => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-const dim = (c: Rgb, k: number): Rgb => [c[0] * k, c[1] * k, c[2] * k];
-
-function set(p: Picture, i: number, [r, g, b]: Rgb, lift: number, rough: number, metal = 0): void {
-  p.red[i] = clamp(r);
-  p.green[i] = clamp(g);
-  p.blue[i] = clamp(b);
-  p.lift[i] = lift;
-  p.rough[i] = clamp(rough, 0.05);
-  p.metal[i] = metal;
-}
-
-function fill(width: number, height: number, point: (x: number, y: number, i: number, p: Picture) => void): Picture {
-  const p = createPicture(width, height);
-  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) point((x + 0.5) / width, (y + 0.5) / height, y * width + x, p);
-  return p;
-}
-
-/** Les creux reçoivent moins de lumière : on compare chaque point à la hauteur moyenne autour de lui. */
-function hollow(p: Picture, radius: number, strength: number, dirt = 0.5): Picture {
-  const around = blur(p.lift, p.width, p.height, radius);
-  for (let i = 0; i < p.lift.length; i++) {
-    const low = clamp((around[i]! - p.lift[i]!) * strength);
-    p.open[i] = 1 - low * 0.85;
-    const k = 1 - low * dirt;
-    p.red[i]! *= k;
-    p.green[i]! *= k;
-    p.blue[i]! *= k;
-  }
-  return p;
-}
+import { cells, clamp, fractal, ridge, step } from './noise';
+import { colorImage, dim, fill, hollow, mix, normalImage, type Picture, type Rgb, set, surfaceImage } from './picture';
 
 /** Brins courts semés dans toutes les directions : paille dans la terre, éclats de bois. Donne une hauteur de 0 à 1. */
-function strands(width: number, height: number, seed: number, count: number, length: readonly [number, number], thick: number, lean?: number): Float32Array {
+export function strands(width: number, height: number, seed: number, count: number, length: readonly [number, number], thick: number, lean?: number): Float32Array {
   const canvas = document.createElement('canvas');
   Object.assign(canvas, { width, height });
   const ctx = canvas.getContext('2d', { willReadFrequently: true })!, rng = createRng(seed);

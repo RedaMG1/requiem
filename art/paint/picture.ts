@@ -1,4 +1,4 @@
-import { clamp } from './noise';
+import { blur, clamp } from './noise';
 
 /** Image de travail : couleur, relief et réaction à la lumière de chaque point, entre 0 et 1. */
 export interface Picture {
@@ -20,6 +20,41 @@ export interface Picture {
 export function createPicture(width: number, height: number): Picture {
   const layer = (value = 0) => new Float32Array(width * height).fill(value);
   return { width, height, red: layer(), green: layer(), blue: layer(), lift: layer(), metal: layer(), rough: layer(0.8), open: layer(1) };
+}
+
+export type Rgb = readonly [number, number, number];
+export const mix = (a: Rgb, b: Rgb, t: number): Rgb => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+export const dim = (c: Rgb, k: number): Rgb => [c[0] * k, c[1] * k, c[2] * k];
+
+/** Peint un point : couleur, hauteur, rugosité, métal. */
+export function set(p: Picture, i: number, [r, g, b]: Rgb, lift: number, rough: number, metal = 0): void {
+  p.red[i] = clamp(r);
+  p.green[i] = clamp(g);
+  p.blue[i] = clamp(b);
+  p.lift[i] = lift;
+  p.rough[i] = clamp(rough, 0.05);
+  p.metal[i] = metal;
+}
+
+/** Peint toute une image, point par point. `x` et `y` vont de 0 à 1. */
+export function fill(width: number, height: number, point: (x: number, y: number, i: number, p: Picture) => void): Picture {
+  const p = createPicture(width, height);
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) point((x + 0.5) / width, (y + 0.5) / height, y * width + x, p);
+  return p;
+}
+
+/** Les creux reçoivent moins de lumière : on compare chaque point à la hauteur moyenne autour de lui. */
+export function hollow(p: Picture, radius: number, strength: number, dirt = 0.5): Picture {
+  const around = blur(p.lift, p.width, p.height, radius);
+  for (let i = 0; i < p.lift.length; i++) {
+    const low = clamp((around[i]! - p.lift[i]!) * strength);
+    p.open[i] = 1 - low * 0.85;
+    const k = 1 - low * dirt;
+    p.red[i]! *= k;
+    p.green[i]! *= k;
+    p.blue[i]! *= k;
+  }
+  return p;
 }
 
 type Rgba = [number, number, number, number?];

@@ -11,7 +11,8 @@ export interface Skin {
   surface: Texture;
 }
 
-async function loadTexture(scene: Scene, name: string, seen = false): Promise<Texture> {
+/** Une seule image de `public/textures`. `seen` : une couleur, et non une mesure. */
+export async function loadImage(scene: Scene, name: string, seen = false): Promise<Texture> {
   const bytes = await readFile(`textures/${name}.webp`);
   return new Promise((done, failed) => {
     const texture: Texture = new Texture(`data:${name}`, scene, {
@@ -25,13 +26,13 @@ async function loadTexture(scene: Scene, name: string, seen = false): Promise<Te
 }
 
 export async function loadSkin(scene: Scene, name: string): Promise<Skin> {
-  const [color, slope, surface] = await Promise.all([loadTexture(scene, `${name}-color`, true), loadTexture(scene, `${name}-normal`), loadTexture(scene, `${name}-surface`)]);
+  const [color, slope, surface] = await Promise.all([loadImage(scene, `${name}-color`, true), loadImage(scene, `${name}-normal`), loadImage(scene, `${name}-surface`)]);
   return { color, slope, surface };
 }
 
 /** Trame de tissu, vue de près. Elle se répète `scale` fois sur l'image du costume. */
 export async function loadWeave(scene: Scene, scale: number): Promise<Texture> {
-  const weave = await loadTexture(scene, 'weave');
+  const weave = await loadImage(scene, 'weave');
   weave.uScale = weave.vScale = scale;
   return weave;
 }

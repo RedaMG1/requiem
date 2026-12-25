@@ -2,6 +2,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import sharp from 'sharp';
 import { describe, expect, test } from 'vitest';
 import { ATLAS, clothRegion, regionUv, sharedRegion } from '../src/scene/atlas';
+import { BANDS, type BandName, bandV, SHEET } from '../src/map/trim';
 import { evenGrain } from '../src/scene/materials';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { CreateLathe } from '@babylonjs/core/Meshes/Builders/latheBuilder';
@@ -30,7 +31,7 @@ describe('image des costumes', () => {
 describe('fichiers de matières', () => {
   test('tailles prévues, et moins de 1,5 Mo en tout', async () => {
     const sizes: Record<string, number> = { 'cloth-color': ATLAS, 'cloth-normal': ATLAS / 2, 'cloth-surface': ATLAS / 2, weave: 256 };
-    const files = readdirSync(DIR).filter(file => !file.startsWith('house-'));
+    const files = readdirSync(DIR).filter(file => !/^(house|town)-/.test(file));
     expect(files).toHaveLength(10);
     for (const file of files) {
       const { width, height } = await sharp(readFileSync(`${DIR}/${file}`)).metadata();
@@ -42,6 +43,20 @@ describe('fichiers de matières', () => {
     const files = readdirSync(DIR).filter(file => file.startsWith('house-'));
     expect(files).toHaveLength(21);
     expect(files.reduce((sum, file) => sum + statSync(`${DIR}/${file}`).size, 0)).toBeLessThan(1.6e6);
+  });
+  test('la ville : cinq matières et ses fenêtres, moins de 1,1 Mo', () => {
+    const files = readdirSync(DIR).filter(file => file.startsWith('town-'));
+    expect(files).toHaveLength(16);
+    expect(files.reduce((sum, file) => sum + statSync(`${DIR}/${file}`).size, 0)).toBeLessThan(1.1e6);
+  });
+  test('la planche des petites matières : des bandes bout à bout, sans trou ni chevauchement', () => {
+    let top = 0;
+    for (const [name, band] of Object.entries(BANDS)) { expect([name, band.top]).toEqual([name, top]); top += band.tall; }
+    expect(top).toBe(SHEET);
+    for (const name of Object.keys(BANDS) as BandName[]) {
+      const { top, tall } = BANDS[name], high = 1 - top / SHEET, low = 1 - (top + tall) / SHEET;
+      for (const across of [0, 0.5, 1]) { expect(bandV(name, across)).toBeLessThan(high); expect(bandV(name, across)).toBeGreaterThan(low); }
+    }
   });
 });
 

@@ -16,7 +16,7 @@ const AHEAD = new Vector3(0, 0, -1);
 
 /** Rebâtit le lieu dans la scène du combat, et en fait un décor par quartier, allumés un par un. Rend `quartier → décor`. */
 export function createStages(scene, stuff) {
-  const world = createWorld(scene, stuff), sky = createSky(scene, noiseTexture(scene)), place = new TransformNode('place', scene);
+  const world = createWorld(scene, stuff, true), sky = createSky(scene, noiseTexture(scene)), place = new TransformNode('place', scene);
   for (const m of world.meshes) { m.doNotSyncBoundingInfo = false; if (!m.parent) m.parent = place; }
   for (const leaf of world.leaves) leaf.parent = place;
   const off = () => { sky.dome.setEnabled(false); for (const m of world.meshes) m.setEnabled(false); };

@@ -8,8 +8,8 @@ import { BAYS, BRIDGES, CANAL, CARGO, COLUMNS, GROUNDS, groundAt, HALL, ORCHARD,
  * Chacun est un groupe à part : on ne dessine que ceux qu'on peut voir d'où l'on est.
  * Formes simples, avec les matières de la carte. Les vrais objets (étals, bateaux, grue) sont à demander à Astra.
  */
-export function createQuarters({ scene, fight, finish, house, branch, candle, cluster, R, rng, wall, paving, slate, wood, bars, flat, earth, dim }) {
-  const linen = { material: flat, base: [0.23, 0.2, 0.155] }, sack = { material: flat, base: [0.17, 0.13, 0.085] };
+export function createQuarters({ scene, fight, finish, house, branch, candle, cluster, R, rng, wall, paving, slate, wood, planks, bars, ashlar, small, earth, dim }) {
+  const linen = small('linen', [0.72, 0.7, 0.66]), sack = small('sack', [0.95, 0.9, 0.8]);
   /** En combat, on dégage la place de se battre et de filmer. `behind` : ce qui est derrière l'adversaire reste. */
   const free = (ground, x, z, behind = -8.5) => {
     if (!fight) return true;
@@ -17,12 +17,12 @@ export function createQuarters({ scene, fight, finish, house, branch, candle, cl
     return dx < -6.8 || dx > 8.6 || dz < behind || dz > 13;
   };
   const run = (b, x0, z0, x1, z1, h, t = 0.8, y = 0) => b.box((x0 + x1) / 2, y, (z0 + z1) / 2, Math.hypot(x1 - x0, z1 - z0), h, t, wall, R(0.75, 0.95), -Math.atan2(z1 - z0, x1 - x0));
-  const crate = (b, x, z, s, y = 0) => { const a = R(-0.35, 0.35); b.box(x, y, z, s, s * 0.9, s, wood, R(0.8, 1.5), a); b.box(x, y + s * 0.38, z, s * 1.04, s * 0.12, s * 1.04, wood, 0.6, a); };
+  const crate = (b, x, z, s, y = 0) => { const a = R(-0.35, 0.35); b.box(x, y, z, s, s * 0.9, s, planks, R(0.8, 1.3), a); b.box(x, y + s * 0.38, z, s * 1.04, s * 0.12, s * 1.04, wood, 0.6, a); };
   const barrel = (b, x, z, y = 0) => { b.cone(x, y, z, 0.62, 0.78, 0.5, wood, R(0.9, 1.4), 9); b.cone(x, y + 0.5, z, 0.78, 0.62, 0.5, wood, R(0.9, 1.4), 9); b.cone(x, y + 0.42, z, 0.82, 0.82, 0.12, bars, 1, 9); };
   /** Une porte percée dans un mur : deux piles, un arc, et le mur qui continue au-dessus. `along` : le sens du mur. */
   const doorway = (b, x, z, width, top, along, height) => {
     const [ax, az] = along === 'x' ? [width / 2 + 0.35, 0] : [0, width / 2 + 0.35];
-    for (const s of [-1, 1]) { b.box(x + ax * s, 0, z + az * s, 0.95, top, 0.95, wall, 1); b.box(x + ax * s, top, z + az * s, 1.15, 0.25, 1.15, wall, 1.1); }
+    for (const s of [-1, 1]) { b.box(x + ax * s, 0, z + az * s, 0.95, top, 0.95, wall, 1); b.box(x + ax * s, top, z + az * s, 1.15, 0.25, 1.15, ashlar, 1); }
     b.arch(x - ax, z - az, x + ax, z + az, top - 1, 1.5, 0.24, wall, 1.05);
     if (height > top + 0.7) b.box(x, top + 0.7, z, along === 'x' ? width + 1.4 : 0.8, height - top - 0.7, along === 'x' ? 0.8 : width + 1.4, wall, 0.85);
   };
@@ -60,7 +60,8 @@ export function createQuarters({ scene, fight, finish, house, branch, candle, cl
   for (const s of [-1, 1]) {
     // Ardoises dehors, planches dessous.
     b.box(middle + s * (half / 2 + 0.3), (eaves + ridge) / 2 + 0.02, cz, long, 0.16, depth + 1.4, slate, 0.85, 0, -s * tilt);
-    b.box(middle + s * (half / 2 + 0.3), (eaves + ridge) / 2 - 0.2, cz, long, 0.1, depth + 1.2, wood, 0.75, 0, -s * tilt);
+    // Un voligeage : dix lés de planches d'un mètre, et non une seule image étirée.
+    for (let k = 0; k < 10; k++) { const q = (k + 0.5) / 10 - 0.5; b.box(middle + s * (half / 2 + 0.3) + q * long * Math.cos(tilt), (eaves + ridge) / 2 - 0.2 - s * q * long * Math.sin(tilt), cz, long / 10, 0.1, depth + 1.2, planks, 0.62 + ((k * 7) % 10) * 0.022, 0, -s * tilt); }
     run(b, middle + s * (half + 0.1), z0, middle + s * (half + 0.1), z1, eaves + 0.1);
     b.box(middle + s * 4.5, 7.55, cz, 0.3, 0.34, depth, wood, 1); b.box(middle + s * 11.5, 4.3, cz, 0.28, 0.3, depth, wood, 1);
   }
@@ -73,7 +74,7 @@ export function createQuarters({ scene, fight, finish, house, branch, candle, cl
   for (const z of BAYS) { b.box(middle, 6.75, z, 9.2, 0.34, 0.28, wood, 0.95); b.box(middle, 7, z, 0.24, 3.3, 0.24, wood, 0.9); for (const s of [-1, 1]) b.box(middle + s * 8, 4.35, z, 7.2, 0.28, 0.24, wood, 0.95); }
   STALLS.forEach(({ x0, x1, z0, z1 }, i) => {
     const x = (x0 + x1) / 2, z = (z0 + z1) / 2, s = x < middle ? 1 : -1, w = x1 - x0, d = z1 - z0;
-    b.box(x, 0.78, z, w, 0.1, d, wood, 1.3); for (const e of [-1, 1]) { b.box(x + s * 0.8, 0, z + e * (d / 2 - 0.15), 0.12, 0.8, 0.12, wood, 1); b.box(x + s * 0.9, 0.8, z + e * (d / 2 - 0.1), 0.07, 1.65, 0.07, wood, 1); }
+    b.box(x, 0.78, z, w, 0.1, d, planks, 1.15); for (const e of [-1, 1]) { b.box(x + s * 0.8, 0, z + e * (d / 2 - 0.15), 0.12, 0.8, 0.12, wood, 1); b.box(x + s * 0.9, 0.8, z + e * (d / 2 - 0.1), 0.07, 1.65, 0.07, wood, 1); }
     b.box(x + s * 0.93, 0.15, z, 0.05, 0.62, d - 0.1, linen, R(0.45, 0.8));
     b.box(x + s * 0.1, 2.5, z, w + 0.5, 0.05, d + 0.3, linen, R(0.55, 1), 0, -s * 0.24);
     if (i % 3 === 0) { barrel(b, x - s * 0.4, z - 0.7, 0.88); crate(b, x + s * 0.3, z + 0.6, 0.6, 0.88); }
@@ -106,7 +107,7 @@ export function createQuarters({ scene, fight, finish, house, branch, candle, cl
   const near = z => BRIDGES.some(q => z > q.z0 - 0.7 && z < q.z1 + 0.7);
   for (const [x, z1] of [[CANAL.x0 + 0.12, 8.6], [CANAL.x1 - 0.12, 0.6]]) for (let z = -26.4; z < z1; z += 3.3) {
     if (near(z)) continue;
-    b.box(x, -1.2, z, 0.46, 1.95, 0.5, wall, R(0.8, 1)); b.box(x, 0.75, z, 0.6, 0.12, 0.64, wall, 1); candle(x, 0.87, z, false, 0.9);
+    b.box(x, -1.2, z, 0.46, 1.95, 0.5, wall, R(0.8, 1)); b.box(x, 0.75, z, 0.6, 0.12, 0.64, ashlar, 1); candle(x, 0.87, z, false, 0.9);
     if (z + 3.3 < z1 && !near(z + 3.3) && !near(z + 1.65) && rng.next() < 0.75) b.box(x, -1, z + 1.65, 0.28, R(1.35, 1.6), 2.8, wall, R(0.65, 0.85));
   }
   for (let i = 0; i < 4; i++) { const x = 13.4 + i * 3.4; b.cone(x, 0, 8.7, 0.34, 0.42, 0.75, bars, 1, 8); }
@@ -116,15 +117,15 @@ export function createQuarters({ scene, fight, finish, house, branch, candle, cl
     for (let i = 0; i < n; i++) {
       const xa = from + i * step, ya = groundAt(xa + 0.001, mid), yb = groundAt(xa + step - 0.001, mid), slope = Math.atan2(yb - ya, step), len = Math.hypot(step, yb - ya) + 0.03, x = xa + step / 2, y = (ya + yb) / 2;
       b.box(x, y - 0.55 * Math.cos(slope), mid, len, 0.55, z1 - z0 + 0.5, paving, 1, 0, slope, 5.5);
-      for (const z of [z0 - 0.12, z1 + 0.12]) { b.box(x, y - 0.1, z, len, 0.85, 0.3, wall, 0.95, 0, slope); b.box(x, y + 0.75, z, len, 0.12, 0.42, wall, 1.1, 0, slope); }
+      for (const z of [z0 - 0.12, z1 + 0.12]) { b.box(x, y - 0.1, z, len, 0.85, 0.3, wall, 0.95, 0, slope); b.box(x, y + 0.75, z, len, 0.12, 0.42, ashlar, 1, 0, slope); }
     }
     for (const z of [z0 - 0.12, z1 + 0.12]) {
       b.tube(Array.from({ length: 11 }, (_, i) => [25.1 + i * 0.78, -1 + 1.45 * Math.sin(i / 10 * Math.PI), z]), 0.24, wall, 1.05, 6);
-      for (const x of [23.7, 34.3]) { b.box(x, 0, z, 0.62, 1.35, 0.62, wall, 1); b.box(x, 1.35, z, 0.76, 0.14, 0.76, wall, 1.1); candle(x, 1.49, z, false, 1.2); }
+      for (const x of [23.7, 34.3]) { b.box(x, 0, z, 0.62, 1.35, 0.62, wall, 1); b.box(x, 1.35, z, 0.76, 0.14, 0.76, ashlar, 1); candle(x, 1.49, z, false, 1.2); }
       candle(29, 2.12, z, false, 1.1);
     } }
   // La passerelle de planches.
-  { const { z0, z1 } = BRIDGES[1], mid = (z0 + z1) / 2; for (let i = 0; i < 22; i++) { const x = 24 + i * 0.48; b.box(x, groundAt(x, mid) - 0.12, mid, 0.42, 0.12, z1 - z0 + R(0.1, 0.4), wood, R(0.9, 1.6), R(-0.02, 0.02)); }
+  { const { z0, z1 } = BRIDGES[1], mid = (z0 + z1) / 2; for (let i = 0; i < 22; i++) { const x = 24 + i * 0.48; b.box(x, groundAt(x, mid) - 0.12, mid, 0.42, 0.12, z1 - z0 + R(0.1, 0.4), wood, R(0.8, 1.4), R(-0.02, 0.02)); }
     for (const z of [z0 + 0.05, z1 - 0.05]) { b.box(29, -0.12, z, 10, 0.22, 0.2, wood, 0.8); b.box(29, 1.18, z, 9.6, 0.08, 0.08, wood, 1.2); for (let i = 0; i < 5; i++) b.box(24.6 + i * 2.2, -1.2, z, 0.14, 2.4, 0.14, wood, 1.1); } }
   for (const [x, z, a] of [[27.2, -16.5, 0.1], [31, -1.5, -0.15], [30.8, -19.8, 0.05]]) b.tube(Array.from({ length: 9 }, (_, i) => { const t = i / 4 - 1; return [x + Math.sin(a) * t * 2.2, -0.74 + 0.4 * t * t, z + Math.cos(a) * t * 2.2]; }), t => 0.1 + 0.56 * Math.sqrt(Math.max(0, 1 - (t * 2 - 1) ** 2)), wood, 0.8, 8);
   if (fight) b.box(29, -1, -6, 8, 0.1, 44, dim, 1); // Ici, pas de reflets : une eau noire suffit.
@@ -137,7 +138,7 @@ export function createQuarters({ scene, fight, finish, house, branch, candle, cl
   run(b, -71.4, -55.4, -48.6, -55.4, 3.9); run(b, -71.4, -32.6, -48.6, -32.6, 3.9); run(b, -71.4, -55.4, -71.4, -32.6, 3.9); run(b, -48.6, -55.4, -48.6, -38.8, 3.9); run(b, -48.6, -34.8, -48.6, -32.6, 3.9);
   run(b, -48.6, -38.7, -46.4, -38.7, 5, 0.6); run(b, -48.6, -34.9, -46.4, -34.9, 5, 0.6);
   for (const { x, z } of ORCHARD) if (free('orchard', x, z, -6)) { b.cone(x, 0, z, 1.5, 1.2, 0.16, earth, 0.6, 9); branch(b, x, 0, z, R(-0.15, 0.15), 1, R(-0.15, 0.15), 3.1, 0.25, 2); }
-  if (free('orchard', WELL.x, WELL.z)) { const { x, z } = WELL; b.cone(x, 0, z, 2.4, 2.3, 0.85, wall, 1, 12); b.cone(x, 0.85, z, 2.55, 2.55, 0.12, wall, 1.1, 12); b.cone(x, 0.96, z, 1.75, 1.75, 0.02, dim, 1, 12); for (const s of [-1, 1]) b.box(x + s * 1.05, 0.9, z, 0.16, 1.9, 0.16, wood, 1); b.tube([[x - 1.2, 2.65, z], [x + 1.2, 2.65, z]], 0.09, wood, 1, 6); b.roof(x, 2.8, z, 2.9, 0.95, 2.1, slate, 0.9); for (let i = 0; i < 5; i++) { const a = i / 5 * 6.28; candle(x + Math.sin(a) * 1.12, 0.97, z + Math.cos(a) * 1.12, false, 0.8); } }
+  if (free('orchard', WELL.x, WELL.z)) { const { x, z } = WELL; b.cone(x, 0, z, 2.4, 2.3, 0.85, wall, 1, 12); b.cone(x, 0.85, z, 2.55, 2.55, 0.12, ashlar, 1, 12); b.cone(x, 0.96, z, 1.75, 1.75, 0.02, dim, 1, 12); for (const s of [-1, 1]) b.box(x + s * 1.05, 0.9, z, 0.16, 1.9, 0.16, wood, 1); b.tube([[x - 1.2, 2.65, z], [x + 1.2, 2.65, z]], 0.09, wood, 1, 6); b.roof(x, 2.8, z, 2.9, 0.95, 2.1, slate, 0.9); for (let i = 0; i < 5; i++) { const a = i / 5 * 6.28; candle(x + Math.sin(a) * 1.12, 0.97, z + Math.cos(a) * 1.12, false, 0.8); } }
   for (const [x, z] of [[-70, -34], [-70, -54], [-50, -54]]) cluster(x, 0.05, z, 4, 0.5);
   for (const [x, z] of [[-56, -33.6], [-64.5, -54.2]]) { b.box(x, 0, z, 2.2, 0.12, 1.4, wood, 1); for (let i = 0; i < 4; i++) barrel(b, x - 0.75 + (i % 2) * 0.8, z - 0.3 + (i >> 1) * 0.7, 0.1); }
   finish(b);
