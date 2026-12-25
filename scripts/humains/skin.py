@@ -11,7 +11,7 @@ from strands import strand
 
 LOOK = {
     'brother': dict(base=(0.600, 0.452, 0.372), red=(0.585, 0.318, 0.268), brow=(0.095, 0.075, 0.07), brow_full=1.0, lips=(0.490, 0.300, 0.265), iris=(0.20, 0.14, 0.095), stubble=0.55, freckles=0.05, age=0.12, dark_eyes=0.55, pores=1.0, hair=(0.07, 0.06, 0.06)),
-    'sister': dict(base=(0.640, 0.498, 0.418), red=(0.650, 0.348, 0.292), brow=(0.13, 0.095, 0.08), brow_full=0.72, lips=(0.565, 0.325, 0.290), iris=(0.24, 0.155, 0.09), stubble=0.0, freckles=1.0, age=0.0, dark_eyes=0.22, pores=0.45, hair=(0.075, 0.06, 0.055)),
+    'sister': dict(base=(0.640, 0.498, 0.418), red=(0.650, 0.348, 0.292), brow=(0.13, 0.095, 0.08), brow_full=0.72, lips=(0.590, 0.375, 0.330), iris=(0.24, 0.155, 0.09), stubble=0.0, freckles=1.0, age=0.0, dark_eyes=0.22, pores=0.45, hair=(0.075, 0.06, 0.055)),
     'mother': dict(base=(0.600, 0.462, 0.388), red=(0.590, 0.335, 0.288), brow=(0.17, 0.14, 0.13), brow_full=0.6, lips=(0.485, 0.310, 0.280), iris=(0.22, 0.19, 0.15), stubble=0.0, freckles=0.12, age=1.0, dark_eyes=0.7, pores=0.9, hair=(0.16, 0.145, 0.14)),
 }
 
@@ -258,7 +258,7 @@ def paint_eye(size, look, rng):
     r = np.hypot(X, Y) * 86
     a = np.arctan2(Y, X)
     ring = np.stack([np.cos(a), np.sin(a)], -1)
-    white = np.array([0.80, 0.755, 0.72]) * np.ones((size, size, 1))
+    white = np.array([0.66, 0.62, 0.59]) * np.ones((size, size, 1))
     veins = np.abs(noise(np.concatenate([ring * 3.2, (r / 60)[..., None]], -1), 5, 4))
     white = mix(white, np.array([0.70, 0.40, 0.36]), smoothstep(0.10, 0.0, veins) * smoothstep(33, 62, r) * 0.45)
     white = mix(white, np.array([0.66, 0.45, 0.41]), smoothstep(40, 80, r) * 0.55)

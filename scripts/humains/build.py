@@ -457,18 +457,20 @@ def build(base, mpfb, who, out, save_pictures=False):
     # --- Ombres cuites ---
     from shade import occlusion
     hs = head['head']
-    hair_solid = [(p['v'], p['tris']) for p in hair.parts if p['name'] != 'ribbon' or len(p['v']) > 0]
     fine_cloth = [p['fine'] for p in cloth['pieces']]
     face = (hs.fine_v[hs.map_v], hs.map_t, hs.map_uv)
     solid_hair = [(p['v'], p['tris']) for p in hair.parts if p['name'] != 'ribbon']
-    ribbons = [(p['v'], p['tris'][::2]) for p in hair.parts if p['name'] == 'ribbon']
+    # Les mèches folles bougent d'un regard à l'autre : leur ombre ne se peint pas sur la joue.
+    ribbons = [(p['v'], p['tris'][::2]) for p in hair.parts if p['name'] == 'ribbon' and not p['free']]
     ao_head = occlusion([face], solid_hair + ribbons + [(v, t) for v, t, _ in fine_cloth if v[:, 1].max() > body.bone('chest')[1]], SIZE, 20, 0.12)
     # Les bras bougent : leur ombre ne se fige pas sur le buste, ni celle du buste sur eux.
     limb = lambda p: p['name'].split('.')[0] in ('sleeve', 'forearm', 'wrap', 'hand')
     ao_body = np.ones((SIZE, SIZE), np.float32)
     for arms in (False, True):
         group = [p for p in cloth['pieces'] if limb(p) == arms]
-        baked = occlusion([p['fine'] for p in group if not p['share']], [p['fine'][:2] for p in group if p['share']] + ([] if arms else [face[:2]]), SIZE, 20, 0.35)
+        own, twins = [p['fine'] for p in group if not p['share']], [p['fine'][:2] for p in group if p['share']] + ([] if arms else [face[:2]])
+        # L'ombre large sous les habits, et celle, serrée, au fond des plis.
+        baked = occlusion(own, twins, SIZE, 16, 0.35) * (0.15 + 0.85 * np.clip(occlusion(own, twins, SIZE, 16, 0.07) * 1.05, 0, 1))
         for p in group:
             if not p['share']:
                 x, y, w, h = cloth['places'][p['name']]
@@ -479,7 +481,7 @@ def build(base, mpfb, who, out, save_pictures=False):
     ao = np.where(cloth['mask'], np.clip(ao * 1.08, 0, 1), 1)
     ao = np.where(cloth['painted'], bleed(ao, cloth['mask']), 1)
     fibre = ao ** 0.85
-    body_color = bleed(cloth['color'] * (0.28 + 0.72 * fibre)[..., None], cloth['painted'])
+    body_color = bleed(cloth['color'] * (0.22 + 0.78 * fibre)[..., None], cloth['painted'])
     # --- Assemblage ---
     head_mesh = merge([{**p, 'w': bone_weights(p)} for p in head['meshes']], ('w',))
     head_moves = {k: np.concatenate([p['moves'].get(k, np.zeros_like(p['v'])) for p in head['meshes']]) for k in moves}

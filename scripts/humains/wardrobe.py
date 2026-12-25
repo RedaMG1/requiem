@@ -66,7 +66,7 @@ def dress_brother(o):
 
     def gap(v):
         return np.where(v < 0.70, -0.004, -0.004 + 0.075 * smoothstep(0.70, 1.0, v) ** 0.9)
-    vest = o.torso(low, 72, 112, 1.7 * cm, collar=4.2 * cm, gap=gap, armhole=5.0 * cm)
+    vest = o.torso(low, 72, 112, 1.7 * cm, collar=4.2 * cm, gap=gap, armhole=3.2 * cm)
     U, V = mesh_uv(vest)
     rng = np.random.default_rng(11)
     pulls = []
@@ -79,7 +79,7 @@ def dress_brother(o):
         for sign in (1, -1):
             u0 = 0.01 if sign > 0 else 0.99
             pulls.append((u0, row, u0 + sign * rng.uniform(0.10, 0.17), row + rng.uniform(-0.08, 0.04), 0.02, 0.7, 1.6))
-    vest.push((strokes(U, V, pulls, closed=False) * 0.95 + crumple(U, V, 1.6, 3.2, 5) * 0.5) * cm * (1 - smoothstep(0.86, 0.92, V)))
+    vest.push((strokes(U, V, pulls, closed=False) * 1.5 + crumple(U, V, 1.6, 3.2, 5) * 0.75) * cm * (1 - smoothstep(0.86, 0.92, V)))
     # Le devant droit passe par-dessus le gauche.
     vest.push(smoothstep(0.05, 0.0, U) * 0.7 * cm)
     vest.p = np.concatenate([vest.p[:1] * 1.0 - vest.normals()[:1] * 0.8 * cm + Y * 2 * cm, vest.p[:1] - vest.normals()[:1] * 0.7 * cm, vest.p])
@@ -198,7 +198,7 @@ def dress_sister(o):
     # Jupe froncée, jusqu'au mollet.
     knee = b.bone('lowerleg.l')[1]
     bottom = knee - 13 * cm
-    g = o.skirt(waist, bottom, 64, 176, 1.5 * cm, 15 * cm, 26, 8, 3.6 * cm, curve=0.8, merge=0.5)
+    g = o.skirt(waist, bottom, 64, 176, 1.5 * cm, 15 * cm, 26, 8, 5.4 * cm, curve=0.8, merge=0.5)
     U, V = mesh_uv(g)
     g.push(crumple(U, V, 2.5, 2.4, 19, 2.0) * 0.7 * cm * V)
     g = hem_in(g, 0.6 * cm, 2 * cm)
@@ -275,7 +275,7 @@ def dress_mother(o):
         for _ in range(7):
             v0 = 0.58 + rng.normal(0, 0.03)
             lines.append((side + rng.normal(0, 0.02), v0, side + rng.uniform(-0.1, 0.1), v0 - rng.uniform(0.12, 0.3), rng.uniform(0.016, 0.03), rng.uniform(0.5, 1), 1.7))
-    g.push((strokes(U, V, lines) * 1.0 + crumple(U, V, 1.7, 3, 7) * 0.6) * cm * (1 - smoothstep(0.86, 0.92, V)) + smoothstep(0.93, 0.95, V) * 0.35 * cm)
+    g.push((strokes(U, V, lines) * 1.5 + crumple(U, V, 1.7, 3, 7) * 0.8) * cm * (1 - smoothstep(0.86, 0.92, V)) + smoothstep(0.93, 0.95, V) * 0.35 * cm)
     o.add('sweater', g, o.near(g, ['hips', 'spine', 'chest', 'upperarm.l', 'upperarm.r', 'head'], 4), 900, (1.0, 0.52), 'sweater')
     rng = np.random.default_rng(29)
     lines = rings(rng, 14, 0.56, 0.08, 0.7, length=(0.25, 0.6), width=(0.018, 0.035), slant=0.8) + rings(rng, 12, 0.86, 0.05, 0.7, length=(0.2, 0.6), width=(0.014, 0.024), slant=0.3)
@@ -285,7 +285,7 @@ def dress_mother(o):
     ease = np.interp(np.linspace(0, 1, 72), [0, 0.2, 0.55, 0.85, 1], [0.8, 1.6, 1.7, 1.5, 0.7]) * cm
     arms(o, -0.45, 1.96, 72, 56, ease, knit, 460, (0.36, 0.58), 'knit', tail=(0.5, 1.2))
     # Longue jupe, presque jusqu'au sol.
-    g = o.skirt(waist, 6.0 * cm, 72, 176, 1.8 * cm, 27 * cm, 24, 18, 5.0 * cm, curve=0.75, merge=0.45, back=3 * cm)
+    g = o.skirt(waist, 6.0 * cm, 72, 176, 1.8 * cm, 25 * cm, 24, 18, 7.5 * cm, curve=0.75, merge=0.45, back=3 * cm)
     U, V = mesh_uv(g)
     g.push(crumple(U, V, 2.2, 2.0, 23, 2.5) * 0.8 * cm * V)
     g = hem_in(g, 0.6 * cm, 2 * cm)
@@ -313,7 +313,7 @@ def dress_mother(o):
     a = Grid(p, np.linspace(0, 1, m), np.linspace(0, 1, last))
     a.closed = False
     U, V = mesh_uv(a)
-    a.push((1.9 + gathers(U, V, 11, 41, sharp=1.2, closed=False, merge=0.7) * 1.3 * (1 - 0.35 * V) + crumple(U, V, 0.8, 2.2, 31, 1.8) * 0.7) * cm)
+    a.push((1.9 + gathers(U, V, 11, 41, sharp=1.2, closed=False, merge=0.7) * 1.9 * (1 - 0.35 * V) + crumple(U, V, 0.8, 2.2, 31, 1.8) * 0.7) * cm)
     a.push(np.where((U < 0.001) | (U > 0.999), -1.6 * cm, 0))
     a = hem_in(a, 0.4 * cm, 1.2 * cm)
     o.add('apron', a, skirt_weights(b, a.p.reshape(-1, 3), waist - 3 * cm, 11 * cm, shin=0.72), 540, (0.72, 0.84), 'apron', sway=(smoothstep(0.1, 1.2, a.v) ** 1.4).reshape(-1), density=0.95)

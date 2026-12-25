@@ -9,7 +9,7 @@ from strands import strand
 
 STYLE = {
     'brother': dict(line=[(0, 5.7), (22, 5.9), (40, 5.0), (56, 3.7), (70, 1.2), (80, -1.2), (90, 0.6), (103, 1.2), (118, -2.5), (135, -6.0), (180, -7.5)], thick=1.1),
-    'sister': dict(line=[(0, 5.4), (22, 5.5), (40, 4.6), (56, 3.3), (70, 1.0), (80, -0.4), (90, 0.9), (103, 0.8), (118, -2.2), (135, -4.8), (180, -5.6)], thick=0.9),
+    'sister': dict(line=[(0, 6.5), (12, 6.2), (26, 5.9), (42, 4.7), (56, 3.2), (70, 1.0), (80, -0.4), (90, 0.9), (103, 0.8), (118, -2.2), (135, -4.8), (180, -5.6)], thick=0.9),
     'mother': dict(line=[(0, 5.6), (22, 5.7), (40, 4.9), (56, 3.7), (70, 1.3), (80, -0.4), (90, 0.8), (103, 0.9), (118, -2.4), (135, -5.0), (180, -6.0)], thick=1.0),
 }
 COLOR = {'brother': (0.215, 0.180, 0.165), 'sister': (0.235, 0.185, 0.160), 'mother': (0.255, 0.225, 0.212)}
@@ -160,7 +160,7 @@ class Hair:
         tone = 0.70 + 0.30 * smoothstep(0.0, 3.0, depth)
         self.parts.append(dict(name='cap', v=p[uniq[:, 0]], n=n[uniq[:, 0]], uv=uniq[:, 1:] / 4096.0, tris=triangles(inv.reshape(-1, 4)), tone=tone[uniq[:, 0]], budget=400))
 
-    def ribbon(self, points, out, width, strip=None, tone=1.0, root=0.62, weights=None, flip=None, curl=0.0):
+    def ribbon(self, points, out, width, strip=None, tone=1.0, root=0.62, weights=None, flip=None, curl=0.0, free=False):
         """Un ruban de mèches. `out` : vers l'extérieur du crâne, à chaque point."""
         points, out = np.asarray(points), unit(np.asarray(out))
         m = len(points)
@@ -183,7 +183,7 @@ class Hair:
         i = np.arange(m - 1)
         tris = np.concatenate([np.stack([i, i + m, i + m + 1], 1), np.stack([i, i + m + 1, i + 1], 1)])
         shade = tone * (root + (1 - root) * smoothstep(0, 0.45, t))
-        part = dict(name='ribbon', v=v, n=n, uv=uv, tris=tris, tone=np.tile(shade, 2), budget=None)
+        part = dict(name='ribbon', v=v, n=n, uv=uv, tris=tris, tone=np.tile(shade, 2), budget=None, free=free)
         if weights is not None:
             part['weights'] = np.tile(weights, (2, 1))
         self.parts.append(part)
@@ -282,7 +282,17 @@ class Hair:
             root = self.body.eye_mid + np.array([s * rng.uniform(1.0, 6.2), rng.uniform(4.6, 7.2), rng.uniform(-3.5, 0.5)]) * k * cm
             p, n = self.skull(root)
             pts, out = self.comb(p, np.array([s * 1.0, -0.3, 0.45]), rng.uniform(*length) * k, 5, np.array([0.1, 0.7, 0.8, 0.9]) * k * rng.uniform(0.7, 1.6), gravity=1.0 * drop, wave=0.26, free=0.3)
-            self.ribbon(pts, out, rng.uniform(0.7, 1.5) * k, strip=int(rng.choice([3, 4, 4])), tone=rng.uniform(1.0, 1.6), curl=rng.normal(0, 0.9))
+            self.ribbon(pts, out, rng.uniform(0.7, 1.5) * k, strip=int(rng.choice([2, 3, 3, 4])), tone=rng.uniform(1.0, 1.6), curl=rng.normal(0, 0.9), free=True)
+
+    def parting(self, x0):
+        """La raie : de part et d'autre, des mèches qui partent du front et passent au-dessus de l'oreille."""
+        cm, k, rng = self.cm, self.k, self.rng
+        for s in (1, -1):
+            for f in np.linspace(0, 1, 13):
+                root = self.body.eye_mid + np.array([x0 + s * (0.15 + 4.6 * f ** 1.2) + rng.normal(0, 0.15), 6.6 - 1.7 * f ** 1.6 + rng.uniform(-0.15, 0.35), 1.0 - 3.0 * f]) * k * cm
+                p, n = self.skull(root)
+                pts, out = self.comb(p, np.array([s * 1.0, 0.25 - 0.5 * f, -0.35]), rng.uniform(7.5, 11.0) * k, 5, np.array([0.0, 0.35, 0.5, 0.4, 0.2]) * k * rng.uniform(0.6, 1.5), gravity=0.45, wave=0.08)
+                self.ribbon(pts, out, rng.uniform(1.0, 1.7) * k, strip=int(rng.integers(0, 4)), tone=rng.uniform(0.75, 1.5), root=0.55, curl=rng.normal(0, 0.3))
 
     def wisps(self, count):
         """Cheveux fins qui se dressent sur le dessus et la nuque : le contour n'est jamais lisse."""
@@ -297,6 +307,7 @@ class Hair:
         """Cheveux ramenés vers un point : la natte ou le chignon."""
         cm, k, rng = self.cm, self.k, self.rng
         for low, high, count, lift, width, tone in layers:
+            # Au bord du front, des mèches plus fines et plus nombreuses : la naissance des cheveux reste floue.
             for root in self.roots(count, low, high):
                 p, n = self.skull(root)
                 q = (p - self.body.eye_mid) / cm
@@ -310,7 +321,8 @@ class Hair:
         ear = b.eye_mid + np.array([-5.6, -5.6, self.line.zmid - 2.4]) * k * cm
         knot, _ = self.skull(ear)
         self.cap(knot, 7, bulge=lambda q: 0.7 * smoothstep(3, 9, q[:, 1]))
-        self.swept(knot, [(-0.15, 1.2, 40, (0.15, 0.25), (1.2, 1.9), 0.95), (1.6, 30, 40, (0.35, 0.5), (1.5, 2.3), 1.1)])
+        self.swept(knot, [(-0.15, 1.2, 24, (0.15, 0.25), (1.2, 1.9), 0.95), (1.6, 30, 34, (0.35, 0.5), (1.5, 2.3), 1.1)])
+        self.parting(-0.9)
         self.loose(20, (1, -1, 1), (6, 13))
         self.wisps(10)
         # Mèches libres devant l'oreille gauche, là où les cheveux ne vont pas à la natte.
@@ -381,7 +393,8 @@ class Hair:
         bun, n = self.skull(b.eye_mid + np.array([0.3, -0.8, self.line.zmid - 9.0]) * k * cm)
         middle = bun + n * 2.4 * k * cm
         self.cap(bun, 7, bulge=lambda q: 0.9 * smoothstep(1, 7, q[:, 1]) + 0.5 * smoothstep(3, 6, np.abs(q[:, 0])))
-        self.swept(bun, [(-0.15, 1.2, 40, (0.2, 0.35), (1.2, 1.9), 0.95), (1.6, 30, 46, (0.45, 0.6), (1.5, 2.4), 1.1)])
+        self.swept(bun, [(-0.15, 1.2, 28, (0.2, 0.35), (1.2, 1.9), 0.95), (1.6, 30, 40, (0.45, 0.6), (1.5, 2.4), 1.1)])
+        self.parting(0.4)
         self.loose(24, (1, -1), (6, 14))
         self.wisps(12)
         # Chignon : une pelote de mèches enroulées.
