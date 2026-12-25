@@ -18,8 +18,8 @@ export async function loadTown(scene) {
     wear(m, skins[i], RELIEF[name]);
     return [name, m];
   }));
-  // Les feuillages sont découpés, et se voient des deux côtés.
-  town.leaf.albedoTexture.hasAlpha = true; Object.assign(town.leaf, { transparencyMode: PBRMaterial.PBRMATERIAL_ALPHATEST, useAlphaFromAlbedoTexture: true, alphaCutOff: 0.42, backFaceCulling: false, twoSidedLighting: true });
+  // Les feuillages sont découpés, et prennent la même lumière des deux côtés.
+  town.leaf.albedoTexture.hasAlpha = true; Object.assign(town.leaf, { transparencyMode: PBRMaterial.PBRMATERIAL_ALPHATEST, useAlphaFromAlbedoTexture: true, alphaCutOff: 0.42, backFaceCulling: false, twoSidedLighting: false });
   town.far = lend(town.wall, scene); town.far.name = 'far-wall';
   // Les fenêtres : la lueur vient de l'image, la chaleur de la couleur.
   town.glow = plainMaterial(scene, 'window', [0, 0, 0], 1, 0, [4.4, 2.05, 0.66]); town.glow.emissiveTexture = panes;

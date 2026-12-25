@@ -178,7 +178,6 @@ export function createWorld(scene, stuff, fight = false) {
   for (const [x, z] of [[-6.2, -3], [-1.8, -9], [-2.2, -18], [2.2, -23], [-2.2, -28]]) cluster(x, 0.02, z, 3, 0.25);
   growth.ivy(b, -1.1, -5.2, -Math.PI / 2, 3.4, 2.7); growth.ivy(b, -2.78, -20.7, Math.PI / 2, 1.6, 3.1); growth.ivy(b, 2.78, -18.1, -Math.PI / 2, 1.4, 2.6);
   for (const [x0, z0, x1, z1] of [[-6.5, -13, -6.5, 0], [-1.25, -8, -1.25, 0], [2.6, -30, 2.6, -12], [-2.65, -30, -2.65, -20]]) growth.verge(b, x0, z0, x1, z1, 9);
-  growth.washing(b, [-6.4, 5.7, -10.6], [-1.1, 3.75, -8.4], 3, wood); // Dans le recoin : la rosace reste toujours en vue.
   finish(b);
   // Autour de la place.
   b = new Builder(scene, 'square');
@@ -248,10 +247,10 @@ export function createWorld(scene, stuff, fight = false) {
     const x = 25.4 + i * 3.5 + R(-0.5, 0.5), z = -56 + j * 4 + R(-0.6, 0.6), free = Math.abs(z + 44) > 2.6 && Math.hypot(x - 41.5, z + 35) > 3.4;
     if (!free || rng.next() < 0.14) continue;
     const t = R(0.65, 1.05), tilt = R(-0.14, 0.14), kind = rng.next(), door = Math.abs(x - 39) < 2.8 && z > -34, count = candles.length, g = door || (fight && x > 28.6 && x < 42.2 && z > -51.5 && z < -31) ? cleared : b;
-    g.box(x, -0.1, z, 1.15, 0.28, 0.6, wall, t);
-    if (kind < 0.45) { g.box(x, 0.1, z, 0.85, R(1.1, 1.7), 0.2, wall, t, R(-0.12, 0.12), tilt); }
-    else if (kind < 0.8) { g.box(x, 0.1, z, 0.2, 1.9, 0.2, wall, t, 0, tilt); g.box(x - tilt * 1.2, 1.25, z, 1.0, 0.2, 0.2, wall, t, 0, tilt); }
-    else { g.cone(x, 0.1, z, 0.75, 0.4, 2.2, wall, t, 4, 0.78); g.cone(x, 2.3, z, 0.62, 0, 0.5, wall, t, 4, 0.78); }
+    g.box(x, -0.1, z, 1.15, 0.28, 0.6, ashlar, t);
+    if (kind < 0.45) { g.box(x, 0.1, z, 0.85, R(1.1, 1.7), 0.2, ashlar, t, R(-0.12, 0.12), tilt); }
+    else if (kind < 0.8) { g.box(x, 0.1, z, 0.2, 1.9, 0.2, ashlar, t, 0, tilt); g.box(x - tilt * 1.2, 1.25, z, 1.0, 0.2, 0.2, ashlar, t, 0, tilt); }
+    else { g.cone(x, 0.1, z, 0.75, 0.4, 2.2, ashlar, t, 4, 0.78); g.cone(x, 2.3, z, 0.62, 0, 0.5, ashlar, t, 4, 0.78); }
     if (rng.next() < 0.45) cluster(x, 0.14, z + 0.65, 1 + Math.floor(rng.next() * 2), 0.25, rng.next() < 0.45);
     if (door) candles.length = count;
   }
@@ -263,7 +262,7 @@ export function createWorld(scene, stuff, fight = false) {
 
   // --- Autels des flammes ---
   b = new Builder(scene, 'altars');
-  for (const { x, z } of ALTARS) { b.cone(x, 0, z, 2.2, 2.0, 0.35, wall, 1, 8); b.cone(x, 0.35, z, 0.85, 0.65, 1.0, wall, 1.1, 8); b.cone(x, 1.35, z, 0.8, 1.7, 0.4, wall, 1.1, 10); }
+  for (const { x, z } of ALTARS) { b.cone(x, 0, z, 2.2, 2.0, 0.35, ashlar, 1, 8); b.cone(x, 0.35, z, 0.85, 0.65, 1.0, ashlar, 1.1, 8); b.cone(x, 1.35, z, 0.8, 1.7, 0.4, ashlar, 1.1, 10); }
   finish(b);
 
   // --- Remparts, grille et grand escalier ---
@@ -275,11 +274,13 @@ export function createWorld(scene, stuff, fight = false) {
     b.box(s * 7.1, -1, -75.5, 1.7, 11.4, 23, wall, 0.8);
     // Rampe en gradins.
     for (let i = 0; i < 6; i++) { const z = -66.5 - i * 3.6, y = (i + 1) / 6 * STAIRS.top; b.box(s * 6.55, y - 2.2, z, 1.2, 3.3, 1.3, wall, 1); candle(s * 6.55, y + 1.1, z, false, 1.3); }
-    b.box(s * 24, 0, -92, 33, STAIRS.top, 60, wall, 0.62);
+    b.box(s * 24, 0, -92, 33, STAIRS.top - 0.06, 60, wall, 0.62);
   }
   b.arch(-5.1, GATE, 5.1, GATE, 6.4, 3.2, 0.36, wall, 1.05);
   for (let i = 0; i < 24; i++) b.box(0, -0.4, STAIRS.z0 - (i + 0.5) * 21 / 24, 13, (i + 1) * STAIRS.top / 24 + 0.4, 21 / 24 + 0.02, paving, i % 2 ? 1.05 : 0.9, 0, 0, 5.5);
   b.box(0, 0, -103, 40, STAIRS.top, 34, paving, 1, 0, 0, 5.5);
+  // Le parvis continue de chaque côté, derrière un garde-corps.
+  for (const s of [-1, 1]) { b.box(s * 30, STAIRS.top - 0.05, -92, 22, 0.06, 60, paving, 0.8, 0, 0, 5.5); b.box(s * 14, STAIRS.top - 0.05, -78, 12, 0.06, 16.4, paving, 0.8, 0, 0, 5.5); b.box(s * 16.8, STAIRS.top, -91.6, 0.5, 1, 13.8, wall, 0.95); b.box(s * 16.8, STAIRS.top + 1, -91.6, 0.68, 0.14, 14, wall, 1.1); b.box(s * 12.4, STAIRS.top, -84.5, 9.2, 1, 0.5, wall, 0.95); b.box(s * 12.4, STAIRS.top + 1, -84.5, 9.4, 0.14, 0.68, wall, 1.1); }
   finish(b);
 
   // --- Cathédrale ---

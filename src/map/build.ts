@@ -98,8 +98,15 @@ export class Builder {
   /** Fût ou flèche : `sides` à 4 pour une pyramide, à 8 pour un clocher. */
   cone(x, y, z, bottom, top, h, material, tint = 1, sides = 8, turn = 0) {
     const m = CreateCylinder('c', { height: h, diameterBottom: bottom, diameterTop: top, tessellation: sides }, this.scene);
+    if (material.base) this.wrap(m, material.band, h, Math.PI * Math.max(bottom, top));
     m.position.set(x, y + h / 2, z); m.rotation.y = turn;
-    return this.add(m, material, tint);
+    return this.add(m, material, tint, 4, 0, Boolean(material.base));
+  }
+  /** Enroule une bande de la planche autour d'un fût : elle fait l'aller et le retour, donc pas de couture. */
+  wrap(mesh, name, long, around, lengthwise = 1) {
+    const uv = mesh.getVerticesData('uv'), shift = this.luck.next(), share = Math.min(1, around / 2 / BANDS[name].metres), slip = this.luck.next() * (1 - share);
+    for (let i = 0; i < uv.length; i += 2) { const along = uv[i + lengthwise], turn = uv[i + 1 - lengthwise]; uv[i] = along * long / SHEET_METRES + shift; uv[i + 1] = bandV(name, slip + share * (1 - Math.abs(turn * 2 - 1))); }
+    mesh.setVerticesData('uv', uv);
   }
   /** Toit à deux pentes, l'arête suivant la profondeur. */
   roof(x, y, z, w, h, d, material, tint = 1, turn = 0) {
@@ -124,10 +131,8 @@ export class Builder {
   tube(points, radius, material, tint = 1, sides = 7) {
     const m = CreateTube('t', { path: points.map(p => new Vector3(...p)), radiusFunction: typeof radius === 'function' ? i => radius(i / (points.length - 1)) : undefined, radius: typeof radius === 'number' ? radius : 0.1, tessellation: sides, cap: Mesh.CAP_ALL }, this.scene);
     if (material.base) {
-      const uv = m.getVerticesData('uv'), shift = this.luck.next(); let long = 0; for (let i = 1; i < points.length; i++) long += Math.hypot(...points[i].map((v, k) => v - points[i - 1][k]));
-      // Autour du fût, la bande fait l'aller et le retour : pas de couture.
-      for (let i = 0; i < uv.length; i += 2) { const around = uv[i + 1], along = uv[i]; uv[i] = along * long / SHEET_METRES + shift; uv[i + 1] = bandV(material.band, 1 - Math.abs(around * 2 - 1)); }
-      m.setVerticesData('uv', uv);
+      let long = 0; for (let i = 1; i < points.length; i++) long += Math.hypot(...points[i].map((v, k) => v - points[i - 1][k]));
+      this.wrap(m, material.band, long, 6.28 * (typeof radius === 'number' ? radius : 0.4), 0);
     }
     return this.add(m, material, tint, 4, 0, Boolean(material.base));
   }

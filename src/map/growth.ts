@@ -35,14 +35,24 @@ export function createGrowth(scene, material) {
     const nx = Math.sin(a), nz = Math.cos(a), count = Math.round(wide * high * 2.6), lean = R(-0.3, 0.3);
     for (let i = 0; i < count; i++) {
       const t = rng.next() ** 1.25, side = (R(-0.5, 0.5) * (1 - t * 0.72) + lean * t) * wide, s = R(0.3, 0.52) * (1 - t * 0.35), out = R(0.05, 0.17), spin = R(0, 6.28), k = R(0.42, 0.85), cu = Math.cos(spin) * s, su = Math.sin(spin) * s, tip = R(0.02, 0.16);
-      card(b, [x + nz * side + nx * out, y + 0.15 + t * high, z - nx * side + nz * out], [nz * cu + nx * tip * s, su, -nx * cu + nz * tip * s], [-nz * su, cu, nx * su], [nx * 0.8, 0.6, nz * 0.8], rng.next() < 0.6 ? 'foliageA' : 'foliageB', [k * 0.62, k * 0.8, k * 0.6]);
+      card(b, [x + nz * side + nx * out, y + 0.15 + t * high, z - nx * side + nz * out], [nz * cu + nx * tip * s, su, -nx * cu + nz * tip * s], [-nz * su, cu, nx * su], [nx * 0.8, 0.6, nz * 0.8], rng.next() < 0.6 ? 'foliageA' : 'foliageB', [k * 0.85, k * 1.05, k * 0.8]);
     }
   };
   /** Une corde tendue entre deux façades, et les draps qu'on a oubliés dessus. */
   const washing = (b, from, to, count, rope) => {
     const [ax, ay, az] = from, [bx, by, bz] = to, long = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / long, dz = (bz - az) / long, sag = 0.05 * long, at = t => [ax + (bx - ax) * t, ay + (by - ay) * t - sag * 4 * t * (1 - t), az + (bz - az) * t];
     b.tube(Array.from({ length: 9 }, (_, i) => at(i / 8)), 0.018, rope, 1, 4);
-    for (let i = 0; i < count; i++) { const w = R(0.45, 0.7), h = R(0.5, 0.85), [x, y, z] = at((i + 0.5) / count * 0.8 + 0.1 + R(-0.02, 0.02)), swing = R(-0.12, 0.12), k = R(0.5, 0.75); card(b, [x + dz * swing * 0.5, y - h, z - dx * swing * 0.5], [dx * w, 0, dz * w], [-dz * swing * 0.5, h, dx * swing * 0.5], [dz * 0.8, 0.6, -dx * 0.8], 'sheet', k); }
+    for (let i = 0; i < count; i++) {
+      const w = R(0.45, 0.72), h = R(0.5, 0.85), t = (i + 0.5) / count * 0.8 + 0.1 + R(-0.02, 0.02), k = R(0.26, 0.4), wave = R(0, 6.28), slant = R(-0.1, 0.1), fold = q => Math.sin(q * 5.2 + wave) * 0.07 + Math.sin(q * 11 + wave * 2) * 0.03;
+      // Six lés, qui ondulent vers le bas : le drap a des plis, et l'ombre va avec.
+      const { u, v, w: wide, h: tall } = leaf('sheet'), positions = [], normals = [], uvs = [], indices = [];
+      for (let j = 0; j <= 6; j++) for (const low of [0, 1]) {
+        const q = j / 6 * 2 - 1, [x, y, z] = at(t + q * w / long), out = fold(q) * (0.25 + low * 1.3) + slant * low, steep = (fold(q + 0.05) - fold(q - 0.05)) * 10 / w;
+        positions.push(x - dz * out, y - low * h * 2 * (1 + 0.04 * Math.sin(q * 4 + wave)), z + dx * out); normals.push(-dz * 0.8 - dx * steep * 0.7, 0.35, dx * 0.8 - dz * steep * 0.7); uvs.push(u + wide * j / 6, v + tall * (1 - low));
+        if (j < 6 && !low) { const n = j * 2; indices.push(n, n + 2, n + 1, n + 1, n + 2, n + 3); }
+      }
+      const m = new Mesh('sheet', scene), data = new VertexData(); Object.assign(data, { positions, normals, uvs, indices }); data.applyToMesh(m); b.add(m, material, [k, k * 0.94, k * 0.84], 4, 0, true);
+    }
   };
   return { tuft, meadow, verge, ivy, washing };
 }

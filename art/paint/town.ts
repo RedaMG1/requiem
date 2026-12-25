@@ -129,7 +129,7 @@ function paintTrim(): Picture {
       set(p, i, mix(dim(mix([0.43, 0.325, 0.22], [0.43, 0.385, 0.325], step(0.4, 0.68, tone(x + b.shift, y))), w.shade * b.tone * (1 - open * 0.8)), [0.16, 0.12, 0.1], nail * 0.85), (1 - open) * 7 + b.lift + w.line * 3.4 - w.split * 5 + nail * 2.5 + (0.5 - Math.abs(f - 0.5)) * 3, 0.85 + open * 0.1 - nail * 0.25, nail * 0.5);
     } else if (inside('glass')) {
       const u = x * 16, v = across('glass') * 2, a = u + v, b = u - v, lead = Math.min(Math.abs(a - Math.round(a)), Math.abs(b - Math.round(b))), bar = 1 - step(0.035, 0.075, lead), id = Math.abs(Math.sin(Math.floor(a) * 12.9 + ((Math.floor(b) % 32) + 32) % 32 * 78.2) * 437.58) % 1;
-      set(p, i, mix(dim(mix([0.1, 0.13, 0.15], [0.12, 0.145, 0.12], id), 0.6 + id * 0.7 + (m(x, y) - 0.5) * 0.5), [0.2, 0.2, 0.21], bar), bar * 3.5 + id * (u % 1) * 2.2 + m(x, y) * 3, bar ? 0.55 : 0.13 + id * 0.14, bar * 0.6);
+      set(p, i, mix(dim(mix([0.1, 0.13, 0.15], [0.12, 0.145, 0.12], id), 0.6 + id * 0.7 + (m(x, y) - 0.5) * 0.5), [0.2, 0.2, 0.21], bar), bar * 3.5 + id * (u % 1) * 2.2 + m(x, y) * 3, bar ? 0.55 : 0.24 + id * 0.16, bar * 0.6);
     } else if (inside('linen')) {
       const weave = Math.sin(x * SHEET * 1.5708) * Math.sin(py * 1.5708), f = folds(x, y), dirt = step(0.5, 0.75, blotch(x, y));
       set(p, i, dim([0.62, 0.565, 0.47], (0.72 + f * 0.36 + n * 0.14 + weave * 0.04) * (1 - dirt * 0.3)), f * 26 + weave * 0.6 + n, 0.96);
@@ -140,8 +140,8 @@ function paintTrim(): Picture {
       const rust = step(0.46, 0.68, blotch(x, y));
       set(p, i, mix(dim([0.29, 0.285, 0.295], 0.65 + n * 0.5), dim([0.31, 0.195, 0.125], 0.6 + n * 0.7), rust * 0.7), m(x, y) * 9 + n * 2 + rust, 0.5 + rust * 0.35, 0.8 - rust * 0.6);
     } else if (inside('stone')) {
-      const v = across('stone'), cut = Math.abs(((x * 4 + 0.5) % 1) - 0.5) / 4 * SHEET, joint = 1 - step(1.2, 4.2, cut + (n - 0.5) * 3), block = Math.floor(x * 4 + 0.5) % 4, edge = 1 - step(0, 0.09, Math.min(v, 1 - v) + (m(x, y) - 0.5) * 0.1), dress = Math.sin((x * 1.7 + v * 0.16) * 640 + adze(x, y) * 5), f = m(x, y), chip = step(0.6, 0.72, blotch(x, y)) * edge, soot = step(0.5, 0.78, where(x + 0.3, y));
-      set(p, i, dim(mix([0.565, 0.54, 0.49], [0.5, 0.485, 0.47], (block * 0.37) % 1), (0.82 + (f - 0.5) * 0.5 + n * 0.2 + dress * 0.035 + edge * 0.1 + ((block * 0.61) % 1 - 0.5) * 0.18) * (1 - joint * 0.5) * (1 - chip * 0.35) * (1 - soot * 0.28)), (1 - joint) * 4 + f * 6 + dress * 0.55 + n * 1.4 - edge * 3 - chip * 4, 0.9 - soot * 0.12);
+      const v = across('stone'), cut = Math.abs(((x * 2 + 0.5) % 1) - 0.5) / 2 * SHEET, joint = 1 - step(1.2, 4.2, cut + (n - 0.5) * 3), block = Math.floor(x * 2 + 0.5) % 2, edge = 1 - step(0, 0.09, Math.min(v, 1 - v) + (m(x, y) - 0.5) * 0.1), dress = Math.sin((x * 1.7 + v * 0.16) * 640 + adze(x, y) * 5), f = m(x, y), chip = step(0.6, 0.72, blotch(x, y)) * edge, soot = step(0.5, 0.78, where(x + 0.3, y));
+      set(p, i, dim(mix([0.565, 0.54, 0.49], [0.5, 0.485, 0.47], (block * 0.37) % 1), (0.82 + (f - 0.5) * 0.5 + n * 0.2 + dress * 0.014 + edge * 0.1 + ((block * 0.61) % 1 - 0.5) * 0.18) * (1 - joint * 0.5) * (1 - chip * 0.35) * (1 - soot * 0.28)), (1 - joint) * 4 + f * 6 + dress * 0.24 + n * 1.4 - edge * 3 - chip * 4, 0.9 - soot * 0.12);
     } else set(p, i, dim([0.75, 0.75, 0.75], 0.85 + n * 0.3), n * 1.5, 0.9);
   }), 5, 0.18, 0.55);
 }

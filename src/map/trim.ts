@@ -19,7 +19,7 @@ export const BANDS = {
   /** Toile de sac, corde. */
   sack: { top: 672, tall: 64, metres: 0.4 },
   iron: { top: 736, tall: 64, metres: 0.4 },
-  /** Pierre de taille : encadrements, chaînes d'angle, seuils. Plus lisse que le mur, un joint par mètre. */
+  /** Pierre de taille : encadrements, chaînes d'angle, seuils. Plus lisse que le mur, un joint tous les deux mètres. */
   stone: { top: 800, tall: 160, metres: 0.62 },
   /** Uni : ce qui reste dans le noir. */
   plain: { top: 960, tall: 64, metres: 1 },
