@@ -106,7 +106,7 @@ export async function createPrologue(canvas: HTMLCanvasElement, engine: Engine, 
   // La flamme est à un doigt du fer : sans cela, elle le blanchirait.
   iron.directIntensity = 0.1;
   const lamp = createLamp(scene, iron, fire);
-  const stage = createStage({ flow, clock, tempo, ui, lens, sound, duel, impacts, house, cast, giant, props, streaks, answers, stroll, lamp });
+  const stage = createStage({ flow, clock, tempo, ui, lens, sound, duel, impacts, house, cast, giant, props, streaks, answers, stroll, lamp, view });
 
   const menu = createPause(place, {
     resume: () => pause(false),
@@ -129,6 +129,8 @@ export async function createPrologue(canvas: HTMLCanvasElement, engine: Engine, 
     if (on) {
       clock.pause();
       drive.clear();
+      // Le menu se clique : la souris revient, même si la pause vient de la manette.
+      view.release();
     } else {
       void view.capture();
       seen = performance.now();
@@ -250,7 +252,8 @@ export async function createPrologue(canvas: HTMLCanvasElement, engine: Engine, 
           if (!(error instanceof Interrupted)) throw error;
           ui.curtain(1, 250);
           sound.silence(250);
-          await flow.wait(300);
+          // Passée deux fois de suite : on enchaîne, sans rien casser.
+          await flow.wait(300).catch(() => {});
         }
       }
       playing = null;

@@ -89,8 +89,8 @@ export interface Stroll {
   stop(): void;
   /** Elle marche devant et attend quand on traîne. */
   lead(who: HumanId, path: readonly Vector3[], options?: { speed?: number; gap?: number }): { readonly done: boolean };
-  /** Avant la pose des corps : où ils sont. */
-  move(dt: number, running: boolean): void;
+  /** Avant la pose des corps : où ils sont. `real` : le temps de la main et de l'œil, qui ne ralentissent jamais. */
+  move(dt: number, real: number): void;
   /** Après la pose de celui-ci : comment ses jambes l'y portent. */
   stride(who: HumanId, dt: number): void;
   /** Un pied vient de se poser. */
@@ -150,7 +150,7 @@ export function createStroll({ cast, lens, view, drive }: { cast: Record<HumanId
       led.push(one);
       return one;
     },
-    move(dt, running) {
+    move(dt, real) {
       if (dt <= 0) return;
       for (const one of led) {
         const walker = walkers[one.who], goal = one.path[one.next], { pos } = walker, he = cast.brother.root.position;
@@ -159,20 +159,20 @@ export function createStroll({ cast, lens, view, drive }: { cast: Record<HumanId
           const dx = goal.x - pos.x, dz = goal.z - pos.z, left = Math.hypot(dx, dz), last = one.next === one.path.length - 1;
           course = Math.atan2(dx, dz);
           if (left < (last ? 0.25 : 0.8)) one.next++;
-          // Elle attend, sauf si l'on est déjà plus près du but qu'elle.
-          const behind = Math.hypot(he.x - pos.x, he.z - pos.z);
-          if (behind < one.gap || Math.hypot(he.x - goal.x, he.z - goal.z) < left) want = one.speed * (last ? clamp(left / 0.9, 0.35, 1) : 1);
+          // Elle attend, sauf si l'on est déjà plus près de l'arrivée qu'elle.
+          const behind = Math.hypot(he.x - pos.x, he.z - pos.z), end = one.path[one.path.length - 1]!;
+          if (behind < one.gap || Math.hypot(he.x - end.x, he.z - end.z) < Math.hypot(end.x - pos.x, end.z - pos.z)) want = one.speed * (last ? clamp(left / 0.9, 0.35, 1) : 1);
         } else if (moved[one.who] < 0.15) one.done = true;
         moved[one.who] = walker.move(dt, { course, want, run: false, yaw: walker.face.value - Math.PI });
       }
       led = led.filter(one => !one.done);
       if (!free) return;
-      const { brother } = walkers, push = drive.read(dt), pace = PACE[area];
-      view.update(dt);
-      const amount = running ? push.amount : 0, { yaw } = view, want = amount === 0 ? 0 : (push.run ? pace.run : pace.walk * Math.max(0.35, amount)) * factor;
+      const { brother } = walkers, push = drive.read(real), pace = PACE[area];
+      view.update(real);
+      const { amount } = push, { yaw } = view, want = amount === 0 ? 0 : (push.run ? pace.run : pace.walk * Math.max(0.35, amount)) * factor;
       moved.brother = brother.move(dt, { course: amount === 0 ? brother.face.value : yaw + Math.PI - Math.atan2(push.x, push.y), want, run: push.run, yaw });
       const tall = lens.camera.getEngine().getScreenAspectRatio() < 1 ? 1.22 : 1;
-      chases[area].update(dt, brother, moved.brother, amount > 0, view, far * tall * view.zoom);
+      chases[area].update(real, brother, moved.brother, amount > 0, view, far * tall * view.zoom);
     },
     stride(id, dt) {
       if (dt <= 0 || !((id === 'brother' && free) || led.some(one => one.who === id))) return;

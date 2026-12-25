@@ -111,6 +111,8 @@ export function assemble(scene: Scene, matter: Matter): Homestead {
   const color = (into: Color3, tone: P3) => into.set(tone[0], tone[1], tone[2]);
   const uniform = { sunlit: new Vector3(), fogged: new Vector3(), wick: new Vector3(CANDLE.x, CANDLE.y - 0.02, CANDLE.z) };
   let lantern: Vector3 | null = null;
+  /** La mèche prend en moins d'une seconde. */
+  let kindled = 0;
   let mood: Mood = 'day', hour: Hour = HOURS.day, flame = 0, smoke = 0, dust = 0, fill = 1;
 
   /** Le jour qui entre par le toit ouvert. */
@@ -216,7 +218,8 @@ export function assemble(scene: Scene, matter: Matter): Homestead {
       // Portée, elle éclaire d'un peu plus bas que sa flamme : la main est juste au-dessus, elle deviendrait blanche.
       candle.position.y -= 0.3 * Math.min(1, Math.max(0, lantern.y - 0.4));
       color(candle.diffuse, FLAME.color);
-      candle.intensity = LANTERN * flicker(t);
+      kindled = Math.min(1, kindled + dtMs / 800);
+      candle.intensity = LANTERN * kindled * flicker(t);
     } else if (fill > 0) {
       // La bougie éteinte, sa lumière sert d'appoint : la lune renvoyée par les murs à la chaux, sans quoi
       // le masque du Veilleur resterait noir ; ou, le soir, le bleu du dehors tant que les volets sont ouverts.
@@ -279,6 +282,7 @@ export function assemble(scene: Scene, matter: Matter): Homestead {
     setShutters: closed => wreckage.shut(closed),
     setCandle: setFlame,
     setLantern(at) {
+      if (!at || !lantern) kindled = 0;
       lantern = at;
     },
     tearRoof(progress) {

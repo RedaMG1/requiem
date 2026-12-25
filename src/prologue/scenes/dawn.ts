@@ -2,7 +2,7 @@ import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { GATE, GRAVE, YARD } from '../house/layout';
 import { pathAt } from '../house/yard';
 import { DAWN } from '../script';
-import { behind, spot } from '../shots';
+import { spot } from '../shots';
 import { ahead, type Stage } from '../stage';
 import { BEDSIDE } from './evening';
 import { floorAt } from '../stroll';
@@ -12,7 +12,7 @@ const road = (z: number) => new Vector3(pathAt(z), floorAt(pathAt(z), z), z);
 
 /** L'aube. Il se relève, ramasse le bâton de sa sœur, reprend sa lanterne, et il part. On marche soi-même jusqu'au bout. */
 export async function dawn(stage: Stage): Promise<void> {
-  const { cast: { brother, mother }, ui, sound, lens, props, answers } = stage;
+  const { cast: { brother, mother }, ui, sound, props, answers } = stage;
   const saved = answers.night === 'mother';
   stage.set({ mood: 'dawn', roof: 1, shutters: 1, grave: !saved, people: saved ? ['brother', 'mother'] : ['brother'] });
   const start = stage.mark('dawnBrother');
@@ -56,33 +56,32 @@ export async function dawn(stage: Stage): Promise<void> {
   await stage.wait(1500);
   brother.look(null);
 
-  const takeLamp = async () => {
-    ui.goal('Reprends ta lanterne');
-    await stage.arrive(BEDSIDE, 1.45, 'Rallumer la lanterne');
-    await pick(stage, BEDSIDE, () => {
-      stage.lantern('hand');
-      sound.play('p-light');
-    });
-    stage.free('ruins', { ms: 700, pace: 0.9 });
-  };
+  // Il rallume sa lanterne : c'est elle qui éclaire la suite.
   stage.free('ruins', { ms: 900, pace: 0.8 });
+  ui.goal('Reprends ta lanterne');
+  await stage.arrive(BEDSIDE, 1.45, 'Rallumer la lanterne');
+  await pick(stage, BEDSIDE, () => {
+    stage.lantern('hand');
+    sound.play('p-light');
+  });
+  stage.free('ruins', { ms: 700, pace: 0.9 });
   if (saved) {
     const hers = stage.mark('dawnMother');
     ui.goal('Va voir ta mère');
     await stage.arrive(hers.position, 1.9, 'Lui parler');
     stage.take();
-    void stage.turn('brother', hers.position, 420);
     brother.look(spot(mother.eyes));
-    // Elle ne le regarde pas.
-    lens.glide(behind(brother, mother, { back: 2.3, side: 0.8, up: 0.05, fov: 0.74 }), 1300);
-    await stage.wait(1600);
+    // Dans son dos, sur le côté : elle tient sa bougie éteinte, et ne le regarde pas.
+    const near = ahead(hers, -1.25, 0.55), facing = Math.atan2(hers.position.x - near.x, hers.position.z - near.z);
+    const talk = stage.orbit(brother, { yaw: facing + 0.5, far: 2.6, side: 0.35, up: 2.2, ahead: 1.7, lift: 1.65, fov: 0.84 }, 1300);
+    await stage.walk('brother', near, { speed: 0.7, facing });
+    void talk.to({ far: 2.2 }, 9000);
+    await stage.wait(900);
     await stage.talk(DAWN.bring, { gaze: false });
     await stage.wait(900);
     brother.look(null);
-    stage.free('ruins', { ms: 1100, pace: 0.8 });
-    await takeLamp();
+    stage.free('ruins', { ms: 1100, pace: 0.9 });
   } else {
-    await takeLamp();
     const before = stage.mark('grave'), mound = new Vector3(GRAVE.x, before.position.y, GRAVE.z);
     ui.goal('Va jusqu’à la tombe');
     await stage.arrive(before.position, 1.6, 'Te recueillir');

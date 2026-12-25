@@ -20,7 +20,7 @@ export type DefenseLabel = 'parry' | 'dodge' | 'jump' | 'act';
 /** Tout ce que le joueur lit et touche pendant le prologue. */
 export interface Ui {
   line(line: Line | null): void;
-  /** `sides` : une réponse de chaque côté de l'écran, là où sont les gens. On y répond en marchant, ou en la touchant. */
+  /** `sides` : une réponse de chaque côté de l'écran, là où sont les gens. On y répond en marchant. */
   ask<T extends string>(options: readonly Option<T>[], where: 'list' | 'sides', title: string): Question<T>;
   /** Une question attend sa réponse. */
   readonly asking: boolean;

@@ -111,6 +111,8 @@ export async function choice(stage: Stage): Promise<void> {
     sound.loop('p-heart', 0.75 + 0.25 * share, 120);
   });
   chosen = true;
+  // S'il parlait encore, il se tait.
+  stage.nudge();
   answers.night = night;
   stage.take();
   sound.loop('p-heart', 0, 200);
