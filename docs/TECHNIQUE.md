@@ -11,6 +11,7 @@ TypeScript, Babylon.js 9 pour la 3D, React 19 pour l'interface, Vite, Vitest et 
 | `src/core` | Le combat | Aucune 3D, aucun hasard caché, aucune heure réelle |
 | `src/data` | Les chiffres | C'est ici qu'on équilibre |
 | `src/scene` | Ce qu'on voit | Écoute le combat, ne décide de rien |
+| `src/world` | Les zones de la carte. Voir `ZONES.md` | Les recettes ne connaissent pas la 3D : elles tournent sur un autre fil |
 | `src/audio`, `src/input`, `src/ui` | Sons, commandes, interface | |
 | `src/prologue` | Le début de l'histoire | Voir `PROLOGUE.md` |
 | `src/map`, `src/world` | La carte et ses zones | Voir `CARTE.md` |
@@ -41,8 +42,10 @@ Peintes une fois pour toutes par `node scripts/textures.mjs`, à partir de `art/
 | `iron` | Armures et armes | 512, se répète |
 | `wax` | Masques, larmes, mains du Veilleur | 512, se répète |
 | `weave` | Trame du tissu vue de près, coupée sur les appareils lents | 256, se répète |
+| `house-*`, `town-*` | Décors : torchis, bois, chaume, terre, herbe, pierre de taille, tuiles | 1 024, relief en 512. `node scripts/textures.mjs house` ou `town` |
 
 - Un nouveau costume prend une zone de l'image existante, ou réutilise ces matières. **Pas une image par personnage.**
+- **Sur la carte de l'aventure, toutes les images sont tassées** au chargement (`src/world/squeeze.ts`) : un octet par point au lieu de quatre. Sans carte graphique, on n'y touche pas : `&tasse` les force, pour mesurer.
 - L'ombre des plis est calculée une fois, au chargement, et portée par les points du tissu : elle ne coûte rien ensuite.
 - Les avant-bras et les mains viennent du modèle de la Duelliste (`scripts/hands.mjs`), pour tous.
 
@@ -71,7 +74,7 @@ Limites : trois dessins par personnage, 14 000 triangles pour le frère, 10 000 
 1. `npx tsc --noEmit` et `npm test`
 2. `npm run balance` si un chiffre a changé
 3. `npm run e2e`
-4. `scripts/perf` si la scène a changé
+4. `scripts/perf` si la scène a changé. Sur la carte : `zones.mjs` et `encounters.mjs`, avec rien d'autre qui tourne
 5. Regarder le résultat en image, pas seulement les tests
 
 ## Branches

@@ -103,8 +103,10 @@ export function townhouse(kit: Kit, home: Home, slot = '', plain = false, fight:
   };
   for (let side = 0; side < 4; side++) {
     if (plain && side === 2) continue;
-    pan(side, -0.4, low, 0, false);
-    if (tall) pan(side, STOREY, h, jut, true);
+    // Sous les pans du toit, le mur s'arrête plus bas : le faîte fléchit, l'égout aussi.
+    const under = side % 2 ? 0.34 : 0;
+    pan(side, -0.4, tall ? low : low - under, 0, false);
+    if (tall) pan(side, STOREY, h - under, jut, true);
   }
   // Pignons, devant et derrière.
   const rise = (w / 2) * home.steep * 1.35, half = w / 2 + (tall ? jut : 0), deep = d / 2 + (tall ? jut : 0);
@@ -124,9 +126,9 @@ export function townhouse(kit: Kit, home: Home, slot = '', plain = false, fight:
     if (!plain) {
       for (const e of [-1, 1]) beam([e * (half - 0.15), STOREY + 0.2, Z], [e * (half - (half * 2) / posts), h - 0.25, Z], 0.17, 0.1, 0.95);
       for (const e of [-1, 1]) {
-        for (let k = 0; k <= 3; k++) { const pz = (k / 3 - 0.5) * 2 * (deep - 0.1); beam([e * X, STOREY, pz], [e * X, h - 0.1, pz], 0.2, 0.14); }
-        for (const q of [0, 1]) { const ly = lerp(STOREY + 0.1, h - 0.1, q); beam([e * X, ly, -deep], [e * X, ly, deep], 0.22, 0.16, 0.92); }
-        beam([e * X, STOREY + 0.2, deep - 0.2], [e * X, h - 0.25, deep * 0.4], 0.16, 0.1, 0.95);
+        for (let k = 0; k <= 3; k++) { const pz = (k / 3 - 0.5) * 2 * (deep - 0.1); beam([e * X, STOREY, pz], [e * X, h - 0.42, pz], 0.2, 0.14); }
+        for (const q of [0, 1]) { const ly = lerp(STOREY + 0.1, h - 0.48, q); beam([e * X, ly, -deep], [e * X, ly, deep], 0.22, 0.16, 0.92); }
+        beam([e * X, STOREY + 0.2, deep - 0.2], [e * X, h - 0.5, deep * 0.4], 0.16, 0.1, 0.95);
       }
       for (let k = 0; k < 7; k++) { const px = (k / 6 - 0.5) * 2 * (w / 2 - 0.2); wood.beam(at(px, STOREY - 0.13, d / 2 - 0.1), at(px, STOREY - 0.13, d / 2 + jut + 0.12), 0.2, 0.22, { rough: 0.01, chamfer: 0, tint: 0.5 }); }
       // Dans le pignon : un poinçon et deux jambes.

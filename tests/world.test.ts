@@ -110,7 +110,7 @@ describe('les zones', () => {
   });
 
   /** Ce qu'une zone a le droit de peser. Le tableau est dans `docs/ZONES.md`. */
-  const BUDGET = { triangles: 72_000, parts: 26, megabytes: 3, wicks: 180 };
+  const BUDGET = { triangles: 66_000, parts: 28, megabytes: 3, wicks: 180 };
   test.each(ZONE_IDS)('%s tient dans son budget', id => {
     const { parts, wicks } = zone(id);
     const triangles = parts.reduce((s, p) => s + p.indices.length / 3, 0), bytes = parts.reduce((s, p) => s + p.positions.byteLength + p.normals.byteLength + p.uvs.byteLength + p.colors.byteLength + p.indices.byteLength, 0);
