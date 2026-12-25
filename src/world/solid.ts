@@ -28,17 +28,19 @@ function dress(mesh: Mesh, material: Material, apart: boolean): void {
   mesh.doNotSyncBoundingInfo = true;
 }
 
-/** Envoie un morceau à la carte graphique, tel quel. Une fois parti, il ne reste rien en mémoire vive. */
-export function solidify(scene: Scene, part: PartData, material: Material, apart = false): Mesh {
-  const engine = scene.getEngine(), mesh = new Mesh(part.name, scene), geometry = new Geometry(part.name, scene, undefined, false, null);
+/** Envoie les points d'un morceau, une sorte à la fois : un gros envoi d'un coup se verrait. */
+export const uploads = (scene: Scene, part: PartData, into: VertexBuffer[]): (() => void)[] =>
+  KINDS.map(([kind, field, size, stride, type, normalized]) => () => { into.push(new VertexBuffer(scene.getEngine(), part[field], kind, { updatable: false, stride, size, type, normalized, useBytes: true })); });
+
+/** Fait un maillage d'un morceau, tel quel. Une fois parti, il ne reste rien en mémoire vive. `sent` : ses points, s'ils sont déjà partis. */
+export function solidify(scene: Scene, part: PartData, material: Material, apart = false, sent: VertexBuffer[] = []): Mesh {
+  if (!sent.length) for (const send of uploads(scene, part, sent)) send();
+  const mesh = new Mesh(part.name, scene), geometry = new Geometry(part.name, scene, undefined, false, null);
   geometry.useBoundingInfoFromGeometry = true;
   // L'étendue vient de l'atelier : inutile de relire tous les points.
   (geometry as unknown as { _boundingInfo: BoundingInfo })._boundingInfo = new BoundingInfo(Vector3.FromArray(part.low), Vector3.FromArray(part.high));
   const count = part.positions.length / 3;
-  for (const [kind, field, size, stride, type, normalized] of KINDS) {
-    const buffer = new VertexBuffer(engine, part[field], kind, { updatable: false, stride, size, type, normalized, useBytes: true });
-    geometry.setVerticesBuffer(buffer, count);
-  }
+  for (const buffer of sent) geometry.setVerticesBuffer(buffer, count);
   geometry.setIndices(part.indices, count);
   geometry.applyToMesh(mesh);
   geometry.clearCachedData();

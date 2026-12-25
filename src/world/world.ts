@@ -1,3 +1,4 @@
+import type { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
 import type { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
 import type { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight';
 import type { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator';
@@ -25,7 +26,7 @@ import { createLife } from './life';
 import { createMatters, type Matters } from './matter';
 import { type MoodKey, Weather } from './moods';
 import { gateLeaf } from './recipes/city';
-import { lend, solidify } from './solid';
+import { lend, solidify, uploads } from './solid';
 import { type Step, Streamer } from './streamer';
 import { MINSTER } from './town';
 import { type MatterId, MATTERS, type PartData, type ZoneData, type ZoneId } from './types';
@@ -38,8 +39,10 @@ export const BUDGET_MS = 2;
 const SHADE = 23;
 /** De loin, une touffe d'herbe ou une bougie fait moins d'un point à l'écran : on ne la dessine plus. En mètres. */
 const reachOf = (id: ZoneId, part: PartData) => (id === 'minster' || id === 'town' ? Infinity : part.name.includes('grass') || part.name.includes('reeds') ? 82 : part.matter === 'props' ? 60 : Infinity);
-/** Pièces qu'on découvre à la fois : la première fois qu'on dessine un morceau, la carte graphique s'y prépare. */
-const REVEAL = 2;
+/** Pièces qu'on découvre à la fois, toutes zones réunies : la première fois qu'on dessine un morceau, la carte graphique s'y prépare. */
+const REVEAL = 3;
+/** Au-delà de ce nombre de coordonnées, un morceau part en plusieurs fois. */
+const HEFTY = 9000;
 
 interface Piece {
   readonly mesh: Mesh;
@@ -112,8 +115,10 @@ export async function createWorld(scene: Scene, noise: Texture, start: { x: numb
     zones.set(id, loaded);
     return [...data.parts.flatMap((part): Step[] => {
       let mesh: Mesh;
+      const sent: VertexBuffer[] = [];
       return [
-        () => { mesh = solidify(scene, part, matters.of[part.matter], apart); loaded.pieces.push({ mesh, part }); },
+        ...(part.positions.length > HEFTY ? uploads(scene, part, sent) : []),
+        () => { mesh = solidify(scene, part, matters.of[part.matter], apart, sent); loaded.pieces.push({ mesh, part }); },
         // Le programme existe déjà : il s'agit de le retrouver, pour chaque dessin où ce morceau paraîtra. Sans ça, c'est la première image qui paie.
         () => { const engine = scene.getEngine(), pass = engine.currentRenderPassId; engine.currentRenderPassId = scene.activeCamera!.renderPassId; prepare(mesh); engine.currentRenderPassId = pass; },
         ...(part.casts ? [() => shadeReady(mesh)] : []),
@@ -153,16 +158,17 @@ export async function createWorld(scene: Scene, noise: Texture, start: { x: numb
     stale = false;
     const { mirror } = ZONES[here];
     const reflected: AbstractMesh[] = [sky.mesh, horizon.mesh, wicks.flame, rose];
+    let more = 0;
     for (const [id, zone] of zones) {
       const on = zone.ready && visible(id);
-      let more = 0;
+      const from = more;
       zone.pieces.forEach(({ mesh, part }, i) => {
         // On découvre une zone par petits bouts, la première fois.
         const seen = on && (i < zone.shown || more++ < REVEAL) && away(part, shaded.x, shaded.z) < reachOf(id, part);
         if (mesh.isEnabled(false) !== seen) mesh.setEnabled(seen);
         if (seen && mirror && REFLECTED.includes(id) && MASSES.includes(part.matter)) reflected.push(mesh);
       });
-      if (on && zone.shown < zone.pieces.length) { zone.shown = Math.min(zone.pieces.length, zone.shown + REVEAL); stale = true; }
+      if (on && zone.shown < zone.pieces.length) { zone.shown = Math.min(zone.pieces.length, zone.shown + Math.max(0, Math.min(REVEAL, more) - Math.min(REVEAL, from))); stale = true; }
       // La silhouette ne s'efface que quand tout est là.
       horizon.show(id, !(zone.ready && zone.shown >= zone.pieces.length));
     }
