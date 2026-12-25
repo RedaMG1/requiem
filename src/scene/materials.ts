@@ -119,7 +119,7 @@ export function shadeMesh(mesh: Mesh, shade: (x: number, y: number, z: number) =
 const GRAIN = 1.35;
 
 /** Étale la texture d'une pièce pour que son grain ait partout la même taille, quelle que soit sa forme. */
-export function evenGrain(mesh: Mesh): void {
+export function evenGrain(mesh: Mesh, shift = 0): void {
   const p = mesh.getVerticesData(VertexBuffer.PositionKind)!, uv = mesh.getVerticesData(VertexBuffer.UVKind), indices = mesh.getIndices()!;
   if (!uv) return;
   let across = 0, along = 0, area = 0;
@@ -136,8 +136,6 @@ export function evenGrain(mesh: Mesh): void {
     area += Math.abs(spread);
   }
   if (area === 0) return;
-  // Chaque pièce commence ailleurs dans la matière : deux plaques n'ont pas la même rayure au même endroit.
-  const shift = (mesh.uniqueId * 0.37) % 1;
   // Un nombre entier de tours : la matière se referme sans couture derrière un heaume.
   const [u, v] = [across, along].map(length => (length * GRAIN) / area).map(turns => (turns > 0.75 ? Math.round(turns) : turns)) as [number, number];
   mesh.setVerticesData(VertexBuffer.UVKind, Float32Array.from(uv, (value, i) => value * (i % 2 ? v : u) + shift));
@@ -154,6 +152,9 @@ export function hoop(scene: Scene, radius: number, thickness: number, segments =
 
 /** Rassemble des pièces fixes en un seul maillage par matière et par os : moins de dessins, même image. */
 export class Assembly {
+  /** `grain` : où commence la matière de la première pièce, de 0 à 1. Les suivantes se décalent : deux plaques n'ont pas la même rayure au même endroit. */
+  constructor(private grain = 0) {}
+
   private readonly groups = new Map<string, { parent: TransformNode; material: PBRMaterial; parts: Mesh[] }>();
 
   add(mesh: Mesh, material: PBRMaterial, color: Color3, parent: TransformNode): void {
@@ -166,7 +167,8 @@ export class Assembly {
     mesh.rotationQuaternion = Quaternion.Identity();
     mesh.scaling.setAll(1);
     mesh.bakeTransformIntoVertices(local);
-    if (material.name !== 'cloth') evenGrain(mesh);
+    if (material.name !== 'cloth') evenGrain(mesh, this.grain);
+    this.grain = (this.grain + 0.37) % 1;
     const key = `${parent.uniqueId}-${material.uniqueId}`;
     const group = this.groups.get(key) ?? { parent, material, parts: [] };
     group.parts.push(mesh);
