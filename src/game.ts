@@ -257,7 +257,7 @@ export async function createGame(canvas: HTMLCanvasElement, host?: Host): Promis
       feedback,
       menu: createMenu(combat),
       director: createDirector(rig, combat, () => options.reduced),
-      spectacle: createSpectacle({ combat, effects, audio, tempo, reduced: () => options.reduced, camera: rig.camera, haptics }),
+      spectacle: createSpectacle({ combat, effects, audio, tempo, reduced: () => options.reduced, camera: rig.camera, haptics, ...(host?.lead && { lead: host.lead }) }),
       advance: bot ? createAutoplay(combat, bot, seed) : dt => combat.advance(dt),
       menuAt: -Infinity,
       bossTurns: 0,

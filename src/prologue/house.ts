@@ -207,7 +207,7 @@ export function assemble(scene: Scene, matter: Matter): Homestead {
     } else {
       candle.position.set(CANDLE.x + Math.sin(t * 5.1) * 0.012 * flame, CANDLE.y + 0.24, CANDLE.z);
       color(candle.diffuse, WARM);
-      candle.intensity = 15 * burning;
+      candle.intensity = 11.5 * burning;
     }
     // Le toit parti, l'âtre s'est renversé : la chaleur monte du sol pendant que la lune découpe les silhouettes.
     const spilled = mood === 'night' ? smooth(0.48, 0.8, wreckage.progress) : 0;

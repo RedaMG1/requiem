@@ -7,9 +7,23 @@ const SOUND_IDS = [
   'counterStart', 'counter', 'enrage', 'crack', 'victory', 'defeat', 'move', 'confirm', 'refuse',
   'ready', 'perfect', 'strike', 'windupSweep', 'windupPierce', 'ultimate', 'quake', 'requiem', 'broken',
 ] as const;
+/** Les petits sons des corps, ceux qu'on ne remarque que s'ils manquent. Plusieurs versions de chacun, pour ne jamais entendre deux fois la même. */
+const FOLEY = {
+  step: ['p-stone1', 'p-stone2', 'p-stone3'],
+  cloth: ['p-cloth1', 'p-cloth2', 'p-cloth3'],
+  mail: ['p-mail1', 'p-mail2'],
+  heave: ['p-heave1', 'p-heave2'],
+  wince: ['p-wince'],
+  robe: ['p-robe'],
+  crown: ['p-crown'],
+  scrape: ['p-scrape'],
+  wax: ['p-wax'],
+} as const;
 const LAYERS = ['music0', 'music1', 'music2'] as const;
 
 export type SoundId = (typeof SOUND_IDS)[number];
+
+export type FoleyId = keyof typeof FOLEY;
 
 export interface Audio {
   /** Tenu quand tous les sons sont prêts, ou au plus tard après quelques secondes. N'échoue jamais. */
@@ -17,6 +31,8 @@ export interface Audio {
   /** Les navigateurs n'autorisent le son qu'après un geste du joueur. */
   unlock(): void;
   play(id: SoundId, options?: { volume?: number; rate?: number }): void;
+  /** Un petit son de corps, un peu différent à chaque fois. */
+  foley(id: FoleyId, options?: { volume?: number; rate?: number }): void;
   /** 0 : calme. 1 : combat. 2 : seconde moitié. */
   music(intensity: 0 | 1 | 2): void;
   /** Étouffe la musique pendant que le temps ralentit. */
@@ -65,7 +81,7 @@ export function createAudio(): Audio {
   const decoder = typeof OfflineAudioContext === 'undefined' ? null : new OfflineAudioContext(1, 1, 44100);
   const loaded: Promise<void> = decoder === null
     ? Promise.resolve()
-    : Promise.allSettled([...SOUND_IDS, ...LAYERS].map(name => load(decoder, name))).then(results => {
+    : Promise.allSettled([...SOUND_IDS, ...Object.values(FOLEY).flat(), ...LAYERS].map(name => load(decoder, name))).then(results => {
         const failed = results.filter(r => r.status === 'rejected');
         if (failed.length > 0) console.warn(`${failed.length} sons non chargés`, failed);
       });
@@ -95,6 +111,19 @@ export function createAudio(): Audio {
     applyMix();
   };
 
+  let turns = 0;
+  const emit = (name: string, { volume = 1, rate = 1 }: { volume?: number; rate?: number } = {}) => {
+    const buffer = buffers.get(name);
+    if (!context || !master || !buffer) return;
+    const source = context.createBufferSource();
+    source.buffer = buffer;
+    source.playbackRate.value = rate;
+    const gain = context.createGain();
+    gain.gain.value = volume;
+    source.connect(gain).connect(master);
+    source.start();
+  };
+
   return {
     ready: Promise.race([loaded, new Promise<void>(done => setTimeout(done, PATIENCE_MS))]),
     unlock() {
@@ -115,16 +144,11 @@ export function createAudio(): Audio {
         if (ctx.state !== 'closed') startMusic(ctx, output);
       });
     },
-    play(id, { volume = 1, rate = 1 } = {}) {
-      const buffer = buffers.get(id);
-      if (!context || !master || !buffer) return;
-      const source = context.createBufferSource();
-      source.buffer = buffer;
-      source.playbackRate.value = rate;
-      const gain = context.createGain();
-      gain.gain.value = volume;
-      source.connect(gain).connect(master);
-      source.start();
+    play: (id, options) => emit(id, options),
+    foley(id, { volume = 1, rate = 1 } = {}) {
+      const versions = FOLEY[id];
+      turns++;
+      emit(versions[turns % versions.length]!, { volume, rate: rate * (0.95 + 0.1 * ((turns * 0.618) % 1)) });
     },
     music(next) {
       intensity = next;

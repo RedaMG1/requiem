@@ -3,7 +3,7 @@ import type { Effects } from '../src/scene/effects';
 import { createSpectacle } from '../src/scene/spectacle';
 import type { Audio } from '../src/audio/audio';
 import type { CombatStart } from '../src/core/combat';
-import type { BossAttackId } from '../src/data/boss';
+import { BOSS_ATTACKS, type BossAttackId } from '../src/data/boss';
 import { bossTurn, defend, play, setup } from './helpers';
 
 function watch(run: ReturnType<typeof setup>, reduced = false) {
@@ -12,7 +12,7 @@ function watch(run: ReturnType<typeof setup>, reduced = false) {
     charge: vi.fn(), wave: vi.fn(), setMarks: vi.fn(), trail: vi.fn(), quake: vi.fn(), heat: vi.fn(), clash: vi.fn(), requiem: vi.fn(), aura: vi.fn(), rehearse: vi.fn(),
     ring: { show: vi.fn(), update: vi.fn(), clear: vi.fn() }, update: vi.fn(), clear: vi.fn(),
   } satisfies Effects;
-  const audio = { ready: Promise.resolve(), unlock: vi.fn(), play: vi.fn(), music: vi.fn(), muffle: vi.fn(), setMuted: vi.fn(), muted: false, sleep: vi.fn(), dispose: vi.fn() } satisfies Audio;
+  const audio = { ready: Promise.resolve(), unlock: vi.fn(), play: vi.fn(), foley: vi.fn(), music: vi.fn(), muffle: vi.fn(), setMuted: vi.fn(), muted: false, sleep: vi.fn(), dispose: vi.fn() } satisfies Audio;
   const tempo = { hitStop: vi.fn(), slowMo: vi.fn(), focus: vi.fn(), update: vi.fn(), reset: vi.fn() };
   const camera = { shake: vi.fn(), punch: vi.fn(), dim: vi.fn() };
   const haptics = { pulse: vi.fn() };
@@ -213,5 +213,24 @@ describe('vibrations', () => {
     const run = watch(bossTurn({ attack: 'slash', target: 'mage' }), true);
     defend(run.combat, [[820, 'parry']]);
     expect(run.haptics.pulse).not.toHaveBeenCalled();
+  });
+});
+
+describe('petits sons des corps', () => {
+  const small = (run: ReturnType<typeof watch>) => run.audio.foley.mock.calls.map(c => c[0] as string);
+  test('le Veilleur fait bruire sa robe quand il attaque', () => expect(small(beforeBoss('slash'))).toContain('robe'));
+  test('un saut : le tissu tout de suite, les pieds en retombant', () => {
+    const run = watch(bossTurn({ attack: 'wave', target: 'duelist' }));
+    const at = BOSS_ATTACKS.wave.hits.at(-1)!.at - 20;
+    run.combat.advance(at - run.combat.now);
+    run.combat.press('jump', at);
+    expect(small(run)).toEqual(['cloth']);
+    for (let i = 0; i < 65; i++) { run.combat.advance(10); run.spectacle.update(); }
+    expect(small(run)).toContain('step');
+  });
+  test('un coup reçu se souffle une seule fois, même quand il touche les trois', () => {
+    const run = watch(bossTurn({ attack: 'wave' }));
+    defend(run.combat, []);
+    expect(small(run).filter(s => s === 'wince')).toHaveLength(1);
   });
 });

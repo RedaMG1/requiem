@@ -295,5 +295,19 @@ make('draw', name => sound(name, 1.4, o => { whoosh(o, 0, 0.4, 1400, 4600, 0.7, 
 make('pick', name => sound(name, 0.7, o => { crunch(o, 0, 0.09, 1500, 0.6); wood(o, 0.16, 0.86, 0.35); whoosh(o, 0.2, 0.3, 1500, 900, 0.2, 0.7); }, { mix: 0.1, time: 0.4, peak: 0.3 }));
 // Les bougies de sa couronne, quand il bouge.
 make('crown', name => sound(name, 1.6, o => { for (let i = 0; i < 7; i++) strike(o, random() * 0.7, [[2600 + random() * 2400, 0.4, 0.14], [5200 + random() * 2500, 0.25, 0.08]], 0.12 + 0.12 * random()); }, { mix: 0.45, time: 2, peak: 0.16 }));
+// Les combats : une armure qui bouge, un effort, un coup reçu, la grande robe, une lame qui râpe la pierre, une goutte de cire.
+for (const [i, k] of [[1, 1], [2, 0.9]]) {
+  make(`mail${i}`, name => sound(name, 0.8, o => { for (let n = 0; n < 9; n++) strike(o, random() ** 1.4 * 0.32, [[(1500 + random() * 1700) * k, 0.5, 0.05], [(3600 + random() * 2600) * k, 0.35, 0.035]], 0.1 + 0.16 * random()); thump(o, 0.02, 170 * k, 110 * k, 0.05, 0.3); whoosh(o, 0, 0.3, 1500, 800, 0.2, 0.7); }, { mix: 0.18, time: 0.7, peak: 0.24 }));
+  make(`heave${i}`, name => sound(name, 0.5, o => { whoosh(o, 0, 0.26, 1150 * k, 620 * k, 1, 0.8, p => p ** 0.18 * (1 - p) ** 1.5); whoosh(o, 0, 0.2, 2700 * k, 1500 * k, 0.3, 1.1, p => p ** 0.15 * (1 - p) ** 2); }, { mix: 0.1, time: 0.4, peak: 0.24 }));
+}
+make('wince', name => sound(name, 0.8, o => { whoosh(o, 0, 0.1, 1500, 900, 0.9, 0.8, p => p ** 0.2 * (1 - p)); whoosh(o, 0.17, 0.4, 1300, 560, 0.55, 0.8, p => p ** 0.4 * (1 - p) ** 1.4); }, { mix: 0.1, time: 0.4, peak: 0.26 }));
+make('robe', name => sound(name, 1.5, o => { whoosh(o, 0, 0.95, 420, 900, 1, 0.6, p => Math.sin(Math.PI * p) ** 1.3); whoosh(o, 0.12, 0.8, 1700, 1100, 0.3, 0.7); for (let i = 0; i < 6; i++) crunch(o, 0.15 + random() * 0.8, 0.03, 1100, 0.09 * random()); }, { mix: 0.3, time: 1.4, peak: 0.3 }));
+make('scrape', name => sound(name, 1.2, o => {
+  let phase = 0;
+  add(o, 0, 0.5, (t, p) => { phase += (TAU * (1900 + 500 * Math.sin(t * 31) + 300 * noise())) / RATE; return Math.sin(phase) * 0.16 * Math.sin(Math.PI * p) * (0.5 + 0.5 * Math.abs(Math.sin(t * 140))); });
+  whoosh(o, 0, 0.5, 3200, 2300, 0.45, 2);
+  thump(o, 0, 95, 55, 0.12, 0.6);
+}, { mix: 0.34, time: 1.4, peak: 0.28 }));
+make('wax', name => sound(name, 0.5, o => { thump(o, 0, 420, 250, 0.03, 0.5); crunch(o, 0.002, 0.012, 1600, 0.3); }, { mix: 0.4, time: 1.2, peak: 0.14 }));
 make('ember', name => sound(name, 1.1, o => { for (let i = 0; i < 12; i++) crunch(o, random() ** 1.6 * 0.8, 0.012 + random() * 0.03, 3000 + random() * 5000, 0.3 + random()); }, { mix: 0.1, time: 0.5, peak: 0.26 }));
 make('leaves', name => sound(name, 2.4, o => { for (let i = 0; i < 26; i++) crunch(o, Math.sin(Math.PI * i / 26) * random() * 1.9, 0.02 + random() * 0.05, 3500 + random() * 3500, 0.16 * random()); whoosh(o, 0, 2.1, 1700, 2600, 0.2, 0.8); }, { mix: 0.1, time: 0.5, peak: 0.16 }));
