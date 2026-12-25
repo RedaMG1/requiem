@@ -27,7 +27,9 @@ Mise à jour le 25/12/2026.
 - [x] Façades et matières de la ville refaites, herbes, lierre, et dix veilleuses à découvrir. Branche `batiments`, qui réunit aussi la carte agrandie et les sons
 - [x] Le prologue refait dans le style de la ville : on marche soi-même, caméra dans le dos, dialogues plus profonds mais provisoires. Branche `prologue-dos`
 - [x] Le Veilleur d'Astra, dans la cathédrale et dans le prologue, avec les gestes et les règles d'avant. Branche `veilleur-astra`
+- [x] La lanterne d'Astra dans la main du frère, en ville et dans le prologue. Même branche
 - [x] La cathédrale, les menus et l'affichage de combat dans le style de la ville. Le frère porte son nom dans les combats. Branche `direction-artistique`, qui réunit tout
+- [ ] Sur cette branche : rejouer tous les essais automatiques et mesurer la fluidité. Sauté le 25/12 à la demande de Reda, à faire avant `main`
 - [ ] **En cours : l'avis de Reda**, puis entrée dans `main`
 
 `essai-map` garde l'ancien essai de carte, avec la Duelliste.

@@ -12,8 +12,8 @@ Cette page suffit pour démarrer. **N'ouvre que le document du sujet**, jamais t
 - **La ville repeinte** : sur la branche `batiments` : `map-agrandie` et `sons` réunies, façades et matières refaites, herbes, lierre, dix veilleuses. À valider par Reda.
 - **Le prologue refait** : sur la branche `prologue-dos`, partie de `batiments`. On marche soi-même, caméra dans le dos, dans le style de la ville. Dialogues provisoires, tous dans `src/prologue/script.ts` : Reda va les retravailler. À valider par Reda.
 - **Une seule direction artistique** pour tout le jeu, celle de la ville : la règle et ce qui n'y est pas encore sont dans `docs/DIRECTION-ARTISTIQUE.md`.
-- **Le Veilleur d'Astra** : sur la branche `veilleur-astra`, partie de `prologue-dos`. Nouveau corps, mêmes gestes, mêmes règles. À valider par Reda.
-- **Tout dans le style de la ville** : sur la branche `direction-artistique`, **la plus à jour**, qui réunit les deux d'avant. La cathédrale, puis les menus et l'affichage de combat. En cours.
+- **Le Veilleur d'Astra** : sur la branche `veilleur-astra`, partie de `prologue-dos`. Nouveau corps, mêmes gestes, mêmes règles. La lanterne du frère est aussi d'Astra. À valider par Reda.
+- **Tout dans le style de la ville** : sur la branche `direction-artistique`, **la plus à jour**, qui réunit les deux d'avant. La cathédrale, les menus et l'affichage de combat. À valider par Reda. **Avant `main` :** rejouer tous les essais et mesurer la fluidité, ce que Reda a fait sauter le 25/12.
 - **Carte en zones** (vallée, ville refaite) : Reda a préféré revenir à la première carte, le 25/12. Elle est mise de côté sur la branche `prologue-zones`. Ne pas la reprendre sans sa demande.
 - **Histoire** : le prologue est écrit. La suite ne l'est pas : ne rien inventer, poser les questions de `docs/HISTOIRE.md`.
 - **En attente** : le détail est dans `docs/FEUILLE-DE-ROUTE.md`.

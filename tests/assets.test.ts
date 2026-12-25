@@ -72,6 +72,17 @@ describe('le Veilleur d’Astra', async () => {
   });
 });
 
+test('la lanterne d’Astra : deux dessins, légère, et sa main au milieu de l’anse', async () => {
+  const meshes = (await openModel('lantern')).listMeshes();
+  expect(meshes.map(m => m.getName())).toEqual(['Fer', 'Flamme']);
+  const points = meshes.map(m => m.listPrimitives()[0]!);
+  expect(points.reduce((sum, p) => sum + p.getIndices()!.getCount() / 3, 0)).toBeLessThan(700);
+  // L'origine est au milieu de l'anse, et le pied descend jusqu'au sol quand elle est posée (`STANDING`, dans `lamp.ts`).
+  const [low, high] = [points[0]!.getAttribute('POSITION')!.getMin([]), points[0]!.getAttribute('POSITION')!.getMax([])];
+  expect(low[1]).toBeCloseTo(-0.645, 2);
+  expect(high[1]).toBeCloseTo(0.087, 2);
+});
+
 describe('la Duelliste d’Astra', () => {
   const OWN = ['Garde', 'Taille', 'Estocade', 'Danse', 'Contre', 'Parade', 'Esquive'];
   const BORROWED = ['Hit_A', 'Death_A', 'Lie_StandUp', 'Use_Item', 'Jump_Full_Short'];

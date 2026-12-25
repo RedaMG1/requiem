@@ -99,7 +99,7 @@ Limites : trois dessins par personnage, 14 000 triangles pour le frère, 10 000 
 - `map-agrandie` : `prologue`, avec la carte agrandie et neuf veilleurs. À l'essai.
 - `batiments` : `map-agrandie` et `sons` réunies, avec les façades, les matières et les veilleuses. À l'essai.
 - `prologue-dos` : `batiments`, avec le prologue refait dans le style de la ville. À l'essai.
-- `veilleur-astra` : `prologue-dos`, avec le Veilleur d'Astra. À l'essai.
+- `veilleur-astra` : `prologue-dos`, avec le Veilleur et la lanterne d'Astra. À l'essai.
 - `direction-artistique` : les deux réunies, avec la cathédrale, les menus et l'affichage dans le style de la ville. À l'essai, la plus à jour.
 - `essai-map` : le premier essai de carte, avec la Duelliste. Gardé tel quel.
 - `visuels` : l'atelier de GPT-6.3 Astra (modèles et animations). Claude prend ce qui est prêt et l'intègre dans `main`.
