@@ -1,6 +1,6 @@
 # Prologue
 
-Le début du jeu, écrit par Reda. Branche `prologue`, en construction depuis le 25/12/2026.
+Le début du jeu, écrit par Reda. Sur la branche `prologue`, à valider avant d'entrer dans `main`.
 
 ## Ce qui se passe
 
@@ -109,6 +109,32 @@ La violence se devine, elle ne se montre pas : ni sang, ni coup visible sur la m
 | Triangles | 45 000 | 44 990 |
 | Dessins | 34 | 24 |
 | Matières | 12 | 10 |
+
+## Dans le code
+
+Tout est dans `src/prologue`. `map.html` est la page du jeu : titre, prologue, puis la carte.
+
+| Fichier | Rôle |
+| --- | --- |
+| `script.ts` | Toutes les répliques. C'est ici qu'on change un texte |
+| `scenes/*.ts` | Une fonction par scène, qui se lit comme un scénario |
+| `flow.ts`, `stage.ts` | Le temps de l'histoire, et les ordres : marcher, dire, regarder, tendre la main |
+| `lens.ts`, `shots.ts` | La caméra et les cadres |
+| `duel.ts`, `exchange.ts` | Parer, esquiver, sauter. Mêmes fenêtres que le grand combat. La leçon est toujours au niveau Histoire |
+| `streaks.ts`, `impacts.ts` | Traînées des lames, éclairs, poussière |
+| `sound.ts` | Sons et musiques, fabriqués par `scripts/make-prologue-sounds.mjs` |
+
+- **Aller droit à une scène :** `map.html?scene=day`, `evening`, `night`, `choice` ou `dawn`. `map.html?carte` : droit à la carte.
+- **Tout se joue au clavier :** F parer, D esquiver, Espace sauter, flèches ou chiffres pour répondre, Entrée pour passer une réplique, Échap pour la pause. Le choix de la nuit ne se passe pas.
+- **Mesurer :** `node scripts/perf/prologue.mjs <adresse> [tours]`.
+
+| Par image, au pire | Limite |
+| --- | --- |
+| Dessins | 110 |
+| Triangles | 200 000 |
+| Calcul, médiane | 6 ms |
+| Mémoire jetée, médiane | 150 Ko |
+| Programmes graphiques créés en jouant | 0 |
 
 ## Reste à trouver
 

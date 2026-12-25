@@ -12,24 +12,32 @@ Mise à jour le 25/12/2026.
 - [x] Une touche par action à son tour, comme dans Clair Obscur : plus besoin de la souris
 - [x] La Duelliste d'Astra et ses attaques animées d'un seul tenant
 - [x] Personnages plus réalistes : tissus, acier, masques sculptés, vraies mains
-- [ ] En pause : animations du Veilleur, du Colosse et de la Mage, quatre retouches sur la Duelliste
+- [ ] En pause : animations du Colosse et de la Mage, quatre retouches sur la Duelliste
 
-**Étape 2, à l'essai : une carte à explorer.** Sur la branche `essai-map`, tout est dans `CARTE.md`.
+**Étape 2, à l'essai : l'aventure.** Sur la branche `prologue`. Le jeu commence chez le frère, puis on part vers la ville et la cathédrale.
 
-- [x] Un lieu de la jetée à la cathédrale, marche et course souples, caméra à la souris
-- [x] Trois veilleurs errants, trois façons d'entrer en combat, et le retour sur la carte
-- [ ] **En cours : l'avis de Reda sur l'essai**
-- [ ] Conception écrite et validée, puis entrée dans `main`
+- [x] Le prologue de Reda, joué du début à la fin : la leçon, le repas, la nuit, le choix, l'aube. Voir `PROLOGUE.md`
+- [x] Trois personnages réalistes, faits d'après les images de Reda : le frère, la petite, la mère
+- [x] Le frère devient le héros de la carte et des combats
+- [x] Attaques refaites : le Veilleur, le frère et la petite. Voir `ANIMATIONS.md`
+- [x] Petits sons du prologue et des combats
+- [x] La carte découpée en zones, chargées en marchant. Voir `CARTE.md`
+- [ ] **En cours : l'avis de Reda**, puis entrée dans `main`
+
+`essai-map` garde l'ancien essai de carte, avec la Duelliste.
 
 ## En attente d'une réponse
 
+- **L'histoire :** les cinq questions de `HISTOIRE.md`.
 - **Bug de caméra dans le combat :** elle traverse le Colosse pendant une fraction de seconde quand son tour suit une rupture, et quand il porte le dernier coup. Correction proposée, pas encore acceptée.
-- **Animations du Veilleur par Astra :** la mission est prête sur `visuels`, dans `art/boss/ANIMATIONS.md`. En pause.
+- **Soins :** l'équipe est soignée avant chaque combat. Ou garder les blessures ?
+- **Modèle du Veilleur par Astra :** à déposer dans `ressources\chatgpt\Veilleur`, si Reda en fait un.
+- **Vraies images par seconde :** à lire sur le PC et le téléphone de Reda, avec la touche T. Ici, aucune carte graphique ne permet de les mesurer.
 
 ## Ensuite
 
-3. **L'histoire :** choisir une piste dans `HISTOIRE.md`.
-4. **Une tranche d'aventure :** un lieu, trois ennemis, un boss, des dialogues. Vingt minutes qui donnent envie de la suite.
+3. **La suite de l'histoire :** la rencontre avec le Colosse et la Mage.
+4. **Une tranche d'aventure complète :** vingt minutes qui donnent envie de la suite.
 5. **Mise en ligne,** pour la faire jouer à d'autres.
 6. **Le reste de l'aventure.**
 
@@ -52,9 +60,10 @@ Mise à jour le 25/12/2026.
 | 24/12 | Les animations d'attaque passent avant le design des personnages |
 | 24/12 | Le combat reste comme ça pour l'instant. On passe à la carte et à l'exploration |
 | 24/12 | La vue du joueur d'abord. Le plan vu de dessus reste un outil de développement |
+| 25/12 | Reda écrit le prologue. Le joueur est le frère, et le jeu commence là |
+| 25/12 | Carte en zones, fluide dans le navigateur. Attaques plus fluides, plus réalistes, plus belles. Des petits sons partout |
 | 25/12 | Une conversation par sujet, des agents plus légers pour les petites tâches, pas de vidéo sans demande |
 
 ## Questions ouvertes
 
-- L'histoire : voir `HISTOIRE.md`.
 - Mettre le jeu en ligne sur Vercel : quand ?

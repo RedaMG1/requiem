@@ -12,6 +12,8 @@ TypeScript, Babylon.js 9 pour la 3D, React 19 pour l'interface, Vite, Vitest et 
 | `src/data` | Les chiffres | C'est ici qu'on équilibre |
 | `src/scene` | Ce qu'on voit | Écoute le combat, ne décide de rien |
 | `src/audio`, `src/input`, `src/ui` | Sons, commandes, interface | |
+| `src/prologue` | Le début de l'histoire | Voir `PROLOGUE.md` |
+| `src/map`, `src/world` | La carte et ses zones | Voir `CARTE.md` |
 
 **Le moteur décide, le reste raconte.** Une animation en retard ne change jamais un dégât.
 
@@ -75,7 +77,8 @@ Limites : trois dessins par personnage, 14 000 triangles pour le frère, 10 000 
 ## Branches
 
 - `main` : le jeu. Toujours jouable.
-- `essai-map` : l'essai de carte et de rencontres. Contient tout `main`, plus `src/map`. Voir `CARTE.md`.
+- `prologue` : l'aventure. Contient tout `main`, plus `src/prologue`, `src/map` et `src/world`. Entrera dans `main` quand Reda l'aura validée.
+- `essai-map` : le premier essai de carte, avec la Duelliste. Gardé tel quel.
 - `visuels` : l'atelier de GPT-6.3 Astra (modèles et animations). Claude prend ce qui est prêt et l'intègre dans `main`.
 
 ## Mise en ligne
