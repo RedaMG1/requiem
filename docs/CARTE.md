@@ -1,67 +1,82 @@
 # Carte et rencontres
 
-**C'est un essai**, sur la branche `essai-map`. Rien de tout ça n'est dans `main` : Reda doit d'abord dire si la direction lui plaît.
+**C'est un essai**, sur la branche `map-agrandie`, partie de `prologue` le 25/12. Rien de tout ça n'est dans `main` : Reda doit d'abord dire si ça lui plaît. La carte d'avant reste telle quelle sur `prologue`.
 
 ## Le lieu
 
-Une ville la nuit, au pied de la cathédrale. On va du sud au nord, la rosace toujours en vue.
+Une ville la nuit, au pied de la cathédrale. On va du sud au nord, la rosace toujours en vue. Trois chemins mènent du quai au nord de la ville :
 
-**La jetée** → **le quai** → **la ruelle** → **la place**, avec le cloître à gauche et le cimetière à droite → **la grille** → **le grand escalier** → **la cathédrale**.
+- **Au milieu**, comme avant : **la jetée** → **le quai** → **la ruelle** → **la place**.
+- **À l'ouest** : **le port**, avec sa grue et son ponton → **les halles**, sous une grande charpente → **le cloître** → au bout, **le verger**.
+- **À l'est** : **le canal** et ses deux ponts → **le cimetière** → au bout, **la chapelle en ruine**.
 
-- La grille s'ouvre quand les **deux flammes** brûlent : une au cloître, une au cimetière. S'en approcher suffit.
+La place relie le cloître et le cimetière. Au nord : **la grille** → **le grand escalier** → **la cathédrale**.
+
+- La grille s'ouvre quand les **quatre flammes** brûlent : cloître, cimetière, verger, chapelle. S'en approcher suffit. Devant la grille, le jeu dit lesquelles manquent. Il y en avait deux avant : c'est la liste `ALTARS` de `plan.ts`, en retirer une ligne suffit pour revenir en arrière.
 - Les bougies s'allument à son passage.
+- Le mobilier du port et des halles (étals, caisses, bateaux, grue) est provisoire, en formes simples. Les vrais modèles sont à demander à Astra.
 
 ## Se déplacer
 
 | | Clavier et souris | Tactile |
 | --- | --- | --- |
 | Marcher | ZQSD ou flèches | Pouce gauche |
-| Courir | Maj | Pouce gauche à fond |
+| Sprinter | Maj | Pouce gauche à fond |
 | Regarder | La souris, après un clic. La molette zoome | Pouce droit |
 | Agir | F, E ou clic gauche | Bouton rond |
 | Pause et vitesse de la souris | Échap | |
 | Plan vu de dessus, pour le développement | M | Bouton « Plan » |
 
-Marche 2,3 m/s, course 6,2 m/s. La foulée est calculée à chaque image : le pied posé ne glisse jamais. Astra n'est pas nécessaire pour la marche et la course.
+Allure normale 4 m/s, sprint 8,4 m/s (avant le 25/12 : 2,3 et 6,2). Les deux se règlent dans `SPEED`, dans `gait.ts`. La foulée est calculée à chaque image : le pied posé ne glisse jamais. Astra n'est pas nécessaire pour la marche et la course.
 
 ## Les veilleurs errants
 
 Robe noire, et une **lanterne de fer à la place de la tête**. La flamme dit leur humeur : dorée au calme, rouge quand ils l'ont vue.
+
+Il y en a neuf, un par lieu, et deux dans les halles.
 
 | Veilleur | PV | Coups | Ce qu'il apprend |
 | --- | --- | --- | --- |
 | De la ruelle | 380 | Taillade, Fauche | Parer |
 | Du cloître | 460 | Taillade, Enchaînement, Saignée | Lire une série |
 | Des tombes | 460 | Taillade, Onde, Fauche | Sauter |
+| Du port | 380 | Taillade, Saignée | Esquiver |
+| Des halles | 420 | Fauche, Saignée | Changer de défense d'un coup à l'autre |
+| Des étals | 420 | Enchaînement, Fauche | La même chose, avec une série |
+| Du canal | 460 | Onde, Saignée, Taillade | Trois défenses différentes |
+| Du verger | 480 | Enchaînement, Onde | Sauter après une série |
+| De la chapelle | 560 | Tous ceux du Veilleur, sauf sa Fureur | Se préparer au Veilleur |
 
-Ils frappent à 60 % de la force du Veilleur et ne se mettent jamais en colère.
+Ils frappent à 60 % de la force du Veilleur, 70 % pour celui de la chapelle, et ne se mettent jamais en colère. Ils ont tous la même silhouette : d'autres modèles sont à demander à Astra.
 
 1. **Ronde** à 1,1 m/s, avec une pause à chaque borne.
-2. **Il la remarque** : il voit à 9 m devant lui, et entend courir à 4,6 m, même dans son dos. Pas à travers les murs. Un « ! » s'affiche.
-3. **Il hésite** 0,75 s, puis poursuit à 4,5 m/s. Elle court plus vite que lui.
+2. **Il la remarque** : il voit à 9 m devant lui, et entend sprinter à 6,2 m, même dans son dos. L'allure normale ne s'entend pas. Pas à travers les murs. Un « ! » s'affiche.
+3. **Il hésite** 0,75 s, puis poursuit à 6 m/s : plus vite que l'allure normale, moins vite que le sprint. Sur le canal, il passe par les ponts.
 4. **Il renonce** si elle quitte son quartier ou s'il la perd de vue, cherche un instant, et reprend sa ronde.
 
 ## Entrer en combat
 
 | Façon | Qui commence | Avantage |
 | --- | --- | --- |
-| Frapper dans le dos, à 3,8 m ou moins | La Duelliste | Rupture à 45, 3 PA pour elle, 1 pour les autres |
+| Frapper dans le dos, à 4,4 m ou moins | La Duelliste | Rupture à 45, 3 PA pour elle, 1 pour les autres |
 | Frapper après avoir été vue | La Duelliste | Rupture à 15, 1 PA chacun |
 | Se faire attraper | Le veilleur | Aucun |
 | Pousser les portes de la cathédrale | La Duelliste | Aucun. C'est le Veilleur, avec son ouverture |
 
-Contre un veilleur errant, l'image se fend comme sous une lame, dorée ou rouge selon qui frappe. On se bat dehors, là où on l'a croisé : la place, le cloître ou le cimetière.
+Contre un veilleur errant, l'image se fend comme sous une lame, dorée ou rouge selon qui frappe. On se bat dans le lieu où on l'a croisé : huit décors en tout.
 
-**Après :** en cas de victoire, il s'éteint et on reprend la marche. En cas de défaite, on peut recommencer ou revenir un peu plus loin. Le menu de pause permet de fuir. L'équipe est soignée avant chaque combat.
+**Après :** en cas de victoire, il s'éteint et on reprend la marche. Les autres recommencent leur ronde au plus loin du joueur. En cas de défaite, on peut recommencer ou revenir un peu plus loin. Le menu de pause permet de fuir. L'équipe est soignée avant chaque combat.
 
 ## Dans le code
 
-Tout est dans `src/map`, sur `essai-map`.
+Tout est dans `src/map`.
 
 | Fichier | Rôle |
 | --- | --- |
-| `plan.ts` | Le plan du lieu. Les collisions, le plan de développement et le décor le suivent |
-| `world.ts`, `stone.ts`, `nature.ts`, `build.ts` | Décor, matières, ciel, eau, bougies |
+| `plan.ts` | Le plan du lieu : zones, mobilier, flammes, rondes, lieux de combat. Les collisions et le décor le suivent |
+| `areas.ts` | Ce qu'on dessine depuis chaque lieu |
+| `world.ts`, `quarters.ts` | Le décor : la première carte, puis les cinq lieux ajoutés |
+| `stone.ts`, `nature.ts`, `build.ts` | Matières, ciel, eau, bougies |
 | `gait.ts`, `sway.ts`, `smooth.ts` | Foulée, robe, amortis |
 | `view.ts` | Souris, doigt, manette |
 | `watcher.ts` | Ce que fait un veilleur. Que des nombres, donc facile à tester |
@@ -71,6 +86,8 @@ Tout est dans `src/map`, sur `essai-map`.
 - `src/data/foes.ts` : la vie, les coups et la force de chaque adversaire.
 - La carte et le combat partagent un seul moteur 3D. Le combat se prépare pendant le chargement, pour ne rien attendre ensuite.
 - On ne dessine que ce qui peut se voir d'ici : ajouter un lieu ne doit rien ralentir.
+- **Ajouter un veilleur :** une ligne dans `data/foes.ts` (comment il se bat), une ligne dans `FOES` de `plan.ts` (sa ronde). Les tests vérifient que la ronde passe au large des murs.
+- **Ajouter un lieu :** ses zones dans `plan.ts`, son décor dans `quarters.ts`, qui le voit dans `areas.ts`. Deux zones voisines se recouvrent d'au moins 1,3 m.
 
 ```bash
 npx vite build -c vite.map.config.ts --mode test       # version d'essai, dans dist-map
@@ -81,9 +98,9 @@ npx vite build -c vite.map.config.ts && node scripts/pack-map.mjs  # version à 
 
 | Au pire moment | Carte | Combat depuis la carte |
 | --- | --- | --- |
-| Dessins | 88, limite 110 | 81, limite 130 |
-| Triangles | 138 000, limite 200 000 | 136 000, limite 220 000 |
-| Mémoire gagnée | 0,5 Mo en 5 minutes | 0,5 Mo après 60 combats |
+| Dessins | 98, limite 110 (91 avant l'agrandissement) | 86, limite 130 |
+| Triangles | 144 000, limite 200 000 (142 000 avant) | 142 000, limite 220 000 |
+| Mémoire gagnée | 0,3 Mo en 1 minute, 2 tours complets | 0,2 Mo après 10 combats |
 
 Jamais mesuré sur une vraie carte graphique ni sur un téléphone.
 
@@ -91,6 +108,7 @@ Jamais mesuré sur une vraie carte graphique ni sur un téléphone.
 
 ## À décider
 
-- La direction plaît-elle ? Si oui : conception écrite, validée par Reda, puis entrée dans `main`.
+- La carte agrandie plaît-elle ? Si oui, elle rejoint `prologue`, puis `main`.
+- Quatre flammes pour ouvrir la grille, ou deux comme avant ?
 - Soigner l'équipe avant chaque combat, ou garder les blessures ?
 - Où s'ennuie-t-on, et où a-t-on envie d'aller voir ?
