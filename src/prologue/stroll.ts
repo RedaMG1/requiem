@@ -57,20 +57,25 @@ const spaces: Record<Area, Space> = (() => {
   return { court: of(yard, () => 9), house: of(room, (_, z) => Math.min(3.25, roofAt(z) - 0.4)), ruins: of(ruins, () => 6) };
 })();
 
+/** `ms` : le temps que met la caméra à venir dans son dos. `pace` : son allure, 1 d'habitude. */
+export interface Freedom { ms?: number; yaw?: number; pitch?: number; far?: number; pace?: number }
+
 export interface Stroll {
   /** Le joueur dirige le frère. */
   readonly free: boolean;
   readonly area: Area;
   readonly walkers: Record<HumanId, Walker>;
+  /** Quelqu'un qu'il porte : on ne bute pas contre lui. */
+  burden: HumanId | null;
   /** Donne la main au joueur, la caméra dans le dos. `ms` : le temps qu'elle met à venir. */
-  start(area: Area, options?: { ms?: number; yaw?: number; pitch?: number; far?: number }): void;
+  start(area: Area, options?: Freedom): void;
   stop(): void;
   /** Elle marche devant et attend quand on traîne. */
   lead(who: HumanId, path: readonly Vector3[], options?: { speed?: number; gap?: number }): { readonly done: boolean };
   /** Avant la pose des corps : où ils sont. */
   move(dt: number, running: boolean): void;
-  /** Après : comment leurs jambes les y portent. */
-  stride(dt: number): void;
+  /** Après la pose de celui-ci : comment ses jambes l'y portent. */
+  stride(who: HumanId, dt: number): void;
   /** Un pied vient de se poser. */
   onStep: (who: HumanId, speed: number) => void;
   clear(): void;
@@ -80,13 +85,13 @@ interface Led { who: HumanId; path: readonly Vector3[]; next: number; speed: num
 
 export function createStroll({ cast, house, lens, view, drive }: { cast: Record<HumanId, Human>; house: House; lens: Lens; view: ReturnType<typeof createView>; drive: Drive }): Stroll {
   const people = Object.keys(cast) as HumanId[], moved: Record<HumanId, number> = { brother: 0, sister: 0, mother: 0 };
-  let area: Area = 'court', free = false, far = 5, led: Led[] = [], hidden = '';
+  let area: Area = 'court', free = false, far = 5, factor = 1, led: Led[] = [], hidden = '';
   const others: { x: number; z: number }[] = [];
   const terrain: Terrain = {
     ground: floorAt,
     slide(body) {
       others.length = 0;
-      for (const id of people) if (id !== 'brother' && cast[id].root.isEnabled()) others.push(cast[id].root.position);
+      for (const id of people) if (id !== 'brother' && id !== stroll.burden && cast[id].root.isEnabled()) others.push(cast[id].root.position);
       hold(area, body, others);
     },
   };
@@ -110,11 +115,12 @@ export function createStroll({ cast, house, lens, view, drive }: { cast: Record<
 
   const stroll: Stroll = {
     walkers,
+    burden: null,
     onStep: () => {},
     get free() { return free; },
     get area() { return area; },
-    start(where, { ms = 900, yaw, pitch = 0.1, far: back = FAR[where] } = {}) {
-      area = where; far = back; free = true; hidden = '?';
+    start(where, { ms = 900, yaw, pitch = 0.1, far: back = FAR[where], pace = 1 } = {}) {
+      area = where; far = back; free = true; factor = pace; hidden = '?';
       settle('brother');
       cast.brother.play('Idle', { loop: true, fadeMs: 260 });
       view.look(yaw ?? wrap(walkers.brother.face.value - Math.PI), pitch);
@@ -159,26 +165,23 @@ export function createStroll({ cast, house, lens, view, drive }: { cast: Record<
       if (!free) return;
       const { brother } = walkers, push = drive.read(dt), pace = PACE[area];
       view.update(dt);
-      const amount = running ? push.amount : 0, { yaw } = view, want = amount === 0 ? 0 : push.run ? pace.run : pace.walk * Math.max(0.35, amount);
+      const amount = running ? push.amount : 0, { yaw } = view, want = amount === 0 ? 0 : (push.run ? pace.run : pace.walk * Math.max(0.35, amount)) * factor;
       moved.brother = brother.move(dt, { course: amount === 0 ? brother.face.value : yaw + Math.PI - Math.atan2(push.x, push.y), want, run: push.run, yaw });
       const tall = lens.camera.getEngine().getScreenAspectRatio() < 1 ? 1.22 : 1;
       chases[area].update(dt, brother, moved.brother, amount > 0, view, far * tall * view.zoom);
       cut();
     },
-    stride(dt) {
-      if (dt <= 0) return;
-      for (const id of people) {
-        const active = (id === 'brother' && free) || led.some(one => one.who === id);
-        if (!active) continue;
-        const walker = walkers[id];
-        walker.stride(dt, moved[id]);
-        if (walker.gait.landed) stroll.onStep(id, moved[id]);
-      }
+    stride(id, dt) {
+      if (dt <= 0 || !((id === 'brother' && free) || led.some(one => one.who === id))) return;
+      const walker = walkers[id];
+      walker.stride(dt, moved[id]);
+      if (walker.gait.landed) stroll.onStep(id, moved[id]);
     },
     clear() {
       stroll.stop();
       led = [];
       hidden = '';
+      stroll.burden = null;
     },
   };
   return stroll;

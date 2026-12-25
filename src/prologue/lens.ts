@@ -19,6 +19,8 @@ export interface Lens {
   glide(frame: Frame, ms: number, push?: number): void;
   /** Cadre recalculé à chaque image, pour suivre quelqu'un. */
   follow(track: (out: Frame) => void, ms?: number): void;
+  /** S'arrête où elle est. */
+  stay(): void;
   shake(power: number): void;
   punch(power: number): void;
   /** Resserre un peu, pendant qu'on attend un coup. */
@@ -74,6 +76,9 @@ export function createLens(scene: Scene, calm: () => boolean): Lens {
       progress = ms <= 0 ? 1 : 0;
       duration = Math.max(1, ms);
       push = pushed = 0;
+    },
+    stay() {
+      aimFor({ eye: now.eye.clone(), at: now.at.clone(), fov: now.fov }, 0, 0);
     },
     shake(power) {
       if (!calm()) trauma = Math.min(1, trauma + power);

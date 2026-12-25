@@ -1,5 +1,5 @@
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
-import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
+import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Clock } from '../input/clock';
 import type { Lamp } from '../map/lamp';
 import { mix, smoothstep, wrap } from '../map/smooth';
@@ -17,7 +17,7 @@ import { pavedAt } from './house/yard';
 import { findLimb, reachFor, type Limb } from './reach';
 import { readingMs, type Line, type MealAnswer, type NightChoice } from './script';
 import { heading, spot } from './shots';
-import { floorAt, type Area, type Stroll } from './stroll';
+import { floorAt, type Area, type Freedom, type Stroll } from './stroll';
 import type { Sounds } from './sound';
 import type { House, Human, HumanId, Mark, MarkId, Mood, Side } from './types';
 import type { Option, Ui } from './ui';
@@ -63,15 +63,21 @@ export interface Stage {
   /** Attend que le joueur agisse. */
   act(text: string): Promise<void>;
   /** Rend le frère au joueur : il marche lui-même, la caméra dans le dos. */
-  free(area: Area, options?: { ms?: number; yaw?: number; pitch?: number; far?: number }): void;
+  free(area: Area, options?: Freedom): void;
   /** L'histoire reprend la main. */
   take(): void;
   /** Attend que le joueur soit là. Avec un texte, qu'il soit là et qu'il agisse. */
   arrive(where: Vector3, radius: number, text?: string): Promise<void>;
   /** Quelqu'un ouvre la marche, et attend quand on traîne. */
   lead(who: HumanId, path: readonly Vector3[], options?: { speed?: number; gap?: number }): Promise<void>;
-  /** La lanterne : dans sa main gauche, posée quelque part, ou nulle part. */
-  lantern(where: 'hand' | Vector3 | null): void;
+  /** La lanterne : dans sa main gauche, posée quelque part, ou nulle part. `lit` : elle brûle. */
+  lantern(where: 'hand' | Vector3 | null, lit?: boolean): void;
+  /** S'assied à cette place, ou se relève devant elle. La petite ne sait que rester assise. */
+  sit(who: 'brother' | 'mother', where: MarkId, ms?: number): Promise<void>;
+  rise(where: Vector3, ms?: number): Promise<void>;
+  /** Le frère prend la petite dans ses bras, puis la pose là. */
+  lift(ms?: number): Promise<void>;
+  lay(where: Mark, tilt: number, ms?: number): Promise<void>;
   /** Tend le bras de quelqu'un vers un point, ou vers quelqu'un. `null` : le relâche. */
   reach(who: HumanId, side: 'left' | 'right', target: Vector3 | TransformNode | null, ms?: number): void;
   /** Laisse tomber le buste et la tête en avant, de 0 à 1 : la fatigue, le chagrin, le sommeil. */
@@ -131,7 +137,33 @@ export function createStage(kit: Pick<Stage, 'flow' | 'clock' | 'tempo' | 'ui' |
   })) as Record<HumanId, { hips: TransformNode; spine: TransformNode; chest: TransformNode; head: TransformNode; from: number; to: number; at: number; ms: number }>;
   const since = ({ from, to, at, ms }: { from: number; to: number; at: number; ms: number }) => mix(from, to, smoothstep(0, 1, Math.min(1, (flow.now - at) / ms)));
 
+  /** La petite dans les bras de son frère : de 0, là où elle était, à 1. */
+  const arms = { held: false, share: 0, from: new Vector3(), turn: 0 };
+  const cradle = [new TransformNode('cradle-l', kit.lens.camera.getScene()), new TransformNode('cradle-r', kit.lens.camera.getScene())] as const;
+  const lap = new Vector3();
+  /** Couchée en travers de ses avant-bras, la tête du côté de sa main gauche. */
+  const carry = () => {
+    const { sister, brother } = cast, way = heading(brother.root.rotation.y, direction), chest = spot(brother.chest);
+    const turn = brother.root.rotation.y - Math.PI / 2;
+    sister.root.rotation.set(0, arms.turn + wrap(turn - arms.turn) * arms.share, 0);
+    const hips = spot(backs.sister.hips, lap).subtractInPlace(sister.root.position);
+    const x = chest.x + way.x * 0.52, y = chest.y - 0.42, z = chest.z + way.z * 0.52;
+    sister.root.position.set(mix(arms.from.x, x - hips.x, arms.share), mix(arms.from.y, y - hips.y, arms.share), mix(arms.from.z, z - hips.z, arms.share));
+    for (const [i, side] of [1, -1].entries()) cradle[i]!.position.set(x + way.z * 0.42 * side - way.x * 0.04, y - 0.16, z - way.x * 0.42 * side - way.z * 0.04);
+    for (const node of cradle) node.computeWorldMatrix(true);
+  };
+
   const marks = Object.fromEntries(Object.entries(house.marks).map(([id, { position, facing }]) => [id, { position: new Vector3(position.x, position.y + floorAt(position.x, position.z), position.z), facing }])) as Record<MarkId, Mark>;
+
+  /** Où sont ses pieds quand il est assis là. */
+  const seated = (who: HumanId, { position, facing }: Mark, clip = 'Sit_Chair_Idle') => {
+    const { root } = cast[who], stood = root.position.clone(), turned = root.rotation.y;
+    stage.place(who, { position, facing }, clip, { seated: true });
+    const found = root.position.clone();
+    root.position.copyFrom(stood);
+    root.rotation.y = turned;
+    return found;
+  };
 
   const stage: Stage = {
     ...kit,
@@ -283,10 +315,65 @@ export function createStage(kit: Pick<Stage, 'flow' | 'clock' | 'tempo' | 'ui' |
       const walk = stroll.lead(who, path, options);
       await flow.until(() => walk.done);
     },
-    lantern(where) {
+    async sit(who, where, ms = 1000) {
+      const mark = marks[where], { root } = cast[who], from = root.position.clone(), start = root.rotation.y;
+      const goal = seated(who, mark), down = who === 'brother' ? 'Sit_Chair_Down' : 'Sit_Chair_StandUp', long = cast[who].duration(down);
+      stage.rustle(0.6);
+      cast[who].play('Idle', { loop: true, fadeMs: 0 });
+      await flow.over(ms, k => {
+        // Leur mère n'a que le geste de se lever : on le joue à l'envers.
+        cast[who].hold(down, long * (who === 'brother' ? k : 1 - k), 180);
+        const t = smoothstep(0, 0.75, k);
+        Vector3.LerpToRef(from, goal, t, root.position);
+        root.rotation.y = start + wrap(mark.facing - start) * smoothstep(0, 0.5, k);
+      });
+      cast[who].play('Sit_Chair_Idle', { loop: true, fadeMs: 260 });
+    },
+    async rise(where, ms = 900) {
+      const { root } = cast.brother, from = root.position.clone(), long = cast.brother.duration('Sit_Chair_StandUp');
+      stage.rustle(0.6);
+      await flow.over(ms, k => {
+        cast.brother.hold('Sit_Chair_StandUp', long * k, 180);
+        Vector3.LerpToRef(from, where, smoothstep(0.2, 1, k), root.position);
+      });
+      cast.brother.play('Idle', { loop: true, fadeMs: 260 });
+    },
+    async lift(ms = 900) {
+      const { sister } = cast;
+      stage.rustle();
+      arms.from.copyFrom(sister.root.position);
+      arms.turn = sister.root.rotation.y;
+      stage.slump('sister', 0, ms * 0.5);
+      for (const side of ['left', 'right'] as const) stage.reach('sister', side, null, ms * 0.5);
+      sister.play('Lie_Idle', { loop: true, fadeMs: ms * 0.7 });
+      arms.held = true;
+      stroll.burden = 'sister';
+      for (const [i, side] of (['left', 'right'] as const).entries()) stage.reach('brother', side, cradle[i]!, ms * 0.6);
+      stage.slump('brother', 0.22, ms);
+      await flow.over(ms, k => {
+        arms.share = smoothstep(0, 1, k);
+      });
+    },
+    async lay({ position, facing }, tilt, ms = 900) {
+      const { root } = cast.sister;
+      arms.held = false;
+      stroll.burden = null;
+      const from = root.position.clone(), start = root.rotation.y;
+      stage.rustle();
+      stage.slump('brother', 0.6, ms * 0.6);
+      await flow.over(ms, k => {
+        const t = smoothstep(0, 1, k);
+        Vector3.LerpToRef(from, position, t, root.position);
+        root.rotation.set(tilt * t, start + wrap(facing - start) * t, 0);
+      });
+      for (const side of ['left', 'right'] as const) stage.reach('brother', side, null, 500);
+      stage.slump('brother', 0, 700);
+    },
+    lantern(where, lit = where !== null) {
       held = where === 'hand';
       lamp.root.setEnabled(where !== null);
-      house.setLantern(where === null ? null : lamp.glow);
+      lamp.meshes[1]!.setEnabled(lit);
+      house.setLantern(lit ? lamp.glow : null);
       if (where instanceof Vector3) lamp.stand(where.x, where.y, where.z, 0.4);
     },
     reach(who, side, target, ms = 420) {
@@ -334,6 +421,8 @@ export function createStage(kit: Pick<Stage, 'flow' | 'clock' | 'tempo' | 'ui' |
       for (const id of people) {
         if (!cast[id].root.isEnabled()) continue;
         cast[id].update(dt, nowMs);
+        stroll.stride(id, dt * 0.001);
+        if (id === 'brother' && arms.held) carry();
         const back = backs[id];
         const heavy = since(back);
         if (heavy > 0) {
@@ -349,7 +438,6 @@ export function createStage(kit: Pick<Stage, 'flow' | 'clock' | 'tempo' | 'ui' |
           reachFor(reach.limb, reach.target, reach.amount);
         }
       }
-      stroll.stride(dt * 0.001);
       if (held) {
         const walker = stroll.walkers.brother;
         // Quand l'histoire le dirige, la marche ne sait pas où il regarde.
@@ -366,6 +454,7 @@ export function createStage(kit: Pick<Stage, 'flow' | 'clock' | 'tempo' | 'ui' |
       kit.streaks.clear();
       stroll.clear();
       stage.lantern(null);
+      arms.held = false;
       ui.clear();
       presses = speaking = 0;
       awaited = null;
