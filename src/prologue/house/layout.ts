@@ -26,7 +26,7 @@ export const TIES = [-3.05, 0, 3.05] as const;
 
 export const TABLE = { x: 0, z: -0.65, halfX: 1.05, halfZ: 0.62, top: 1.09 } as const;
 /** Là où la table finit la nuit, renversée contre le mur ouest. */
-export const WRECK = { x: -3.55, z: -1.35 } as const;
+export const WRECK = { x: -3.55, z: -1.5 } as const;
 export const SEAT = 0.65;
 /** Bougie de la table : pied de la flamme. */
 export const CANDLE = new Vector3(0.16, 1.56, -0.62);

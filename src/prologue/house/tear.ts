@@ -65,9 +65,9 @@ function plan(): Map<number, Motion> {
   set('racksWest', [-1.5, 3.0, -2.35], [[0.44, [0, 0, 0], [0, 0, 0.02]], [0.58, [-1.3, -2.86, 0.1], [1.45, 0.35, 0], 1, 'fall']]);
   set('racksSouth', [1.5, 3.0, 2.8], [[0.5, [0, 0, 0], [0, 0, 0.04]], [0.64, [0.35, -2.86, 0.35], [-1.48, 0.08, 0], 1, 'fall']]);
 
-  // La table est balayée vers le mur ouest, les sièges avec elle.
+  // La table est balayée vers le mur ouest, deux pieds cassés : elle reste basse, la caméra passe au-dessus.
   const swept = [WRECK.x - TABLE.x, 0.63, WRECK.z - TABLE.z] as const;
-  set('table', [TABLE.x, 0.5, TABLE.z], [[0.48, [0, 0, 0], [0, 0, 0]], [0.56, [swept[0] * 0.45, 0.42, swept[2] * 0.4], [0.1, 0.5, 0.6], 1, 'throw'], [0.65, [swept[0], swept[1] - 0.34, swept[2]], [0.06, 1.35, 1.35], 1, 'fall']]);
+  set('table', [TABLE.x, 0.5, TABLE.z], [[0.48, [0, 0, 0], [0, 0, 0]], [0.56, [swept[0] * 0.45, 0.42, swept[2] * 0.4], [0.1, 0.5, 0.6], 1, 'throw'], [0.65, [swept[0], -0.3, swept[2] - 0.35], [0.08, 1.3, 0.5], 1, 'fall']]);
   set('plates', [TABLE.x, TABLE.top, TABLE.z], [[0.48, [0, 0, 0], [0, 0, 0]], [0.55, [-1.4, 0.3, -0.4], [0.6, 0.4, 1], 0.8, 'throw'], [0.62, [-2.6, -TABLE.top - 0.3, -0.7], [1, 0.8, 2], 0, 'fall']]);
   set('chairBrother', [-1.52, SEAT * 0.6, -0.65], [[0.47, [0, 0, 0], [0, 0, 0]], [0.55, [-0.9, 0.5, -0.9], [0.4, 0.9, 0.9], 1, 'throw'], [0.63, [-1.0, -0.08, -2.0], [0.1, 1.3, 1.52], 1, 'fall']]);
   set('chairSister', [1.52, SEAT * 0.6, -0.65], [[0.5, [0, 0, 0], [0, 0, 0]], [0.57, [0.9, 0.4, -0.6], [-0.3, -0.7, -0.8], 1, 'throw'], [0.65, [1.62, -0.08, -1.0], [-0.1, -1.1, -1.5], 1, 'fall']]);

@@ -97,6 +97,8 @@ La violence se devine, elle ne se montre pas : ni sang, ni coup visible sur la m
 
 - **Places :** dans `src/prologue/house/layout.ts`. `bed` : debout à côté du lit. `stick` : là où le bâton est posé. `grave` : debout devant la tombe.
 - **Le soir commence volets ouverts, bougie éteinte :** c'est l'histoire qui ferme et qui allume.
+- **La nuit,** l'âtre se renverse quand le toit part : le feu au sol éclaire en chaud, la lune en froid. Il monte avec `tearRoof`. Avant, les braises et trois lames de lune par les volets suffisent à lire un visage.
+- **Caméra au-delà d'un mur :** `setCut` retire le mur et tout ce qui y tient.
 - **Tout ce qui bouge** partage un squelette, un os par morceau. Les trajets sont dans `tear.ts`.
 - **Lumière et couleurs de chaque heure :** `moods.ts`. Quatre lumières, toujours les mêmes : changer d'heure ne prépare aucun programme.
 - **Matières :** `node scripts/textures.mjs house`, à partir de `art/paint/house.ts`.
@@ -104,7 +106,7 @@ La violence se devine, elle ne se montre pas : ni sang, ni coup visible sur la m
 
 | Par image, sans les ombres | Limite | Aujourd'hui |
 | --- | --- | --- |
-| Triangles | 45 000 | 44 400 |
+| Triangles | 45 000 | 44 990 |
 | Dessins | 34 | 24 |
 | Matières | 12 | 10 |
 
