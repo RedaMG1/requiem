@@ -7,7 +7,7 @@ const LIMITS = { draws: 130, triangles: 220_000, jsMedian: 6, jsP95: 9, swapMs: 
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--js-flags=--expose-gc', '--enable-precise-memory-info'] });
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 page.on('pageerror', e => console.log('ERREUR', e.message));
-await page.goto(`${base}/map.html`); await page.waitForSelector('body[data-ready=yes]', { timeout: 150_000 });
+await page.goto(`${base}/map.html?carte`); await page.waitForSelector('body[data-ready=yes]', { timeout: 150_000 });
 const result = await page.evaluate(async times => {
   const m = window.map, R = window.requiem, gl = m.engine._gl, tally = { draws: 0, tris: 0, shaders: 0 };
   m.engine.stopRenderLoop(); m.begin(); m.peace();

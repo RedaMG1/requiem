@@ -146,6 +146,11 @@ export async function createActor(scene: Scene, def: ActorDef, made: Weapon | nu
     made.node.parent = hand;
     made.node.rotation.set(0, Math.PI, def.weaponTilt ?? 0);
   }
+  // Un modèle peut porter plusieurs objets dans la main : ici, il n'en tient qu'un.
+  if (def.held) for (const other of body.meshes.filter(m => m !== weapon.blade && m.getTotalVertices() > 0 && m.isDescendantOf(hand))) {
+    body.meshes.splice(body.meshes.indexOf(other), 1);
+    other.dispose();
+  }
   const flesh = body.meshes.filter(m => m.getTotalVertices() > 0 && m !== weapon.blade);
   const armOf = (side: 'l' | 'r'): ArmBones => ({ shoulder: find(`upperarm.${side}`), elbow: find(`lowerarm.${side}`), wrist: find(`wrist.${side}`) });
 

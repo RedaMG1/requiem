@@ -25,13 +25,13 @@ export async function choice(stage: Stage): Promise<void> {
   brother.give('broken');
   for (const one of [brother, sister, mother]) one.feel('fear', 0);
   const way = heading(back);
-  const near = his.position.subtract(way.scale(1.6));
+  const near = his.position.subtract(way.scale(2.7));
   giant.root.position.copyFrom(near);
   giant.root.rotation.set(0, back, 0);
   giant.play('Idle_Combat', { loop: true, fadeMs: 0 });
   giant.crack(0.25);
   giant.update(0, 0);
-  const mask = spot(giant.head);
+  const mask = spot(giant.eyes);
   sister.look(mask);
   mother.look(mask);
   sound.loop('p-wind', 0.4, 400);
@@ -51,7 +51,8 @@ export async function choice(stage: Stage): Promise<void> {
     giant.reach(armOf.mother, over.mother, amount);
     giant.reach(armOf.sister, over.sister, amount);
   });
-  const all = { eye: near.subtract(way.scale(1.7)).addInPlaceFromFloats(0, 3.0, 0).addInPlace(across.scale(0.35)), at: middle.add(new Vector3(0, 1.25, 0)), fov: 1.02 };
+  // Du haut du géant : lui de dos, elles deux au fond, et les deux mains au-dessus.
+  const all = { eye: his.position.subtract(way.scale(1.75)).addInPlaceFromFloats(0, 3.05, 0), at: middle.add(new Vector3(0, 1.35, 0)), fov: 1.0 };
   // D'abord d'en bas : le géant au-dessus d'elles.
   lens.cut({ eye: middle.add(way.scale(1.8)).addInPlaceFromFloats(0, 0.75, 0), at: near.add(new Vector3(0, 4.3, 0)), fov: 1.05 }, 0.08);
   ui.curtain(0, 300);
@@ -73,13 +74,13 @@ export async function choice(stage: Stage): Promise<void> {
   sound.loop('p-heart', 0.75, 200);
   brother.look(null);
   const [known, told, again] = question(answers.meal) as [ReturnType<typeof verdict>, ReturnType<typeof verdict>, ReturnType<typeof verdict>];
-  lens.cut({ eye: mask.add(way.scale(2.5)).addInPlace(across.scale(0.5)).addInPlaceFromFloats(0, -0.6, 0), at: mask.clone(), fov: 0.55 }, 0.05);
+  lens.cut({ eye: mask.add(way.scale(2.6)).addInPlace(across.scale(0.5)).addInPlaceFromFloats(0, -0.75, 0), at: mask.add(new Vector3(0, -0.12, 0)), fov: 0.6 }, 0.05);
   await stage.say(known);
   await stage.say(told);
   lens.cut(portrait(brother, { yaw: 0.25, far: 1.4, fov: 0.5 }), 0.03);
   await stage.say(again);
   lens.cut(all);
-  lens.glide({ eye: all.eye.add(way.scale(0.7)), at: all.at, fov: 0.98 }, 9000);
+  lens.glide({ eye: all.eye.add(way.scale(0.45)), at: all.at, fov: 0.98 }, 9000);
   const order: readonly NightChoice[] = motherLeft ? ['mother', 'sister'] : ['sister', 'mother'];
   const eyes = { mother: spot(mother.eyes), sister: spot(sister.eyes) };
   const night = await stage.ask(order.map(id => ({ id, label: NIGHT.choices[id] })), 'sides', 'Qui sauves-tu ?', leaning => {
@@ -87,7 +88,7 @@ export async function choice(stage: Stage): Promise<void> {
     if (!toward) return;
     // Il se tourne vers elle, et la main au-dessus de l'autre descend.
     brother.look(eyes[toward]);
-    lens.glide({ eye: all.eye.add(way.scale(0.7)), at: Vector3.Lerp(all.at, eyes[toward], 0.34), fov: 0.92 }, 900);
+    lens.glide({ eye: all.eye.add(way.scale(0.45)), at: Vector3.Lerp(all.at, eyes[toward], 0.34), fov: 0.92 }, 900);
     sound.play('move', { volume: 0.6, rate: 0.7 });
   });
   answers.night = night;
@@ -102,9 +103,9 @@ export async function choice(stage: Stage): Promise<void> {
   // Son dernier mot.
   await stage.wait(500);
   giant.look(null);
-  const last = spot(giant.head);
+  const last = spot(giant.eyes);
   const facing = heading(giant.root.rotation.y);
-  lens.cut({ eye: last.add(facing.scale(2.7)).addInPlaceFromFloats(0, -0.5, 0), at: last, fov: 0.55 }, 0.04);
+  lens.cut({ eye: last.add(facing.scale(2.7)).addInPlaceFromFloats(0, -0.7, 0), at: last.add(new Vector3(0, -0.12, 0)), fov: 0.6 }, 0.04);
   await stage.wait(500);
   await stage.say(verdict(answers.meal, night));
   await stage.wait(400);

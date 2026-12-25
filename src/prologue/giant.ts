@@ -1,6 +1,6 @@
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
-import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
+import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
 import { createActor } from '../scene/actor';
 import { createCrown } from '../scene/candles';
@@ -14,7 +14,8 @@ import { reachFor } from './reach';
 /** Le Veilleur, le même qu'en combat, dehors dans la nuit. */
 export interface Giant {
   readonly root: TransformNode;
-  readonly head: TransformNode;
+  /** Le milieu du masque. */
+  readonly eyes: TransformNode;
   readonly chest: TransformNode;
   readonly leftHand: TransformNode;
   readonly rightHand: TransformNode;
@@ -51,11 +52,14 @@ export async function createGiant(scene: Scene): Promise<Giant> {
   const hidden = actor.root;
   let watched: Vector3 | null = null;
   const tip = new Vector3();
+  const eyes = new TransformNode('mask', scene);
+  eyes.parent = actor.head;
+  eyes.position.set(0, 0.36, 0.24);
   const nodes = actor.root.getDescendants(false) as TransformNode[];
   const leftHand = nodes.find(n => n.name === 'hand.l')!;
   return {
     root: actor.root,
-    head: actor.head,
+    eyes,
     chest: actor.chest,
     leftHand,
     rightHand: actor.hand,

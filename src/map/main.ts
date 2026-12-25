@@ -1,10 +1,5 @@
 // @ts-nocheck
-import '@fontsource/im-fell-english/latin-400.css';
-import '@fontsource/alegreya-sans/latin-400.css';
-import '@fontsource/alegreya-sans/latin-500.css';
-import '@fontsource/alegreya-sans/latin-700.css';
 import { TargetCamera } from '@babylonjs/core/Cameras/targetCamera';
-import { Engine } from '@babylonjs/core/Engines/engine';
 import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
 import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight';
 import { PointLight } from '@babylonjs/core/Lights/pointLight';
@@ -16,7 +11,6 @@ import { Viewport } from '@babylonjs/core/Maths/math.viewport';
 import { WANDERERS } from '../data/foes';
 import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder';
 import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder';
-import { MeshoptCompression } from '@babylonjs/core/Meshes/Compression/meshoptCompression';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import '@babylonjs/core/Rendering/depthRendererSceneComponent';
 import { Scene } from '@babylonjs/core/scene';
@@ -25,12 +19,9 @@ import { createRng } from '../core/rng';
 import { createActor } from '../scene/actor';
 import { createShafts } from '../scene/arena';
 import { frameFov } from '../scene/camera';
-import { wornAlready } from '../scene/costume';
-import { ACTORS, createPipeline } from '../scene/engine';
+import { createPipeline, LEADS } from '../scene/engine';
 import { captureSurroundings, noiseTexture } from '../scene/environment';
-import { createWax } from '../scene/materials';
 import { createQuality, LEVELS, startLevel } from '../scene/quality';
-import { loadSkin, loadWeave } from '../scene/textures';
 import { createHaze, createLights, createSky, createWater, HAZE, WATER_Y } from './nature';
 import { createCut } from './cut';
 import { createFight } from './fight';
@@ -47,15 +38,10 @@ import { createWanderer, createWorld } from './world';
 
 const $ = id => document.getElementById(id);
 const canvas = $('view');
-const touch = matchMedia('(pointer: coarse)').matches;
-if (touch) document.body.classList.add('touch');
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
-async function main() {
-  const engine = new Engine(canvas, false, { powerPreference: 'high-performance', audioEngine: false });
-  const sharp = 1 / Math.min(devicePixelRatio || 1, touch ? 1.35 : 1.5);
-  engine.setHardwareScalingLevel(sharp);
-  MeshoptCompression.Configuration.decoder.url = `${import.meta.env.BASE_URL}lib/meshopt_decoder.js`;
+/** Prépare le lieu et ses combats sur le moteur de la page. `tell` : ce qui se charge en ce moment. `ended` : le Veilleur est tombé. */
+export async function createMap(engine, { touch, sharp, tell, ended }) {
   const scene = new Scene(engine);
   scene.useRightHandedSystem = true; scene.skipPointerMovePicking = true;
   scene.clearColor = new Color4(...HAZE, 1); scene.fogMode = Scene.FOGMODE_EXP2; scene.fogDensity = 0.0062; scene.fogColor = new Color3(...HAZE);
@@ -88,10 +74,7 @@ async function main() {
   beams.unfreezeWorldMatrix(); beams.scaling.set(1.35, 3.25, 2.57); beams.position.set(0, 0, -50); beams.computeWorldMatrix(true); beams.freezeWorldMatrix(); beams.alwaysSelectAsActiveMesh = true;
 
   // --- Le personnage ---
-  const hero = await createActor(scene, { ...ACTORS.duelist, idle: 'Idle', position: new Vector3(0, 0, 44) }, null);
-  // Le même masque et le même velours qu'en combat. La carte graphique partage ces images entre les deux scènes.
-  const [wax, weave] = await Promise.all([loadSkin(scene, 'wax'), loadWeave(scene, 1)]);
-  const [mask] = wornAlready(scene, hero, createWax(scene, wax), weave).meshes; mask.receiveShadows = true; mask.alwaysSelectAsActiveMesh = true;
+  const hero = await createActor(scene, { ...LEADS.brother, idle: 'Idle', position: new Vector3(0, 0, 44) }, null);
   for (const m of hero.weapon.meshes) m.setEnabled(false);
   for (const m of hero.meshes) { m.receiveShadows = true; m.alwaysSelectAsActiveMesh = true; }
   const hand = hero.root.getDescendants(false).find(n => n.name === 'handslot.l');
@@ -220,7 +203,7 @@ async function main() {
     const hero = { x: pos.x, z: pos.z, a: face.value };
     let best = null, near = Infinity;
     for (const f of foes) { const d = Math.hypot(f.x - pos.x, f.z - pos.z); if (d < near && canStrike(f, hero)) { near = d; best = f; } }
-    return best && { kind: 'strike', foe: best, label: isAmbush(best) ? 'Frapper dans le dos' : 'Frapper la première' };
+    return best && { kind: 'strike', foe: best, label: isAmbush(best) ? 'Frapper dans le dos' : 'Frapper le premier' };
   };
   const showOffer = next => {
     if (next?.label === offer?.label) { offer = next; return; }
@@ -281,7 +264,7 @@ async function main() {
     for (const k of [vx, vz, lean, bank, ahead, pace]) k.value = k.speed = 0;
     if (c.kind === 'door' && outcome === 'victory') {
       state.ended = true; playing = false; mode = 'map';
-      $('hint').textContent = 'Le Veilleur est tombé, et le jour entre dans la nef. L’essai s’arrête ici.'; $('go').textContent = 'Recommencer'; $('veil').classList.remove('clear');
+      ended();
       return void cut.shade(0, 700);
     }
     const f = c.foe;
@@ -433,7 +416,7 @@ async function main() {
   // Ce qui n'apparaît que plus tard, sa lame et la lumière des portes, passe une fois devant la carte graphique : rien ne se prépare en plein jeu.
   const later = [world.portal, ...hero.weapon.meshes]; for (const m of later) m.setEnabled(true); world.portal.scaling.x = 0.5;
   scene.render(); await scene.whenReadyAsync(); scene.render(); for (const m of later) m.setEnabled(false);
-  $('hint').textContent = 'Les veilleurs s’éveillent…';
+  tell('Les veilleurs s’éveillent…');
   fight = await createFight(canvas, engine, $('fight'), inside => createStages(inside, world.stuff), outcome => void backToMap(outcome));
   setQuality(quality.level);
   let last = performance.now(), paused = false;
@@ -445,12 +428,12 @@ async function main() {
     if (!paused) update(smoothDt); scene.render();
     if (playing && !paused && mode === 'map' && quality.frame(now, true)) setQuality(quality.level);
   };
-  engine.runRenderLoop(() => frame(performance.now()));
-  let resizing; new ResizeObserver(() => { clearTimeout(resizing); resizing = setTimeout(() => { engine.resize(); quality.settle(); }, 120); }).observe(canvas);
-  document.addEventListener('visibilitychange', () => { fight.sleep(document.hidden); if (document.hidden) sound.pause(); else { sound.resume(); quality.settle(); } });
-  $('hint').textContent = touch ? 'Pouce gauche pour marcher, à fond pour courir. Pouce droit pour regarder autour.' : 'ZQSD ou flèches pour marcher, Maj pour courir. La souris pour regarder. Échap libère la souris, M affiche le plan.';
-  $('go').hidden = false; $('tools').hidden = false;
-  $('go').addEventListener('click', () => { if (state.ended) reset(); void sound.start(); void view.capture(); $('veil').classList.add('clear'); playing = true; canvas.focus(); setTimeout(() => say('Rejoins la cathédrale.', 5), 6800); });
+  /** À appeler dans le clic ou l'appui qui fait entrer : le navigateur n'autorise le son et la souris qu'à ce moment-là. */
+  const begin = quiet => {
+    if (state.ended) reset(); void sound.start().then(() => mute(quiet)); void view.capture(); last = performance.now(); playing = true; $('tools').hidden = false; canvas.focus();
+    setTimeout(() => say('Rejoins la cathédrale.', 5), 6800);
+    setTimeout(() => say(touch ? 'Pouce gauche pour marcher, à fond pour courir. Pouce droit pour regarder.' : 'ZQSD ou flèches pour marcher, Maj pour courir. La souris pour regarder.', 7), 12_500);
+  };
   // À la souris, Échap met en pause : le curseur revient, et on règle sa vitesse.
   const pause = on => { paused = on; $('rest').hidden = !on; if (!on) { last = performance.now(); quality.settle(); } };
   view.onChange(on => { if (playing && !touch && !state.ended && mode === 'map') pause(!on); });
@@ -459,8 +442,8 @@ async function main() {
   canvas.addEventListener('click', () => { if (playing && !touch && mode === 'map') void view.capture(); });
   $('act').addEventListener('click', act);
   $('planBtn').addEventListener('click', togglePlan);
-  let quiet = false; $('soundBtn').addEventListener('click', () => { quiet = !quiet; sound.mute(quiet); fight.setSound(!quiet); $('soundBtn').setAttribute('aria-pressed', !quiet); $('soundBtn').textContent = quiet ? 'Son coupé' : 'Son'; });
-  if (import.meta.env.MODE === 'test') Object.assign(window, { map: { get mode() { return mode; }, get cine() { return cine; }, act, possible, strike, caught, pushDoors, peace: () => { safe = 1e9; }, war: () => { safe = 0; }, fight, cut, backToMap, get paused() { return paused; }, engine, scene, camera, update, pos, state, foes, hero, view, look: v => view.look(v[0], v[1]), face: h => { face.value = h; face.speed = 0; }, keys, gait, vx, vz, quality, setQuality, frame, begin: () => { playing = true; intro = 1; $('veil').remove(); }, intro: v => { playing = true; intro = v; }, snap: () => { for (let i = 0; i < 40; i++) update(0.05); } } });
-  document.body.dataset.ready = 'yes';
+  let silent = false; const mute = off => { silent = off; sound.mute(off); fight.setSound(!off); $('soundBtn').setAttribute('aria-pressed', !off); $('soundBtn').textContent = off ? 'Son coupé' : 'Son'; };
+  $('soundBtn').addEventListener('click', () => mute(!silent));
+  if (import.meta.env.MODE === 'test') Object.assign(window, { map: { get mode() { return mode; }, get cine() { return cine; }, act, possible, strike, caught, pushDoors, peace: () => { safe = 1e9; }, war: () => { safe = 0; }, fight, cut, backToMap, get paused() { return paused; }, engine, scene, camera, update, pos, state, foes, hero, view, look: v => view.look(v[0], v[1]), face: h => { face.value = h; face.speed = 0; }, keys, gait, vx, vz, quality, setQuality, frame, begin: () => { playing = true; intro = 1; }, intro: v => { playing = true; intro = v; }, snap: () => { for (let i = 0; i < 40; i++) update(0.05); } } });
+  return { begin, frame, resize: () => quality.settle(), sleep(on) { fight.sleep(on); if (on) sound.pause(); else { sound.resume(); quality.settle(); } } };
 }
-main().catch(e => { console.error(e); $('hint').textContent = 'Ce lieu n’a pas pu s’afficher sur cet appareil.'; });

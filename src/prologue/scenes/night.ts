@@ -98,7 +98,7 @@ export async function night(stage: Stage): Promise<void> {
   giant.root.rotation.set(0, post.facing, 0);
   giant.play('Idle_Combat', { loop: true, fadeMs: 0 });
   giant.update(0, 0);
-  const mask = spot(giant.head);
+  const mask = spot(giant.eyes);
   for (const one of [brother, sister, mother]) one.look(mask);
   const heart = Vector3.Lerp(his.position, post.position, 0.3);
   lens.cut({ eye: ahead(his, -1.5, 0.5).addInPlaceFromFloats(0, 1.0, 0), at: heart.add(new Vector3(0, 5.6, 0)), fov: 1.02 });
@@ -143,7 +143,7 @@ async function fight(stage: Stage): Promise<void> {
   ui.vitals(own, foe);
   ui.pads(true);
   const watch = () => {
-    const eyes = spot(giant.head);
+    const eyes = spot(giant.eyes);
     for (const one of [brother, sister, mother]) one.look(eyes);
     giant.look(spot(brother.eyes));
   };
