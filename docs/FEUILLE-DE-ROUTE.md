@@ -11,6 +11,7 @@ Mise à jour le 25/12/2026.
 - [x] Contre-attaque, et choix entre parade et esquive
 - [x] Une touche par action à son tour, comme dans Clair Obscur : plus besoin de la souris
 - [x] La Duelliste d'Astra et ses attaques animées d'un seul tenant
+- [x] Personnages plus réalistes : tissus, acier, masques sculptés, vraies mains
 - [ ] En pause : animations du Veilleur, du Colosse et de la Mage, quatre retouches sur la Duelliste
 
 **Étape 2, à l'essai : une carte à explorer.** Sur la branche `essai-map`, tout est dans `CARTE.md`.

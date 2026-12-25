@@ -1,7 +1,11 @@
 /** Calcul du tissu, sans Babylon : des tableaux de nombres, et rien d'alloué d'une image à l'autre. */
 
-export const SEGMENTS = 56;
+export const SEGMENTS = 52;
 export const SLEEVE_SEGMENTS = 16;
+/** Lignes en plus au bord du tissu : l'ourlet rentre à l'intérieur, et lui donne une épaisseur. */
+export const TURNED = { robe: 2, sleeve: 3 };
+/** Jusqu'où la doublure remonte dans la manche, ligne après ligne. */
+const TURNED_UP = [0, 0.05, 0.32];
 
 export interface RobeShape {
   /** Rayons le long de la robe, du col à l'ourlet, en unités du personnage. */
@@ -20,6 +24,8 @@ export interface SleeveShape {
   radii: readonly number[];
   /** Tombant de la manche, en rayons du poignet. */
   droop: number;
+  /** Où elle s'arrête : 1 au poignet, 0,5 au coude. */
+  end?: number;
 }
 
 interface Point {
@@ -51,6 +57,8 @@ export interface Pose {
 export interface ClothGrid {
   readonly positions: Float32Array;
   readonly normals: Float32Array;
+  /** Lumière qui arrive à chaque point, de 0 à 1 : l'ombre des plis, du manteau et de l'intérieur. Ne change jamais. */
+  readonly shades: Float32Array;
   readonly indices: number[];
   /** Lignes et colonnes de chaque pièce, dans l'ordre : robes, puis manches. */
   readonly pieces: readonly { first: number; rows: number; columns: number }[];
@@ -62,6 +70,18 @@ const DAMPING = 0.72;
 const UP: Point = { x: 0, y: 1, z: 0 };
 
 const circle = (count: number, f: (angle: number) => number) => Float32Array.from({ length: count + 1 }, (_, s) => f(((s % count) / count) * Math.PI * 2));
+
+const between = (from: number, to: number, value: number) => {
+  const t = Math.min(1, Math.max(0, (value - from) / (to - from)));
+  return t * t * (3 - 2 * t);
+};
+
+/** Un pli de drap autour du corps, de -1 au creux à 1 sur l'arête : arêtes rondes, creux étroits, et jamais deux pareils. */
+const pleat = (folds: number, phase: number) => (a: number) => {
+  const wave = Math.cos(a * folds + phase + Math.sin(a * 2 + phase) * 1.2 + Math.sin(a * 3 - phase) * 0.7);
+  const depth = 0.72 + 0.28 * Math.sin(a * 2 + phase * 1.7);
+  return (2 * ((1 + wave) / 2) ** 0.62 - 1) * depth;
+};
 
 /** Normales d'une grille cylindrique, par différences entre voisins. */
 function gridNormals(p: Float32Array, n: Float32Array, first: number, rows: number, columns: number): void {
@@ -94,10 +114,11 @@ export function createClothGrid(robes: readonly RobeShape[], sleeves: readonly S
     pieces.push({ first: count, rows, columns });
     count += rows * columns;
   };
-  for (const { profile } of robes) addPiece(profile.length, SEGMENTS + 1);
-  for (const { radii } of sleeves) addPiece(radii.length, SLEEVE_SEGMENTS + 1);
+  for (const { profile } of robes) addPiece(profile.length + TURNED.robe, SEGMENTS + 1);
+  for (const { radii } of sleeves) addPiece(radii.length + TURNED.sleeve, SLEEVE_SEGMENTS + 1);
   const positions = new Float32Array(count * 3);
   const normals = new Float32Array(count * 3);
+  const shades = new Float32Array(count);
   const indices: number[] = [];
   for (const { first, rows, columns } of pieces) {
     for (let r = 0; r < rows - 1; r++) {
@@ -111,7 +132,7 @@ export function createClothGrid(robes: readonly RobeShape[], sleeves: readonly S
 
   const sin = circle(SEGMENTS, Math.sin), cos = circle(SEGMENTS, Math.cos);
   const sin3 = circle(SEGMENTS, a => Math.sin(a * 3)), cos3 = circle(SEGMENTS, a => Math.cos(a * 3));
-  const creases = robes.map(({ folds }) => circle(SEGMENTS, a => Math.cos(a * folds + phase + Math.sin(a * 2 + phase) * 0.9)));
+  const creases = robes.map(({ folds }) => circle(SEGMENTS, pleat(folds, phase)));
   const sleeveSin = circle(SLEEVE_SEGMENTS, Math.sin), sleeveCos = circle(SLEEVE_SEGMENTS, Math.cos);
 
   /** Centre et vitesse de chaque anneau : un ressort amorti, plus lent vers l'ourlet. */
@@ -119,6 +140,30 @@ export function createClothGrid(robes: readonly RobeShape[], sleeves: readonly S
   /** Balancement des manches, en retard sur les poignets. */
   const cuffs = sleeves.map(() => ({ x: 0, y: 0, z: 0 }));
   let settled = false;
+
+  robes.forEach(({ profile, length }, index) => {
+    // La pèlerine couvre le haut de la robe, et jette son ombre juste en dessous.
+    const cover = index === 0 ? (robes[1]?.length ?? 0) : 0;
+    const { first, rows } = pieces[index]!;
+    for (let r = 0; r < rows; r++) {
+      const down = (Math.min(r, profile.length - 1) / (profile.length - 1)) * length;
+      const inner = r >= profile.length;
+      const sheltered = cover > 0 ? 0.28 + 0.72 * between(cover, cover + 0.14, down) : 1;
+      for (let s = 0; s <= SEGMENTS; s++) {
+        const hollow = (1 - creases[index]![s]!) / 2;
+        shades[first + r * (SEGMENTS + 1) + s] = inner ? 0.22 / (r - profile.length + 1) : sheltered * (1 - 0.62 * hollow * Math.min(1, down * 1.3)) * (1 - 0.25 * between(0.9, 1, down));
+      }
+    }
+  });
+  sleeves.forEach(({ radii }, index) => {
+    const { first, rows } = pieces[robes.length + index]!;
+    for (let r = 0; r < rows; r++) {
+      const inner = r - radii.length;
+      for (let s = 0; s <= SLEEVE_SEGMENTS; s++) {
+        shades[first + r * (SLEEVE_SEGMENTS + 1) + s] = inner >= 0 ? [0.3, 0.12, 0.03][inner]! : (0.5 + 0.5 * between(0, 0.35, r / (radii.length - 1))) * (0.82 - 0.18 * sleeveCos[s]!);
+      }
+    }
+  });
 
   const drape = (index: number, pose: Pose, dtMs: number, nowMs: number) => {
     const shape = robes[index]!;
@@ -133,14 +178,26 @@ export function createClothGrid(robes: readonly RobeShape[], sleeves: readonly S
     const dt = dtMs / 1000;
     let at = first * 3;
     for (let r = 0; r < rows; r++) {
-      const down = (r / (rows - 1)) * shape.length;
+      const last = shape.profile.length - 1;
+      if (r === last + 1) {
+        // L'envers commence exactement là où l'endroit finit.
+        const row = (SEGMENTS + 1) * 3;
+        positions.copyWithin(at, at - row, at);
+        at += row;
+        continue;
+      }
+      // Passé l'ourlet, le tissu rentre et remonte un peu à l'intérieur.
+      const turned = r > last + 1;
+      const down = Math.min(1, r / last) * shape.length - (turned ? 0.06 : 0);
       // Le tissu tombe droit depuis le torse, puis rejoint peu à peu l'aplomb des pieds.
       const pull = down * down * 0.65;
       const goalX = topX + (ground.x - topX) * pull;
       const goalZ = topZ + (ground.z - topZ) * pull;
       const y = topY + (ground.y + 0.015 - topY) * down;
-      const ring = rings[index]![r]!;
-      if (settled) {
+      const ring = rings[index]![Math.min(r, last)]!;
+      if (r > last) {
+        // Même anneau que l'ourlet, déjà calculé.
+      } else if (settled) {
         // Ressort implicite : stable même après une longue image.
         // Le col suit le corps presque sans retard : seul le bas du tissu traîne.
         const speed = 12 + 210 * (1 - Math.min(1, down * 1.15)) ** 2.4;
@@ -157,7 +214,7 @@ export function createClothGrid(robes: readonly RobeShape[], sleeves: readonly S
         ring.x = goalX;
         ring.z = goalZ;
       }
-      const radius = shape.profile[r]! * scale;
+      const radius = shape.profile[Math.min(r, last)]! * scale * (turned ? 0.9 : 1);
       const fold = shape.foldDepth * Math.min(1, down * 1.3);
       // Part du torse dans l'orientation de cet anneau : tout au col, plus rien à mi-robe.
       const stiff = cr && cf ? Math.max(0, 1 - down * 1.9) ** 1.5 : 0;
@@ -178,7 +235,7 @@ export function createClothGrid(robes: readonly RobeShape[], sleeves: readonly S
   };
 
   const slip = (index: number, pose: Pose, dtMs: number) => {
-    const { radii, droop } = sleeves[index]!;
+    const { radii, droop, end = 1 } = sleeves[index]!;
     const { first, rows } = pieces[robes.length + index]!;
     const { shoulder, elbow, wrist } = pose.arms[index]!;
     const { scale } = pose;
@@ -187,10 +244,20 @@ export function createClothGrid(robes: readonly RobeShape[], sleeves: readonly S
     cuff.x += (wrist.x - cuff.x) * follow;
     cuff.y += (wrist.y - cuff.y) * follow;
     cuff.z += (wrist.z - cuff.z) * follow;
-    const cuffRadius = radii[rows - 1]! * scale;
+    const last = radii.length - 1;
+    const cuffRadius = radii[last]! * scale;
     let at = first * 3;
     for (let r = 0; r < rows; r++) {
-      const t = r / (rows - 1);
+      // Passé le bord, la manche se retourne et remonte à l'intérieur.
+      const inner = Math.max(0, r - last - 1);
+      if (r === last + 1) {
+        const row = (SLEEVE_SEGMENTS + 1) * 3;
+        positions.copyWithin(at, at - row, at);
+        at += row;
+        continue;
+      }
+      const along01 = Math.min(1, r / last) - TURNED_UP[inner]!;
+      const t = along01 * end;
       // Courbe de Bézier de l'épaule au poignet, tirée vers le coude.
       const a = (1 - t) * (1 - t), b = 2 * t * (1 - t), c = t * t;
       const bendX = 2 * elbow.x - (shoulder.x + wrist.x) / 2, bendY = 2 * elbow.y - (shoulder.y + wrist.y) / 2, bendZ = 2 * elbow.z - (shoulder.z + wrist.z) / 2;
@@ -207,8 +274,9 @@ export function createClothGrid(robes: readonly RobeShape[], sleeves: readonly S
       const flat = Math.hypot(dx, dy, dz);
       if (flat > 1e-3) { dx /= flat; dy /= flat; dz /= flat; } else { dx = 0; dy = 0; dz = 1; }
       const sx = dy * tz - dz * ty, sy = dz * tx - dx * tz, sz = dx * ty - dy * tx;
-      const radius = radii[r]! * scale;
-      const hang = droop * cuffRadius * t * t;
+      const place = Math.min(last, along01 * last), low01 = Math.floor(place);
+      const radius = (radii[low01]! + ((radii[low01 + 1] ?? radii[low01]!) - radii[low01]!) * (place - low01)) * scale * (inner > 0 ? 0.88 : 1);
+      const hang = droop * cuffRadius * along01 * along01 * (inner > 0 ? 0.86 : 1);
       const lagX = (cuff.x - wrist.x) * 0.5 * t, lagY = (cuff.y - wrist.y) * 0.5 * t, lagZ = (cuff.z - wrist.z) * 0.5 * t;
       for (let s = 0; s <= SLEEVE_SEGMENTS; s++) {
         const low = sleeveCos[s]!, side = sleeveSin[s]!;
@@ -225,6 +293,7 @@ export function createClothGrid(robes: readonly RobeShape[], sleeves: readonly S
   return {
     positions,
     normals,
+    shades,
     indices,
     pieces,
     update(pose, dtMs, nowMs) {

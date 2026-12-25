@@ -21,13 +21,28 @@ TypeScript, Babylon.js 9 pour la 3D, React 19 pour l'interface, Vite, Vitest et 
 
 | Par image | Limite | Aujourd'hui |
 | --- | --- | --- |
-| Dessins, au pire moment | 90 | 81 |
-| Triangles, médiane | 150 000 | 137 000 |
-| Mémoire jetée, médiane | 150 Ko | 79 Ko |
+| Dessins, au pire moment | 90 | 84 |
+| Triangles, médiane | 150 000 | 136 000 |
+| Mémoire jetée, médiane | 150 Ko | 82 Ko |
 | Calcul, médiane | 5,9 ms | 1,7 ms |
 | Programmes graphiques créés en combat | 0 | 0 |
 
 Les mesures se font avec `scripts/perf`. Elles ne disent pas la fluidité sur un vrai PC : pour ça, touche **T** en jeu.
+
+## Matières des personnages
+
+Peintes une fois pour toutes par `node scripts/textures.mjs`, à partir de `art/paint`, dans `public/textures` : 1 Mo en tout. Le jeu ne fait que les lire.
+
+| Matière | Sert à | Taille |
+| --- | --- | --- |
+| `cloth` | Robes, pèlerines, manches, mailles, capuche, chapeau. Les zones sont dans `src/scene/atlas.ts` | 2 048, relief en 1 024 |
+| `iron` | Armures et armes | 512, se répète |
+| `wax` | Masques, larmes, mains du Veilleur | 512, se répète |
+| `weave` | Trame du tissu vue de près, coupée sur les appareils lents | 256, se répète |
+
+- Un nouveau costume prend une zone de l'image existante, ou réutilise ces matières. **Pas une image par personnage.**
+- L'ombre des plis est calculée une fois, au chargement, et portée par les points du tissu : elle ne coûte rien ensuite.
+- Les avant-bras et les mains viennent du modèle de la Duelliste (`scripts/hands.mjs`), pour tous.
 
 ## Avant de pousser une version
 

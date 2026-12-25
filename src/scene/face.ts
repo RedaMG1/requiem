@@ -1,10 +1,12 @@
 import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
+import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder';
 import { CreateTube } from '@babylonjs/core/Meshes/Builders/tubeBuilder';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import type { Scene } from '@babylonjs/core/scene';
+import { shadeMesh } from './materials';
 
 /** Demi-axes et centre de l'ovale du visage, dans le repère de la tête. */
 const HALF = { x: 0.39, y: 0.63, z: 0.25 };
@@ -39,7 +41,23 @@ export function faceDepth(x: number, y: number): number {
   return CENTER.z + HALF.z * Math.sqrt(Math.max(0, 1 - (x / HALF.x) ** 2 - (v / HALF.y) ** 2)) + bump(x, v);
 }
 
-export function sculptFace(scene: Scene, segments: number): Mesh {
+/** Le même relief, étalé : ce qui est plus bas que lui est un creux, où la lumière entre mal. */
+const around = (x: number, y: number) =>
+  RELIEF.reduce((sum, [cx, cy, w, h, amount]) => {
+    const [wide, tall] = [w * 1.9, h * 1.9];
+    const weight = amount * ((w * h) / (wide * tall));
+    return (cx === 0 ? [0] : [cx, -cx]).reduce((s, c) => s + weight * Math.exp(-(((x - c) / wide) ** 2) - ((y - cy) / tall) ** 2), sum);
+  }, 0);
+
+/** Lumière reçue par le visage au point (x, y), de 0 à 1. */
+const faceShade = (x: number, y: number) => {
+  const v = y - CENTER.y;
+  const edge = Math.min(1, (x / HALF.x) ** 2 + (v / HALF.y) ** 2);
+  return Math.min(1.12, Math.max(0.2, 0.98 + (bump(x, v) - around(x, v)) * 11)) * (1 - 0.55 * edge ** 3);
+};
+
+/** `segments` : finesse du modelé. `lips` : fard des lèvres. L'arrière, caché par la coiffe, n'existe pas. */
+export function sculptFace(scene: Scene, segments: number, lips = Color3.White()): Mesh {
   const face = CreateSphere('face', { diameter: 2, segments, updatable: true }, scene);
   const positions = face.getVerticesData(VertexBuffer.PositionKind)!;
   for (let i = 0; i < positions.length; i += 3) {
@@ -50,11 +68,22 @@ export function sculptFace(scene: Scene, segments: number): Mesh {
     positions[i + 1] = v + CENTER.y;
     positions[i + 2] = CENTER.z + front * HALF.z + bump(x, v) * Math.min(1, Math.max(0, front * 2.2));
   }
+  const indices = face.getIndices()!;
+  const front: number[] = [];
+  for (let t = 0; t < indices.length; t += 3) {
+    const corners = [indices[t]!, indices[t + 1]!, indices[t + 2]!];
+    if (corners.some(i => positions[i * 3 + 2]! > CENTER.z - 0.02)) front.push(...corners);
+  }
+  face.setIndices(front);
   const normals: number[] = [];
-  VertexData.ComputeNormals(positions, face.getIndices(), normals);
+  VertexData.ComputeNormals(positions, front, normals);
   face.updateVerticesData(VertexBuffer.PositionKind, positions);
   face.updateVerticesData(VertexBuffer.NormalKind, normals);
-  return face;
+  return shadeMesh(face, (x, y) => {
+    const v = y - CENTER.y;
+    const made = Math.min(1, 1.6 * Math.exp(-((x / 0.085) ** 4) - (((v + 0.274) / 0.05) ** 4)));
+    return Color3.Lerp(Color3.White(), lips, made).scale(faceShade(x, y));
+  });
 }
 
 /** Trait posé sur la surface du visage. `radius` reçoit la progression de 0 à 1. */
@@ -80,10 +109,26 @@ export function faceLines(scene: Scene): Mesh[] {
   return [lash(1), lash(-1), mouth];
 }
 
+/** Yeux ouverts d'un masque : deux amandes sombres, le trait des cils au-dessus, et deux sourcils fins. */
+export function openEyes(scene: Scene): Mesh[] {
+  return [1, -1].flatMap(side => {
+    const arc = (y: number, bend: number, half: number, radius: (t: number) => number) =>
+      traceOnFace(scene, steps(12).map(t => {
+        const u = t * 2 - 1;
+        return [side * (0.158 + u * half), CENTER.y + y + bend * (1 - u * u) + u * 0.014] as const;
+      }), radius);
+    return [
+      arc(0.088, 0.004, 0.078, t => 0.004 + 0.026 * Math.sin(Math.PI * t) ** 0.8),
+      arc(0.092, 0.032, 0.098, t => 0.002 + 0.006 * Math.sin(Math.PI * t)),
+      arc(0.21, 0.03, 0.11, t => 0.001 + 0.0055 * Math.sin(Math.PI * t)),
+    ];
+  });
+}
+
 /** Coulée de cire depuis l'œil, qui finit en goutte. */
 export function waxTear(scene: Scene, x: number, length: number, width: number): Mesh {
   const top = CENTER.y + 0.05;
   const drift = x * 0.12;
   return traceOnFace(scene, steps(18).map(t => [x + drift * Math.sin(t * 2.4), top - length * t] as const),
-    t => width * (t > 0.86 ? 1 + 0.75 * Math.sin(((t - 0.86) / 0.14) * Math.PI * 0.8) : 0.55 + 0.45 * t), width * 0.2);
+    t => width * (t > 0.84 ? Math.max(0.12, 1.5 * Math.sqrt(Math.max(0, 1 - ((t - 0.92) / 0.08) ** 2)), 1 - (t - 0.84) * 6) : 0.5 + 0.5 * t), width * 0.2);
 }

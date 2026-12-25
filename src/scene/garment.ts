@@ -5,14 +5,15 @@ import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
-import type { ActorId } from '../core/types';
-import { createClothGrid, type ClothGrid, type Pose, type RobeShape, type SleeveShape } from './cloth';
-import { clothUv, type ClothPart } from './clothPaint';
+import { clothRegion, regionUv, sharedRegion, type ClothPart, type Dressed } from './atlas';
+import { createClothGrid, TURNED, type ClothGrid, type Pose, type RobeShape, type SleeveShape } from './cloth';
 
 export interface Clothes {
   robe: RobeShape;
   mantle: RobeShape;
   sleeve: SleeveShape;
+  /** Des manches de mailles au lieu d'étoffe. */
+  mail?: boolean;
 }
 
 export interface ArmBones {
@@ -40,7 +41,7 @@ export class Garment {
   private readonly chestRight = new Vector3();
   private readonly chestFront = new Vector3();
 
-  constructor(scene: Scene, id: ActorId, clothes: Clothes, private readonly bones: BodyBones, material: Material, phase: number) {
+  constructor(scene: Scene, id: Dressed, clothes: Clothes, private readonly bones: BodyBones, material: Material, phase: number) {
     this.cloth = createClothGrid([clothes.robe, clothes.mantle], [clothes.sleeve, clothes.sleeve], phase);
     this.pose = {
       scale: bones.root.scaling.x,
@@ -58,14 +59,22 @@ export class Garment {
     };
     const parts: ClothPart[] = ['robe', 'mantle', 'sleeve', 'sleeve'];
     const uvs: number[] = [];
+    const lining = clothRegion(id, 'lining');
     this.cloth.pieces.forEach(({ rows, columns }, i) => {
-      for (let r = 0; r < rows; r++) for (let s = 0; s < columns; s++) uvs.push(...clothUv(id, parts[i]!, s / (columns - 1), r / (rows - 1)));
+      const part = parts[i]!;
+      const region = part === 'sleeve' && clothes.mail ? sharedRegion('mail') : clothRegion(id, part);
+      const turned = part === 'sleeve' ? TURNED.sleeve : TURNED.robe;
+      const outer = rows - turned;
+      for (let r = 0; r < rows; r++) {
+        for (let s = 0; s < columns; s++) uvs.push(...(r < outer ? regionUv(region, s / (columns - 1), r / (outer - 1)) : regionUv(lining, s / (columns - 1), 0.7)));
+      }
     });
     this.mesh = new Mesh(`${id}-garment`, scene);
     const data = new VertexData();
     data.positions = this.cloth.positions;
     data.normals = this.cloth.normals;
     data.uvs = uvs;
+    data.colors = Float32Array.from({ length: this.cloth.shades.length * 4 }, (_, i) => (i % 4 === 3 ? 1 : this.cloth.shades[i >> 2]!));
     data.indices = this.cloth.indices;
     data.applyToMesh(this.mesh, true);
     this.mesh.material = material;

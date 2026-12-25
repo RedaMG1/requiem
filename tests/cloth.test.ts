@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
-import { createClothGrid, SEGMENTS, type Pose } from '../src/scene/cloth';
+import { createClothGrid, SEGMENTS, SLEEVE_SEGMENTS, TURNED, type Pose } from '../src/scene/cloth';
 
 const robe = { profile: [0.12, 0.24, 0.27, 0.3, 0.4, 0.55], depth: 0.86, folds: 9, foldDepth: 0.13, length: 1, collar: 0.34 };
 const sleeve = { radii: [0.09, 0.12, 0.15, 0.2], droop: 1.2 };
@@ -75,9 +75,35 @@ describe('tissu', () => {
   test('la manche pend sous le poignet', () => {
     const cloth = make();
     cloth.update(pose(), 16, 0);
-    const start = 2 * robe.profile.length * (SEGMENTS + 1) * 3;
+    const start = 2 * (robe.profile.length + TURNED.robe) * (SEGMENTS + 1) * 3;
     let lowest = Infinity;
     for (let i = start + 1; i < cloth.positions.length; i += 3) lowest = Math.min(lowest, cloth.positions[i]!);
     expect(lowest).toBeLessThan(1 - 0.25);
+  });
+  test('l’ourlet rentre à l’intérieur : le tissu a une épaisseur', () => {
+    const cloth = make();
+    cloth.update(pose(), 16, 0);
+    const width = (row: number) => Math.max(...Array.from({ length: SEGMENTS }, (_, s) => Math.hypot(cloth.positions[(row * (SEGMENTS + 1) + s) * 3]!, cloth.positions[(row * (SEGMENTS + 1) + s) * 3 + 2]!)));
+    const hem = robe.profile.length - 1;
+    expect(width(hem + 1)).toBeCloseTo(width(hem), 5);
+    expect(width(hem + 2)).toBeLessThan(width(hem) * 0.95);
+  });
+  test('une manche courte s’arrête avant le poignet', () => {
+    const reach = (end: number) => {
+      const cloth = createClothGrid([], [{ ...sleeve, droop: 0, end }], 0);
+      cloth.update(pose(), 16, 0);
+      return cloth.positions[(sleeve.radii.length - 1) * (SLEEVE_SEGMENTS + 1) * 3 + 2]!;
+    };
+    expect(reach(1)).toBeCloseTo(0.5, 1);
+    expect(reach(0.6)).toBeLessThan(0.3);
+  });
+  test('la lumière entre mal dans les plis, sous la pèlerine et à l’intérieur', () => {
+    const cloth = make();
+    const row = (r: number) => [...cloth.shades.slice(r * (SEGMENTS + 1), (r + 1) * (SEGMENTS + 1))];
+    const mean = (r: number) => row(r).reduce((sum, value) => sum + value, 0) / (SEGMENTS + 1);
+    expect(cloth.shades.every(value => value >= 0 && value <= 1)).toBe(true);
+    expect(Math.min(...row(3))).toBeLessThan(Math.max(...row(3)) * 0.7);
+    expect(mean(1)).toBeLessThan(mean(3) * 0.6);
+    expect(mean(robe.profile.length + 1)).toBeLessThan(mean(3) * 0.5);
   });
 });

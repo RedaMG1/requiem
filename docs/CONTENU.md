@@ -12,6 +12,7 @@ Ce qui existe, ce qui manque, et comment en ajouter.
 | Coups de boss | 6 | Taillade, Enchaînement, Onde, Fauche, Saignée, Fureur |
 | Lieux | 1 | La cathédrale aux cent bougies |
 | Musiques | 3 intensités | Titre et calme, combat, colère |
+| Matières de personnages | 4 | Étoffes, acier, porcelaine, trame. Peintes par `scripts/textures.mjs` |
 | Sons | 42 | Tous fabriqués par `scripts/make-sounds.mjs` |
 | Modes | 2 | Combat et entraînement |
 | Niveaux | 3 | Histoire, Normal, Maître |
