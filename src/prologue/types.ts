@@ -58,6 +58,8 @@ export type Held = 'sword' | 'broken' | 'stick' | null;
 export interface Human {
   readonly root: TransformNode;
   readonly head: TransformNode;
+  /** Un point entre les deux yeux, accroché à la tête : pour les gros plans, et pour se regarder. */
+  readonly eyes: TransformNode;
   readonly chest: TransformNode;
   readonly rightHand: TransformNode;
   readonly leftHand: TransformNode;
@@ -71,6 +73,8 @@ export interface Human {
   feel(expression: Expression, ms?: number): void;
   /** La bouche bouge tant qu'il parle. */
   talk(on: boolean): void;
+  /** Ferme les yeux doucement et les garde fermés. Le clignement s'arrête pendant ce temps. */
+  sleep(on: boolean): void;
   /** Suit un point des yeux et de la tête. `null` : regarde devant soi. */
   look(at: Vector3 | null): void;
   give(item: Held): void;

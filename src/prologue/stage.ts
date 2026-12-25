@@ -1,0 +1,261 @@
+import { Vector3 } from '@babylonjs/core/Maths/math.vector';
+import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
+import type { Clock } from '../input/clock';
+import { mix, smoothstep, wrap } from '../map/smooth';
+import type { Tempo } from '../scene/tempo';
+import type { Corner, Duel, Fighter } from './duel';
+import type { Flow } from './flow';
+import type { Giant } from './giant';
+import type { Impacts } from './impacts';
+import type { Lens } from './lens';
+import type { Props } from './props';
+import { findLimb, reachFor, type Limb } from './reach';
+import { readingMs, type Line, type MealAnswer, type NightChoice } from './script';
+import { heading } from './shots';
+import type { Sounds } from './sound';
+import type { House, Human, HumanId, Mark, MarkId, Mood, Side } from './types';
+import type { Option, Ui } from './ui';
+
+export interface Answers {
+  meal: MealAnswer;
+  night: NightChoice;
+}
+
+/** Le plateau : le décor, les gens, et de quoi écrire une scène de haut en bas. */
+export interface Stage {
+  readonly flow: Flow;
+  readonly clock: Clock;
+  readonly tempo: Tempo;
+  readonly ui: Ui;
+  readonly lens: Lens;
+  readonly sound: Sounds;
+  readonly duel: Duel;
+  readonly impacts: Impacts;
+  readonly house: House;
+  readonly cast: Record<HumanId, Human>;
+  readonly giant: Giant;
+  readonly props: Props;
+  readonly answers: Answers;
+  /** Vitesse des corps et du décor. L'histoire, elle, garde son rythme. */
+  pace: number;
+
+  wait(ms: number): Promise<void>;
+  over(ms: number, frame: (progress: number) => void): Promise<void>;
+  /** Installe le lieu et les gens, derrière le rideau. Ceux qui ne sont pas cités sortent. */
+  set(scene: { mood: Mood; shutters?: number; candle?: number; roof?: number; grave?: boolean; cut?: readonly Side[]; people: readonly HumanId[]; giant?: boolean }): void;
+  place(who: HumanId, where: MarkId | Mark, clip: string, options?: { seated?: boolean }): void;
+  mark(id: MarkId): Mark;
+  /** Marche jusqu'à ce point, puis s'arrête dans ce geste. */
+  walk(who: HumanId, to: Vector3, options?: { speed?: number; clip?: string; then?: string; facing?: number }): Promise<void>;
+  turn(who: HumanId, to: number | Vector3, ms: number): Promise<void>;
+  /** Une réplique, le temps de la lire. Entrée, Espace, un clic ou un toucher passent à la suite. */
+  say(line: Line): Promise<void>;
+  ask<T extends string>(options: readonly Option<T>[], where: 'list' | 'sides', title: string, lean?: (toward: number) => void): Promise<T>;
+  /** Attend que le joueur agisse. */
+  act(text: string): Promise<void>;
+  /** Tend le bras de quelqu'un vers un point, ou vers quelqu'un. `null` : le relâche. */
+  reach(who: HumanId, side: 'left' | 'right', target: Vector3 | TransformNode | null, ms?: number): void;
+  corner(who: HumanId, home: Vector3, idle: string): Corner;
+  /** Le joueur vient d'appuyer pour avancer ou pour agir. */
+  nudge(): void;
+  /** Nombre d'appuis reçus depuis le début de la scène. */
+  readonly presses: number;
+  update(dtMs: number, nowMs: number): void;
+  /** Remet tout au repos entre deux scènes. */
+  clear(): void;
+}
+
+type Reach = { limb: Limb; target: Vector3; node: TransformNode | null; amount: number; from: number; to: number; at: number; ms: number };
+
+/** Vitesse où les pieds ne glissent pas, en unités par seconde, pour quelqu'un de 2,6 unités. */
+const STRIDE: Record<string, number> = { Walking_A: 2.1, Running_A: 5.6 };
+const HEIGHT: Record<HumanId, number> = { brother: 1, mother: 0.92, sister: 0.74 };
+
+export function createStage(kit: Pick<Stage, 'flow' | 'clock' | 'tempo' | 'ui' | 'lens' | 'sound' | 'duel' | 'impacts' | 'house' | 'cast' | 'giant' | 'props' | 'answers'>): Stage {
+  const { flow, ui, sound, house, cast, giant } = kit;
+  const people = Object.keys(cast) as HumanId[];
+  let presses = 0;
+  let nudged = false;
+  const reaches = new Map<string, Reach>();
+  for (const id of people) for (const side of ['left', 'right'] as const) {
+    reaches.set(`${id}-${side}`, { limb: findLimb(cast[id].root, side === 'left' ? 'l' : 'r'), target: new Vector3(), node: null, amount: 0, from: 0, to: 0, at: 0, ms: 1 });
+  }
+  const direction = new Vector3();
+
+  const stage: Stage = {
+    ...kit,
+    pace: 1,
+    get presses() {
+      return presses;
+    },
+    wait: ms => flow.wait(ms),
+    over: (ms, frame) => flow.over(ms, frame),
+    mark: id => house.marks[id],
+    set({ mood, shutters = 0, candle = 0, roof = 0, grave = false, cut = [], people: present, giant: watcher = false }) {
+      house.setMood(mood);
+      house.tearRoof(roof);
+      house.setShutters(shutters);
+      house.setCandle(candle);
+      house.setGrave(grave);
+      house.setCut(cut);
+      for (const id of people) cast[id].setEnabled(present.includes(id));
+      giant.setEnabled(watcher);
+    },
+    place(who, where, clip, { seated = false } = {}) {
+      const { position, facing } = typeof where === 'string' ? house.marks[where] : where;
+      const { root } = cast[who];
+      root.position.copyFrom(position);
+      if (seated) root.position.y += seatLift(who, house.seat);
+      root.rotation.set(0, facing, 0);
+      cast[who].play(clip, { loop: true, fadeMs: 0 });
+      cast[who].look(null);
+      cast[who].update(0, kit.clock.now);
+    },
+    async walk(who, to, { speed = 1, clip = 'Walking_A', then = 'Idle', facing } = {}) {
+      const { root } = cast[who];
+      const pace = (STRIDE[clip] ?? 2.1) * HEIGHT[who] * speed;
+      const from = root.position.clone();
+      to.subtractToRef(from, direction);
+      const length = Math.hypot(direction.x, direction.z);
+      const course = Math.atan2(direction.x, direction.z);
+      cast[who].play(clip, { loop: true, fadeMs: 220, speed });
+      const start = root.rotation.y;
+      const ms = (length / pace) * 1000;
+      await flow.over(ms, k => {
+        // Il part et s'arrête sans à-coup.
+        const travelled = k * ms < 300 || (1 - k) * ms < 300 ? smoothstep(0, 1, k) * 0.5 + k * 0.5 : k;
+        Vector3.LerpToRef(from, to, travelled, root.position);
+        root.rotation.y = start + wrap(course - start) * smoothstep(0, 1, Math.min(1, (k * ms) / 320));
+      });
+      cast[who].play(then, { loop: true, fadeMs: 260 });
+      if (facing !== undefined) await stage.turn(who, facing, 380);
+    },
+    async turn(who, to, ms) {
+      const { root } = cast[who];
+      const goal = typeof to === 'number' ? to : Math.atan2(to.x - root.position.x, to.z - root.position.z);
+      const start = root.rotation.y;
+      const gap = wrap(goal - start);
+      await flow.over(ms, k => {
+        root.rotation.y = start + gap * smoothstep(0, 1, k);
+      });
+    },
+    async say(line) {
+      const speaker = line.who === 'watcher' ? null : cast[line.who];
+      ui.line(line);
+      speaker?.talk(true);
+      if (!speaker) sound.play('p-whisper', { volume: 0.7, rate: 0.94 });
+      const ms = readingMs(line.text) * (speaker ? 1 : 1.25);
+      const start = flow.now;
+      const quiet = start + Math.min(ms * 0.82, 240 + line.text.length * 58);
+      nudged = false;
+      await flow.until(() => {
+        if (flow.now >= quiet) speaker?.talk(false);
+        // Un appui trop rapide vient du geste d'avant.
+        if (nudged && flow.now - start < 260) nudged = false;
+        return nudged || flow.now - start >= ms;
+      });
+      speaker?.talk(false);
+      ui.line(null);
+      nudged = false;
+      await flow.wait(170);
+    },
+    async ask(options, where, title, lean) {
+      const question = ui.ask(options, where, title);
+      let leaning = -1;
+      await flow.until(() => {
+        if (question.leaning !== leaning) lean?.((leaning = question.leaning));
+        return question.picked !== null;
+      });
+      sound.play('confirm', { volume: 0.7 });
+      await flow.wait(520);
+      ui.answered();
+      return question.picked!;
+    },
+    async act(text) {
+      ui.prompt('act', text);
+      nudged = false;
+      await flow.until(() => nudged);
+      nudged = false;
+      ui.prompt(null);
+    },
+    reach(who, side, target, ms = 420) {
+      const reach = reaches.get(`${who}-${side}`)!;
+      if (target instanceof Vector3) {
+        reach.target.copyFrom(target);
+        reach.node = null;
+      } else if (target) reach.node = target;
+      reach.from = reach.amount;
+      reach.to = target ? 1 : 0;
+      reach.at = flow.now;
+      reach.ms = Math.max(1, ms);
+      if (ms <= 0) reach.amount = reach.to;
+    },
+    corner(who, home, idle) {
+      const human = cast[who];
+      const fighter: Fighter = {
+        root: human.root, chest: human.chest,
+        play: (clip, options) => human.play(clip, options),
+        hold: (clip, seconds, fadeMs) => human.hold(clip, seconds, fadeMs),
+        bend: (_weight, lean) => {
+          human.root.rotation.x = lean;
+        },
+      };
+      return { fighter, home: home.clone(), idle };
+    },
+    nudge() {
+      nudged = true;
+      presses++;
+    },
+    update(dtMs, nowMs) {
+      const dt = dtMs * stage.pace;
+      for (const id of people) {
+        if (!cast[id].root.isEnabled()) continue;
+        cast[id].update(dt, nowMs);
+        for (const side of ['left', 'right'] as const) {
+          const reach = reaches.get(`${id}-${side}`)!;
+          reach.amount = mix(reach.from, reach.to, smoothstep(0, 1, Math.min(1, (flow.now - reach.at) / reach.ms)));
+          if (reach.amount <= 0) continue;
+          if (reach.node) reach.target.copyFrom(reach.node.getAbsolutePosition());
+          reachFor(reach.limb, reach.target, reach.amount);
+        }
+      }
+      giant.update(dt, nowMs);
+      house.update(dt, nowMs);
+    },
+    clear() {
+      kit.duel.stop();
+      kit.tempo.reset();
+      kit.props.clear();
+      ui.clear();
+      presses = 0;
+      nudged = false;
+      stage.pace = 1;
+      for (const reach of reaches.values()) reach.amount = reach.from = reach.to = 0;
+      for (const id of people) {
+        const human = cast[id];
+        human.talk(false);
+        human.sleep(false);
+        human.look(null);
+        human.give(null);
+        human.feel('calm', 0);
+        human.root.rotation.set(0, human.root.rotation.y, 0);
+      }
+      giant.arm(true);
+      giant.crack(0);
+      giant.look(null);
+      for (const side of ['left', 'right'] as const) giant.reach(side, giant.root.position, 0);
+      giant.bend(0, 0, { twist: 0, arch: 0 });
+    },
+  };
+  return stage;
+}
+
+/** Hauteur du bassin assis dans le geste KayKit, pour un corps de 2,6 unités, ramenée à la chaise de la maison. */
+const SITTING = 0.62;
+const seatLift = (who: HumanId, seat: number) => seat - SITTING * HEIGHT[who];
+
+/** Point à cette distance d'une place, dans la direction où elle regarde. */
+export const ahead = ({ position, facing }: Mark, forward: number, left = 0): Vector3 => {
+  const way = heading(facing);
+  return position.add(new Vector3(way.x * forward + way.z * left, 0, way.z * forward - way.x * left));
+};

@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <title>Requiem, essai des trois humains</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #05060a; overflow: hidden; }
+      canvas { width: 100%; height: 100%; display: block; outline: none; }
+      nav { position: absolute; left: 8px; bottom: 8px; display: flex; flex-wrap: wrap; gap: 6px; font: 14px sans-serif; }
+      .bare nav { display: none; }
+    </style>
+  </head>
+  <body>
+    <canvas id="view"></canvas>
+    <nav><select id="clip" aria-label="Geste"></select><select id="face" aria-label="Expression"></select><select id="held" aria-label="Objet"></select><select id="shot" aria-label="Cadrage"></select></nav>
+    <script type="module" src="./humans.ts"></script>
+  </body>
+</html>

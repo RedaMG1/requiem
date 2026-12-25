@@ -52,6 +52,16 @@ export function wornAlready(scene: Scene, { meshes, weapon, head }: ActorView, w
   };
 }
 
+/** Rien à ajouter : son visage et ses habits sont déjà ceux du modèle. */
+export function asIs({ meshes, weapon }: ActorView): Costume {
+  return {
+    meshes: [],
+    silhouette: meshes.filter((mesh): mesh is Mesh => mesh instanceof Mesh && mesh !== weapon.blade),
+    setCracks: () => {},
+    update: () => {},
+  };
+}
+
 /** Là où commence la porcelaine de la Duelliste : aucune veine ne passe sur ses yeux. */
 const CLEAR_FACE = 0.2;
 

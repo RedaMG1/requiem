@@ -58,3 +58,19 @@ test('stockage interdit : tout marche pour cette partie', () => {
   expect(saves.keepBest('normal', { rank: 'A', ms: 5 })).toBe(true);
   expect(saves.best('normal')).toEqual({ rank: 'A', ms: 5 });
 });
+
+describe('histoire', () => {
+  test('les deux réponses du prologue reviennent', () => {
+    expect(createSaves(store).story()).toBeNull();
+    createSaves(store).keepStory({ meal: 'both', night: 'mother' });
+    expect(createSaves(store).story()).toEqual({ meal: 'both', night: 'mother' });
+  });
+  test('une réponse inconnue ne compte pas', () => {
+    kept.set('requiem.story', '{"meal":"both","night":"personne"}');
+    expect(createSaves(store).story()).toBeNull();
+  });
+  test('sans stockage permis, le jeu continue', () => {
+    createSaves(refused).keepStory({ meal: 'both', night: 'mother' });
+    expect(createSaves(refused).story()).toBeNull();
+  });
+});
