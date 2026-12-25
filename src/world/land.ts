@@ -62,7 +62,7 @@ export const BROOK = { half: 2.1, drop: 2.5 } as const;
 export const BRIDGE = (() => {
   let z = 190;
   for (let i = 0; i < 20; i++) z = brookZ(wayX(z));
-  return { x: wayX(z), z, half: 1.75, reach: 5.2, turn: Math.atan(wayLean(z) * 0.5) } as const;
+  return { x: wayX(z), z, half: 1.75, reach: 6.4, turn: Math.atan(wayLean(z) * 0.5) } as const;
 })();
 /** Hauteur du tablier : il monte un peu au milieu. */
 const DECK = read(H, BRIDGE.z) + 0.5;
@@ -122,7 +122,7 @@ export const brookY = (x: number) => DECK - 1.75 + (x - BRIDGE.x) * 0.012;
 /** Hauteur où l'on marche : le sol, ou le pont. */
 export function walkAt(x: number, z: number): number {
   const ground = landAt(x, z), { along, side } = onBridge(x, z);
-  if (Math.abs(side) > BRIDGE.half + 0.35 || Math.abs(along) > BRIDGE.reach + 1) return ground;
+  if (Math.abs(side) > BRIDGE.half + 0.35 || Math.abs(along) > BRIDGE.reach) return ground;
   return Math.max(ground, deckAt(along));
 }
 /** Un point dans le repère du pont. */
@@ -130,7 +130,11 @@ export function onBridge(x: number, z: number): { along: number; side: number } 
   const c = Math.cos(BRIDGE.turn), s = Math.sin(BRIDGE.turn), dx = x - BRIDGE.x, dz = z - BRIDGE.z;
   return { along: dz * c + dx * s, side: dx * c - dz * s };
 }
-export const deckAt = (along: number) => DECK + 0.62 - (along / BRIDGE.reach) ** 2 * 0.72;
+/** Le tablier part du sol d'une rive, bombe au milieu, et finit au sol de l'autre. */
+export const deckAt = (along: number) => {
+  const c = Math.cos(BRIDGE.turn), shore = (side: 1 | -1) => read(H, BRIDGE.z + side * BRIDGE.reach * c) - 0.06, t = along / BRIDGE.reach;
+  return lerp(shore(-1), shore(1), (t + 1) / 2) + 0.95 * (1 - t * t);
+};
 
 /** Part d'herbe : la terre reste nue où l'on passe. */
 export function grassAt(x: number, z: number): number {
@@ -138,7 +142,7 @@ export function grassAt(x: number, z: number): number {
   // Le sentier du détour, à peine marqué.
   const trail = 0.62 * (1 - smooth(0.25, 0.8, trailAt(x, z)));
   const sand = 1 - smooth(50, 60, z + wobble(x * 0.2, 1, z * 0.3) * 4), bank = 1 - smooth(1.6, 3.2, Math.abs(z - brookZ(x)));
-  const ridge = 1 - 0.55 * (1 - smooth(0.25, 0.5, d)) * smooth(0.5, 0.7, way);
+  const ridge = 1 - 0.28 * (1 - smooth(0.25, 0.5, d)) * smooth(0.5, 0.7, way);
   return clamp(1 - Math.max(way * ridge, trail, sand, bank) + wobble(x * 0.8, 3, z * 0.8) * 0.25);
 }
 

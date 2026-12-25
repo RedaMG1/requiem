@@ -215,17 +215,17 @@ function bridge(kit: Kit): void {
   for (const side of [-1, 1]) {
     // Tympans : l'assise suit l'arche, par bandes d'une hauteur d'image.
     for (let b = 0; b < bands; b++) stone.patch(20, 2, (u, v) => {
-      const along = lerp(-reach - 0.8, reach + 0.8, side > 0 ? 1 - u : u), low = under(along), high = parapet(along), t = (b + v) / bands;
+      const along = lerp(-reach, reach, side > 0 ? 1 - u : u), low = under(along), high = parapet(along), t = (b + v) / bands;
       return at(side * (out + wobble(along * 1.7, t * 3, side) * 0.045), lerp(low, high, t), along);
     }, (u, v) => [(u * 12) / 5 + b * 0.31, v * 0.236], (_, __, p) => ({ tint: shade(p[1], p[2]) }));
     // Dedans du parapet, et son chaperon.
-    stone.patch(12, 1, (u, v) => { const along = lerp(-reach - 0.8, reach + 0.8, side > 0 ? u : 1 - u); return at(side * (half + 0.02), lerp(deckAt(along) - 0.1, parapet(along), v), along); }, (u, v) => [(u * 12) / 5, v * 0.17], (_, v) => ({ tint: 0.6 + 0.35 * v }));
-    for (let i = 0; i < 13; i++) { const along = lerp(-reach - 0.4, reach + 0.4, (i + 0.5) / 13), t = stone.random(0.82, 1.04); if (side > 0 && (i === 8 || i === 9)) continue; rock(stone, at(side * (half + 0.17), parapet(along) + 0.05, along), [0.52, 0.17, 0.98 + stone.random(-0.1, 0.05)], turn + stone.random(-0.05, 0.05), [t, t, t * 0.95], 0, stone.random(-0.03, 0.03), 0.09); }
+    stone.patch(12, 1, (u, v) => { const along = lerp(-reach, reach, side > 0 ? u : 1 - u); return at(side * (half + 0.02), lerp(deckAt(along) - 0.1, parapet(along), v), along); }, (u, v) => [(u * 12) / 5, v * 0.17], (_, v) => ({ tint: 0.6 + 0.35 * v }));
+    for (let i = 0; i < 13; i++) { const along = lerp(-reach + 0.3, reach - 0.3, (i + 0.5) / 13), t = stone.random(0.82, 1.04); if (side > 0 && (i === 8 || i === 9)) continue; rock(stone, at(side * (half + 0.17), parapet(along) + 0.05, along), [0.52, 0.17, 0.98 + stone.random(-0.1, 0.05)], turn + stone.random(-0.05, 0.05), [t, t, t * 0.95], 0, stone.random(-0.03, 0.03), 0.09); }
   }
   // L'intrados, sombre et humide.
   stone.patch(14, 2, (u, v) => { const a = lerp(-Math.PI / 2, Math.PI / 2, u), along = Math.sin(a) * spring; return at((v * 2 - 1) * out, water + (crown - water) * Math.cos(a), along); }, (u, v) => [v * 0.8, u * 0.23], { tint: [0.4, 0.42, 0.36] });
   // Le tablier : la terre du chemin passe dessus, les pierres affleurent.
-  kit.on('slab', '', { casts: false }).patch(5, 16, (u, v) => { const along = lerp(reach + 0.9, -reach - 0.9, v), side = (u * 2 - 1) * half; return at(side, deckAt(along) + wobble(side * 1.3, along * 1.1, 2) * 0.03 - (Math.abs(along) > reach ? 0.12 : 0), along); }, (u, v) => [u * 0.9, v * 2.9], (u) => ({ tint: 0.95 - 0.35 * Math.abs(u * 2 - 1) ** 3 }));
+  kit.on('slab', '', { casts: false }).patch(5, 16, (u, v) => { const along = lerp(reach + 0.5, -reach - 0.5, v), side = (u * 2 - 1) * half; return at(side, deckAt(along) + wobble(side * 1.3, along * 1.1, 2) * 0.03, along); }, (u, v) => [u * 0.9, v * 2.9], (u) => ({ tint: 0.95 - 0.35 * Math.abs(u * 2 - 1) ** 3 }));
 }
 
 function* hamlet(kit: Kit): Generator<void> {

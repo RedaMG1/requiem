@@ -111,14 +111,14 @@ export const ZONES: Readonly<Record<ZoneId, ZoneSpec>> = {
   graveyard: zone({
     id: 'graveyard', name: 'Le cimetière',
     bounds: [rect(17, 60, -61, -31)],
-    neighbours: ['square'], sees: ['minster', 'town'], shows: ['square', 'minster', 'town', 'forecourt'], casts: [], mirror: false,
+    neighbours: ['square'], sees: ['minster', 'town', 'forecourt'], shows: ['square', 'minster', 'town', 'forecourt'], casts: [], mirror: false,
     areas: [rect(11, 24, -46.4, -41.6), rect(22, 46, -58, -30)], blocks: [{ ...ALTARS[1]!, r: 0.9, low: true }], air: [],
     ambience: { ...CITY, wind: 0.6, crickets: 0.25, creaks: 0, bell: 1 },
   }),
   forecourt: zone({
     id: 'forecourt', name: 'Le grand escalier',
     bounds: [rect(-60, 60, -130, -61)],
-    neighbours: ['square'], sees: ['minster', 'town'], shows: ['square', 'minster', 'town', 'graveyard', 'alley'], casts: [], mirror: true,
+    neighbours: ['square'], sees: ['minster', 'town', 'graveyard', 'alley'], shows: ['square', 'minster', 'town', 'graveyard', 'alley'], casts: [], mirror: true,
     areas: [rect(-6, 6, -87, -65), rect(-16, 16, -98, -85)], blocks: [], air: [],
     ambience: { ...CITY, wind: 0.8, creaks: 0, bell: 1 },
   }),
