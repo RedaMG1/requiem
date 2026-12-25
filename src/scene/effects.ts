@@ -85,7 +85,7 @@ void main() {
   gl_FragColor = vec4(color, 1.0);
 }`;
 
-function radialTexture(scene: Scene): DynamicTexture {
+export function radialTexture(scene: Scene): DynamicTexture {
   const texture = new DynamicTexture('radial', { width: 128, height: 128 }, scene, true);
   const ctx = texture.getContext() as unknown as CanvasRenderingContext2D;
   const glow = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);

@@ -1,0 +1,282 @@
+import { Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { BOSS_ATTACKS } from '../../data/boss';
+import { BACK_ACROSS, CHOP, clipSecond, DIAGONAL, SWEEP, type Move } from '../../scene/choreography';
+import { WAVE_TRAVEL_MS } from '../../scene/clipSync';
+import { SLAM } from '../../scene/director';
+import type { Assault, Corner, Fighter } from '../duel';
+import { portrait, spot } from '../shots';
+import { ahead, type Stage } from '../stage';
+
+const CLASH = ['parry'] as const;
+const at = (id: 'slash' | 'chain' | 'wave', i = 0) => BOSS_ATTACKS[id].hits[i]!.at;
+const EDGE: Pick<Assault, 'clash' | 'dust' | 'whip' | 'reach'> = { clash: CLASH, dust: 'steel', whip: 'swingHeavy', reach: 3.9 };
+/** Les vrais coups du Veilleur, au même rythme que dans la nef : ce qu'on apprend ici servira là-bas. */
+export const ROUNDS: readonly Assault[] = [
+  { ...EDGE, windup: 'windupSlash', blows: [{ move: SWEEP, at: at('slash') + 200, accepts: ['parry', 'dodge'] }] },
+  { ...EDGE, reach: 4.6, windup: 'windupWave', blows: [{ move: SLAM, at: at('wave') + 150, accepts: ['jump'], travel: WAVE_TRAVEL_MS }] },
+  {
+    ...EDGE, windup: 'windupChain',
+    blows: [DIAGONAL, BACK_ACROSS, CHOP].map((move, i) => ({ move, at: at('chain', i) + 120, accepts: ['parry', 'dodge'] as const })),
+  },
+];
+/** Le dernier : il vient de très haut, et il est long à venir. */
+export const LAST: Assault = { ...EDGE, windup: 'enrage', blows: [{ move: { ...CHOP, wind: 520 }, at: 1750, accepts: ['parry', 'dodge'] }] };
+/** Il encaisse, mais ne tombe pas : c'est le choix qui doit l'arrêter, pas ce combat. */
+const WOUND = 0.2;
+const LEFT = 0.14;
+/** Ce que ses coups font au Veilleur : presque rien. */
+const SCRATCH = 0.018;
+
+/** La nuit : le toit arraché, puis un combat que l'on ne gagne pas. */
+export async function night(stage: Stage): Promise<void> {
+  const { cast: { brother, sister, mother }, ui, sound, lens, house, giant } = stage;
+  stage.set({ mood: 'evening', shutters: 1, candle: 0.75, people: ['brother', 'sister', 'mother'] });
+  // Il s'est endormi à table, en veillant.
+  stage.place('brother', 'tableBrother', 'Sit_Chair_Idle', { seated: true });
+  stage.place('sister', 'bed', 'Lie_Idle');
+  stage.place('mother', 'nightMother', 'Idle');
+  mother.setEnabled(false);
+  sister.sleep(true);
+  brother.sleep(true);
+  const table = Vector3.Center(stage.mark('tableBrother').position, stage.mark('tableSister').position);
+  const face = spot(brother.eyes);
+  brother.look(new Vector3(table.x, face.y - 1, table.z));
+  const flame = new Vector3(table.x, 1.35, table.z);
+
+  sound.loop('p-hearth', 0.16, 900);
+  sound.loop('p-crickets', 0.5, 900);
+  ui.setCinema(true);
+  const side = new Vector3(face.z - flame.z, 0, flame.x - face.x).normalize();
+  lens.cut({ eye: flame.add(side.scale(1.5)).addInPlace(flame.subtract(face).scale(0.35)).addInPlaceFromFloats(0, 0.28, 0), at: Vector3.Lerp(flame, face, 0.42), fov: 0.66 }, 0.06);
+  ui.curtain(0, 1300);
+  await stage.wait(3000);
+  sound.play('snuff', { volume: 0.8 });
+  await stage.over(420, k => house.setCandle(0.75 * (1 - k)));
+  await stage.wait(900);
+  // Les grillons se taisent.
+  sound.loop('p-crickets', 0, 60);
+  sound.loop('p-hearth', 0, 500);
+  await stage.wait(700);
+  ui.curtain(1, 500);
+  await stage.wait(1300);
+  sound.play('p-step', { volume: 0.32, rate: 0.92 });
+  await stage.wait(1750);
+
+  // Un pas, puis un autre.
+  stage.set({ mood: 'night', shutters: 1, people: ['brother', 'sister', 'mother'] });
+  stage.place('brother', 'tableBrother', 'Sit_Chair_Idle', { seated: true });
+  stage.place('sister', 'nightSister', 'Idle');
+  stage.place('mother', 'nightMother', 'Idle');
+  brother.sleep(true);
+  sister.sleep(false);
+  for (const one of [sister, mother]) one.feel('fear', 0);
+  lens.cut(portrait(brother, { yaw: 0.5, far: 1.45, fov: 0.52 }), 0.05);
+  ui.curtain(0, 260);
+  await stage.wait(500);
+  sound.play('p-step', { volume: 0.62 });
+  lens.shake(0.32);
+  dust(stage, 3);
+  brother.sleep(false);
+  brother.feel('fear', 260);
+  await stage.wait(420);
+  brother.look(spot(brother.eyes).add(new Vector3(0, 4, 0)).addInPlace(ahead({ position: Vector3.Zero(), facing: brother.root.rotation.y }, 2.4)));
+  await stage.wait(900);
+  sound.play('p-creak', { volume: 0.9 });
+  await stage.wait(1200);
+  sound.play('p-step', { volume: 1, rate: 0.95 });
+  lens.shake(0.6);
+  dust(stage, 6);
+  await stage.wait(760);
+
+  // Le toit.
+  const his = stage.mark('nightBrother');
+  stage.place('brother', his, 'Idle');
+  brother.feel('fear', 0);
+  giant.setEnabled(true);
+  const post = stage.mark('nightWatcher');
+  giant.root.position.copyFrom(post.position);
+  giant.root.rotation.set(0, post.facing, 0);
+  giant.play('Idle_Combat', { loop: true, fadeMs: 0 });
+  giant.update(0, 0);
+  const mask = spot(giant.head);
+  for (const one of [brother, sister, mother]) one.look(mask);
+  const heart = Vector3.Lerp(his.position, post.position, 0.3);
+  lens.cut({ eye: ahead(his, -1.5, 0.5).addInPlaceFromFloats(0, 1.0, 0), at: heart.add(new Vector3(0, 5.6, 0)), fov: 1.02 });
+  sound.play('p-roof');
+  sound.loop('p-wind', 0.55, 2600);
+  void stage.over(3100, k => {
+    if (k < 0.85) lens.shake(0.055);
+  });
+  for (const share of [0.12, 0.3, 0.55]) void stage.wait(3300 * share).then(() => dust(stage, 6), () => {});
+  await stage.over(3300, k => house.tearRoof(k));
+  // Le silence retombe. Puis le masque, les yeux clos.
+  await stage.wait(500);
+  lens.glide({ eye: ahead(his, 0.4, 0.7).addInPlaceFromFloats(0, 2.4, 0), at: mask.add(new Vector3(0, -0.5, 0)), fov: 0.62 }, 3000);
+  await stage.wait(3300);
+  sound.play('p-whisper', { volume: 0.5, rate: 0.8 });
+  lens.cut({ eye: mask.add(new Vector3(0.7, -0.35, 2.3)), at: mask.add(new Vector3(0, -0.05, 0)), fov: 0.55 }, 0.06);
+  await stage.wait(2300);
+
+  await fight(stage);
+}
+
+async function fight(stage: Stage): Promise<void> {
+  const { cast: { brother, sister, mother }, ui, sound, lens, giant, duel, flow, tempo, impacts, props } = stage;
+  const home = stage.mark('nightBrother');
+  const post = stage.mark('nightWatcher');
+  const his = stage.corner('brother', home.position, 'Garde');
+  const its = watcherCorner(stage);
+  const way = post.position.subtract(home.position).normalize();
+  const right = new Vector3(-way.z, 0, way.x);
+  /** Bas, derrière lui : la silhouette entière du Veilleur, et assez de lui pour lire ses gestes. */
+  const wide = { eye: home.position.subtract(way.scale(3.1)).addInPlace(right.scale(1.15)).addInPlaceFromFloats(0, 1.85, 0), at: home.position.add(way.scale(3.4)).addInPlaceFromFloats(0, 2.95, 0), fov: 0.98 };
+  const close = { eye: post.position.subtract(way.scale(6.2)).addInPlace(right.scale(-3.1)).addInPlaceFromFloats(0, 1.25, 0), at: post.position.subtract(way.scale(1.8)).addInPlaceFromFloats(0, 2.7, 0), fov: 0.98 };
+
+  brother.give('sword');
+  brother.play('Garde', { loop: true, fadeMs: 260 });
+  brother.feel('anger', 400);
+  void stage.turn('brother', post.position, 200);
+  ui.setCinema(false);
+  lens.cut(wide);
+  sound.loop('music1', 0.42, 1600);
+  let own = 1, foe = 1;
+  ui.vitals(own, foe);
+  ui.pads(true);
+  const watch = () => {
+    const eyes = spot(giant.head);
+    for (const one of [brother, sister, mother]) one.look(eyes);
+    giant.look(spot(brother.eyes));
+  };
+  watch();
+  await stage.wait(900);
+
+  for (const [i, round] of ROUNDS.entries()) {
+    duel.start(its, his, round, result => {
+      if (round.blows[result.id]!.travel) impacts.burst('dust', home.position, 1);
+      if (result.outcome !== 'hit') return;
+      own = Math.max(LEFT, own - WOUND);
+      ui.vitals(own, foe);
+    });
+    if (round.blows[0]!.travel) void stage.wait(round.blows[0]!.at - WAVE_TRAVEL_MS).then(() => {
+      sound.play('slam');
+      lens.shake(0.7);
+      impacts.burst('ash', post.position.subtract(way.scale(2)), 0.8);
+    }, () => {});
+    await flow.until(() => duel.idle);
+    watch();
+    await stage.wait(180);
+
+    // À lui de frapper.
+    await stage.act('Frapper');
+    lens.cut(close);
+    await strike(stage, his, post.position, () => {
+      foe -= SCRATCH / 2;
+      ui.vitals(own, foe);
+    });
+    if (i === ROUNDS.length - 1) giant.crack(0.25);
+    lens.cut(wide);
+    await stage.wait(420);
+  }
+
+  // Le dernier coup. Bien paré ou non, c'est l'épée qui cède.
+  sound.loop('music1', 0.6, 500);
+  ui.prompt('parry', 'Parer');
+  let met = false;
+  for (let turn = 0; turn < 3 && !met; turn++) {
+    const sure = turn === 2;
+    duel.start(its, his, { ...LAST, sure }, result => {
+      if (result.outcome === 'dodged') return;
+      met = true;
+      if (result.outcome === 'parried') return;
+      own = LEFT;
+      ui.vitals(own, foe);
+    });
+    await flow.until(() => met || duel.idle);
+  }
+  ui.prompt(null);
+  sound.silence(80);
+  sound.play('p-break');
+  const guard = spot(brother.rightHand).add(new Vector3(0, 0.7, 0));
+  impacts.burst('steel', guard);
+  brother.give('broken');
+  props.shard(guard, way.scale(-1));
+  tempo.slowMo(0.16, 850);
+  lens.shake(0.8);
+  lens.punch(1);
+  lens.cut({ eye: guard.add(way.scale(1.6)).addInPlace(right.scale(1.25)).addInPlaceFromFloats(0, -0.15, 0), at: guard.add(new Vector3(0, -0.12, 0)), fov: 0.72 });
+  await stage.wait(420);
+  duel.stop();
+  its.fighter.play('Idle_Combat', { loop: true, fadeMs: 700 });
+  brother.play('Hit_B', { fadeMs: 60 });
+  brother.feel('fear', 200);
+  const fall = home.position.subtract(way.scale(1.5));
+  void stage.over(620, k => Vector3.LerpToRef(home.position, fall, 1 - (1 - k) ** 2, brother.root.position));
+  ui.pads(false);
+  ui.vitals(null);
+  await stage.wait(900);
+  ui.setCinema(true);
+  brother.play('Idle', { loop: true, fadeMs: 420 });
+  sound.loop('p-wind', 0.4, 900);
+  brother.look(spot(brother.rightHand).add(new Vector3(0, 0.3, 0)));
+  lens.cut(portrait(brother, { yaw: 0.45, far: 1.7, fov: 0.56, low: 0.1 }), 0.05);
+  await stage.wait(2100);
+}
+
+/** Il court, porte deux entailles, et recule d'un bond. */
+async function strike(stage: Stage, { fighter, home, idle }: Corner, foe: Vector3, onHit: () => void): Promise<void> {
+  const { sound, impacts, lens, tempo } = stage;
+  const { brother } = stage.cast;
+  const { root } = fighter;
+  const goal = Vector3.Lerp(foe, home, 3.05 / Vector3.Distance(foe, home));
+  const HITS = [560, 800];
+  let landed = 0;
+  let last = 0;
+  brother.play('Running_A', { loop: true, fadeMs: 90, speed: 1.3 });
+  sound.play('p-stepGrass', { volume: 0.7 });
+  await stage.over(1650, k => {
+    const t = k * 1650;
+    const cut = clipSecond(FIRST_CUTS, Math.max(0, t - 180), 380);
+    if (t > 180 && t < 1080) fighter.hold('Taille', t < 560 ? cut : 0.56 + (t - 560) / 1000, 110);
+    else if (t >= 1080 && last < 1080) brother.play('Dodge_Backward', { fadeMs: 90, speed: 0.75 });
+    last = t;
+    const go = Math.min(1, t / 520), back = Math.max(0, Math.min(1, (t - 1080) / 470));
+    Vector3.LerpToRef(home, goal, go * go * (3 - 2 * go) * (1 - back * back * (3 - 2 * back)), root.position);
+    if (back > 0 && back < 1) root.position.y += 0.5 * Math.sin(Math.PI * back);
+    if (landed < HITS.length && t >= HITS[landed]!) {
+      landed++;
+      const point = Vector3.Lerp(foe, root.position, 0.42);
+      point.y = 1.9 + 0.5 * landed;
+      impacts.burst('steel', point, 0.6);
+      sound.play(landed === 1 ? 'slash' : 'strike', { volume: 0.75 });
+      tempo.hitStop(55);
+      lens.shake(0.22);
+      onHit();
+    }
+  });
+  root.position.copyFrom(home);
+  brother.play(idle, { loop: true, fadeMs: 220 });
+}
+const FIRST_CUTS: Move = { clip: 'Taille', contact: 0.56 };
+
+/** Le Veilleur, à sa place derrière le mur tombé. */
+export function watcherCorner(stage: Stage): Corner {
+  const { giant } = stage;
+  const fighter: Fighter = {
+    root: giant.root, chest: giant.chest,
+    play: (clip, options) => giant.play(clip, options),
+    hold: (clip, seconds, fadeMs) => giant.hold(clip, seconds, fadeMs),
+    bend: (weight, lean, torso) => giant.bend(weight, lean, torso),
+  };
+  return { fighter, home: stage.mark('nightWatcher').position.clone(), idle: 'Idle_Combat' };
+}
+
+/** La poussière tombe des poutres. */
+function dust(stage: Stage, count: number): void {
+  const { position } = stage.mark('nightBrother');
+  const point = new Vector3();
+  for (let i = 0; i < count; i++) {
+    const turn = i * 2.4;
+    point.set(position.x + Math.cos(turn) * (0.8 + i * 0.35), 3.6, position.z + Math.sin(turn) * (0.8 + i * 0.35));
+    stage.impacts.burst('dust', point, 0.7);
+  }
+}
