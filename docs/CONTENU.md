@@ -25,6 +25,7 @@ Ce qui existe, ce qui manque, et comment en ajouter.
 | Scènes jouées | 5 | Le jour, le soir, la nuit, le choix, l'aube. Voir `PROLOGUE.md` |
 | Fins du prologue | 2 | La mère vivante, ou sa tombe |
 | Humains | 3 | Le frère, la petite, la mère. Fabriqués par `scripts/humains` |
+| Le Veilleur d'Astra | 1 | Nouveau corps, mêmes gestes, mêmes règles. Voir `ANIMATIONS.md` |
 | Zones à explorer | Voir `CARTE.md` | Chargées en marchant |
 | Veilleurs errants | 9 | 2 à 5 coups chacun, et huit décors de combat |
 | Sons du prologue et des corps | 55 | `scripts/make-prologue-sounds.mjs`. Les fichiers commencent par `p-` |

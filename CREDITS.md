@@ -5,6 +5,7 @@ Les modèles 3D sont sous licence CC0 (domaine public), les polices sous SIL Ope
 | Fichiers | Auteur | Source |
 | --- | --- | --- |
 | Corps, habits, rapière et animations de la Duelliste (`art/duelist.glb`). Ses gants servent aussi aux autres | GPT-6.3 Astra, dirigé par Reda | Fait pour ce projet, sur le squelette de Kay Lousberg |
+| Corps, robe, masque, couronne et épée du Veilleur (`art/veilleur.glb`) | GPT-6.3 Astra, dirigé par Reda | Fait pour ce projet, sur le squelette de Kay Lousberg |
 | Morphologie, visages, mains et poids des trois humains du prologue : maillage et cibles de MakeHuman (CC0), masques de MPFB (CC0) | MakeHuman Community (Data Collection AB, Joel Palmius, Jonas Hauquier) | https://github.com/makehumancommunity/makehuman et https://github.com/makehumancommunity/mpfb2 |
 | Squelettes et gestes des héros et des trois humains | Kay Lousberg | https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0 |
 | Gestes du Veilleur, et attaques du frère et de la petite (`scripts/gestes`) | Claude, dirigé par Reda | Faits pour ce projet |
