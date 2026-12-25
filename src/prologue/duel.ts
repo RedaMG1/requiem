@@ -4,7 +4,8 @@ import type { HitResult } from '../core/defense';
 import type { DefenseKind } from '../core/types';
 import type { Clock } from '../input/clock';
 import type { Device } from '../input/input';
-import { clipSecond, torsoAt, type Torso } from '../scene/choreography';
+import { REBOUND_SEC, wholeSecond, type BossMove } from '../scene/bossMoves';
+import { clipSecond, torsoAt, type Move, type Torso } from '../scene/choreography';
 import { burstAt, reboundAt, strikeAt, weightAt } from '../scene/clipSync';
 import type { Tempo } from '../scene/tempo';
 import type { TimingRing } from '../scene/timingRing';
@@ -35,6 +36,8 @@ export interface Assault {
   blows: readonly Blow[];
   /** Distance entre les deux au moment du choc. */
   reach: number;
+  /** Tous les coups d'un seul geste, forgé d'un seul tenant. */
+  whole?: BossMove;
   /** Bruit d'annonce, puis bruit du geste avant chaque choc. */
   windup?: ShotId;
   whip?: ShotId;
@@ -67,7 +70,7 @@ const UPRIGHT: Torso = { twist: 0, arch: 0 };
 
 export function createDuel(deps: { clock: Clock; tempo: Tempo; ring: TimingRing; lens: Lens; sound: Sounds; ui: Ui; impacts: Impacts; rules: () => Rules }): Duel {
   const { clock, tempo, ring, lens, sound, ui, impacts, rules } = deps;
-  let live: { attacker: Corner; defender: Corner; assault: Assault; exchange: Exchange; impacts: number[]; torso: { move: Blow['move']; impact: number }[]; onHit?: (result: HitResult, blow: Blow) => void; whipped: number; parriedAt: number } | null = null;
+  let live: { attacker: Corner; defender: Corner; assault: Assault; exchange: Exchange; impacts: number[]; torso: { move: Move; impact: number }[]; onHit?: (result: HitResult, blow: Blow) => void; whipped: number; parriedAt: number } | null = null;
   /** Le geste du défenseur en ce moment. */
   let act: { kind: 'parry' | 'dodge' | 'jump' | 'hit'; at: number; struck: boolean; side: number } | null = null;
   let clashes = 0;
@@ -133,14 +136,16 @@ export function createDuel(deps: { clock: Clock; tempo: Tempo; ring: TimingRing;
     way.scaleToRef(Math.max(0, distance - assault.reach), goal).addInPlace(home);
     const { index, elapsed, impact } = strikeAt(t, moments);
     const { move } = exchange.blows[index]!;
+    const { whole } = assault;
     const rebound = reboundAt(clock.now - parriedAt);
     const last = moments.at(-1)!;
-    fighter.hold(move.clip, clipSecond(move, elapsed, impact, rebound * 0.18), 100);
+    if (whole) fighter.hold(whole.clip, Math.max(0, wholeSecond(t, moments, whole) - rebound * REBOUND_SEC), 140);
+    else if (move) fighter.hold(move.clip, clipSecond(move, elapsed, impact, rebound * 0.18), 100);
     let weight = 0, lean = 0;
     for (let i = 0; i < moments.length; i++) {
       const w = weightAt(t, moments[i]!);
       weight = Math.max(weight, w);
-      lean = Math.max(lean, w * (exchange.blows[i]!.move.lean ?? 0));
+      lean = Math.max(lean, w * (exchange.blows[i]!.move?.lean ?? 0));
     }
     const arrive = ease(clamp(t / (moments[0]! * 0.72)));
     const leave = ease(clamp((t - last - LINGER_MS) / RETURN_MS));
@@ -150,7 +155,7 @@ export function createDuel(deps: { clock: Clock; tempo: Tempo; ring: TimingRing;
     fighter.root.position.addInPlace(aside);
     torsoAt(t, coils, torso);
     torso.twist *= 1 - rebound;
-    fighter.bend?.(weight * 0.6 * (1 - rebound), lean * (1 - rebound), torso);
+    fighter.bend?.(whole ? 0 : weight * 0.6 * (1 - rebound), lean * (1 - rebound), torso);
     if (assault.whip && index > live!.whipped && moments[index]! - t < 170) {
       live!.whipped = index;
       sound.play(assault.whip, { volume: 0.8, rate: 0.95 + 0.1 * (index % 2) });
@@ -203,7 +208,7 @@ export function createDuel(deps: { clock: Clock; tempo: Tempo; ring: TimingRing;
       from.copyFrom(attacker.fighter.root.position);
       live = {
         attacker, defender, assault, impacts: moments, exchange: createExchange(assault.blows, clock.now, rules),
-        torso: assault.blows.map(({ move }, i) => ({ move, impact: moments[i]! })), whipped: -1, parriedAt: -Infinity, ...(onHit && { onHit }),
+        torso: assault.blows.flatMap(({ move }, i) => (move ? [{ move, impact: moments[i]! }] : [])), whipped: -1, parriedAt: -Infinity, ...(onHit && { onHit }),
       };
       act = null;
       if (assault.windup) sound.play(assault.windup, { volume: 0.8 });

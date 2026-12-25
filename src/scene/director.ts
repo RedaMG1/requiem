@@ -3,7 +3,8 @@ import type { Combat, CombatEvent, Command } from '../core/combat';
 import { HERO_IDS, type ActorId, type DefenseKind, type HeroId } from '../core/types';
 import { BOSS_ATTACKS, HITS_EVERYONE, type BossAttackId } from '../data/boss';
 import { candlesLit } from './candles';
-import { actAt, BACK_ACROSS, blowsOf, CHOP, clipSecond, counterOf, counterTogether, DIAGONAL, strikeOf, SWEEP, swingsOf, torsoAt, track, WHOLE, wholeSwings, type Choreography, type Move, type Swing, type Torso } from './choreography';
+import { BOSS_CLIPS, BOSS_MOVES, LUNGE, REBOUND_SEC, wholeSecond } from './bossMoves';
+import { actAt, blowsOf, CHOP, clipSecond, counterOf, counterTogether, strikeOf, swingsOf, torsoAt, track, WHOLE, wholeSwings, type Choreography, type Move, type Swing, type Torso } from './choreography';
 import { burstAt, reboundAt, strikeAt, WAVE_TRAVEL_MS, weightAt, weightOver } from './clipSync';
 import type { SceneRig } from './engine';
 
@@ -12,19 +13,6 @@ export interface Director {
   update(dtMs: number): void;
   dispose(): void;
 }
-
-export const SLAM: Move = { clip: '1H_Melee_Attack_Jump_Chop', contact: 0.82, lean: 0.34, whip: 0.3, wind: 420 };
-export const SPIN: Move = { clip: '2H_Melee_Attack_Spin', contact: 0.74, follow: 0.24, lean: 0.24, coil: -0.5, wind: 460 };
-export const THRUST: Move = { clip: '2H_Melee_Attack_Stab', contact: 0.47, follow: 0.25, lean: 0.3, coil: 0.4, whip: 0.12, wind: 520 };
-
-const BOSS_MOVES: Record<BossAttackId, readonly Move[]> = {
-  slash: [SWEEP],
-  chain: [DIAGONAL, BACK_ACROSS, CHOP],
-  wave: [SLAM],
-  sweep: [SPIN],
-  pierce: [THRUST],
-  fury: [DIAGONAL, BACK_ACROSS, DIAGONAL, BACK_ACROSS, CHOP, SLAM],
-};
 
 /** Danse des lames : place autour du boss pour chaque coup. */
 const DANCE: readonly { x: number; z: number }[] = [{ x: -0.5, z: 3.9 }, { x: 2.5, z: 3 }, { x: 0.3, z: 3.9 }, { x: 1.3, z: 3.5 }];
@@ -46,15 +34,13 @@ const BORROWED_FADE_MS = 85;
 const PARRY = { clip: 'Parade', ms: 420 };
 const DODGE = { clip: 'Esquive', ms: 480, speed: 1 };
 
-/** Distance entre le boss et le héros qu'il frappe, puis entre un héros et le boss. */
-const BOSS_REACH: Record<BossAttackId, number> = { slash: 3.9, chain: 3.9, fury: 3.9, wave: 0, sweep: 3.6, pierce: 6.9 };
+/** Distance entre un héros et le boss. */
 const HERO_REACH = 3.35;
 /** Un adversaire plus petit se frappe de plus près : mètres gagnés pour une taille réduite à rien. */
 const SMALL_CLOSER = 2.2;
 /** Le bélier repousse le boss de cette distance, en mètres. */
 const RAM_PUSH = 0.9;
-/** Une lame parée repart de ce temps en arrière dans son geste, et repousse le boss. */
-const REBOUND_SEC = 0.2;
+/** Une lame parée repousse le boss. */
 const REBOUND_PUSH = 0.55;
 /** Vitesses les plus vives d'un corps qui se fléchit ou se penche, par ms. */
 const CROUCH_RATE = 0.012;
@@ -79,13 +65,12 @@ interface Script {
 interface Volley {
   target: HeroId;
   slams: number[];
-  moves: Move[];
-  /** Poids et inclinaison du corps à chaque impact. */
+  /** Poids du corps à chaque impact. */
   full: number[];
-  leans: number[];
-  /** Les mêmes coups, pour le buste. */
-  blows: { move: Move; impact: number }[];
   isGroup: boolean[];
+  /** Sa proie est tombée : il lâche son geste à cet instant, et n'achève que l'onde qui restait à venir. */
+  quitAt: number;
+  slamAlone: number;
   startedAt: number;
   parriedAt: number;
 }
@@ -117,7 +102,7 @@ export function createDirector(rig: SceneRig, combat: Combat, reduced: () => boo
   const shake = (power: number) => reduced() || rig.camera.shake(power);
 
   const idleOf = (id: ActorId) => {
-    if (id === 'boss') return 'Idle_Combat';
+    if (id === 'boss') return BOSS_CLIPS.idle;
     if (id === 'colossus') return combat.state.guarding ? 'Blocking' : '2H_Melee_Idle';
     return id === 'duelist' ? 'Garde' : 'Idle';
   };
@@ -163,22 +148,19 @@ export function createDirector(rig: SceneRig, combat: Combat, reduced: () => boo
   };
   const settle = (id: ActorId) => {
     // Il s'est relevé pour laisser éclater sa colère : brisé, il retombe.
-    if (kneeling(id) && actor(id).clip !== KNEEL.clip) return kneel(1200);
+    if (kneeling(id) && actor(id).clip !== BOSS_CLIPS.break && actor(id).clip !== BOSS_CLIPS.broken) return kneel(1900);
     place(id, rig.homes[id]);
     face(id, 0);
-    if (kneeling(id)) bend(id, KNEEL.crouch, KNEEL.lean);
-    else bend(id, 0, 0);
+    bend(id, 0, 0);
+    if (kneeling(id) && actor(id).clip === BOSS_CLIPS.break) actor(id).play(BOSS_CLIPS.broken, { loop: true, fadeMs: 400 });
     rest(id);
   };
   /** Le boss s'effondre, en revenant à sa place s'il s'en était éloigné. */
   const kneel = (ms: number) => {
     const from = actor('boss').root.position.clone();
-    actor('boss').play(KNEEL.clip, { fadeMs: 200, speed: 1.1 });
-    run('boss', ms, t => {
-      const p = ease(clamp(t / 700));
-      place('boss', Vector3.Lerp(from, rig.homes.boss, p));
-      bend('boss', KNEEL.crouch * p, KNEEL.lean * p);
-    });
+    actor('boss').play(BOSS_CLIPS.break, { fadeMs: 160 });
+    bend('boss', 0, 0);
+    run('boss', ms, t => place('boss', Vector3.Lerp(from, rig.homes.boss, ease(clamp(t / 620)))));
   };
   /** Ramène un personnage à sa place en douceur, d'où qu'il soit. */
   const goHome = (id: ActorId, ms: number) => {
@@ -328,42 +310,46 @@ export function createDirector(rig: SceneRig, combat: Combat, reduced: () => boo
       target,
       // La lame s'abat avant que l'onde n'atteigne les héros.
       slams: hits.map(h => (h.kind === 'wave' ? h.at - WAVE_TRAVEL_MS : h.at)),
-      moves: [...BOSS_MOVES[attack]],
       full: hits.map(() => 1),
-      leans: BOSS_MOVES[attack].map(move => move.lean ?? 0),
-      blows: [],
       isGroup: hits.map(h => HITS_EVERYONE[h.kind]),
+      quitAt: Infinity,
+      slamAlone: Infinity,
       startedAt: combat.now,
       parriedAt: Infinity,
     };
-    current.blows = current.moves.map((move, i) => ({ move, impact: current.slams[i]! }));
     volley = current;
     rig.camera.blend('bossTurn', target, 480);
 
+    const move = BOSS_MOVES[attack];
+    /** Les coups tels que prévus : annulés, ils ne changent rien à ceux qui restent. */
+    const planned = [...current.slams];
     const home = rig.homes.boss;
     // Il joue parfois deux fois de suite, avant d'avoir regagné sa place.
     const from = actor('boss').root.position.clone();
     const prey = rig.homes[target];
-    const side = attack === 'pierce' ? 0.9 : 0;
-    const goal = attack === 'wave' ? home : new Vector3(prey.x * 0.86 + side, 0, prey.z - BOSS_REACH[attack] + closer());
-    run('boss', current.slams.at(-1)! + 900, t => {
-      const { index, elapsed, impact } = strikeAt(t, current.slams);
-      const move = current.moves[index]!;
+    const goal = attack === 'wave' ? home : new Vector3(prey.x * 0.95, 0, prey.z - move.reach * rig.stature);
+    let left = false;
+    bend('boss', 0, 0);
+    run('boss', planned.at(-1)! + 900, t => {
       const rebound = reboundAt(now() - current.parriedAt);
-      gesture('boss', move, elapsed, impact, rebound * REBOUND_SEC);
+      const alone = t - (current.slamAlone - BOSS_MOVES.wave.contacts[0]! * 1000);
+      if (alone >= 0) actor('boss').setClipTime(BOSS_MOVES.wave.clip, alone / 1000, 180);
+      else if (t < current.quitAt) actor('boss').setClipTime(move.clip, Math.max(0, wholeSecond(t, planned, move) - rebound * REBOUND_SEC), 140);
+      else if (!left) {
+        left = true;
+        actor('boss').play(BOSS_CLIPS.idle, { loop: true, fadeMs: 420 });
+      }
       const weight = weightOver(t, current.slams, current.full) * (1 - rebound);
-      const lean = weightOver(t, current.slams, current.leans) * (1 - rebound);
       const last = current.slams.at(-1)!;
-      const arrive = Math.min(1, t / (current.slams[0]! * 0.7));
+      const arrive = Math.min(1, t / (planned[0]! * 0.7));
       const leave = Math.min(1, Math.max(0, (t - last - 260) / 600));
       const position = leave > 0 ? Vector3.Lerp(goal, home, ease(leave)) : Vector3.Lerp(from, goal, ease(arrive));
       // Il se jette dans chaque coup, et une parade le renvoie en arrière.
-      position.z += weight * 0.45 - rebound * REBOUND_PUSH;
+      position.z += (weight * LUNGE - rebound * REBOUND_PUSH) * rig.stature;
       place('boss', position);
-      torsoAt(t, current.blows, torso);
-      torso.twist *= 1 - rebound;
-      torso.arch = torso.arch * (1 - rebound) - rebound * 0.12;
-      bend('boss', weight * 0.75, lean - rebound * 0.1, 0, torso);
+      torso.twist = 0;
+      torso.arch = -rebound * 0.14;
+      bend('boss', 0, -rebound * 0.06, 0, torso);
     });
   };
 
@@ -371,11 +357,15 @@ export function createDirector(rig: SceneRig, combat: Combat, reduced: () => boo
   const cancelStrikes = (current: Volley) => {
     const elapsed = combat.now - current.startedAt;
     const keep = current.slams.map((at, i) => at <= elapsed || current.isGroup[i]!);
-    current.moves = current.moves.filter((_, i) => keep[i]);
-    current.leans = current.leans.filter((_, i) => keep[i]);
-    current.blows = current.blows.filter((_, i) => keep[i]);
+    if (keep.every(Boolean)) return;
+    const landed = current.slams.filter(at => at <= elapsed).at(-1) ?? 0;
     current.slams.splice(0, current.slams.length, ...current.slams.filter((_, i) => keep[i]));
+    current.full = current.full.filter((_, i) => keep[i]);
     current.isGroup = current.isGroup.filter((_, i) => keep[i]);
+    // La lame finit sa course, puis il revient en garde. S'il lui reste une onde, il la lève à temps.
+    current.quitAt = Math.max(elapsed, landed + 260);
+    const next = current.slams.find(at => at > elapsed);
+    if (next !== undefined) current.slamAlone = next;
   };
 
   /** La lame en travers, elle attend le choc ; il descend ensuite dans son bras et dans ses jambes. */
@@ -434,7 +424,7 @@ export function createDirector(rig: SceneRig, combat: Combat, reduced: () => boo
   const flinch = (amount: number, push: number, side: number) => {
     const from = actor('boss').root.position.clone();
     const power = Math.min(0.7, 0.18 + amount / 320);
-    actor('boss').play(amount >= 60 ? 'Hit_B' : 'Hit_A', { fadeMs: 45 });
+    actor('boss').play(amount >= 60 ? BOSS_CLIPS.heavy : BOSS_CLIPS.hit, { fadeMs: 60 });
     run('boss', 4000, t => {
       place('boss', from.add(new Vector3(0, 0, -push * ease(clamp(t / 240)) - power * burstAt(t, 60, 360))));
       bend('boss', 0, -0.2 * power * burstAt(t, 70, 420), 0, reel(t, power, side));
@@ -447,13 +437,13 @@ export function createDirector(rig: SceneRig, combat: Combat, reduced: () => boo
     const back = counter ? 680 : 560;
     const power = Math.min(1.1, 0.25 + amount / 260);
     if (kneeling('boss')) {
-      return run('boss', 320, t => {
+      return run('boss', 520, t => {
         const p = clamp(t / 320);
         place('boss', rig.homes.boss.add(new Vector3(0, 0, -0.4 * power * Math.sin(Math.PI * p))));
-        bend('boss', KNEEL.crouch, KNEEL.lean + 0.12 * Math.sin(Math.PI * p));
+        bend('boss', 0, 0, 0, reel(t, power * 0.6, side));
       });
     }
-    actor('boss').play(amount >= 100 ? 'Hit_B' : 'Hit_A', { fadeMs: 50 });
+    actor('boss').play(amount >= 100 ? BOSS_CLIPS.heavy : BOSS_CLIPS.hit, { fadeMs: 60 });
     run('boss', back, t => {
       const p = clamp(t / back);
       place('boss', Vector3.Lerp(from, rig.homes.boss, ease(p)).add(new Vector3(0, 0, -power * Math.sin(Math.PI * p))));
@@ -513,8 +503,8 @@ export function createDirector(rig: SceneRig, combat: Combat, reduced: () => boo
         rig.gaze.boss = heroes.length > 1 ? null : heroes[0]!;
         // Sa lame repart en arrière, et il reste déséquilibré, à portée, jusqu'aux coups.
         const from = actor('boss').root.position.clone();
-        actor('boss').play('Hit_A', { fadeMs: 180, speed: 0.45 });
-        bend('boss', 0, -0.12);
+        actor('boss').play(BOSS_CLIPS.thrown, { fadeMs: 90 });
+        bend('boss', 0, 0);
         run('boss', 4000, t => place('boss', from.add(new Vector3(0, 0, -REBOUND_PUSH * burstAt(Math.min(t, 160), 160, 320)))));
         if (heroes.length === 1) return perform(heroes[0]!, counterOf(heroes[0]!, impactsMs, endMs), endMs, REBOUND_PUSH);
         rig.camera.blend('together', 'boss', 300);
@@ -527,7 +517,7 @@ export function createDirector(rig: SceneRig, combat: Combat, reduced: () => boo
       case 'enrage':
         rig.gaze.boss = null;
         rig.camera.blend('enrage', 'boss', 700);
-        actor('boss').play('Taunt_Longer', { fadeMs: 260 });
+        actor('boss').play(BOSS_CLIPS.rage, { fadeMs: 260 });
         return void run('boss', event.endMs, t => {
           rig.costumes.boss.setCracks(Math.min(1, Math.max(0, (t - 900) / 700)));
         });
@@ -538,11 +528,8 @@ export function createDirector(rig: SceneRig, combat: Combat, reduced: () => boo
       case 'recovered':
         rig.gaze.boss = 'duelist';
         rig.camera.blend('bossTurn', 'duelist', 700);
-        actor('boss').play('Sit_Floor_StandUp', { fadeMs: 120, speed: 1.35 });
-        return void run('boss', event.endMs, t => {
-          const p = 1 - ease(clamp(t / event.endMs));
-          bend('boss', KNEEL.crouch * p, KNEEL.lean * p);
-        });
+        actor('boss').play(BOSS_CLIPS.rise, { fadeMs: 120, speed: 1.1 });
+        return void run('boss', event.endMs, () => {});
       case 'victory':
         rig.gaze.boss = null;
         rig.crown.snuff();
@@ -554,7 +541,7 @@ export function createDirector(rig: SceneRig, combat: Combat, reduced: () => boo
           goHome(id, 760);
         }
         bend('boss', 0, 0);
-        actor('boss').play('Death_C_Skeletons', { fadeMs: 120, speed: 0.8 });
+        actor('boss').play(BOSS_CLIPS.death, { fadeMs: 120 });
         finaleAt = now() + FINALE_MS;
         return;
       case 'defeat':
@@ -598,6 +585,3 @@ export function createDirector(rig: SceneRig, combat: Combat, reduced: () => boo
     dispose: off,
   };
 }
-
-/** Posture du boss brisé, à genoux, la tête basse. */
-const KNEEL = { clip: 'Sit_Floor_Down', crouch: 0.85, lean: 0.2 };

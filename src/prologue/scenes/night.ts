@@ -1,8 +1,8 @@
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { BOSS_ATTACKS } from '../../data/boss';
-import { BACK_ACROSS, CHOP, clipSecond, DIAGONAL, SWEEP, type Move } from '../../scene/choreography';
+import { BOSS_CLIPS, BOSS_MOVES, COUPERET } from '../../scene/bossMoves';
+import { clipSecond, type Move } from '../../scene/choreography';
 import { WAVE_TRAVEL_MS } from '../../scene/clipSync';
-import { SLAM } from '../../scene/director';
 import type { Assault, Corner, Fighter } from '../duel';
 import { portrait, spot } from '../shots';
 import { layDown } from './evening';
@@ -10,18 +10,18 @@ import { ahead, type Stage } from '../stage';
 
 const CLASH = ['parry'] as const;
 const at = (id: 'slash' | 'chain' | 'wave', i = 0) => BOSS_ATTACKS[id].hits[i]!.at;
-const EDGE: Pick<Assault, 'clash' | 'dust' | 'whip' | 'reach'> = { clash: CLASH, dust: 'steel', whip: 'swingHeavy', reach: 3.9 };
+const EDGE: Pick<Assault, 'clash' | 'dust' | 'whip' | 'reach'> = { clash: CLASH, dust: 'steel', whip: 'swingHeavy', reach: 5.2 };
 /** Les vrais coups du Veilleur, au même rythme que dans la nef : ce qu'on apprend ici servira là-bas. */
 export const ROUNDS: readonly Assault[] = [
-  { ...EDGE, windup: 'windupSlash', blows: [{ move: SWEEP, at: at('slash') + 200, accepts: ['parry', 'dodge'] }] },
-  { ...EDGE, reach: 4.6, windup: 'windupWave', blows: [{ move: SLAM, at: at('wave') + 150, accepts: ['jump'], travel: WAVE_TRAVEL_MS }] },
+  { ...EDGE, windup: 'windupSlash', whole: BOSS_MOVES.slash, blows: [{ at: at('slash') + 200, accepts: ['parry', 'dodge'] }] },
+  { ...EDGE, reach: 6.5, windup: 'windupWave', whole: BOSS_MOVES.wave, blows: [{ at: at('wave') + 150, accepts: ['jump'], travel: WAVE_TRAVEL_MS }] },
   {
-    ...EDGE, windup: 'windupChain',
-    blows: [DIAGONAL, BACK_ACROSS, CHOP].map((move, i) => ({ move, at: at('chain', i) + 120, accepts: ['parry', 'dodge'] as const })),
+    ...EDGE, windup: 'windupChain', whole: BOSS_MOVES.chain,
+    blows: [0, 1, 2].map(i => ({ at: at('chain', i) + 120, accepts: ['parry', 'dodge'] as const })),
   },
 ];
 /** Le dernier : il vient de très haut, et il est long à venir. */
-export const LAST: Assault = { ...EDGE, windup: 'enrage', blows: [{ move: { ...CHOP, wind: 520 }, at: 1750, accepts: ['parry', 'dodge'] }] };
+export const LAST: Assault = { ...EDGE, windup: 'enrage', whole: COUPERET, blows: [{ at: 1750, accepts: ['parry', 'dodge'] }] };
 /** Il encaisse, mais ne tombe pas : c'est le choix qui doit l'arrêter, pas ce combat. */
 const WOUND = 0.2;
 const LEFT = 0.14;
@@ -99,7 +99,7 @@ export async function night(stage: Stage): Promise<void> {
   const post = stage.mark('nightWatcher');
   giant.root.position.copyFrom(post.position);
   giant.root.rotation.set(0, post.facing, 0);
-  giant.play('Idle_Combat', { loop: true, fadeMs: 0 });
+  giant.play(BOSS_CLIPS.idle, { loop: true, fadeMs: 0 });
   giant.update(0, 0);
   const mask = spot(giant.eyes);
   for (const one of [brother, sister, mother]) one.look(mask);
@@ -165,7 +165,7 @@ async function fight(stage: Stage): Promise<void> {
     if (round.blows[0]!.travel) void stage.wait(round.blows[0]!.at - WAVE_TRAVEL_MS).then(() => {
       sound.play('slam');
       lens.shake(0.7);
-      impacts.burst('ash', post.position.subtract(way.scale(2)), 0.8);
+      impacts.burst('ash', post.position.subtract(way.scale(5)), 0.9);
     }, () => {});
     await flow.until(() => duel.idle);
     watch();
@@ -212,7 +212,7 @@ async function fight(stage: Stage): Promise<void> {
   lens.cut({ eye: guard.add(way.scale(0.35)).addInPlace(right.scale(2.5)).addInPlaceFromFloats(0, -0.2, 0), at: guard.add(new Vector3(0, -0.05, 0)), fov: 0.8 });
   await stage.wait(420);
   duel.stop();
-  its.fighter.play('Idle_Combat', { loop: true, fadeMs: 700 });
+  its.fighter.play(BOSS_CLIPS.idle, { loop: true, fadeMs: 700 });
   brother.play('Hit_B', { fadeMs: 60 });
   brother.feel('fear', 200);
   const fall = home.position.subtract(way.scale(1.5));
@@ -285,7 +285,7 @@ export function watcherCorner(stage: Stage): Corner {
     hold: (clip, seconds, fadeMs) => giant.hold(clip, seconds, fadeMs),
     bend: (weight, lean, torso) => giant.bend(weight, lean, torso),
   };
-  return { fighter, home: stage.mark('nightWatcher').position.clone(), idle: 'Idle_Combat' };
+  return { fighter, home: stage.mark('nightWatcher').position.clone(), idle: BOSS_CLIPS.idle };
 }
 
 /** La poussière tombe des poutres. */

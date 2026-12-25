@@ -67,6 +67,8 @@ export interface ClothGrid {
 
 /** Amortissement des ressorts : un peu moins que 1, pour que l'ourlet dépasse puis revienne. */
 const DAMPING = 0.72;
+/** Part de la torsion du buste perdue à l'ourlet, pour une robe longue : les pieds tournent moins que les épaules. */
+const TWIST_LOST = 0.55;
 const UP: Point = { x: 0, y: 1, z: 0 };
 
 const circle = (count: number, f: (angle: number) => number) => Float32Array.from({ length: count + 1 }, (_, s) => f(((s % count) / count) * Math.PI * 2));
@@ -136,7 +138,9 @@ export function createClothGrid(robes: readonly RobeShape[], sleeves: readonly S
   const sleeveSin = circle(SLEEVE_SEGMENTS, Math.sin), sleeveCos = circle(SLEEVE_SEGMENTS, Math.cos);
 
   /** Centre et vitesse de chaque anneau : un ressort amorti, plus lent vers l'ourlet. */
-  const rings = robes.map(({ profile }) => profile.map(() => ({ x: 0, z: 0, vx: 0, vz: 0 })));
+  const rings = robes.map(({ profile }) => profile.map(() => ({ x: 0, z: 0, vx: 0, vz: 0, turn: 0, spin: 0 })));
+  /** Torsion du buste, comptée sans jamais repasser par zéro au bout d'un demi-tour. */
+  const torsions = robes.map(() => 0);
   /** Balancement des manches, en retard sur les poignets. */
   const cuffs = sleeves.map(() => ({ x: 0, y: 0, z: 0 }));
   let settled = false;
@@ -176,6 +180,15 @@ export function createClothGrid(robes: readonly RobeShape[], sleeves: readonly S
     const topZ = pose.top.z + up.z * shape.collar * scale;
     const wind = nowMs * 0.0009 + phase;
     const dt = dtMs / 1000;
+    let torsion = 0;
+    if (cf && cf.x * cf.x + cf.z * cf.z > 0.04) {
+      const turn = Math.atan2(cf.x * right.x + cf.z * right.z, cf.x * front.x + cf.z * front.z);
+      const before = torsions[index]!;
+      torsion = before + Math.atan2(Math.sin(turn - before), Math.cos(turn - before));
+      // Au-delà d'un tour et demi, c'est que le corps s'est retourné : le tissu ne garde pas la mémoire des tours.
+      if (Math.abs(torsion) > Math.PI * 1.5) torsion = turn;
+    } else torsion = torsions[index]!;
+    torsions[index] = torsion;
     let at = first * 3;
     for (let r = 0; r < rows; r++) {
       const last = shape.profile.length - 1;
@@ -208,18 +221,26 @@ export function createClothGrid(robes: readonly RobeShape[], sleeves: readonly S
         ring.x += ring.vx * dt;
         ring.z += ring.vz * dt;
         const reach = 0.62 * scale;
+        // Le buste tourne, le tissu s'enroule : le haut tout de suite, l'ourlet plus tard, et moins.
+        const goalTurn = torsion * (1 - TWIST_LOST * down);
+        ring.spin = (ring.spin + (goalTurn - ring.turn) * pullStep) / brake;
+        ring.turn += ring.spin * dt;
         ring.x = Math.min(goalX + reach, Math.max(goalX - reach, ring.x));
         ring.z = Math.min(goalZ + reach, Math.max(goalZ - reach, ring.z));
       } else {
         ring.x = goalX;
         ring.z = goalZ;
+        ring.turn = torsion * (1 - TWIST_LOST * down);
       }
       const radius = shape.profile[Math.min(r, last)]! * scale * (turned ? 0.9 : 1);
       const fold = shape.foldDepth * Math.min(1, down * 1.3);
       // Part du torse dans l'orientation de cet anneau : tout au col, plus rien à mi-robe.
       const stiff = cr && cf ? Math.max(0, 1 - down * 1.9) ** 1.5 : 0;
-      const rx = stiff > 0 ? right.x + (cr!.x - right.x) * stiff : right.x, ry = stiff > 0 ? cr!.y * stiff : 0, rz = stiff > 0 ? right.z + (cr!.z - right.z) * stiff : right.z;
-      const fx = stiff > 0 ? front.x + (cf!.x - front.x) * stiff : front.x, fy = stiff > 0 ? cf!.y * stiff : 0, fz = stiff > 0 ? front.z + (cf!.z - front.z) * stiff : front.z;
+      const cosTurn = Math.cos(ring.turn), sinTurn = Math.sin(ring.turn);
+      const sideX = right.x * cosTurn - front.x * sinTurn, sideZ = right.z * cosTurn - front.z * sinTurn;
+      const aheadX = front.x * cosTurn + right.x * sinTurn, aheadZ = front.z * cosTurn + right.z * sinTurn;
+      const rx = stiff > 0 ? sideX + (cr!.x - sideX) * stiff : sideX, ry = stiff > 0 ? cr!.y * stiff : 0, rz = stiff > 0 ? sideZ + (cr!.z - sideZ) * stiff : sideZ;
+      const fx = stiff > 0 ? aheadX + (cf!.x - aheadX) * stiff : aheadX, fy = stiff > 0 ? cf!.y * stiff : 0, fz = stiff > 0 ? aheadZ + (cf!.z - aheadZ) * stiff : aheadZ;
       const sway = 0.024 * down;
       const waveSin = Math.sin(wind + down * 2) * sway, waveCos = Math.cos(wind + down * 2) * sway;
       for (let s = 0; s <= SEGMENTS; s++) {

@@ -12,8 +12,15 @@ export async function bladePath(model: string, reach: number) {
   return (clip: string): Tip[] => at(clip, 'handslot.r', reach);
 }
 
+/** Ce que le jeu ajoute à un modèle : des os plus longs, une échelle, un corps rehaussé. */
+export interface Fit { stretch?: Record<string, number>; scales?: Record<string, number>; lift?: number }
+export const fitOf = ({ reach, armScale, lift }: { reach: number; armScale: number; lift: number }): Fit => ({
+  stretch: Object.fromEntries(['lowerarm.l', 'lowerarm.r', 'wrist.l', 'wrist.r'].map(bone => [bone, reach])),
+  scales: { 'upperarm.l': armScale, 'upperarm.r': armScale }, lift,
+});
+
 /** Trajet d'un os, ou d'un point à `reach` de lui. */
-export async function rigPath(model: string) {
+export async function rigPath(model: string, { stretch = {}, scales = {}, lift = 0 }: Fit = {}) {
   await MeshoptDecoder.ready;
   const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
   const root = (await io.readBinary(new Uint8Array(readFileSync(`public/assets/${model}.glb`)))).getRoot();
@@ -41,8 +48,10 @@ export async function rigPath(model: string) {
       const tip = new Vector3(0, reach, 0);
       for (const node of [...chain].reverse()) {
         const name = node.getName();
+        tip.scaleInPlace(scales[name] ?? 1);
         tip.applyRotationQuaternionInPlace(Quaternion.FromArray(at(`${name}.rotation`, t, node.getRotation())));
-        tip.addInPlace(Vector3.FromArray(at(`${name}.translation`, t, node.getTranslation())));
+        tip.addInPlace(Vector3.FromArray(at(`${name}.translation`, t, node.getTranslation())).scaleInPlace(stretch[name] ?? 1));
+        if (name === 'hips') tip.y += lift;
       }
       const last = path.at(-1);
       path.push({ t, x: tip.x, y: tip.y, z: tip.z, speed: last ? Math.hypot(tip.x - last.x, tip.y - last.y, tip.z - last.z) * 60 : 0 });

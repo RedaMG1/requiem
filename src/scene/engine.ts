@@ -95,7 +95,7 @@ export const ACTORS: Record<ActorId, ActorDef> = {
     scale: 1.0, lift: 0.86, reach: 1.75, armScale: 0.72, weaponTilt: -Math.PI / 2,
   },
   boss: {
-    model: 'boss', breath: 0.2, idle: 'Idle_Combat', position: new Vector3(0, 0, -3.4), facing: 0,
+    model: 'boss', forged: true, breath: 0.2, idle: 'Garde', position: new Vector3(0, 0, -3.4), facing: 0,
     scale: 2.3, lift: 1.35, reach: 2.0, armScale: 0.85,
   },
 };

@@ -59,6 +59,8 @@ export interface ActorDef {
   tint?: Color3;
   /** Rehausse le corps : la robe cache la différence, la silhouette s'allonge. */
   lift: number;
+  /** Ses gestes sont forgés à ses mesures (`scripts/gestes`) : ils disent eux-mêmes jusqu'où il plie ou tombe. */
+  forged?: boolean;
   /** Allonge les bras. */
   reach: number;
   /** Épaisseur des bras et des mains. */
@@ -192,10 +194,13 @@ export async function createActor(scene: Scene, def: ActorDef, made: Weapon | nu
       twistBone(spine, view.twist * 0.5, view.arch * 0.45);
       twistBone(chest, followTwist * 0.5, followArch * 0.55);
       twistBone(skull, (view.twist + followTwist) * -0.35, (view.arch + followArch) * -0.3);
+      if (def.forged) posture.position.y = def.lift * (1 - view.crouch * CROUCH_DEPTH);
+      else {
       // Debout, le corps est rehaussé. À terre, il redescend au sol.
       const height = Vector3.Distance(chest.getAbsolutePosition(), posture.getAbsolutePosition()) / root.scaling.y;
       const standing = Math.min(1, Math.max(0, (chest.getAbsolutePosition().y / root.scaling.y - posture.position.y - LYING) / (UPRIGHT - LYING)));
       posture.position.y = def.lift * standing * Math.min(1, height / UPRIGHT) * (1 - view.crouch * CROUCH_DEPTH);
+      }
       if (watched) {
         skull.computeWorldMatrix(true).invertToRef(toHead);
         Vector3.TransformCoordinatesToRef(watched, toHead, seen);
