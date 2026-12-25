@@ -20,6 +20,7 @@ import { asIs, createCostume, wornAlready, type Costume } from './costume';
 import { captureSurroundings, createMist, createWetFloor, noiseTexture } from './environment';
 import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 import { createKit, loadSkins } from './materials';
+import { loadMasonry, type Masonry } from './nave';
 import { LEVELS } from './quality';
 import { createVeilleur } from './veilleur';
 import { createWeapon } from './weapons';
@@ -148,8 +149,8 @@ export function createPipeline(scene: Scene): DefaultRenderingPipeline {
   return pipeline;
 }
 
-/** `shared` : le moteur de la carte, quand le combat s'y joue. */
-export async function createScene(canvas: HTMLCanvasElement, shared?: Engine, lead: Lead = 'duelist'): Promise<SceneRig> {
+/** `shared` et `town` : le moteur et les pierres de la carte, quand le combat s'y joue. */
+export async function createScene(canvas: HTMLCanvasElement, shared?: Engine, lead: Lead = 'duelist', town?: Masonry): Promise<SceneRig> {
   let engine: Engine;
   try {
     engine = shared ?? new Engine(canvas, false, { powerPreference: 'high-performance', audioEngine: false });
@@ -168,12 +169,13 @@ export async function createScene(canvas: HTMLCanvasElement, shared?: Engine, le
 
   try {
     const ids = Object.keys(ACTORS) as ActorId[];
-    const skins = await loadSkins(scene);
+    const [skins, masonry] = await Promise.all([loadSkins(scene), loadMasonry(scene, town)]);
     const kit = createKit(scene, skins);
     const { cloth } = kit;
     /** Matière des avant-bras et des mains. */
     const gloves: Partial<Record<ActorId, PBRMaterial>> = { colossus: kit.iron, mage: kit.leather, boss: kit.satin };
-    const [arena, ...views] = await Promise.all([createArena(scene, rng), ...ids.map(id => createActor(scene, id === 'duelist' ? LEADS[lead] : ACTORS[id], id === 'colossus' || id === 'mage' ? createWeapon(scene, id, kit) : null, gloves[id]))]);
+    const arena = createArena(scene, masonry);
+    const views = await Promise.all(ids.map(id => createActor(scene, id === 'duelist' ? LEADS[lead] : ACTORS[id], id === 'colossus' || id === 'mage' ? createWeapon(scene, id, kit) : null, gloves[id])));
     const actors = Object.fromEntries(ids.map((id, i) => [id, views[i]!])) as Record<ActorId, ActorView>;
 
     const watcher = createVeilleur(scene, actors.boss, kit, { wanderer: true });
@@ -203,7 +205,7 @@ export async function createScene(canvas: HTMLCanvasElement, shared?: Engine, le
     const camera = createCameraRig(scene, id => homes[id], () => actors.boss.root.position.clone(), lead === 'brother');
     scene.activeCamera = camera.camera;
     // Avant la prise de vue : la chaîne d'image change les programmes de toutes les matières.
-    const wet = createWetFloor(scene, noise, reflected);
+    const wet = createWetFloor(scene, noise, reflected, masonry.paving);
     const pipeline = createPipeline(scene);
     // Un plus, pas une nécessité : sans ces reflets, le jeu reste jouable.
     const reflectNave = () =>

@@ -6,6 +6,7 @@ import { MirrorTexture } from '@babylonjs/core/Materials/Textures/mirrorTexture'
 import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture';
 import { RenderTargetTexture } from '@babylonjs/core/Materials/Textures/renderTargetTexture';
 import { Texture } from '@babylonjs/core/Materials/Textures/texture';
+import type { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 import { ShaderMaterial } from '@babylonjs/core/Materials/shaderMaterial';
 import { Plane } from '@babylonjs/core/Maths/math.plane';
 import { Vector2, Vector3 } from '@babylonjs/core/Maths/math.vector';
@@ -15,6 +16,7 @@ import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { ReflectionProbe } from '@babylonjs/core/Probes/reflectionProbe';
 import type { Scene } from '@babylonjs/core/scene';
 import { createRng } from '../core/rng';
+import { PAVING_METRES } from './nave';
 
 /** Au-delà, l'appareil ne sait pas préparer ces reflets : on s'en passe. */
 const PATIENCE_MS = 2500;
@@ -136,11 +138,14 @@ export function createMist(scene: Scene, noise: Texture): Mist {
 const WET_FRAGMENT = `
 precision highp float;
 varying vec3 vWorld;
-uniform sampler2D mirror; uniform sampler2D noise; uniform vec2 screen; uniform vec3 eye;
+uniform sampler2D mirror; uniform sampler2D noise; uniform sampler2D surface; uniform sampler2D slope; uniform vec2 screen; uniform vec3 eye;
 void main() {
   vec2 uv = gl_FragCoord.xy / screen;
+  // L'eau est là où les dalles sont peintes mouillées, et le reflet suit leur relief.
+  vec2 slab = vWorld.xz / PAVING;
   vec3 grain = texture2D(noise, vWorld.xz * 0.31).rgb - 0.5;
-  float puddle = smoothstep(0.42, 0.72, texture2D(noise, vWorld.xz * 0.052).g);
+  grain.xy = grain.xy * 0.5 + (texture2D(slope, slab).xy - 0.5) * 1.1;
+  float puddle = smoothstep(0.78, 0.3, texture2D(surface, slab).g);
   vec3 view = normalize(eye - vWorld);
   float grazing = pow(1.0 - clamp(view.y, 0.0, 1.0), 3.0);
   vec2 bend = grain.xy * mix(0.026, 0.006, puddle);
@@ -151,7 +156,7 @@ void main() {
   sum += texture2D(mirror, uv + bend - vec2(0.0, 0.012)).rgb * 0.22;
   sum += texture2D(mirror, uv + bend + vec2(0.003, 0.03)).rgb * 0.11;
   sum += texture2D(mirror, uv + bend - vec2(0.003, 0.03)).rgb * 0.11;
-  float strength = (0.1 + 1.1 * grazing) * mix(0.4, 1.0, puddle);
+  float strength = (0.1 + 1.1 * grazing) * mix(0.22, 1.15, puddle);
   gl_FragColor = vec4(min(sum, vec3(3.0)) * strength, 1.0);
 }`;
 
@@ -161,20 +166,22 @@ export interface WetFloor {
 }
 
 /** Reflets sur les dalles. Seuls quelques maillages choisis y apparaissent, en basse résolution. */
-export function createWetFloor(scene: Scene, noise: Texture, reflected: readonly AbstractMesh[]): WetFloor {
+export function createWetFloor(scene: Scene, noise: Texture, reflected: readonly AbstractMesh[], paving: PBRMaterial): WetFloor {
   const engine = scene.getEngine();
   const mirror = new MirrorTexture('floor', { ratio: 0.36 }, scene, false, engine.getCaps().textureHalfFloatRender ? Constants.TEXTURETYPE_HALF_FLOAT : Constants.TEXTURETYPE_UNSIGNED_BYTE);
   mirror.mirrorPlane = new Plane(0, -1, 0, 0);
   mirror.renderList = [...reflected];
   mirror.renderParticles = false;
   const mesh = CreateGround('wet', { width: 30, height: 40 }, scene);
-  mesh.position.set(0, 0.058, -4);
-  const material = new ShaderMaterial('wet', scene, { vertexSource: FLAT_VERTEX, fragmentSource: WET_FRAGMENT }, {
-    attributes: ['position'], uniforms: ['world', 'viewProjection', 'screen', 'eye'], samplers: ['mirror', 'noise'], needAlphaBlending: true,
+  mesh.position.set(0, 0.03, -4);
+  const material = new ShaderMaterial('wet', scene, { vertexSource: FLAT_VERTEX, fragmentSource: WET_FRAGMENT.replace('PAVING', PAVING_METRES.toFixed(1)) }, {
+    attributes: ['position'], uniforms: ['world', 'viewProjection', 'screen', 'eye'], samplers: ['mirror', 'noise', 'surface', 'slope'], needAlphaBlending: true,
   });
   material.alphaMode = Constants.ALPHA_ADD;
   material.disableDepthWrite = true;
   material.setTexture('mirror', mirror);
+  material.setTexture('surface', paving.metallicTexture!);
+  material.setTexture('slope', paving.bumpTexture!);
   material.setTexture('noise', noise);
   mesh.material = material;
   mesh.isPickable = false;

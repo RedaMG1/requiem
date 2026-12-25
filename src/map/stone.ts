@@ -10,14 +10,17 @@ const SKINS = { wall: 'town-wall', plaster: 'town-plaster', slate: 'town-slate',
 /** Force du relief, matière par matière. */
 const RELIEF = { wall: 1.15, plaster: 0.9, slate: 1.1, paving: 1, trim: 1, earth: 0.9, leaf: 0.6 };
 
+/** Une seule matière de la ville, pour un lieu qui n'a pas besoin des autres. */
+export async function loadStone(scene, name) {
+  const skin = await loadSkin(scene, SKINS[name]), m = plainMaterial(scene, name, [1, 1, 1], 1, 1);
+  for (const t of Object.values(skin)) { t.wrapU = t.wrapV = Texture.WRAP_ADDRESSMODE; t.anisotropicFilteringLevel = 8; }
+  wear(m, skin, RELIEF[name]);
+  return m;
+}
+
 export async function loadTown(scene) {
-  const names = Object.keys(SKINS), [panes, ...skins] = await Promise.all([loadImage(scene, 'town-panes-color', true), ...names.map(name => loadSkin(scene, SKINS[name]))]);
-  const town = Object.fromEntries(names.map((name, i) => {
-    const m = plainMaterial(scene, name, [1, 1, 1], 1, 1);
-    for (const t of Object.values(skins[i])) { t.wrapU = t.wrapV = Texture.WRAP_ADDRESSMODE; t.anisotropicFilteringLevel = 8; }
-    wear(m, skins[i], RELIEF[name]);
-    return [name, m];
-  }));
+  const names = Object.keys(SKINS), [panes, ...stones] = await Promise.all([loadImage(scene, 'town-panes-color', true), ...names.map(name => loadStone(scene, name))]);
+  const town = Object.fromEntries(names.map((name, i) => [name, stones[i]]));
   // Les feuillages sont découpés, et prennent la même lumière des deux côtés.
   town.leaf.albedoTexture.hasAlpha = true; Object.assign(town.leaf, { transparencyMode: PBRMaterial.PBRMATERIAL_ALPHATEST, useAlphaFromAlbedoTexture: true, alphaCutOff: 0.42, backFaceCulling: false, twoSidedLighting: false });
   town.far = lend(town.wall, scene); town.far.name = 'far-wall';

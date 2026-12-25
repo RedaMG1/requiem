@@ -1,5 +1,5 @@
 // Prépare public/assets à partir des packs KayKit (CC0, GitHub).
-// Usage : node scripts/assets.mjs [dossier contenant déjà adv/ skel/ dun/]
+// Usage : node scripts/assets.mjs [dossier contenant déjà adv/ skel/]
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -17,7 +17,6 @@ const GITHUB = 'https://github.com/KayKit-Game-Assets';
 const PACKS = {
   adv: 'KayKit-Character-Pack-Adventures-1.0',
   skel: 'KayKit-Character-Pack-Skeletons-1.0',
-  dun: 'KayKit-Dungeon-Remastered-1.0',
 };
 const OUT = 'public/assets';
 
@@ -48,7 +47,6 @@ const CHARACTERS = [
   },
 ];
 const HEAD_SCALE = 0.8;
-const PROPS = [['floor_tile_large', 'dun'], ['floor_tile_large_rocks', 'dun']];
 
 function findFile(dir, name) {
   for (const entry of readdirSync(dir, { withFileTypes: true, recursive: true })) {
@@ -141,11 +139,6 @@ for (const c of CHARACTERS) {
   for (const texture of root.listTextures()) texture.dispose();
   slimAnimations(root);
   await save(doc, c.out);
-}
-for (const [name, pack] of PROPS) {
-  let file;
-  try { file = findFile(join(source, pack), `${name}.gltf.glb`); } catch { file = findFile(join(source, pack), `${name}.gltf`); }
-  await save(await io.read(file), name);
 }
 if (!given) rmSync(source, { recursive: true, force: true });
 execFileSync('node', ['scripts/gestes/greffe.mjs', 'boss'], { stdio: 'inherit' });

@@ -8,11 +8,8 @@ import { SpotLight } from '@babylonjs/core/Lights/spotLight';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture';
 import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
-import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
-import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder';
-import { CreateLathe } from '@babylonjs/core/Meshes/Builders/latheBuilder';
+import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { CreatePlane } from '@babylonjs/core/Meshes/Builders/planeBuilder';
-import { CreateTube } from '@babylonjs/core/Meshes/Builders/tubeBuilder';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
@@ -21,8 +18,7 @@ import { ParticleSystem } from '@babylonjs/core/Particles/particleSystem';
 import '@babylonjs/core/Particles/particleSystemComponent';
 import { Scene } from '@babylonjs/core/scene';
 import { createRng, type Rng } from '../core/rng';
-import { loadModel, setSurface } from './actor';
-import { createMaterial } from './materials';
+import { COLUMN_X, COLUMN_Z, createGlass, createNave, type Masonry } from './nave';
 
 /** Lumière et air d'un décor. Les facteurs se comparent à ceux de la nef. */
 export interface Mood {
@@ -54,17 +50,6 @@ export interface Arena {
   update(glow: number, dawn: number, nowMs: number): void;
 }
 
-interface Placement {
-  x: number;
-  y?: number;
-  z: number;
-  turn?: number;
-  scale?: number;
-}
-
-const COLUMN_X = 7.4;
-const COLUMN_Z = [7, 2, -3, -8, -13];
-
 /** Emplacements des bougies : au pied des colonnes, puis le long de l'allée. */
 export function candleSpots(count: number, rng: Rng): Vector3[] {
   const spots: Vector3[] = [];
@@ -82,52 +67,42 @@ export function candleSpots(count: number, rng: Rng): Vector3[] {
   return spots;
 }
 
-/** Copie un modèle en instances : un seul dessin par matériau, quel que soit le nombre. */
-async function scatter(scene: Scene, model: string, places: readonly Placement[], tint: Color3): Promise<Mesh[]> {
-  const container = await loadModel(scene, model);
-  const meshes = container.meshes.filter(m => m.getTotalVertices() > 0) as Mesh[];
-  setSurface(meshes, tint, { metallic: 0, roughness: 0.95 });
-  for (const mesh of meshes) {
-    const local = mesh.computeWorldMatrix(true).clone();
-    mesh.parent = null;
-    mesh.position.setAll(0);
-    mesh.rotationQuaternion = Quaternion.Identity();
-    mesh.scaling.setAll(1);
-    const matrices = new Float32Array(places.length * 16);
-    places.forEach((p, i) => {
-      const world = Matrix.Compose(
-        new Vector3(1, 1, 1).scale(p.scale ?? 1),
-        Quaternion.RotationAxis(Vector3.Up(), p.turn ?? 0),
-        new Vector3(p.x, p.y ?? 0, p.z),
-      );
-      local.multiply(world).copyToArray(matrices, i * 16);
-    });
-    mesh.thinInstanceSetBuffer('matrix', matrices, 16, true);
-    mesh.alwaysSelectAsActiveMesh = true;
-    mesh.isPickable = false;
-  }
-  return meshes;
-}
+/** Les verres de la rosace : de la glace, du gris, un peu de brume, et quelques éclats d'ambre au cœur. */
+const ICE = ['#c9dbe6', '#b4cad8', '#a2bccd', '#bfd0d8', '#93afc2', '#dbe7ec', '#adc3d1'];
+const EMBER = ['#d9a25c', '#c58644'];
 
-/** Rosace du fond, dessinée par le code : verre pâle, plombs noirs. */
+/** Rosace du fond, dessinée par le code : douze pétales de verres pâles, sertis de plomb. */
 export function createRoseWindow(scene: Scene): Mesh {
   const size = 1024;
   const texture = new DynamicTexture('rose', { width: size, height: size }, scene, true);
   const ctx = texture.getContext() as unknown as CanvasRenderingContext2D;
-  const c = size / 2;
+  const c = size / 2, rng = createRng(417);
   ctx.fillStyle = '#000';
   ctx.fillRect(0, 0, size, size);
-  const glass = ctx.createRadialGradient(c, c, 0, c, c, c);
-  glass.addColorStop(0, '#dfeaf2');
-  glass.addColorStop(0.45, '#8fa9bd');
-  glass.addColorStop(1, '#2c4256');
-  const pane = (draw: () => void) => {
+  /** Une baie de pierre, remplie de petits verres. `warm` : la part d'ambre. */
+  const pane = (outline: () => void, [x0, y0, x1, y1]: readonly [number, number, number, number], piece: number, warm: number) => {
+    ctx.save();
     ctx.beginPath();
-    draw();
-    ctx.fillStyle = glass;
-    ctx.fill();
+    outline();
+    ctx.clip();
+    ctx.strokeStyle = '#04070a';
+    ctx.lineWidth = 3.5;
+    const [half, tall] = [piece / 2, piece * 0.8];
+    for (let y = y0, row = 0; y < y1 + tall; y += tall, row++) for (let x = x0 + (row % 2 ? half : 0); x < x1 + half; x += piece) {
+      const list = rng.next() < warm ? EMBER : ICE;
+      ctx.beginPath();
+      ctx.moveTo(x, y - tall);
+      ctx.lineTo(x + half, y);
+      ctx.lineTo(x, y + tall);
+      ctx.lineTo(x - half, y);
+      ctx.closePath();
+      ctx.fillStyle = list[Math.floor(rng.next() * list.length)]!;
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.restore();
   };
-  pane(() => ctx.arc(c, c, 62, 0, 7));
+  pane(() => ctx.arc(c, c, 62, 0, 7), [c - 64, c - 64, c + 64, c + 64], 30, 0.55);
   for (let i = 0; i < 12; i++) {
     ctx.save();
     ctx.translate(c, c);
@@ -138,30 +113,28 @@ export function createRoseWindow(scene: Scene): Mesh {
       ctx.bezierCurveTo(c + 40, c - 130, c + 62, c - 210, c + 44, c - 268);
       ctx.arc(c, c - 268, 44, 0, Math.PI, true);
       ctx.bezierCurveTo(c - 62, c - 210, c - 40, c - 130, c, c - 84);
-    });
+    }, [c - 66, c - 316, c + 66, c - 80], 34, 0.07);
     ctx.rotate(0);
     ctx.restore();
-    const a = (i * Math.PI) / 6 + Math.PI / 12;
-    pane(() => ctx.arc(c + Math.sin(a) * 372, c - Math.cos(a) * 372, 62, 0, 7));
-    const b = (i * Math.PI) / 6;
-    pane(() => ctx.arc(c + Math.sin(b) * 414, c - Math.cos(b) * 414, 26, 0, 7));
+    for (const [a, reach, radius, piece] of [[(i * Math.PI) / 6 + Math.PI / 12, 372, 62, 32], [(i * Math.PI) / 6, 414, 26, 22]] as const) {
+      const [x, y] = [c + Math.sin(a) * reach, c - Math.cos(a) * reach];
+      pane(() => ctx.arc(x, y, radius, 0, 7), [x - radius, y - radius, x + radius, y + radius], piece, 0.1);
+    }
   }
-  ctx.strokeStyle = '#000';
-  ctx.lineWidth = 7;
-  for (let i = 0; i < 24; i++) {
-    const a = (i * Math.PI) / 12 + 0.05;
-    ctx.beginPath();
-    ctx.moveTo(c + Math.sin(a) * 60, c - Math.cos(a) * 60);
-    ctx.lineTo(c + Math.sin(a) * 470, c - Math.cos(a) * 470);
-    ctx.stroke();
-  }
+  // La lumière vient du milieu et faiblit vers le bord.
+  const fade = ctx.createRadialGradient(c, c, 60, c, c, c * 0.88);
+  fade.addColorStop(0, 'rgba(8,16,24,0)');
+  fade.addColorStop(0.5, 'rgba(8,16,24,0.1)');
+  fade.addColorStop(1, 'rgba(8,16,24,0.55)');
+  ctx.fillStyle = fade;
+  ctx.fillRect(0, 0, size, size);
   texture.update(false);
 
   const material = new StandardMaterial('rose', scene);
   material.disableLighting = true;
   material.emissiveTexture = texture;
   material.emissiveColor = Color3.Black();
-  texture.level = 1.25;
+  texture.level = 1.4;
   material.alphaMode = Constants.ALPHA_ADD;
   material.alpha = 0.999;
   material.fogEnabled = false;
@@ -228,88 +201,6 @@ export function createShafts(scene: Scene, rng: Rng): (dawn: number, nowMs: numb
   };
 }
 
-/** Hautes lancettes des bas-côtés, entre les colonnes : de la profondeur là où il n'y avait que du noir. */
-function createLancets(scene: Scene): Mesh {
-  const [width, height] = [256, 768];
-  const texture = new DynamicTexture('lancet', { width, height }, scene, true);
-  const ctx = texture.getContext() as unknown as CanvasRenderingContext2D;
-  ctx.fillStyle = '#000';
-  ctx.fillRect(0, 0, width, height);
-  const outline = (inset: number) => {
-    const left = 18 + inset, right = width - 18 - inset, spring = 210;
-    ctx.beginPath();
-    ctx.moveTo(left, height - 14 - inset);
-    ctx.lineTo(left, spring);
-    ctx.quadraticCurveTo(left + 4, 74 + inset, width / 2, 14 + inset * 1.6);
-    ctx.quadraticCurveTo(right - 4, 74 + inset, right, spring);
-    ctx.lineTo(right, height - 14 - inset);
-    ctx.closePath();
-  };
-  const glass = ctx.createLinearGradient(0, 0, 0, height);
-  glass.addColorStop(0, '#9db9cd');
-  glass.addColorStop(0.5, '#54718a');
-  glass.addColorStop(1, '#1b2b3a');
-  outline(0);
-  ctx.fillStyle = glass;
-  ctx.fill();
-  ctx.save();
-  outline(6);
-  ctx.clip();
-  // Quelques losanges plus sombres, comme du verre remplacé au fil des siècles.
-  const step = 44;
-  for (let row = -1; row * step < height + step; row++) {
-    for (let col = -1; col * step < width + step; col++) {
-      const pick = (row * 7 + col * 13 + 91) % 11;
-      if (pick > 3) continue;
-      const x = col * step + (row % 2 ? step / 2 : 0), y = row * step;
-      ctx.beginPath();
-      ctx.moveTo(x, y - step);
-      ctx.lineTo(x + step / 2, y);
-      ctx.lineTo(x, y + step);
-      ctx.lineTo(x - step / 2, y);
-      ctx.fillStyle = ['#0b131bb0', '#c7d9e455', '#0b131b80', '#7a3a2f55'][pick]!;
-      ctx.fill();
-    }
-  }
-  ctx.strokeStyle = '#000';
-  ctx.lineWidth = 3.5;
-  ctx.beginPath();
-  for (let i = -20; i < 40; i++) {
-    ctx.moveTo(i * step, 0);
-    ctx.lineTo(i * step + height / 2, height);
-    ctx.moveTo(i * step, 0);
-    ctx.lineTo(i * step - height / 2, height);
-  }
-  ctx.stroke();
-  ctx.restore();
-  ctx.lineWidth = 12;
-  ctx.beginPath();
-  ctx.moveTo(width / 2, 60);
-  ctx.lineTo(width / 2, height);
-  for (const y of [270, 440, 610]) { ctx.moveTo(18, y); ctx.lineTo(width - 18, y); }
-  ctx.stroke();
-  texture.update(true);
-  texture.level = 0.5;
-  const material = new StandardMaterial('lancet', scene);
-  material.disableLighting = true;
-  material.emissiveTexture = texture;
-  material.emissiveColor = Color3.Black();
-  material.alphaMode = Constants.ALPHA_ADD;
-  material.alpha = 0.999;
-  material.backFaceCulling = false;
-  material.fogEnabled = false;
-  const mesh = CreatePlane('lancet', { width: 2.5, height: 7.5 }, scene);
-  mesh.material = material;
-  const places = COLUMN_Z.slice(1).flatMap((z, i) => [-1, 1].map(side => ({ side, z: (z + COLUMN_Z[i]!) / 2 })));
-  const matrices = new Float32Array(places.length * 16);
-  places.forEach(({ side, z }, i) =>
-    Matrix.Compose(Vector3.One(), Quaternion.RotationAxis(Vector3.Up(), (side * Math.PI) / 2), new Vector3(side * 12.6, 6.4, z)).copyToArray(matrices, i * 16));
-  mesh.thinInstanceSetBuffer('matrix', matrices, 16, true);
-  mesh.alwaysSelectAsActiveMesh = true;
-  mesh.isPickable = false;
-  return mesh;
-}
-
 function createDust(scene: Scene): void {
   const texture = new DynamicTexture('mote', { width: 32, height: 32 }, scene, false);
   const ctx = texture.getContext() as unknown as CanvasRenderingContext2D;
@@ -343,67 +234,14 @@ function createDust(scene: Scene): void {
   dust.start();
 }
 
-/** Colonnes en faisceau et arcs brisés, de chaque côté de l'allée. */
-function createNave(scene: Scene): Mesh[] {
-  const stone = createMaterial(scene, 'stone', { color: new Color3(0.2, 0.175, 0.165), roughness: 0.94 });
-  const HEIGHT = 9;
-  const parts: Mesh[] = [];
-  const profile = [[1.02, 0], [1.02, 0.32], [0.86, 0.42], [0.86, 0.72], [0.62, 0.98], [0.5, 1.15], [0.5, HEIGHT - 1], [0.62, HEIGHT - 0.8], [0.6, HEIGHT - 0.6], [0.92, HEIGHT - 0.1], [0.92, HEIGHT + 0.2]];
-  const core = CreateLathe('core', { shape: profile.map(([x, y]) => new Vector3(x!, y!, 0)), tessellation: 16 }, scene);
-  parts.push(core);
-  for (let i = 0; i < 8; i++) {
-    const shaft = CreateCylinder('shaft', { height: HEIGHT - 1.4, diameter: 0.26, tessellation: 8 }, scene);
-    const angle = (i * Math.PI) / 4;
-    shaft.position.set(Math.sin(angle) * 0.52, HEIGHT / 2 + 0.25, Math.cos(angle) * 0.52);
-    parts.push(shaft);
-  }
-  const column = Mesh.MergeMeshes(parts, true, true)!;
-
-  // Arc brisé entre deux colonnes : deux courbes qui se croisent au sommet.
-  const span = Math.abs(COLUMN_Z[0]! - COLUMN_Z[1]!);
-  const curve = (side: 1 | -1) =>
-    Array.from({ length: 13 }, (_, i) => {
-      const a = (i / 12) * 1.12;
-      return new Vector3(0, HEIGHT + 0.1 + Math.sin(a) * span * 0.88, side * (span / 2 - (1 - Math.cos(a)) * span * 0.88));
-    });
-  const ribs = ([1, -1] as const).map(side => CreateTube('rib', { path: curve(side), radius: 0.3, tessellation: 8 }, scene));
-  const arch = Mesh.MergeMeshes(ribs, true, true)!;
-
-  const place = (mesh: Mesh, zs: readonly number[]) => {
-    const spots = zs.flatMap(z => [-1, 1].map(side => Matrix.Translation(side * COLUMN_X, 0, z)));
-    const matrices = new Float32Array(spots.length * 16);
-    spots.forEach((m, i) => m.copyToArray(matrices, i * 16));
-    mesh.thinInstanceSetBuffer('matrix', matrices, 16, true);
-    mesh.material = stone;
-    mesh.alwaysSelectAsActiveMesh = true;
-    mesh.isPickable = false;
-    return mesh;
-  };
-  return [place(column, COLUMN_Z), place(arch, COLUMN_Z.slice(1).map((z, i) => (z + COLUMN_Z[i]!) / 2))];
-}
-
-export async function createArena(scene: Scene, rng: Rng): Promise<Arena> {
+export function createArena(scene: Scene, masonry: Masonry): Arena {
   scene.clearColor = new Color4(0.012, 0.009, 0.012, 1);
   scene.fogMode = Scene.FOGMODE_EXP2;
   scene.fogDensity = 0.034;
   scene.fogColor = new Color3(0.03, 0.022, 0.026);
 
-  const floor: Placement[] = [];
-  const cracked: Placement[] = [];
-  for (let x = -3; x <= 3; x++) {
-    for (let z = -6; z <= 4; z++) {
-      const place = { x: x * 4, z: z * 4, turn: Math.floor(rng.next() * 4) * (Math.PI / 2) };
-      (rng.next() < 0.32 && Math.abs(x) > 0 ? cracked : floor).push(place);
-    }
-  }
-  const stone = new Color3(0.42, 0.38, 0.38);
-  const [tiles, rocks] = await Promise.all([
-    scatter(scene, 'floor_tile_large', floor, stone),
-    scatter(scene, 'floor_tile_large_rocks', cracked, stone),
-  ]);
-  const nave = createNave(scene);
+  const nave = createNave(scene, masonry);
   const rose = createRoseWindow(scene);
-  const lancets = createLancets(scene);
   const before = new Set<AbstractMesh>(scene.meshes);
   createDust(scene);
   const shine = createShafts(scene, createRng(12));
@@ -428,11 +266,9 @@ export async function createArena(scene: Scene, rng: Rng): Promise<Arena> {
   shadows.bias = 0.002;
   shadows.normalBias = 0.02;
   shadows.darkness = 0.12;
-  const stones = [...tiles, ...rocks, ...nave];
-  for (const mesh of stones) {
-    mesh.receiveShadows = true;
-    mesh.freezeWorldMatrix();
-  }
+  const { stones, glass, floor } = nave;
+  for (const mesh of stones) mesh.receiveShadows = true;
+  glass.material = createGlass(scene);
 
   const lamps = [new Vector3(-5.6, 1.3, 2.4), new Vector3(5.6, 1.3, 2.4), new Vector3(0, 1.6, -7.5)].map((at, i) => {
     const lamp = new PointLight(`lamp${i}`, at, scene);
@@ -444,7 +280,7 @@ export async function createArena(scene: Scene, rng: Rng): Promise<Arena> {
   let mood = NAVE;
   return {
     shadows,
-    decor: [...stones, rose, lancets, ...air],
+    decor: [...stones, rose, glass, ...air],
     setMood(next) {
       mood = next;
       ambient.diffuse = next.sky;
@@ -453,7 +289,7 @@ export async function createArena(scene: Scene, rng: Rng): Promise<Arena> {
       scene.fogDensity = next.density;
       scene.clearColor = new Color4(next.clear.r, next.clear.g, next.clear.b, 1);
     },
-    backdrop: [rose, lancets, ...nave],
+    backdrop: [rose, glass, ...stones.filter(mesh => mesh !== floor)],
     stones,
     update(glow, dawn, nowMs) {
       const t = nowMs * 0.001;

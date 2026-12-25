@@ -376,7 +376,7 @@ export async function createMap(engine, { touch, sharp, tell, ended }) {
   const later = [world.portal, ...hero.weapon.meshes]; for (const m of later) m.setEnabled(true); world.portal.scaling.x = 0.5;
   scene.render(); await scene.whenReadyAsync(); scene.render(); for (const m of later) m.setEnabled(false);
   tell('Les veilleurs s’éveillent…');
-  fight = await createFight(canvas, engine, $('fight'), inside => createStages(inside, world.stuff), outcome => void backToMap(outcome));
+  fight = await createFight(canvas, engine, world.stuff.matter, $('fight'), inside => createStages(inside, world.stuff), outcome => void backToMap(outcome));
   sound.conduct(fight.game.score);
   setQuality(quality.level);
   let last = performance.now(), paused = false;

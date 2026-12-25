@@ -18,6 +18,7 @@ import { CANDLE_COUNT } from './scene/candles';
 import { createDirector, type Director } from './scene/director';
 import { createEffects } from './scene/effects';
 import { createScene, type Lead, type SceneRig } from './scene/engine';
+import type { Masonry } from './scene/nave';
 import { focusAt, ringAt } from './scene/focus';
 import { createSpectacle, type Spectacle } from './scene/spectacle';
 import { createQuality, LEVELS, startLevel } from './scene/quality';
@@ -80,6 +81,8 @@ export interface Host {
   engine: Engine;
   /** Qui mène l'équipe. Sans précision, la Duelliste. */
   lead?: Lead;
+  /** Les pierres de la carte, pour bâtir la cathédrale sans recharger leurs images. */
+  town?: Masonry;
   /** Le combat est fini, ou le joueur l'a fui. */
   leave(outcome: 'victory' | 'defeat' | 'fled'): void;
 }
@@ -166,7 +169,7 @@ interface Session {
 export async function createGame(canvas: HTMLCanvasElement, host?: Host): Promise<Game> {
   // Les sons se préparent pendant que la scène se charge.
   const audio = createAudio(host ? null : 'watcher');
-  const rig = await createScene(canvas, host?.engine, host?.lead);
+  const rig = await createScene(canvas, host?.engine, host?.lead, host?.town);
   const clock = createClock();
   const listeners = new Set<() => void>();
   const touch = matchMedia('(pointer: coarse)').matches;
