@@ -50,13 +50,17 @@ export function wornAlready(scene: Scene, { meshes, weapon, head }: ActorView, w
   };
 }
 
+/** Là où commence la porcelaine de la Duelliste : aucune veine ne passe sur ses yeux. */
+const CLEAR_FACE = 0.2;
+
 /** Masque de la Duelliste : porcelaine claire, yeux ouverts dans l'ombre, lèvres fardées. */
 function createMask(scene: Scene, wax: PBRMaterial): Mesh {
   const socket = new TransformNode('duelist-mask', scene);
-  const parts = new Assembly();
+  const parts = new Assembly(CLEAR_FACE);
   const place = (mesh: Mesh, color: Color3) => {
     mesh.scaling.set(0.42, 0.372, 0.42);
-    mesh.position.set(0.01, 0.088, 0.142);
+    // Juste derrière le bijou du front, qui appartient au modèle.
+    mesh.position.set(0.01, 0.088, 0.124);
     parts.add(mesh, wax, color, socket);
   };
   place(sculptFace(scene, 24, rgb(0.62, 0.2, 0.17)), rgb(0.47, 0.41, 0.35));
