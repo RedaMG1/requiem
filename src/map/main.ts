@@ -31,6 +31,7 @@ import { ALTARS, ceilingAt, FOES, GARDEN, GATE_Z, groundAt, isLow, ORCHARD, PLAC
 import { createStages } from './stage';
 import { canStrike, createWatcher, farthest, isAmbush, stepWatcher } from './watcher';
 import { Gait, SPEED } from './gait';
+import { NIGHTLIGHTS, REACH, tally } from './nightlights';
 import { createSway } from './sway';
 import { mix, smoothDamp, smoothstep, turnDamp, wrap } from './smooth';
 import { createSound } from './sound';
@@ -72,7 +73,7 @@ export async function createMap(engine, { touch, sharp, tell, ended }) {
   const lights = createLights(scene, world.candles, 'path');
   const altars = createLights(scene, ALTARS.map(({ x, z }) => ({ x, y: 1.75, z, lit: false, size: 3.2, pool: 0.02 })), 'altar');
   // Le reflet se passe des boiseries et des dalles : dans l'eau ridée, on n'en voit rien.
-  const water = createWater(scene, noise, [sky.dome, floating.flame, lights.flame, ...world.meshes.filter(m => /^(quay|alley|town|cathedral|rose|port|canal)/.test(m.name) && !/-(trim|paving)$/.test(m.name))]);
+  const water = createWater(scene, noise, [sky.dome, floating.flame, lights.flame, ...world.meshes.filter(m => /^(quay|alley|town|cathedral|rose|port|canal)/.test(m.name) && !/-(trim|paving|leaf)$/.test(m.name))]);
   const haze = createHaze(scene, noise);
   // Rais de la rosace, jusque sur la place.
   const shine = createShafts(scene, createRng(12)), beams = scene.getMeshByName('shafts');
@@ -161,6 +162,7 @@ export async function createMap(engine, { touch, sharp, tell, ended }) {
     for (const { x, z, r } of ORCHARD) { pen.beginPath(); pen.arc(PX(x), PZ(z), r * scale * 2, 0, 7); pen.fill(); }
     if (!state.gate) { pen.fillStyle = '#b98a3a'; pen.fillRect(PX(-5), PZ(GATE_Z) - 2, 10 * scale, 4); }
     ALTARS.forEach(({ x, z }, i) => { pen.fillStyle = state.flames[i] ? '#ffcf6b' : '#5b4a2c'; pen.strokeStyle = '#e8b04a'; pen.lineWidth = 2; pen.beginPath(); pen.arc(PX(x), PZ(z), 6, 0, 7); pen.fill(); pen.stroke(); });
+    NIGHTLIGHTS.forEach(({ x, z }, k) => { if (!state.nightlights[k]) return; pen.fillStyle = '#ffcf6b'; pen.beginPath(); pen.arc(PX(x), PZ(z), 3, 0, 7); pen.fill(); });
     for (const f of foes) { if (f.dead) continue; const [x, z] = [PX(f.x), PZ(f.z)]; pen.fillStyle = f.mood === 'calm' ? 'rgba(232,217,168,.2)' : 'rgba(224,67,76,.4)'; pen.beginPath(); pen.moveTo(x, z); pen.arc(x, z, 9 * scale, Math.PI / 2 - f.a - 0.68, Math.PI / 2 - f.a + 0.68); pen.fill(); pen.fillStyle = '#d8d0c2'; pen.beginPath(); pen.arc(x, z, 5, 0, 7); pen.fill(); }
     pen.save(); pen.translate(PX(pos.x), PZ(pos.z)); pen.rotate(-face.value); pen.fillStyle = '#e0434c'; pen.strokeStyle = '#ffd9a0'; pen.lineWidth = 2; pen.beginPath(); pen.moveTo(0, 13); pen.lineTo(9, -9); pen.lineTo(0, -4); pen.lineTo(-9, -9); pen.closePath(); pen.fill(); pen.stroke(); pen.restore();
   };
@@ -176,7 +178,9 @@ export async function createMap(engine, { touch, sharp, tell, ended }) {
   const floorAt = (forward, side) => { const s = Math.sin(face.value), c = Math.cos(face.value), k = 1.05; return clamp((groundAt(pos.x + (s * forward + c * side) * k, pos.z + (c * forward - s * side) * k) - pos.y) / k, -0.5, 0.5); };
   const body = { x: 0, z: 0, vx: 0, vz: 0 }, picked = [null, null, null], NOTHING = { x: 0, y: -50, z: 0, far: true };
   let intro = 0, playing = false, held = 0, bellAt = 14, gateOpen = 0, punch = 0, lookAgain = 0, smoothDt = 1 / 60;
-  const state = { flames: ALTARS.map(() => false), gate: false, ended: false, told: false, warned: false };
+  const state = { flames: ALTARS.map(() => false), nightlights: NIGHTLIGHTS.map(() => 0), gate: false, ended: false, told: false, warned: false };
+  /** Allume les fenêtres autour d'une veilleuse, sur la carte et dans les décors de combat. */
+  const wake = (k, share) => { state.nightlights[k] = share; for (const tell of world.stuff.wakers) tell(k, share); };
   /** 'map' : on se promène. 'cine' : un geste se joue. 'fight' : le combat tient l'écran. 'away' : voile fermé entre les deux. */
   let mode = 'map', cine = null, offer = null, safe = 0, spotted = null, spotUntil = 0;
   /** Les flammes qui manquent, dites en clair : « au cloître, au verger et à la chapelle ». */
@@ -186,7 +190,7 @@ export async function createMap(engine, { touch, sharp, tell, ended }) {
   let fight = null;
   const reset = () => {
     pos.set(START.x, 0, START.z); view.reset(); for (const k of [vx, vz, lean, bank, ahead, height, pace]) k.value = k.speed = 0; face.value = Math.PI; face.speed = 0; follow.x.value = START.x; follow.y.value = 0; follow.z.value = START.z; intro = 0; held = 0; gateOpen = 0; Object.assign(state, { flames: ALTARS.map(() => false), gate: false, ended: false, told: false, warned: false }); cine = null; world.portal.setEnabled(false);
-    lights.reset(); altars.reset(); shownPlace = '';
+    lights.reset(); altars.reset(); NIGHTLIGHTS.forEach((_, k) => wake(k, 0)); shownPlace = '';
     for (const f of foes) { f.dead = false; calm(f); f.look.root.setEnabled(true); f.look.root.scaling.setAll(1); }
     for (const l of world.leaves) l.rotation.y = 0;
   };
@@ -203,13 +207,20 @@ export async function createMap(engine, { touch, sharp, tell, ended }) {
     const hero = { x: pos.x, z: pos.z, a: face.value };
     let best = null, near = Infinity;
     for (const f of foes) { const d = Math.hypot(f.x - pos.x, f.z - pos.z); if (d < near && canStrike(f, hero)) { near = d; best = f; } }
-    return best && { kind: 'strike', foe: best, label: isAmbush(best) ? 'Frapper dans le dos' : 'Frapper le premier' };
+    if (best) return { kind: 'strike', foe: best, label: isAmbush(best) ? 'Frapper dans le dos' : 'Frapper le premier' };
+    const find = NIGHTLIGHTS.findIndex(({ x, z }, k) => !state.nightlights[k] && Math.hypot(x - pos.x, z - pos.z) < REACH);
+    return find < 0 ? null : { kind: 'nightlight', find, label: 'Allumer la veilleuse' };
   };
   const showOffer = next => {
     if (next?.label === offer?.label) { offer = next; return; }
     offer = next; $('act').hidden = !next; if (next) $('actLabel').textContent = next.label;
   };
-  const act = () => { const now = possible(); if (!now) return; if (now.kind === 'door') pushDoors(); else strike(now.foe); };
+  const act = () => { const now = possible(); if (!now) return; if (now.kind === 'door') pushDoors(); else if (now.kind === 'nightlight') kindle(now.find); else strike(now.foe); };
+  /** Une veilleuse de plus : ses bougies prennent, puis les fenêtres du quartier. */
+  function kindle(k) {
+    lights.spots.forEach((q, i) => { if (q.find === k) lights.light(i); }); sound.candle(); sound.flame(); punch = 0.35; wake(k, 0.001);
+    const lit = state.nightlights.filter(Boolean).length; say(tally(lit), lit === NIGHTLIGHTS.length ? 7 : 4.5); if (lit === NIGHTLIGHTS.length) sound.bell();
+  }
   const enterCine = next => { mode = 'cine'; cine = { t: 0, slow: 1, ...next }; showOffer(null); $('spot').hidden = true; spotted = null; keys.clear(); letGo(); };
 
   /** Elle bondit et frappe. Le coup porté, l'image se fend et le combat commence. */
@@ -320,12 +331,13 @@ export async function createMap(engine, { touch, sharp, tell, ended }) {
     lantern.position.set(lampRoot.position.x + s * 0.35, lampRoot.position.y - 0.1, lampRoot.position.z + c * 0.35); lantern.intensity = 46 * (0.92 + 0.06 * Math.sin(time * 9.1) + 0.04 * Math.sin(time * 21.7));
 
     // Les bougies s'allument à son passage.
-    if (playing) for (let i = 0; i < lights.spots.length; i++) { const q = lights.spots[i], r = q.z < -84 ? 13 : q.z < -64 ? 7.6 : q.y > 2.5 ? 7 : 4.6; if ((q.x - pos.x) ** 2 + (q.z - pos.z) ** 2 < r * r && lights.light(i)) sound.candle(); }
+    if (playing) for (let i = 0; i < lights.spots.length; i++) { const q = lights.spots[i]; if (q.find !== undefined) continue; const r = q.z < -84 ? 13 : q.z < -64 ? 7.6 : q.y > 2.5 ? 7 : 4.6; if ((q.x - pos.x) ** 2 + (q.z - pos.z) ** 2 < r * r && lights.light(i)) sound.candle(); }
     ALTARS.forEach(({ x, z }, i) => {
       if (state.flames[i] || Math.hypot(x - pos.x, z - pos.z) > 3.7) return;
       state.flames[i] = true; altars.light(i); sound.flame(); punch = 0.6;
       if (state.flames.every(Boolean)) { state.gate = true; sound.gate(); say('Toutes les flammes brûlent. Au nord de la place, la grille s’ouvre.', 6); } else say(`Une flamme brûle. Il en manque ${missing()}.`, 6);
     });
+    for (let k = 0; k < NIGHTLIGHTS.length; k++) { const share = state.nightlights[k]; if (share > 0 && share < 1) wake(k, Math.min(1, share + dt / 2.8)); }
     if (state.gate) { gateOpen = Math.min(1, gateOpen + dt / 3.2); const e = gateOpen * gateOpen * (3 - 2 * gateOpen); world.leaves.forEach((l, i) => { l.rotation.y = (i ? 1 : -1) * e * 1.75; }); }
     if (!state.gate && !state.told && Math.abs(pos.x) < 5 && Math.abs(pos.z - GATE_Z) < 2.6) { state.told = true; say(`Fermée. Il manque une flamme ${missing()}.`, 7); }
 

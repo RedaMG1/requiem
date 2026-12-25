@@ -1,6 +1,7 @@
 // @ts-nocheck
 import { Builder } from './build';
-import { BAYS, BRIDGES, CANAL, CARGO, COLUMNS, GROUNDS, groundAt, HALL, ORCHARD, POSTS, RUINS, STALLS, WELL } from './plan';
+import { isClear } from './growth';
+import { BAYS, BRIDGES, CANAL, CARGO, COLUMNS, groundAt, HALL, ORCHARD, POSTS, RUINS, STALLS, WELL } from './plan';
 
 /**
  * Les cinq lieux ajoutés autour de la première carte : le port et les halles à l'ouest, le canal à l'est,
@@ -8,14 +9,10 @@ import { BAYS, BRIDGES, CANAL, CARGO, COLUMNS, GROUNDS, groundAt, HALL, ORCHARD,
  * Chacun est un groupe à part : on ne dessine que ceux qu'on peut voir d'où l'on est.
  * Formes simples, avec les matières de la carte. Les vrais objets (étals, bateaux, grue) sont à demander à Astra.
  */
-export function createQuarters({ scene, fight, finish, house, branch, candle, cluster, R, rng, wall, paving, slate, wood, planks, bars, ashlar, small, earth, dim }) {
+export function createQuarters({ scene, fight, finish, house, branch, candle, cluster, R, rng, wall, paving, slate, wood, planks, bars, ashlar, small, earth, dim, growth }) {
   const linen = small('linen', [0.72, 0.7, 0.66]), sack = small('sack', [0.95, 0.9, 0.8]);
-  /** En combat, on dégage la place de se battre et de filmer. `behind` : ce qui est derrière l'adversaire reste. */
-  const free = (ground, x, z, behind = -8.5) => {
-    if (!fight) return true;
-    const dx = x - GROUNDS[ground].x, dz = z - GROUNDS[ground].z;
-    return dx < -6.8 || dx > 8.6 || dz < behind || dz > 13;
-  };
+  /** En combat, on dégage la place de se battre et de filmer. */
+  const free = (ground, x, z, behind) => !fight || isClear(ground, x, z, behind);
   const run = (b, x0, z0, x1, z1, h, t = 0.8, y = 0) => b.box((x0 + x1) / 2, y, (z0 + z1) / 2, Math.hypot(x1 - x0, z1 - z0), h, t, wall, R(0.75, 0.95), -Math.atan2(z1 - z0, x1 - x0));
   const crate = (b, x, z, s, y = 0) => { const a = R(-0.35, 0.35); b.box(x, y, z, s, s * 0.9, s, planks, R(0.8, 1.3), a); b.box(x, y + s * 0.38, z, s * 1.04, s * 0.12, s * 1.04, wood, 0.6, a); };
   const barrel = (b, x, z, y = 0) => { b.cone(x, y, z, 0.62, 0.78, 0.5, wood, R(0.9, 1.4), 9); b.cone(x, y + 0.5, z, 0.78, 0.62, 0.5, wood, R(0.9, 1.4), 9); b.cone(x, y + 0.42, z, 0.82, 0.82, 0.12, bars, 1, 9); };
@@ -52,6 +49,7 @@ export function createQuarters({ scene, fight, finish, house, branch, candle, cl
     b.tube([at(0.1, 0), at(0.12, 5.6)], 0.11, wood, 1.2, 6); b.tube([at(-0.62, 4), at(0.8, 4.5)], 0.08, wood, 1.1, 5); b.tube([at(-0.58, 3.86), at(-0.1, 3.95), at(0.4, 4.18), at(0.76, 4.36)], t => 0.1 + 0.13 * Math.sin(t * 9 + 1) ** 2, linen, 0.75, 6);
     for (const e of [-0.95, 0.92]) b.tube([at(0.12, 5.5), at(e, 0.15)], 0.02, linen, 0.5, 3);
   }
+  growth.ivy(b, -46.28, 3, Math.PI / 2, 3.4, 3.2); growth.verge(b, -46.2, 1, -46.2, 13.5, 8); growth.verge(b, -45, 0.35, -13, 0.35, 16, (x, z) => free('port', x, z)); growth.washing(b, [-36.1, 5.2, 0.15], [-31.1, 5.4, 0.15], 3, wood);
   finish(b);
 
   // --- Les halles ---
@@ -129,6 +127,7 @@ export function createQuarters({ scene, fight, finish, house, branch, candle, cl
     for (const z of [z0 + 0.05, z1 - 0.05]) { b.box(29, -0.12, z, 10, 0.22, 0.2, wood, 0.8); b.box(29, 1.18, z, 9.6, 0.08, 0.08, wood, 1.2); for (let i = 0; i < 5; i++) b.box(24.6 + i * 2.2, -1.2, z, 0.14, 2.4, 0.14, wood, 1.1); } }
   for (const [x, z, a] of [[27.2, -16.5, 0.1], [31, -1.5, -0.15], [30.8, -19.8, 0.05]]) b.tube(Array.from({ length: 9 }, (_, i) => { const t = i / 4 - 1; return [x + Math.sin(a) * t * 2.2, -0.74 + 0.4 * t * t, z + Math.cos(a) * t * 2.2]; }), t => 0.1 + 0.56 * Math.sqrt(Math.max(0, 1 - (t * 2 - 1) ** 2)), wood, 0.8, 8);
   if (fight) b.box(29, -1, -6, 8, 0.1, 44, dim, 1); // Ici, pas de reflets : une eau noire suffit.
+  growth.ivy(b, 47.5, -27.06, 0, 2.6, 3.4); growth.ivy(b, 17.24, -19.2, Math.PI / 2, 1.5, 3); growth.verge(b, 18.2, -26.9, 24.6, -26.9, 6); growth.verge(b, 17.5, -26, 17.5, -10, 12); growth.verge(b, 48.7, -26, 48.7, -1, 14); growth.verge(b, 33.6, -26, 33.6, -11, 8);
   finish(b);
 
   // --- Le verger ---
@@ -141,6 +140,7 @@ export function createQuarters({ scene, fight, finish, house, branch, candle, cl
   if (free('orchard', WELL.x, WELL.z)) { const { x, z } = WELL; b.cone(x, 0, z, 2.4, 2.3, 0.85, wall, 1, 12); b.cone(x, 0.85, z, 2.55, 2.55, 0.12, ashlar, 1, 12); b.cone(x, 0.96, z, 1.75, 1.75, 0.02, dim, 1, 12); for (const s of [-1, 1]) b.box(x + s * 1.05, 0.9, z, 0.16, 1.9, 0.16, wood, 1); b.tube([[x - 1.2, 2.65, z], [x + 1.2, 2.65, z]], 0.09, wood, 1, 6); b.roof(x, 2.8, z, 2.9, 0.95, 2.1, slate, 0.9); for (let i = 0; i < 5; i++) { const a = i / 5 * 6.28; candle(x + Math.sin(a) * 1.12, 0.97, z + Math.cos(a) * 1.12, false, 0.8); } }
   for (const [x, z] of [[-70, -34], [-70, -54], [-50, -54]]) cluster(x, 0.05, z, 4, 0.5);
   for (const [x, z] of [[-56, -33.6], [-64.5, -54.2]]) { b.box(x, 0, z, 2.2, 0.12, 1.4, wood, 1); for (let i = 0; i < 4; i++) barrel(b, x - 0.75 + (i % 2) * 0.8, z - 0.3 + (i >> 1) * 0.7, 0.1); }
+  growth.meadow(b, -70.7, -49.3, -54.7, -33.3, 260, (x, z) => Math.abs(z + 44) > 1.2 && free('orchard', x, z, -6), 1.2); growth.ivy(b, -71, -49.5, Math.PI / 2, 5, 3.4); growth.ivy(b, -57, -55, 0, 5, 3.2); growth.ivy(b, -62, -33, Math.PI, 4, 3.2);
   finish(b);
 
   // --- La chapelle en ruine ---
@@ -164,5 +164,7 @@ export function createQuarters({ scene, fight, finish, house, branch, candle, cl
   for (let i = 0; i < 34; i++) { const side = rng.next() < 0.5, x = R(49.4, 71), z = side ? R(-55.4, -54.6) : R(-35, -34.3), s = R(0.3, 0.95); if (free('chapel', x, z)) b.box(x, -0.12, z, s, s * R(0.5, 0.9), s * R(0.7, 1.2), wall, R(0.7, 1), R(0, 3), R(-0.3, 0.3)); }
   for (const [x, z] of [[49.2, -47.4], [49.2, -40.6], [57, -49.2], [63.6, -38.9], [70.6, -50], [70.6, -38]]) cluster(x, 0.02, z, 4, 0.45);
   for (const s of [-1, 1]) b.box(68.8, 0, -44 + s * 2.4, 1.6, 0.34, 1.2, wall, 1);
+  if (!fight) { growth.ivy(b, 57.62, -46.5, Math.PI / 2, 2.6, 2.6); growth.ivy(b, 62.98, -41.3, -Math.PI / 2, 2.6, 2.4); growth.ivy(b, 62, -33.98, Math.PI, 4, 3.4); } growth.ivy(b, 54, -55.95, 0, 5, 5.5); growth.ivy(b, 71.86, -51, -Math.PI / 2, 3, 5);
+  growth.verge(b, 49, -55.4, 71, -55.4, 26, (x, z) => free('chapel', x, z)); growth.verge(b, 49, -34.6, 71, -34.6, 26, (x, z) => free('chapel', x, z)); growth.meadow(b, 49, 71, -55, -35, 46, (x, z) => free('chapel', x, z, -6), 0.8);
   finish(b);
 }

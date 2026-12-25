@@ -5,10 +5,10 @@ import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { loadImage, loadSkin, wear } from '../scene/textures';
 
-/** Les matières de la ville, peintes par `node scripts/textures.mjs town`. La terre est celle du prologue. */
-const SKINS = { wall: 'town-wall', plaster: 'town-plaster', slate: 'town-slate', paving: 'town-paving', trim: 'town-trim', earth: 'house-ground' };
+/** Les matières de la ville, peintes par `node scripts/textures.mjs town`. La terre et les feuillages sont ceux du prologue. */
+const SKINS = { wall: 'town-wall', plaster: 'town-plaster', slate: 'town-slate', paving: 'town-paving', trim: 'town-trim', earth: 'house-ground', leaf: 'house-foliage' };
 /** Force du relief, matière par matière. */
-const RELIEF = { wall: 1.15, plaster: 0.9, slate: 1.1, paving: 1, trim: 1, earth: 0.9 };
+const RELIEF = { wall: 1.15, plaster: 0.9, slate: 1.1, paving: 1, trim: 1, earth: 0.9, leaf: 0.6 };
 
 export async function loadTown(scene) {
   const names = Object.keys(SKINS), [panes, ...skins] = await Promise.all([loadImage(scene, 'town-panes-color', true), ...names.map(name => loadSkin(scene, SKINS[name]))]);
@@ -18,10 +18,13 @@ export async function loadTown(scene) {
     wear(m, skins[i], RELIEF[name]);
     return [name, m];
   }));
+  // Les feuillages sont découpés, et se voient des deux côtés.
+  town.leaf.albedoTexture.hasAlpha = true; Object.assign(town.leaf, { transparencyMode: PBRMaterial.PBRMATERIAL_ALPHATEST, useAlphaFromAlbedoTexture: true, alphaCutOff: 0.42, backFaceCulling: false, twoSidedLighting: true });
   town.far = lend(town.wall, scene); town.far.name = 'far-wall';
   // Les fenêtres : la lueur vient de l'image, la chaleur de la couleur.
   town.glow = plainMaterial(scene, 'window', [0, 0, 0], 1, 0, [4.4, 2.05, 0.66]); town.glow.emissiveTexture = panes;
-  return town;
+  // `wakers` : de quoi rallumer les fenêtres, un par décor bâti avec ces matières.
+  return { matter: town, wakers: [] };
 }
 
 export function plainMaterial(scene, name, color, rough = 0.9, metal = 0, emissive) {
@@ -34,7 +37,7 @@ export function plainMaterial(scene, name, color, rough = 0.9, metal = 0, emissi
   return m;
 }
 
-const SHARED = ['roughness', 'metallic', 'maxSimultaneousLights', 'useRoughnessFromMetallicTextureAlpha', 'useRoughnessFromMetallicTextureGreen', 'useMetallnessFromMetallicTextureBlue', 'useAmbientOcclusionFromMetallicTextureRed'];
+const SHARED = ['roughness', 'metallic', 'maxSimultaneousLights', 'useRoughnessFromMetallicTextureAlpha', 'useRoughnessFromMetallicTextureGreen', 'useMetallnessFromMetallicTextureBlue', 'useAmbientOcclusionFromMetallicTextureRed', 'transparencyMode', 'useAlphaFromAlbedoTexture', 'alphaCutOff', 'backFaceCulling', 'twoSidedLighting'];
 /** La même matière dans une autre scène du même moteur : les images restent uniques sur la carte graphique. */
 export function lend(source, scene) {
   const m = new PBRMaterial(source.name, scene);
@@ -43,7 +46,7 @@ export function lend(source, scene) {
   for (const slot of ['albedoTexture', 'bumpTexture', 'metallicTexture', 'emissiveTexture']) {
     const from = source[slot]; if (!from) continue;
     const image = from.getInternalTexture(); image.incrementReferences();
-    const t = new BaseTexture(scene, image); t.wrapU = from.wrapU; t.wrapV = from.wrapV; t.gammaSpace = from.gammaSpace; t.level = from.level; t.anisotropicFilteringLevel = from.anisotropicFilteringLevel; t.coordinatesIndex = 0;
+    const t = new BaseTexture(scene, image); t.wrapU = from.wrapU; t.wrapV = from.wrapV; t.gammaSpace = from.gammaSpace; t.level = from.level; t.anisotropicFilteringLevel = from.anisotropicFilteringLevel; t.coordinatesIndex = 0; t.hasAlpha = from.hasAlpha;
     m[slot] = t;
   }
   return m;

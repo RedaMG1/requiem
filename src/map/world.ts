@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
 import { Constants } from '@babylonjs/core/Engines/constants';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture';
@@ -15,7 +16,9 @@ import { createRng } from '../core/rng';
 import { createRoseWindow } from '../scene/arena';
 import { lanternHead } from '../scene/costume';
 import { Builder } from './build';
-import { ALTARS, GARDEN, PLACE, STAIRS } from './plan';
+import { ALTARS, GARDEN, groundAt, PLACE, STAIRS } from './plan';
+import { createGrowth, isClear } from './growth';
+import { NIGHTLIGHTS, nearest } from './nightlights';
 import { createQuarters } from './quarters';
 import { lend, plainMaterial } from './stone';
 
@@ -24,7 +27,7 @@ import { lend, plainMaterial } from './stone';
  * les images ne sont alors ni relues ni copiées, et l'on dégage la place de se battre et de filmer.
  */
 export function createWorld(scene, stuff, fight = false) {
-  const { wall, paving, earth, slate, far, plaster, trim, glow } = fight ? Object.fromEntries(Object.entries(stuff).map(([name, m]) => [name, lend(m, scene)])) : stuff;
+  const { wall, paving, earth, slate, far, plaster, trim, glow, leaf } = fight ? Object.fromEntries(Object.entries(stuff.matter).map(([name, m]) => [name, lend(m, scene)])) : stuff.matter;
   const rng = createRng(2024), R = (a, b) => a + (b - a) * rng.next();
   /** Les petites matières : une bande de la planche, et une teinte. Elles partagent un seul dessin. */
   const small = (band, base) => ({ material: trim, band, base });
@@ -35,7 +38,17 @@ export function createWorld(scene, stuff, fight = false) {
   const candles = [];
   const candle = (x, y, z, lit = false, size = 1, pool = null) => candles.push({ x, y, z, lit, size, pool });
   const cluster = (x, y, z, n, spread, lit = false) => { for (let i = 0; i < n; i++) { const a = R(0, 6.28), r = Math.sqrt(rng.next()) * spread; candle(x + Math.cos(a) * r, y, z + Math.sin(a) * r, lit, R(0.7, 1.35)); } };
-  const finish = (b, shadow = true) => { const out = b.build(); meshes.push(...out); if (shadow) casters.push(...out); return out; };
+  const sleepers = [], growth = createGrowth(scene, leaf);
+  const finish = (b, shadow = true) => { shrine(b); const out = b.build(); meshes.push(...out); sleepers.push(...b.sleepers); if (shadow) casters.push(...out.filter(m => m.material !== leaf)); return out; };
+  /** La veilleuse de ce lieu, s'il en a une : une borne creusée d'une niche. Forme provisoire, à remplacer par le modèle d'Astra. */
+  const shrine = b => NIGHTLIGHTS.forEach(({ x, z, a, group }, find) => {
+    if (group !== b.name) return;
+    const y = groundAt(x, z), c = Math.cos(a), s = Math.sin(a), cut = group === 'stairs' ? wall : ashlar, at = (u, out) => [x + u * c + out * s, z - u * s + out * c], put = (u, out, v, w, h, d, stuff, tint = 1) => { const [px, pz] = at(u, out); b.box(px, y + v, pz, w, h, d, stuff, tint, a); };
+    put(0, 0, -0.1, 0.92, 0.28, 0.62, cut, 0.8); put(0, 0, 0.18, 0.74, 0.62, 0.46, wall, 0.95); put(0, 0.02, 0.8, 0.86, 0.1, 0.56, cut, 1.05);
+    for (const e of [-1, 1]) put(e * 0.33, 0, 0.9, 0.13, 0.66, 0.44, cut, 0.95); put(0, -0.18, 0.9, 0.56, 0.66, 0.08, wall, 0.7); put(0, 0, 1.56, 0.9, 0.12, 0.56, cut, 1);
+    b.roof(x, y + 1.68, z, 0.96, 0.4, 0.6, wall, 0.95, a);
+    for (const [u, out, size] of [[0, 0.06, 0.62], [-0.16, 0.1, 0.42], [0.17, 0.02, 0.48]]) { const [px, pz] = at(u, out); candles.push({ x: px, y: y + 0.9, z: pz, lit: false, size, pool: y + 0.02, find }); }
+  });
 
   // --- Sol, quai et jetée ---
   let b = new Builder(scene, 'ground');
@@ -123,7 +136,11 @@ export function createWorld(scene, stuff, fight = false) {
     /** Une fenêtre : le verre, son cadre de pierre ou de bois, sa croisée, et parfois ses volets. */
     function opening(u, v, wide, high, out, on, stone, leaf) {
       const shut = !on && leaf > 0 && own.next() < 0.3, frame = stone ? ashlar : wood, k = stone ? tone : oak;
-      if (on) { const [px, pz] = at(u, d / 2 + out); h.pane(px, y + v, pz, wide, high, 0.05, glow, Math.floor(L(0, 8)), turn); } else if (!shut) put(0, u, v, wide, high, 0.05, out, glass, L(0.7, 1.2));
+      if (on) { const [px, pz] = at(u, d / 2 + out); h.pane(px, y + v, pz, wide, high, 0.05, glow, Math.floor(L(0, 8)), turn); } else if (!shut) {
+        put(0, u, v, wide, high, 0.05, out, glass, L(0.7, 1.2));
+        // Éteinte, mais prête : une veilleuse peut la rallumer.
+        const [px, pz] = at(u, d / 2 + out + 0.012); h.pane(px, y + v, pz, wide, high, 0.05, glow, Math.floor(L(0, 8)), turn).asleep = { x: px, z: pz };
+      }
       if (!shut) { put(0, u, v, 0.07, high, 0.07, out + 0.02, wood, oak); put(0, u, v + high * 0.6, wide, 0.07, 0.07, out + 0.02, wood, oak); }
       const [thick, deep] = stone ? [0.2, 0.26] : [0.12, 0.17];
       put(0, u, v - thick * 0.8, wide + thick * 2 + 0.14, thick * 0.8, deep + 0.1, out + 0.03, frame, k * 1.05); put(0, u, v + high, wide + thick * 2, thick, deep, out, frame, k);
@@ -159,6 +176,9 @@ export function createWorld(scene, stuff, fight = false) {
   for (const s of [-1, 1]) { b.box(s * 2.75, 0, -31, 1.1, 6.2, 1.6, wall, 0.95); b.box(s * 2.75, 6.2, -31, 1.4, 0.4, 1.9, wall, 1.1); }
   b.arch(-2.4, -31, 2.4, -31, 5.4, 2.6, 0.34, wall, 1); b.box(0, 8.1, -31, 7, 1.6, 1.5, wall, 0.9);
   for (const [x, z] of [[-6.2, -3], [-1.8, -9], [-2.2, -18], [2.2, -23], [-2.2, -28]]) cluster(x, 0.02, z, 3, 0.25);
+  growth.ivy(b, -1.1, -5.2, -Math.PI / 2, 3.4, 2.7); growth.ivy(b, -2.78, -20.7, Math.PI / 2, 1.6, 3.1); growth.ivy(b, 2.78, -18.1, -Math.PI / 2, 1.4, 2.6);
+  for (const [x0, z0, x1, z1] of [[-6.5, -13, -6.5, 0], [-1.25, -8, -1.25, 0], [2.6, -30, 2.6, -12], [-2.65, -30, -2.65, -20]]) growth.verge(b, x0, z0, x1, z1, 9);
+  growth.washing(b, [-6.4, 5.7, -10.6], [-1.1, 3.75, -8.4], 3, wood); // Dans le recoin : la rosace reste toujours en vue.
   finish(b);
   // Autour de la place.
   b = new Builder(scene, 'square');
@@ -214,6 +234,7 @@ export function createWorld(scene, stuff, fight = false) {
   // Toiture des galeries, inclinée vers le jardin.
   for (const [x, z, l, turn] of [[-34, -53, 25, 0], [-43, -44, 25, Math.PI / 2], ...(fight ? [] : [[-34, -35, 25, Math.PI], [-25, -44, 25, -Math.PI / 2]])]) { const n = new TransformNode('n', scene); n.position.set(x, 6.35, z); n.rotation.y = turn; addSlab(b, n, l, slate); }
   cluster(-24, 0.02, -39.6, 4, 0.5); cluster(-24, 0.02, -48.6, 4, 0.5); cluster(-44.6, 0.02, -34, 5, 0.7); cluster(-44.6, 0.02, -54, 5, 0.7);
+  growth.meadow(b, gx0 + 0.5, gx1 - 0.5, gz0 + 0.5, gz1 - 0.5, 110, (x, z) => !fight || isClear('cloister', x, z, -5), 1.1); growth.ivy(b, -45.98, -42.4, Math.PI / 2, 3.2, 3.6); growth.ivy(b, -28, -55.98, 0, 3.6, 3.4); growth.verge(b, -46, -55.9, -46, -39.5, 12); growth.verge(b, -45, -56, -23, -56, 12);
   finish(b);
 
   // --- Cimetière ---
@@ -235,6 +256,7 @@ export function createWorld(scene, stuff, fight = false) {
     if (door) candles.length = count;
   }
   for (const [x, z] of [[25, -33], [43.5, -54], [44, -45]]) branch(b, x, 0, z, R(-0.1, 0.1), 1, R(-0.1, 0.1), 3.6, 0.32, 2);
+  growth.meadow(b, 22.6, 45.6, -57.6, -30.4, 230, (x, z) => (Math.abs(z + 44) > 1.5 || x > 38) && (!fight || isClear('graves', x, z, -6)), 1.15); growth.ivy(b, 45.98, -51, -Math.PI / 2, 4, 2.3); growth.ivy(b, 30, -57.98, 0, 5, 2.4); growth.ivy(b, 22.02, -35, Math.PI / 2, 3.6, 2.2);
   finish(b);
 
   for (const m of cleared.build()) m.dispose();
@@ -299,7 +321,7 @@ export function createWorld(scene, stuff, fight = false) {
   rose.group = 'rose'; meshes.push(rose);
 
   // --- Les nouveaux lieux. Leur propre hasard : y toucher ne change rien à la première carte ---
-  { const own = createRng(808), O = (a, c) => a + (c - a) * own.next(); createQuarters({ scene, fight, finish, house, branch, candle, cluster, R: O, rng: own, wall, paving, slate, wood, planks, bars, ashlar, small, earth, dim }); }
+  { const own = createRng(808), O = (a, c) => a + (c - a) * own.next(); createQuarters({ scene, fight, finish, house, branch, candle, cluster, R: O, rng: own, wall, paving, slate, wood, planks, bars, ashlar, small, earth, dim, growth }); }
 
   // --- La grille : deux vantaux de fer ---
   const leaves = [-1, 1].map(s => {
@@ -312,9 +334,30 @@ export function createWorld(scene, stuff, fight = false) {
   });
 
   if (fight) for (const m of meshes) if (m.name.startsWith('quay-')) m.dispose();
+  // Chaque fenêtre éteinte attend la veilleuse la plus proche. La carte et le combat s'allument ensemble : ils partagent `stuff`.
+  stuff.wakers.push(createWaker(sleepers.filter(({ mesh }) => !mesh.isDisposed())));
   return { meshes: meshes.filter(m => !m.isDisposed()), casters, candles, rose, leaves, minster, portal, stuff, materials: { wall, iron, wood }, kinds: { glow, slate, paving, wall } };
 }
 const GATE = -61;
+
+/** Rend `(veilleuse, part)` : ses fenêtres s'allument de proche en proche quand `part` va de 0 à 1. */
+function createWaker(sleepers) {
+  const groups = sleepers.map(({ mesh, windows }) => {
+    const full = Float32Array.from(mesh.getVerticesData('position')), now = full.slice();
+    const hide = ({ start, count }) => { for (let i = 0; i < count; i++) now[start + i] = full[start + i % 3]; };
+    for (const w of windows) { w.find = nearest(w.x, w.z); w.far = Math.hypot(w.x - NIGHTLIGHTS[w.find].x, w.z - NIGHTLIGHTS[w.find].z); w.on = false; hide(w); }
+    mesh.setVerticesData(VertexBuffer.PositionKind, now, true);
+    return { mesh, windows, full, now, hide };
+  });
+  const reach = NIGHTLIGHTS.map((_, k) => Math.max(1, ...groups.flatMap(g => g.windows.filter(w => w.find === k).map(w => w.far))));
+  return (k, share) => {
+    for (const { mesh, windows, full, now, hide } of groups) {
+      let changed = false;
+      for (const w of windows) { const on = share > 0 && w.find === k ? w.far <= share * reach[k] : w.find === k ? false : w.on; if (on === w.on) continue; w.on = on; changed = true; if (on) now.set(full.subarray(w.start, w.start + w.count), w.start); else hide(w); }
+      if (changed) mesh.updateVerticesData(VertexBuffer.PositionKind, now, false);
+    }
+  };
+}
 
 /** Pan de toit incliné, le côté bas vers +z avant rotation. */
 function addSlab(b, node, length, material) {
