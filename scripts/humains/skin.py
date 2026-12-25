@@ -41,7 +41,7 @@ class Marks:
         self.chin = j('oris02')
         k = self.eye[0] / 2.95
         # Ligne du sourcil, sur l'os : la racine un peu basse, l'arche aux deux tiers.
-        low, arch, tail = {'brother': (-0.55, 0.02, 0.42), 'sister': (-0.55, -0.12, 0.45), 'mother': (-0.35, -0.10, 0.40)}[body.who]
+        low, arch, tail = {'brother': (-0.75, -0.05, 0.40), 'sister': (-0.80, -0.20, 0.42), 'mother': (-0.62, -0.18, 0.40)}[body.who]
         self.brow = np.array([j('oculi01.L', 'tail'), j('oculi01.L'), j('oculi02.L')]) + np.array([[-0.05, low, 0], [0.35, arch, 0], [-0.1, tail, 0]]) * k
         skin = (v[:13380] - body.eye_mid) / cm
         mid = (np.abs(skin[:, 0]) < 0.8) & (skin[:, 1] < -1) & (skin[:, 1] > self.mouth[1] + 1)
