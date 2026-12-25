@@ -32,6 +32,8 @@ export interface Lake {
   readonly mesh: Mesh;
   /** Ce qui se reflète. */
   readonly reflected: AbstractMesh[];
+  /** Prépare un morceau au dessin du reflet, qui a ses propres réglages. */
+  rehearse(ready: () => void): void;
   /** Le reflet redessine le décor : on ne le calcule que là où il se voit. */
   mirror(on: boolean): void;
   /** L'appareil suit-il ? */
@@ -66,6 +68,14 @@ export function createLake(scene: Scene, noise: Texture, simple = false): Lake {
   apply();
   return {
     mesh, reflected: mirror.renderList,
+    rehearse(ready) {
+      const pass = engine.currentRenderPassId, { clipPlane } = scene;
+      engine.currentRenderPassId = mirror.renderPassId;
+      scene.clipPlane = mirror.mirrorPlane;
+      ready();
+      scene.clipPlane = clipPlane;
+      engine.currentRenderPassId = pass;
+    },
     mirror(on) { if (on !== wanted) { wanted = on; apply(); } },
     allow(on) { if (!simple && on !== allowed) { allowed = on; apply(); } },
     update(eye, time) {

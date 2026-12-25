@@ -193,7 +193,7 @@ export function* hollow(kit: Kit): Generator<void, void> {
   for (const [x, z, k] of [[-20, 168, 1.1], [42, 188, 1.2], [44, 160, 1], [-24, 140, 1.15], [40, 128, 1.1]] as const) { tree(kit, '', [x, landAt(x, z), z], { trunk: 2.9 * k, girth: 0.3 * k, leaves: 0.55, leafSize: 0.75, autumn: 0.95, tint: 0.55 }); yield; }
   pebbles(kit, 220, 130, 130);
   const inside = (x: number, z: number) => HAMLET.some(h => Math.hypot(x - h.x, z - h.z) < 5.8) || (Math.abs(onBridge(x, z).side) < 2.2 && Math.abs(onBridge(x, z).along) < 6) || Math.abs(z - brookZ(x)) < 1.7;
-  yield* meadow(kit, 222, 128, 5200, inside);
+  yield* meadow(kit, 222, 128, 4600, inside);
   mist(kit, [[-24, 191, 0.3, 8], [-9, 190, 0.2, 6], [22, 188, 0.3, 7], [38, 188, 0.4, 8], [-30, 170, 0.8, 8], [46, 150, 0.8, 9], [-6, 168, 0.6, 5], [-18, 134, 0.7, 7], [30, 160, 0.5, 5], [6, 202, 0.5, 5], [36, 118, 0.7, 8]]);
 }
 

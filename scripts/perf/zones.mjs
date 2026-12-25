@@ -21,6 +21,14 @@ const result = await page.evaluate(async trips => {
   for (const [name, count, copies] of [['drawElements', 1], ['drawArrays', 2], ['drawElementsInstanced', 1, 4], ['drawArraysInstanced', 2, 3]]) gl[name] = (...a) => { tally.draws++; tally.tris += a[count] / 3 * (copies ? a[copies] : 1); };
   for (const name of ['clear', 'blitFramebuffer', 'clearBufferfv', 'clearBufferfi', 'generateMipmap', 'invalidateFramebuffer']) gl[name] = () => {};
   const compile = gl.compileShader.bind(gl); gl.compileShader = s => { tally.shaders++; compile(s); };
+  // Un ordre qui ne fait que choisir un programme ou une image ne coûte rien : s'il dure, c'est qu'on attend la fausse carte graphique.
+  // On compte ces attentes à part. Les envois de données, eux, restent dans le calcul.
+  let waited = 0;
+  const G = WebGL2RenderingContext.prototype;
+  for (const name of Object.getOwnPropertyNames(G)) {
+    if (!/^(bind|uniform|useProgram|activeTexture|enable|disable|depth|blend|cull|viewport|color|vertexAttrib|polygon|stencil|scissor|texParameter)/.test(name) || Object.hasOwn(gl, name) || typeof Object.getOwnPropertyDescriptor(G, name).value !== 'function') continue;
+    const real = G[name]; gl[name] = (...a) => { const t = performance.now(), r = real.apply(gl, a), d = performance.now() - t; if (d > 0.4) waited += d; return r; };
+  }
   const valley = (from, to) => { const out = [], s = Math.sign(to - from); for (let z = from; s * (to - z) > 0; z += s * 6) out.push([m.wayX(z), z]); return out; };
   const city = [[0, 44], [0, 16], [-4, 6], [-4, -13.5], [0, -15], [0, -30], [-6, -40], [-14, -44], [-24, -44], [-26, -52], [-41, -53], [-42.4, -46], [-42, -35.5], [-26, -35.5], [-24.5, -44], [-12, -44], [0, -35.5], [12, -44], [24, -44], [34, -44], [40, -37], [34, -44], [24, -44], [12, -44], [4, -56], [0, -64], [0, -86], [0, -92]];
   const way = [...valley(306, 270), [-21, 267], ...valley(262, 226), [-3, 226], [8, 230], [19, 229], [27, 224], [19, 229], [8, 230], [-3, 226], ...valley(216, 48), ...city];
@@ -30,9 +38,9 @@ const result = await page.evaluate(async trips => {
   const frame = record => {
     const [x, z] = way[step]; if (Math.hypot(m.pos.x - x, m.pos.z - z) < 1.5) { step++; k = 0; } else if (k++ > 700) { stuck.push([x, z, +m.pos.x.toFixed(1), +m.pos.z.toFixed(1)]); step++; k = 0; }
     const yaw = Math.atan2(m.pos.x - x, m.pos.z - z); m.view.spin(Math.atan2(Math.sin(m.view.yaw - yaw), Math.cos(m.view.yaw - yaw)) * 0.12, 0);
-    tally.draws = tally.tris = 0; const was = m.world.here, t = performance.now(); m.engine.beginFrame(); m.update(1 / 60); const mid = performance.now(); m.scene.render(); m.engine.endFrame(); const ms = performance.now() - t; count++;
-    if (!record) return; const p = zones[m.world.here] ??= { js: [], draws: 0, tris: 0, spent: 0, gpu: 0, tours: 0 }; p.js.push(ms); p.draws = Math.max(p.draws, tally.draws); p.tris = Math.max(p.tris, Math.round(tally.tris)); p.spent = Math.max(p.spent, m.world.streamer.spent);
-    slow.push({ ms, update: mid - t, spent: m.world.streamer.spent, here: was === m.world.here ? was : `${was} → ${m.world.here}`, z: Math.round(m.pos.z) }); if (slow.length > 400) { slow.sort((a, b) => b.ms - a.ms); slow.length = 8; }
+    tally.draws = tally.tris = 0; waited = 0; const was = m.world.here, t = performance.now(); m.engine.beginFrame(); m.update(1 / 60); const mid = performance.now(); m.scene.render(); m.engine.endFrame(); const ms = performance.now() - t - waited; count++;
+    if (!record) return; const p = zones[m.world.here] ??= { js: [], draws: 0, tris: 0, spent: 0, gpu: 0, tours: 0 }; p.js.push(ms); p.draws = Math.max(p.draws, tally.draws); if (tally.tris > p.tris) { p.tris = Math.round(tally.tris); p.where = `x ${Math.round(m.pos.x)}, z ${Math.round(m.pos.z)}`; } p.spent = Math.max(p.spent, m.world.streamer.spent);
+    slow.push({ ms, update: mid - t, spent: m.world.streamer.spent, waited, here: was === m.world.here ? was : `${was} → ${m.world.here}`, z: Math.round(m.pos.z) }); if (slow.length > 400) { slow.sort((a, b) => b.ms - a.ms); slow.length = 8; }
     if (count % 90 === 0) p.gpu = Math.max(p.gpu, gpu.now().total);
   };
   const reset = () => { step = 0; k = 0; m.pos.x = way[0][0]; m.pos.z = way[0][1]; };
@@ -40,7 +48,8 @@ const result = await page.evaluate(async trips => {
   while (step < way.length) { frame(false); if (n++ % 4 === 0) await rest(); if (n % 200 === 0) await pause(); }
   const warm = tally.shaders, wasStuck = [...stuck]; reset(); m.keys.clear(); for (let i = 0; i < 400; i++) { m.engine.beginFrame(); m.update(1 / 60); m.engine.endFrame(); await pause(); } reset(); m.keys.add('u'); m.keys.add('run');
   const first = performance.now(); let frames = 0;
-  while (step < way.length) { frame(true); frames++; if (n++ % 2 === 0) await rest(); if (n % 200 === 0) await pause(); }
+  // On souffle entre deux images, comme un écran : sinon la fausse carte graphique prend du retard, et ses attentes passent pour du calcul.
+  while (step < way.length) { frame(true); frames++; await pause(); }
   const minutes = frames / 3600;
   // Ce que chaque image jette, en marchant dans la vallée.
   reset(); for (let i = 0; i < 500; i++) { frame(false); if (i % 4 === 0) await pause(); }
@@ -51,7 +60,7 @@ const result = await page.evaluate(async trips => {
   for (let i = 0; i < trips + 3; i++) { for (const [x, z] of ends) await jump(x, z); if (i === 2) before = { js: heap(), gpu: gpu.now(), meshes: m.scene.meshes.length, geometries: m.scene.geometries.length }; if (i >= 2 && (i - 2) % Math.ceil(trips / 6) === 0) samples.push(+heap().toFixed(1)); }
   const after = { js: heap(), gpu: gpu.now(), meshes: m.scene.meshes.length, geometries: m.scene.geometries.length };
   const sorted = a => [...a].sort((x, y) => x - y);
-  slow.sort((a, b) => b.ms - a.ms); return { slow: slow.slice(0, 8), alone: m.world.forge.alone, stuck: wasStuck, minutes, shaders: tally.shaders - warm, garbage, before, after, samples, gate: m.state.gate, zones: Object.fromEntries(Object.entries(zones).map(([id, p]) => { const js = sorted(p.js); return [id, { draws: p.draws, tris: p.tris, median: js[js.length >> 1], p99: js[Math.floor(js.length * 0.99)], worst: js.at(-1), second: js.at(-2), spent: p.spent, gpu: p.gpu, frames: js.length }]; })) };
+  slow.sort((a, b) => b.ms - a.ms); return { slow: slow.slice(0, 8), alone: m.world.forge.alone, stuck: wasStuck, minutes, shaders: tally.shaders - warm, garbage, before, after, samples, gate: m.state.gate, zones: Object.fromEntries(Object.entries(zones).map(([id, p]) => { const js = sorted(p.js); return [id, { draws: p.draws, tris: p.tris, where: p.where, median: js[js.length >> 1], p99: js[Math.floor(js.length * 0.99)], worst: js.at(-1), second: js.at(-2), spent: p.spent, gpu: p.gpu, frames: js.length }]; })) };
 }, Number(trips));
 await browser.close();
 const f = (v, d = 1) => (+v).toFixed(d).replace('.', ',');
@@ -64,7 +73,8 @@ for (const [id, z] of Object.entries(result.zones)) {
   worst.dessins = Math.max(worst.dessins, z.draws); worst.triangles = Math.max(worst.triangles, z.tris); worst['calcul médian'] = Math.max(worst['calcul médian'], z.median); worst['pire image'] = Math.max(worst['pire image'], z.worst); worst['mémoire graphique'] = Math.max(worst['mémoire graphique'], z.gpu);
 }
 Object.assign(worst, { 'jeté Ko': result.garbage, programmes: result.shaders, 'mémoire gagnée Mo': result.after.js - result.before.js, 'mémoire graphique gagnée': result.after.gpu.total - result.before.gpu.total });
-console.log('\nImages les plus longues :', result.slow.map(s => `${f(s.ms)} ms (${f(s.update)} de jeu, ${f(s.spent)} de chargement) ${s.here} z=${s.z}`).join(' ; '));
+console.log('\nPlus de triangles :', Object.entries(result.zones).map(([id, z]) => `${id} à ${z.where}`).join(' ; '));
+console.log('Images les plus longues :', result.slow.map(s => `${f(s.ms)} ms (${f(s.update)} de jeu, ${f(s.spent)} de chargement, ${f(s.waited)} d’attente en plus) ${s.here} z=${s.z}`).join(' ; '));
 console.log(`\n${trips} allers-retours vallée ↔ place : mémoire ${result.samples.join(' → ')} Mo ; carte graphique ${result.before.gpu.total} → ${result.after.gpu.total} Mo ; maillages ${result.before.meshes} → ${result.after.meshes} ; tampons ${result.before.gpu.tampons} → ${result.after.gpu.tampons}\n`);
 let failed = result.stuck.length > 0 || !result.gate;
 for (const [name, limit] of Object.entries(LIMITS)) { const v = worst[name], ok = v <= limit; failed ||= !ok; console.log(name.padEnd(26), f(v, 2).padStart(12), String(limit).padStart(9), ok ? ' ok' : ' TROP'); }

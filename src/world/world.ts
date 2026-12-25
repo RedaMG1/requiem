@@ -66,6 +66,12 @@ const MASSES: readonly MatterId[] = ['wall', 'ashlar', 'tile', 'glow'];
 const CITY: readonly ZoneId[] = ['jetty', 'alley', 'square', 'cloister', 'graveyard', 'forecourt'];
 const isCity = (id: ZoneId) => CITY.includes(id);
 
+/** Change une liste d'un seul coup. La vider d'abord ferait revérifier l'éclairage de toutes les matières : jusqu'à vingt millisecondes. */
+const swap = (list: AbstractMesh[], next: readonly AbstractMesh[]) => {
+  if (list.length === next.length && next.every((m, i) => m === list[i])) return;
+  list.splice(0, list.length, ...next);
+};
+
 export async function createWorld(scene: Scene, noise: Texture, start: { x: number; z: number }) {
   const matters = await createMatters(scene, noise), horizon = createHorizon(scene), lake = createLake(scene, noise), sky = createSky(scene, noise), life = createLife(scene), wicks = new Wicks(scene), weather = new Weather();
   // La lune n'éclaire pas la cathédrale : une lueur rasante la dessine à contre-jour.
@@ -91,6 +97,14 @@ export async function createWorld(scene: Scene, noise: Texture, start: { x: numb
   rose.freezeWorldMatrix();
   (rose.material as PBRMaterial & { emissiveTexture: Texture }).emissiveTexture.level = 1.7;
 
+  const prepare = (mesh: Mesh) => { mesh.material!.isReadyForSubMesh(mesh, mesh.subMeshes[0]!, false); };
+  const shadeReady = (mesh: Mesh) => {
+    const engine = scene.getEngine(), map = lights?.shadows.getShadowMap(), pass = engine.currentRenderPassId;
+    if (!map) return;
+    engine.currentRenderPassId = map.renderPassId;
+    lights!.shadows.isReady(mesh.subMeshes[0]!, false, false);
+    engine.currentRenderPassId = pass;
+  };
   const steps = (id: ZoneId, data: ZoneData): Step[] => {
     const loaded: Loaded = { pieces: [], shown: 0, ready: false }, apart = id === 'minster';
     zones.set(id, loaded);
@@ -98,8 +112,10 @@ export async function createWorld(scene: Scene, noise: Texture, start: { x: numb
       let mesh: Mesh;
       return [
         () => { mesh = solidify(scene, part, matters.of[part.matter], apart); loaded.pieces.push({ mesh, part }); },
-        // Le programme existe déjà : il s'agit de le retrouver, et de vérifier que tout est prêt pour lui.
-        () => { mesh.material!.isReadyForSubMesh(mesh, mesh.subMeshes[0]!, false); if (part.casts) lights?.shadows.isReady(mesh.subMeshes[0]!, false, false); },
+        // Le programme existe déjà : il s'agit de le retrouver, pour chaque dessin où ce morceau paraîtra. Sans ça, c'est la première image qui paie.
+        () => { const engine = scene.getEngine(), pass = engine.currentRenderPassId; engine.currentRenderPassId = scene.activeCamera!.renderPassId; prepare(mesh); engine.currentRenderPassId = pass; },
+        ...(part.casts ? [() => shadeReady(mesh)] : []),
+        ...(REFLECTED.includes(id) && MASSES.includes(part.matter) ? [() => lake.rehearse(() => prepare(mesh))] : []),
       ];
     }), () => wicks.add(id, data.wicks)];
   };
@@ -123,20 +139,19 @@ export async function createWorld(scene: Scene, noise: Texture, start: { x: numb
     shaded.z = z;
     const cast = lights?.shadows.getShadowMap()?.renderList;
     if (!cast) return;
-    cast.length = 0;
-    for (const m of lights!.casters) cast.push(m);
-    for (const { mesh } of leaves) if (mesh.isEnabled(false)) cast.push(mesh);
+    const next: AbstractMesh[] = [...lights!.casters];
+    for (const { mesh } of leaves) if (mesh.isEnabled(false)) next.push(mesh);
     for (const [id, zone] of zones) {
       if (id !== here && !ZONES[here].casts.includes(id)) continue;
-      for (const { mesh, part: { casts, low, high } } of zone.pieces) if (casts && mesh.isEnabled(false) && Math.hypot(Math.max(low[0] - x, x - high[0], 0), Math.max(low[2] - z, z - high[2], 0)) < SHADE) cast.push(mesh);
+      for (const { mesh, part: { casts, low, high } } of zone.pieces) if (casts && mesh.isEnabled(false) && Math.hypot(Math.max(low[0] - x, x - high[0], 0), Math.max(low[2] - z, z - high[2], 0)) < SHADE) next.push(mesh);
     }
+    swap(cast, next);
   };
   /** Met à jour ce qu'on dessine, ce qui se reflète et ce qui projette une ombre. */
   const arrange = () => {
     stale = false;
     const { mirror } = ZONES[here];
-    lake.reflected.length = 0;
-    if (mirror) lake.reflected.push(sky.mesh, horizon.mesh, wicks.flame, rose);
+    const reflected: AbstractMesh[] = [sky.mesh, horizon.mesh, wicks.flame, rose];
     for (const [id, zone] of zones) {
       const on = zone.ready && visible(id);
       let more = 0;
@@ -144,7 +159,7 @@ export async function createWorld(scene: Scene, noise: Texture, start: { x: numb
         // On découvre une zone par petits bouts, la première fois.
         const seen = on && (i < zone.shown || more++ < REVEAL);
         if (mesh.isEnabled(false) !== seen) mesh.setEnabled(seen);
-        if (seen && mirror && REFLECTED.includes(id) && MASSES.includes(part.matter)) lake.reflected.push(mesh);
+        if (seen && mirror && REFLECTED.includes(id) && MASSES.includes(part.matter)) reflected.push(mesh);
       });
       if (on && zone.shown < zone.pieces.length) { zone.shown = Math.min(zone.pieces.length, zone.shown + REVEAL); stale = true; }
       // La silhouette ne s'efface que quand tout est là.
@@ -154,6 +169,7 @@ export async function createWorld(scene: Scene, noise: Texture, start: { x: numb
     rose.setEnabled(near && zones.get('minster')?.ready === true);
     for (const { mesh } of leaves) mesh.setEnabled(gate);
     shade(shaded.x, shaded.z);
+    swap(lake.reflected, reflected);
     lake.mirror(mirror);
     const { birds, leaves: falling } = ZONES[here].ambience;
     life.set(falling, birds > 0 ? 0.8 : 0.2, birds);
