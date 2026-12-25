@@ -54,7 +54,7 @@
 .story .own .fill { background: #d9a552; }
 
 .story .pads { position: absolute; right: calc(16px + env(safe-area-inset-right)); bottom: calc(18px + env(safe-area-inset-bottom)); display: flex; align-items: flex-end; gap: 10px; pointer-events: auto; touch-action: none; }
-.story .pad { width: 88px; height: 88px; font: 700 1.02rem/1.1 'Alegreya Sans', Georgia, sans-serif; color: #f0e7d6; background: rgb(12 10 12 / .7); border: 2px solid rgb(234 217 181 / .5); border-radius: 50%; }
+.story .pad { width: 88px; height: 88px; padding: 0; text-align: center; font: 700 1.02rem/1.1 'Alegreya Sans', Georgia, sans-serif; color: #f0e7d6; background: rgb(12 10 12 / .7); border: 2px solid rgb(234 217 181 / .5); border-radius: 50%; }
 .story .pad[data-pad='parry'] { width: 104px; height: 104px; border-color: #e3a94a; }
 .story .pad[data-pad='dodge'] { border-color: #6fb4ea; }
 .story .pad[data-pad='jump'] { border-color: #ef6a3c; }
@@ -64,7 +64,7 @@
 @media (max-height: 460px) {
   .story .subtitle { bottom: 9vh; }
   .story .choices.list { bottom: 11vh; gap: 5px; }
-  .story .pad { width: 74px; height: 74px; }
+  .story .pad { width: 74px; height: 74px; font-size: .92rem; }
   .story .pad[data-pad='parry'] { width: 86px; height: 86px; }
 }
 /* Téléphone debout : les réponses passent sous le visage. */

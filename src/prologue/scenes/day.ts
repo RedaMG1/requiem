@@ -136,5 +136,7 @@ function duelFrame(stage: Stage) {
   const way = b.subtract(a).normalize();
   const right = new Vector3(-way.z, 0, way.x);
   const { fov } = profile(brother, sister);
-  return { eye: a.subtract(way.scale(2.35)).addInPlace(right.scale(2.25)).addInPlaceFromFloats(0, 2.2, 0), at: Vector3.Lerp(a, b, 0.55).addInPlace(right.scale(0.45)).addInPlaceFromFloats(0, 1.4, 0), fov: fov * 1.1 };
+  // Téléphone debout : l'image est étroite, on se cale entre eux deux.
+  const narrow = stage.lens.camera.getEngine().getScreenAspectRatio() < 1;
+  return { eye: a.subtract(way.scale(2.35)).addInPlace(right.scale(2.25)).addInPlaceFromFloats(0, 2.2, 0), at: Vector3.Lerp(a, b, 0.55).addInPlace(right.scale(narrow ? -0.25 : 0.45)).addInPlaceFromFloats(0, 1.4, 0), fov: fov * 1.1 };
 }
