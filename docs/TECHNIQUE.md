@@ -79,6 +79,7 @@ Limites : trois dessins par personnage, 14 000 triangles pour le frère, 10 000 
 
 - `main` : le jeu. Toujours jouable.
 - `prologue` : l'aventure. Contient tout `main`, plus `src/prologue`, `src/map` et `src/world`. Entrera dans `main` quand Reda l'aura validée.
+- `map-agrandie` : `prologue`, avec la carte agrandie et neuf veilleurs. À l'essai.
 - `essai-map` : le premier essai de carte, avec la Duelliste. Gardé tel quel.
 - `visuels` : l'atelier de GPT-6.3 Astra (modèles et animations). Claude prend ce qui est prêt et l'intègre dans `main`.
 

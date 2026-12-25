@@ -173,7 +173,7 @@ export async function createMap(engine, { touch, sharp, tell, ended }) {
   /** Vitesse au sol et orientation : chacune a son amorti, rien ne change d'un coup. */
   const vx = { value: 0, speed: 0 }, vz = { value: 0, speed: 0 }, face = { value: Math.PI, speed: 0 };
   const lean = { value: 0, speed: 0 }, bank = { value: 0, speed: 0 }, ahead = { value: 0, speed: 0 }, height = { value: 0, speed: 0 }, pace = { value: 0, speed: 0 };
-  const follow = { x: { value: 0, speed: 0 }, y: { value: 0, speed: 0 }, z: { value: 44, speed: 0 }, dist: { value: 6, speed: 0 }, wide: { value: 0, speed: 0 }, yaw: { value: 0, speed: 0 } };
+  const follow = { x: { value: 0, speed: 0 }, y: { value: 0, speed: 0 }, z: { value: 44, speed: 0 }, dist: { value: 6, speed: 0 }, wide: { value: 0, speed: 0 }, side: { value: 1, speed: 0 }, yaw: { value: 0, speed: 0 } };
   const wideEye = new Vector3(), wantEye = new Vector3(), wantAim = new Vector3(), farAim = new Vector3(0, 20, -60);
   const floorAt = (forward, side) => { const s = Math.sin(face.value), c = Math.cos(face.value), k = 1.05; return clamp((groundAt(pos.x + (s * forward + c * side) * k, pos.z + (c * forward - s * side) * k) - pos.y) / k, -0.5, 0.5); };
   const body = { x: 0, z: 0, vx: 0, vz: 0 }, picked = [null, null, null], NOTHING = { x: 0, y: -50, z: 0, far: true };
@@ -375,11 +375,15 @@ export async function createMap(engine, { touch, sharp, tell, ended }) {
     const portrait = engine.getAspectRatio(camera) < 1, far = (portrait ? 7.4 : 6) * view.zoom, pitch = view.pitch;
     if (amount > 0) view.trail(smoothDamp(follow.yaw, clamp(wrap(face.value - Math.PI - yaw), -1.2, 1.2) * 0.75, 0.5, dt) * dt); else smoothDamp(follow.yaw, 0, 0.25, dt);
     smoothDamp(follow.x, pos.x, 0.09, dt); smoothDamp(follow.z, pos.z, 0.09, dt); smoothDamp(follow.y, pos.y, 0.2, dt); smoothDamp(follow.wide, smoothstep(4.4, 8.2, moved), 0.4, dt);
-    const cy = Math.cos(pitch), ex = Math.sin(yaw) * cy, ez = Math.cos(yaw) * cy, ey = Math.sin(pitch), sx = Math.cos(yaw) * 0.55, sz = -Math.sin(yaw) * 0.55;
+    const cy = Math.cos(pitch), ex = Math.sin(yaw) * cy, ez = Math.cos(yaw) * cy, ey = Math.sin(pitch);
     const tx = follow.x.value, ty = follow.y.value + 2.25, tz = follow.z.value, reach = clear(tx, tz, ex, ez, far + 0.4 * follow.wide.value);
     // Un mur approche : elle avance vite. La place revient : elle recule lentement.
     smoothDamp(follow.dist, reach, reach < follow.dist.value ? 0.07 : 0.55, dt);
-    const dist = follow.dist.value * (1 - punch * 0.12), e = intro * intro * (3 - 2 * intro);
+    const dist = follow.dist.value * (1 - punch * 0.12), px = tx + ex * dist, pz = tz + ez * dist, ox1 = Math.cos(yaw) * 0.55, oz1 = -Math.sin(yaw) * 0.55;
+    // Elle regarde par-dessus l'épaule droite, sauf si un mur est là : elle se recentre alors, au lieu d'entrer dedans.
+    let side = 1; while (side > -0.7 && !free(px + ox1 * side, pz + oz1 * side)) side -= 0.4;
+    smoothDamp(follow.side, side, side < follow.side.value ? 0.06 : 0.4, dt);
+    const sx = ox1 * follow.side.value, sz = oz1 * follow.side.value, e = intro * intro * (3 - 2 * intro);
     wantEye.set(tx + ex * dist + sx, Math.max(groundAt(tx, tz + ez * dist) + 0.35, ty + ey * dist + 0.25), tz + ez * dist + sz);
     wantEye.y = Math.min(wantEye.y, ceilingAt(wantEye.x, wantEye.z));
     wantAim.set(tx + sx - ex * 3, ty + 0.55 - ey * 3, tz + sz - ez * 3);
@@ -422,7 +426,8 @@ export async function createMap(engine, { touch, sharp, tell, ended }) {
     return far;
   }
   /** La caméra peut passer au-dessus de l'eau et des jardins, pas dans les maisons. */
-  const open = (x, z) => z > 1.4 || isLow(x, z) || walkable(x, z, -0.7, true);
+  const open = (x, z) => z > 1.4 || isLow(x, z) || walkable(x, z, -0.25, true);
+  const free = (x, z) => z > 1.4 || isLow(x, z) || walkable(x, z, 0.12, true);
 
   update(0.016);
   // Ce qui n'apparaît que plus tard, sa lame et la lumière des portes, passe une fois devant la carte graphique : rien ne se prépare en plein jeu.
