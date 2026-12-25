@@ -40,7 +40,7 @@ const BREATH: Record<HumanId, { ms: number; phase: number }> = {
 };
 
 /** Règle les matières pour les lumières du jeu. */
-function dress(meshes: readonly AbstractMesh[]): void {
+export function dress(meshes: readonly AbstractMesh[]): void {
   const seen = new Set<Material>();
   for (const mesh of meshes) {
     // Le rouge des points dit combien le tissu peut se balancer : ce n'est pas une couleur à montrer.
