@@ -13,7 +13,8 @@ Cette page suffit pour démarrer. **N'ouvre que le document du sujet**, jamais t
 - **Le prologue refait** : sur la branche `prologue-dos`, partie de `batiments`. On marche soi-même, caméra dans le dos, dans le style de la ville. Dialogues provisoires, tous dans `src/prologue/script.ts` : Reda va les retravailler. À valider par Reda.
 - **Une seule direction artistique** pour tout le jeu, celle de la ville : la règle et ce qui n'y est pas encore sont dans `docs/DIRECTION-ARTISTIQUE.md`.
 - **Le Veilleur d'Astra** : sur la branche `veilleur-astra`, partie de `prologue-dos`. Nouveau corps, mêmes gestes, mêmes règles. La lanterne du frère est aussi d'Astra. À valider par Reda.
-- **Tout dans le style de la ville** : sur la branche `direction-artistique`, **la plus à jour**, qui réunit les deux d'avant. La cathédrale, les menus et l'affichage de combat. À valider par Reda. **Avant `main` :** rejouer tous les essais et mesurer la fluidité, ce que Reda a fait sauter le 25/12.
+- **Tout dans le style de la ville** : sur la branche `direction-artistique`, **la plus à jour**, qui réunit les deux d'avant. La cathédrale, les menus et l'affichage de combat. Le 25/12 au soir : bras et mains refaits (doigts qui se ferment sur l'épée, la lanterne, la hampe), curseur caché hors des menus. À valider par Reda. **Avant `main` :** rejouer tous les essais et mesurer la fluidité, ce que Reda a fait sauter le 25/12.
+- **Le prologue attend**, demande de Reda du 25/12 : on travaille sur le jeu, ville et combats. N'y toucher que si un changement le casse.
 - **Carte en zones** (vallée, ville refaite) : Reda a préféré revenir à la première carte, le 25/12. Elle est mise de côté sur la branche `prologue-zones`. Ne pas la reprendre sans sa demande.
 - **Histoire** : le prologue est écrit. La suite ne l'est pas : ne rien inventer, poser les questions de `docs/HISTOIRE.md`.
 - **En attente** : le détail est dans `docs/FEUILLE-DE-ROUTE.md`.
@@ -42,6 +43,13 @@ Cette page suffit pour démarrer. **N'ouvre que le document du sujet**, jamais t
 - Le jeu doit rester fluide sur la durée : les limites de `docs/TECHNIQUE.md` ne se dépassent pas.
 - Besoin d'un modèle 3D ou d'une animation ? Lui donner un message prêt à coller pour GPT-6.3 Astra, son autre IA.
 - Une version validée part directement sur `main`. Vercel seulement quand il le demande.
+
+## À vérifier à chaque changement
+
+Demandes de Reda, 25/12/2026. Le détail est dans les documents.
+
+- **Les bras et la tenue des objets d'abord.** Un personnage, une arme ou un geste a changé : regarder ses mains de près et ses bras de dos, avec `scripts/tenue.mjs`. Main fermée sur ce qu'elle tient, objet contre la paume, main vide au repos, bras le long du corps, pas de trou au poignet. Règles dans `docs/ANIMATIONS.md`.
+- **Pas de curseur dans le jeu**, sauf dans un menu. Un nouveau menu porte `data-menu`, et tout le reste se joue sans souris. Voir `docs/DIRECTION-ARTISTIQUE.md`.
 
 ## Dépenser peu
 

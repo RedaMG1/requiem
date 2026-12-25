@@ -29,6 +29,7 @@ Mise à jour le 25/12/2026.
 - [x] Le Veilleur d'Astra, dans la cathédrale et dans le prologue, avec les gestes et les règles d'avant. Branche `veilleur-astra`
 - [x] La lanterne d'Astra dans la main du frère, en ville et dans le prologue. Même branche
 - [x] La cathédrale, les menus et l'affichage de combat dans le style de la ville. Le frère porte son nom dans les combats. Branche `direction-artistique`, qui réunit tout
+- [x] Les bras et les mains : doigts qui se ferment sur l'épée, la lanterne et la hampe, bras le long du corps, vraies mains aux veilleurs errants. Le curseur ne se montre que dans les menus. Même branche. Voir `ANIMATIONS.md`
 - [ ] Sur cette branche : rejouer tous les essais automatiques et mesurer la fluidité. Sauté le 25/12 à la demande de Reda, à faire avant `main`
 - [ ] **En cours : l'avis de Reda**, puis entrée dans `main`
 
@@ -80,6 +81,7 @@ Mise à jour le 25/12/2026.
 | 25/12 | Tout le jeu dans une seule direction artistique : celle de la ville repeinte. La cathédrale, les menus et l'affichage sont faits sur la branche `direction-artistique` |
 | 25/12 | Des dialogues plus profonds dans le prologue, mis dans le jeu en version provisoire : Reda les retravaillera |
 | 25/12 | Attaques plus fluides, plus réalistes, plus belles. Des petits sons partout |
+| 25/12 | Surveiller surtout les bras et la tenue des objets, à chaque changement de personnage. Pas de curseur dans le jeu, sauf dans les menus. Le prologue attend : on travaille sur le jeu |
 | 25/12 | Une conversation par sujet, des agents plus légers pour les petites tâches, pas de vidéo sans demande |
 
 ## Questions ouvertes

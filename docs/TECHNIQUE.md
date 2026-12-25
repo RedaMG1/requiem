@@ -44,7 +44,8 @@ Peintes une fois pour toutes par `node scripts/textures.mjs`, à partir de `art/
 
 - Un nouveau costume prend une zone de l'image existante, ou réutilise ces matières. **Pas une image par personnage.**
 - L'ombre des plis est calculée une fois, au chargement, et portée par les points du tissu : elle ne coûte rien ensuite.
-- Les avant-bras et les mains viennent du modèle de la Duelliste (`scripts/hands.mjs`), sauf pour le Veilleur.
+- Les avant-bras et les mains viennent du modèle de la Duelliste (`scripts/hands.mjs`), sauf pour le frère, le Veilleur et les veilleurs errants.
+- **Le frère et le Veilleur ont un os par phalange**, 30 en tout, posés à chaque image par `src/scene/hands.ts`. Le Veilleur a donc 52 os : la limite est de 56.
 - **Le Veilleur a ses propres images**, dans `boss.glb` (0,6 Mo) : c'est le modèle d'Astra. Son corps, sa robe et sa couronne tiennent en un dessin, et la carte graphique pose le tissu. Un modèle allégé, invisible, sert aux ombres et aux reflets. Les veilleurs errants gardent l'habit fabriqué par le jeu, et prennent son épée.
 
 ## Matières de la ville
@@ -81,6 +82,7 @@ Le frère, la petite et la mère sortent de `scripts/humains`, sans retouche à 
 | Étoffes, cuirs, taches | `fabrics.py` |
 | Expressions | `head.py` |
 | Gestes, écart des bras, pas | `pack.mjs` |
+| Mains, os des doigts | `hands.py` |
 
 Limites : trois dessins par personnage, 14 000 triangles pour le frère, 10 000 pour les autres, 5 Mo pour les trois. `tests/humans.test.ts` les vérifie.
 
@@ -90,7 +92,7 @@ Limites : trois dessins par personnage, 14 000 triangles pour le frère, 10 000 
 2. `npm run balance` si un chiffre a changé
 3. `npm run e2e`
 4. `scripts/perf` si la scène a changé
-5. Regarder le résultat en image, pas seulement les tests
+5. Regarder le résultat en image, pas seulement les tests. **Un personnage a changé ?** Ses mains et ses bras, de près et de dos, avec `scripts/tenue.mjs`
 
 ## Branches
 

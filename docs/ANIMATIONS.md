@@ -23,6 +23,35 @@ Le chantier en cours. Une attaque réussie se **sent** : on voit le corps se cha
 7. **Les gestes du boss se lisent.** On ne touche jamais à l'instant d'un impact pour faire plus joli. Sa lame est tenue, puis part 0,2 s avant de toucher, toujours pareil.
 8. **On enchaîne par inertie, pas en fondu.** Le nouveau geste joue seul, tout de suite ; le corps part de sa pose et de sa vitesse réelles, et l'écart s'éteint (`ClipPlayer`, dans `pose.ts`).
 
+## Les bras, les mains et ce qu'elles tiennent
+
+Demande de Reda, 25/12/2026 : surveiller surtout les bras et la tenue des objets. **C'est ce qu'on voit le plus, caméra dans le dos.**
+
+1. **Une main qui tient est fermée** sur ce qu'elle tient, pouce compris. L'objet touche la paume : ni jour, ni objet qui flotte, ni doigt qui le traverse.
+2. **Une main vide est au repos**, doigts à peine pliés. Ni raide, ni en poing.
+3. **Les bras tombent le long du corps**, coudes proches des côtes. Celui qui porte la lanterne bouge moins que l'autre.
+4. **Une arme à deux mains se tient à deux mains.** La gauche va chercher la hampe toute seule (`twoHands` dans `engine.ts`, `holdShaft` dans `reach.ts`).
+5. **Le bras est d'une pièce**, de l'épaule au bout des doigts : pas de trou au poignet, dans aucun geste.
+6. **De la marche au coup d'épée, le corps passe d'une pose à l'autre**, il ne saute pas (`src/map/handover.ts`).
+
+| Prise | Quand |
+| --- | --- |
+| `soft` | Main vide |
+| `run` | Main vide en plein effort |
+| `fist` | Une poignée, un manche, un bâton |
+| `hook` | L'anneau de la lanterne |
+| `flat` | Paume contre la lame, pour parer |
+
+- Les angles des doigts sont dans `src/scene/hands.ts`, une table par sorte de main : `human` et `watcher`. Le frère et le Veilleur ont **un os par phalange** ; un doigt plié se ferme vers la paume avec un angle positif.
+- **La Duelliste, le Colosse et la Mage n'en ont pas** : leurs mains gardent la forme de leur modèle.
+- **La petite et la mère non plus, et leurs doigts plient encore à l'envers**, comme ceux du frère avant le 25/12. La cause est corrigée dans `scripts/humains/hands.py` : il suffit de refaire leurs modèles (voir `TECHNIQUE.md`), le jour où l'on reprend le prologue.
+
+**À chaque changement de personnage, d'arme ou de geste**, regarder les mains de près et de dos avant de pousser :
+
+`node scripts/tenue.mjs <dossier> '{"a":{"who":"brother","clip":"Taille","times":[0.3,0.8],"views":[0,120,240],"shot":"right"}}'`
+
+`who` : `town`, `brother`, `duelist`, `colossus`, `mage`, `boss`, `wanderer`. `shot` : `right`, `left`, `full`. Les tests `hands`, `reach` et `assets` gardent le sens des doigts, la hauteur des mains et l'écart des bras.
+
 ## Les attaques des héros
 
 En ms depuis le début. En gras, le coup le plus fort, celui qui porte le cercle.
@@ -91,7 +120,7 @@ Elle emprunte cinq gestes à l'ancien pack (`Hit_A`, `Death_A`, `Lie_StandUp`, `
 
 Ce qu'il subit : `Touche` (0,70 s), `Choc` (0,95 s), `Repousse` (1,70 s, sa lame parée), `Brise` (1,90 s, à genoux sur son épée), `Abattu` (2,80 s, en boucle), `Releve` (1,00 s), `Chute` (2,70 s). Et `Colere` (3,00 s, le masque se fend à 0,90 s).
 
-**Son habit** vient d'Astra : `art/veilleur.glb`. Pour une nouvelle version, remplacer ce fichier, puis `node scripts/veilleur.mjs` et `npm test`. Le script le met debout, allège ses images et donne cinq anneaux à sa robe et cinq à sa cape. Les gestes ne changent pas.
+**Son habit** vient d'Astra : `art/veilleur.glb`. Pour une nouvelle version, remplacer ce fichier, puis `node scripts/veilleur.mjs` et `npm test`. Le script le met debout, allège ses images, donne cinq anneaux à sa robe et cinq à sa cape, et **refait ses deux mains** (`veilleur-mains.mjs`) : la gauche était figée de travers, la droite avait le pouce du mauvais côté. Il en tire aussi les mains des veilleurs errants (`Mains`). Les gestes ne changent pas.
 
 Son branchement est dans `src/scene/bossMoves.ts` : le geste, ses instants, sa distance, et le moment où la caméra suit la lame levée.
 
@@ -145,5 +174,7 @@ Pour regarder une attaque précise : `?actor=duelist&ap=6`, `?actor=boss&open=ch
 - [x] Les attaques et les réactions du boss, forgées d'un seul tenant
 - [x] Des gestes à eux pour le frère et la petite
 - [x] Enchaînements par inertie
-- [ ] Mains gauches ouvertes sur la poignée : les modèles n'ont pas de doigts qui se ferment
+- [x] Le frère et le Veilleur ont des doigts qui se ferment sur ce qu'ils tiennent ; le Colosse tient sa hallebarde à deux mains
+- [x] Les veilleurs errants ont de vraies mains au bout des bras
+- [ ] La petite et la mère : doigts à remettre dans le bon sens, avec le prologue
 - [ ] Le Colosse et la Mage : leurs robes cachent encore les appuis

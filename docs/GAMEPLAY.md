@@ -33,8 +33,8 @@ Une touche lance l'action tout de suite, sans souris ni menu à parcourir. Elle 
 | Relever | C | C | LT |
 
 - **Soigner ou relever qui ?** A, Z, E (Q, W, E en QWERTY) pour le premier, deuxième ou troisième allié. F valide celui qui est choisi, Retour arrière annule.
-- Flèches et Entrée, souris et doigt marchent aussi.
-- Une défense ou une frappe juste en retard ne lance rien : F, Espace, Entrée et le clic ne comptent pas pendant les 300 premières ms du tour, sauf si le joueur a déjà bougé dans le menu.
+- Flèches et Entrée marchent aussi, et le doigt sur un écran tactile. **Pas la souris** : son curseur ne se montre que dans les menus.
+- Une défense ou une frappe juste en retard ne lance rien : F, Espace et Entrée ne comptent pas pendant les 300 premières ms du tour, sauf si le joueur a déjà bougé dans le menu.
 
 ## Se défendre
 

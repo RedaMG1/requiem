@@ -10,5 +10,6 @@ export function quietMouse(target: Window): void {
     if ((event as PointerEvent).pointerType !== 'mouse' || event.target instanceof HTMLCanvasElement) return;
     if (!target.document.querySelector(MENU)) event.stopImmediatePropagation();
   };
-  for (const type of ['pointerdown', 'pointerover', 'pointerenter', 'click']) target.addEventListener(type, hush, { capture: true });
+  // `pointerout` aussi : c'est de lui que React déduit qu'on entre sur un bouton.
+  for (const type of ['pointerdown', 'pointerover', 'pointerout', 'pointerenter', 'click']) target.addEventListener(type, hush, { capture: true });
 }

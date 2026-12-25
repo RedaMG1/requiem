@@ -63,9 +63,10 @@ test('pas de souris en combat : le curseur est caché et ne touche rien ; il rev
   await expect(page.locator('.menu')).toBeVisible();
   for (const selector of ['canvas', '.menu button', 'body']) expect(await cursor(selector)).toBe('none');
   // Passer la souris sur une action ne la choisit pas, cliquer ne la lance pas.
-  const second = page.locator('.menu button').nth(1);
-  await second.hover();
-  await second.click();
+  const { x, y, width, height } = (await page.locator('.menu button').nth(1).boundingBox())!;
+  await page.mouse.move(x + width / 2, y + height / 2, { steps: 4 });
+  await page.mouse.down();
+  await page.mouse.up();
   await expect(page.locator('.menu button').first()).toHaveAttribute('data-selected');
   expect(await page.evaluate(() => (window as any).requiem.session().combat.state.status)).toBe('hero');
   await page.keyboard.press('Escape');

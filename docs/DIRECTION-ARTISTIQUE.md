@@ -54,6 +54,11 @@ Il reste les personnages : c'est Astra qui les fait.
 
 Tout est dans `src/ui/style.css`, partagé par les deux pages et par le prologue. Un nouvel écran prend `beam`, `beam lit`, `board`, `wall` et `gilt`, sans peindre autre chose.
 
+**Pas de curseur dans le jeu.** Demande de Reda, 25/12/2026. La souris ne se montre que dans un menu : écran de départ, pause, réglages, bilan. En ville, en combat et dans le prologue, elle est cachée et ne touche rien.
+
+- **Un nouveau menu porte `data-menu`.** C'est tout : le curseur revient tant qu'il est à l'écran (`src/ui/style.css`, `src/input/mouse.ts`).
+- Ce qui n'est pas un menu se joue donc **entièrement au clavier, à la manette ou au doigt**.
+
 ## Couleurs qui ont un sens
 
 | Couleur | Sens |

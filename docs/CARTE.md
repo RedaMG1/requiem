@@ -24,7 +24,7 @@ La place relie le cloître et le cimetière. Au nord : **la grille** → **le gr
 | Sprinter | Maj | Pouce gauche à fond |
 | Regarder | La souris, après un clic. La molette zoome | Pouce droit |
 | Agir | F, E ou clic gauche | Bouton rond |
-| Pause et vitesse de la souris | Échap | |
+| Pause et vitesse de la souris | Échap, seul moment où le curseur se montre | |
 | Plan vu de dessus, pour le développement | M | Bouton « Plan » |
 
 Allure normale 4 m/s, sprint 8,4 m/s (avant le 25/12 : 2,3 et 6,2). Les deux se règlent dans `SPEED`, dans `gait.ts`. La foulée est calculée à chaque image : le pied posé ne glisse jamais. Astra n'est pas nécessaire pour la marche et la course.
