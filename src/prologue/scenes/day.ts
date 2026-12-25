@@ -13,7 +13,7 @@ export const POKE: Move = { clip: 'CoupPointe', contact: 0.6, whole: true };
 export const LOW: Move = { clip: 'CoupBas', contact: 0.9, whole: true };
 
 const STICKS = ['p-stick1', 'p-stick2', 'p-stick3'] as const;
-const strike = (move: Move, at: number, accepts: readonly DefenseKind[]): Assault => ({ blows: [{ move, at, accepts }], reach: 2.05, clash: STICKS, whip: 'p-whip', dust: 'wood' });
+const strike = (move: Move, at: number, accepts: readonly DefenseKind[]): Assault => ({ blows: [{ move, at, accepts }], reach: 2.3, clash: STICKS, whip: 'p-whip', dust: 'wood' });
 
 /** On apprend un geste à la fois, puis les trois ensemble. */
 const LESSONS: readonly { key: DefenseKind; text: string; assault: Assault; times: number }[] = [
@@ -22,7 +22,7 @@ const LESSONS: readonly { key: DefenseKind; text: string; assault: Assault; time
   { key: 'jump', text: 'Sauter', assault: strike(LOW, 1250, ['jump']), times: 1 },
 ];
 const ALL: Assault = {
-  reach: 2.05, clash: STICKS, whip: 'p-whip', dust: 'wood',
+  reach: 2.3, clash: STICKS, whip: 'p-whip', dust: 'wood',
   blows: [{ move: CUT, at: 950, accepts: ['parry', 'dodge'] }, { move: CHOP, at: 1650, accepts: ['parry', 'dodge'] }, { move: LOW, at: 2750, accepts: ['jump'] }],
 };
 /** Au-delà, elle passe à la suite : on n'est jamais bloqué ici. */
@@ -128,12 +128,12 @@ export async function day(stage: Stage): Promise<void> {
   await stage.wait(1600);
 }
 
-/** De côté et un peu derrière lui : on voit venir chaque geste de la petite, et la ville au loin. */
+/** De trois quarts derrière lui : on voit venir chaque geste de la petite, les deux bâtons se croiser, et la ville au loin. */
 function duelFrame(stage: Stage) {
   const { cast: { brother, sister } } = stage;
   const a = spot(brother.root), b = spot(sister.root);
   const way = b.subtract(a).normalize();
   const right = new Vector3(-way.z, 0, way.x);
   const { fov } = profile(brother, sister);
-  return { eye: a.subtract(way.scale(2.5)).addInPlace(right.scale(1.75)).addInPlaceFromFloats(0, 2.35, 0), at: Vector3.Lerp(a, b, 0.55).addInPlaceFromFloats(0, 1.42, 0), fov: fov * 1.08 };
+  return { eye: a.subtract(way.scale(2.35)).addInPlace(right.scale(2.25)).addInPlaceFromFloats(0, 2.2, 0), at: Vector3.Lerp(a, b, 0.55).addInPlace(right.scale(0.45)).addInPlaceFromFloats(0, 1.4, 0), fov: fov * 1.1 };
 }

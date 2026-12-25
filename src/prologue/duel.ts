@@ -249,7 +249,7 @@ export function createDuel(deps: { clock: Clock; tempo: Tempo; ring: TimingRing;
       const { sure } = live.assault;
       const closing = sure ? null : exchange.ring(now);
       contact(live.defender);
-      at.y += 0.12;
+      at.y -= 0.18;
       ring.show(closing, points, exchange.armed, device);
       const speed = sure ? 1 : exchange.focus(now);
       tempo.focus(speed);
