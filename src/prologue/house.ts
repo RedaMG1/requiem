@@ -33,6 +33,7 @@ export const MOODS = ['day', 'evening', 'night', 'dawn'] as const satisfies read
 const STAR_DISTANCE = 200, STAR_CONE = 2.86;
 const SMOKE_MS = 4500, DUST_MS = 14_000, SHADOW_SIZE = 1024;
 const VISIBLE = 0x0fffffff;
+const WARM: P3 = [1, 0.55, 0.22], MOON_TINT: P3 = [0.55, 0.7, 1], MOONLIT: P3 = [1.4, 5.2, -0.4];
 
 /** La maison, plus ce que les essais et les mesures regardent. */
 export interface Homestead extends House {
@@ -81,8 +82,7 @@ export function assemble(scene: Scene, matter: Matter): Homestead {
   ambient.specular = Color3.Black();
   const star = new SpotLight('house-star', new Vector3(0, 50, 0), new Vector3(0, -1, 0.01), STAR_CONE, 1, scene);
   const candle = new PointLight('house-candle', new Vector3(CANDLE.x, CANDLE.y + 0.14, CANDLE.z), scene);
-  candle.diffuse = new Color3(1, 0.55, 0.22);
-  const hearth = new PointLight('house-hearth', new Vector3(HEARTH.x - 0.05, 0.62, HEARTH.z), scene);
+  const hearth = new PointLight('house-hearth', new Vector3(HEARTH.x - 0.3, 0.7, HEARTH.z), scene);
   hearth.diffuse = new Color3(1, 0.36, 0.1);
   for (const lamp of [candle, hearth]) lamp.range = 18;
   const shadows = new ShadowGenerator(SHADOW_SIZE, star);
@@ -121,6 +121,8 @@ export function assemble(scene: Scene, matter: Matter): Homestead {
     wreckage.swing(ruined ? 0.35 : 0);
     furniture.setEnabled(indoors);
     props.setEnabled(indoors);
+    // Le soir, le séchoir de la cour ne se voit pas depuis la pièce.
+    yardProps.setEnabled(next !== 'evening');
     buried = false;
     grave.setEnabled(false);
     for (const side of [...SIDES, 'roof'] as const) for (const mesh of sides[side]) mesh.layerMask = VISIBLE;
@@ -187,8 +189,16 @@ export function assemble(scene: Scene, matter: Matter): Homestead {
     }
     const waver = 0.9 + 0.06 * Math.sin(t * 7.3) + 0.03 * Math.sin(t * 17.1 + 1) + 0.03 * Math.sin(t * 2.1 + 2), coals = 0.88 + 0.08 * Math.sin(t * 3.1) + 0.05 * Math.sin(t * 8.7);
     const burning = flame * waver;
-    candle.intensity = 13 * burning;
-    candle.position.x = CANDLE.x + Math.sin(t * 5.1) * 0.012 * flame;
+    if (mood === 'night' && flame < 0.02) {
+      // La lune renvoyée par les murs à la chaux : sans elle, le masque du Veilleur resterait noir.
+      candle.position.set(...MOONLIT);
+      color(candle.diffuse, MOON_TINT);
+      candle.intensity = 26 * open();
+    } else {
+      candle.position.set(CANDLE.x + Math.sin(t * 5.1) * 0.012 * flame, CANDLE.y + 0.14, CANDLE.z);
+      color(candle.diffuse, WARM);
+      candle.intensity = 13 * burning;
+    }
     hearth.intensity = hour.hearth * coals * (mood === 'night' ? 1 - 0.8 * open() : 1);
     if (hour.star.reach === 0) star.intensity = hour.star.force * burning;
     settle();
@@ -216,9 +226,9 @@ export function assemble(scene: Scene, matter: Matter): Homestead {
 
     flames.set(0, CANDLE.x, CANDLE.y, CANDLE.z, flame * 0.85);
     const lick = hour.hearth > 3 ? 1 : 0;
-    flames.set(1, HEARTH.x + 0.3, 0.27, HEARTH.z + 0.05, lick * (0.7 + 0.3 * coals));
-    flames.set(2, HEARTH.x + 0.42, 0.25, HEARTH.z - 0.2, lick * (0.4 + 0.4 * waver));
-    flames.set(3, HEARTH.x + 0.4, 0.25, HEARTH.z + 0.26, lick * 0.45 * waver);
+    flames.set(1, HEARTH.x + 0.3, 0.27, HEARTH.z + 0.05, lick * (1.25 + 0.4 * coals));
+    flames.set(2, HEARTH.x + 0.42, 0.25, HEARTH.z - 0.2, lick * (0.8 + 0.4 * waver));
+    flames.set(3, HEARTH.x + 0.4, 0.25, HEARTH.z + 0.26, lick * 0.9 * waver);
     flames.update(nowMs);
   };
   const airAmount = [0, 0, 0, 0], airMore = [0, 0, 0, 0];

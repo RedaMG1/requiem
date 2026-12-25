@@ -76,7 +76,14 @@ export class Shape {
 
   /** Triangle dont la normale sort du côté d'où l'on voit a, b, c tourner vers la gauche. */
   tri(a: number, b: number, c: number): void {
+    // Au bout d'une forme tournée, deux coins se confondent : ce triangle n'a rien à montrer.
+    if (this.#same(a, b) || this.#same(b, c) || this.#same(a, c)) return;
     this.indices.push(a, c, b);
+  }
+
+  #same(a: number, b: number): boolean {
+    const p = this.positions;
+    return Math.abs(p[a * 3]! - p[b * 3]!) + Math.abs(p[a * 3 + 1]! - p[b * 3 + 1]!) + Math.abs(p[a * 3 + 2]! - p[b * 3 + 2]!) < 1e-5;
   }
 
   quad(a: number, b: number, c: number, d: number): void {
@@ -98,7 +105,9 @@ export class Shape {
     const g = (i: number, j: number) => grid[clamp(j, 0, nv) * (nu + 1) + clamp(i, 0, nu)]!;
     const first = this.positions.length / 3;
     for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
-      const p = g(i, j), n = unit(cross(sub(g(i + 1, j), g(i - 1, j)), sub(g(i, j + 1), g(i, j - 1)))), [s, t] = uv(i / nu, j / nv, p);
+      const p = g(i, j), across = sub(g(i + 1, j), g(i - 1, j)), up = sub(g(i, j + 1), g(i, j - 1));
+      // Au bout d'une forme, tout un rang se réduit à un point : on prend la largeur du rang voisin.
+      const wide = Math.hypot(...across) > 1e-6 ? across : sub(g(i + 1, j === 0 ? 1 : j - 1), g(i - 1, j === 0 ? 1 : j - 1)), n = unit(cross(wide, up)), [s, t] = uv(i / nu, j / nv, p);
       this.point(p, n, s, t, typeof look === 'function' ? look(i / nu, j / nv, p) : look);
     }
     for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) {
@@ -109,7 +118,7 @@ export class Shape {
   }
 
   /** Pièce de bois équarrie à la main : arêtes abattues, faces qui ondulent. Le fil suit la longueur. */
-  beam(from: P3, to: P3, width: number, height: number, { rough = 0.02, parts = 2, up = [0, 1, 0] as P3, chamfer = 0.18, ends = true, ...look }: Look & { rough?: number; parts?: number; up?: P3; chamfer?: number; ends?: boolean } = {}): void {
+  beam(from: P3, to: P3, width: number, height: number, { rough = 0.02, parts = 1, up = [0, 1, 0] as P3, chamfer = 0.18, ends = true, ...look }: Look & { rough?: number; parts?: number; up?: P3; chamfer?: number; ends?: boolean } = {}): void {
     const axis = unit(sub(to, from)), length = Math.hypot(...sub(to, from));
     const side = unit(cross(Math.abs(axis[0] * up[0] + axis[1] * up[1] + axis[2] * up[2]) > 0.95 ? [1, 0, 0.02] : up, axis)), top = cross(axis, side);
     const w = width / 2, h = height / 2, c = Math.min(width, height) * chamfer;

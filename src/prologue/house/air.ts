@@ -31,7 +31,7 @@ void main() {
   } else if (kind < 2.5) {                              // Nuages de poussière quand tout s'effondre
     float grow = 1.0 + 0.25 * sin(time * 0.3 + seed * 11.0);
     p += vec3(sin(time * 0.21 + seed * 9.0) * 0.6, 0.25 * sin(time * 0.17 + seed * 5.0) + 0.5 * (1.0 - amount.z), -time * 0.0); size *= grow;
-    on = amount.z * smoothstep(seed * 0.45, seed * 0.45 + 0.18, tear); tint = fogged; alpha = 0.26;
+    on = amount.z * smoothstep(seed * 0.45, seed * 0.45 + 0.18, tear); tint = fogged * 1.25; alpha = 0.34;
   } else if (kind < 3.5) {                              // Nappes de brume
     p.x += sin(time * 0.05 + seed * 12.0) * 2.0; p.z += cos(time * 0.04 + seed * 7.0) * 1.4;
     c.y *= 0.3; side = right; rise = vec3(0.0, 1.0, 0.0); on = amount.w; tint = fogged; alpha = 0.2 * smoothstep(1.5, 6.0, distance(p, eye));
@@ -42,8 +42,8 @@ void main() {
   } else if (kind < 5.5) {                              // Brins de paille arrachés
     float t = clamp((tear - 0.12 - seed * 0.5) * 3.2, 0.0, 1.0), a = time * 4.0 * pace + seed * 20.0;
     p.y = mix(position.y, 0.03, t * t); p.x += sin(seed * 90.0) * t * 1.6; p.z += (cos(seed * 70.0) - 0.4) * t * 2.4;
-    a *= 1.0 - step(0.999, t); side = vec3(cos(a), 0.3 * sin(a) * (1.0 - t), sin(a)); rise = vec3(-sin(a), 0.0, cos(a)) * 0.05;
-    on = more.y * step(0.001, t); tint = fogged * vec3(1.5, 1.25, 0.8); alpha = 1.0;
+    a = mix(a, seed * 20.0, step(0.999, t)); side = vec3(cos(a), 0.3 * sin(a) * (1.0 - t), sin(a)); rise = vec3(-sin(a), 0.0, cos(a)) * 0.05;
+    on = more.y * step(0.001, t); tint = fogged * mix(vec3(1.3, 1.05, 0.65), vec3(0.75, 0.6, 0.38), step(0.999, t)); alpha = 1.0;
   } else if (kind < 6.5) {                              // Braises
     on = more.z * (0.75 + 0.25 * sin(time * (1.3 + pace) + seed * 30.0)); tint = mix(vec3(1.6, 0.26, 0.03), vec3(2.6, 0.9, 0.16), fract(seed * 5.0)); add = 1.0; alpha = 0.8;
   } else {                                              // Fumée de la cheminée
@@ -82,8 +82,8 @@ export function createAir(scene: Scene, noise: Texture): { mesh: Mesh; material:
   for (let i = 0; i < 170; i++) add(AIR.mote, rng.next(), rng.next(), rng.next(), R(0.006, 0.014));
   for (let i = 0; i < 26; i++) add(AIR.leaf, TREE.x + R(-2.6, 2.6), R(2.2, 4.6), TREE.z + R(-2.6, 2.6), R(0.045, 0.075));
   for (let i = 0; i < 16; i++) add(AIR.wick, 0, 0, 0, 0.045, 1, i / 16);
-  for (let i = 0; i < 150; i++) add(AIR.straw, R(-4.4, 4.4), R(3.4, 6), R(-3.8, 3.2), R(0.07, 0.2));
-  for (let i = 0; i < 26; i++) add(AIR.ember, HEARTH.x + R(0.12, 0.62), R(0.13, 0.34), HEARTH.z + R(-0.42, 0.42), R(0.025, 0.075));
+  for (let i = 0; i < 130; i++) add(AIR.straw, R(-4.4, 4.4), R(3.4, 6), R(-3.8, 3.2), R(0.05, 0.13));
+  for (let i = 0; i < 44; i++) add(AIR.ember, HEARTH.x + R(0.14, 0.6), R(0.13, 0.3), HEARTH.z + R(-0.42, 0.42), R(0.015, 0.05));
   const mesh = new Mesh('house-air', scene), data = new VertexData();
   Object.assign(data, { positions, indices });
   data.applyToMesh(mesh);

@@ -1,7 +1,7 @@
 /** Cadrages d'essai. Position et cible de la caméra, en unités du jeu. */
 const lesson = ['lessonBrother', 'lessonSister'], table = ['tableBrother', 'tableSister', 'tableMother'], night = ['nightBrother', 'nightSister', 'nightMother'];
 export const SHOTS = {
-  'day-lesson': { mood: 'day', from: [1.9, 2.35, -5.4], to: [-0.35, 1.45, -13], people: lesson },
+  'day-lesson': { mood: 'day', from: [1.9, 2.35, -5.4], to: [-0.9, 1.6, -13], people: lesson },
   'day-reverse': { mood: 'day', from: [-1.6, 1.6, -16.6], to: [0.9, 1.9, -6], people: lesson },
   'day-wide': { mood: 'day', from: [11.5, 3.6, -21.5], to: [-1, 1.8, -7], people: lesson },
   'evening-table': { mood: 'evening', from: [0.2, 2.15, 4.3], to: [0, 1.55, -1.2], cut: ['south'], candle: 1, shutters: 0, people: table },
@@ -11,10 +11,13 @@ export const SHOTS = {
   'night-before': { mood: 'night', from: [1.2, 2.3, 4.6], to: [0, 2.2, -3], cut: ['south'], people: night },
   'night-fight': { mood: 'night', from: [1.5, 1.7, 5.6], to: [-0.1, 2.9, -4], cut: ['south'], tear: 1, settle: 9000, people: [...night, 'nightWatcher'] },
   'night-choice': { mood: 'night', from: [0, 4.6, -4.2], to: [0, 1, 2.2], tear: 1, settle: 14000, fov: 0.95, people: night },
-  'dawn-ruin': { mood: 'dawn', from: [1.7, 1.75, 3.2], to: [-0.3, 1.45, -5], cut: ['south'], people: ['dawnBrother'] },
+  'dawn-ruin': { mood: 'dawn', from: [2.6, 1.7, 3.3], to: [-0.6, 1.5, -5], cut: ['south'], people: ['dawnBrother'] },
   'dawn-mother': { mood: 'dawn', from: [0.2, 1.9, -1.4], to: [3.1, 1.5, 1.1], people: ['dawnMother'] },
   'dawn-grave': { mood: 'dawn', from: [-2.5, 1.25, -8.9], to: [-4.7, 0.95, -14], grave: true },
-  'dawn-road': { mood: 'dawn', from: [3.6, 1.9, -14.2], to: [0.4, 1.7, -30], grave: true },
+  'dawn-door': { mood: 'dawn', from: [-3.2, 2.2, -9.5], to: [0.8, 1.9, 0], people: ['dawnBrother', 'dawnMother'] },
+  'dawn-road': { mood: 'dawn', from: [2.9, 1.9, -13.6], to: [0.2, 1.9, -30], grave: true },
+  'day-gable': { mood: 'day', from: [12, 2.6, -2.5], to: [4.6, 3.2, -1] },
+  'evening-hearth': { mood: 'evening', from: [1.2, 1.7, 1.9], to: [4.4, 1.2, 0.1], candle: 1, shutters: 1 },
   'top-day': { mood: 'day', from: [0.1, 42, -7], to: [0, 0, -9], people: lesson },
   'top-night': { mood: 'dawn', from: [0.1, 24, -2.5], to: [0, 0, -4], people: [...night, 'nightWatcher'], grave: true },
 };

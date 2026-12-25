@@ -1,4 +1,4 @@
-import { DOOR, EAVE, RIDGE, ROOM, roofAt, TIES, WALL, WINDOW } from './layout';
+import { DOOR, EAVE, HEARTH, RIDGE, ROOM, roofAt, TIES, WALL, WINDOW } from './layout';
 import { bone } from './pieces';
 import { gableHigh, northBone, PLACE, type WallSide } from './walls';
 import { type P3, Shape, wobble } from './shape';
@@ -7,7 +7,7 @@ import { type P3, Shape, wobble } from './shape';
 export function buildFrame(side: WallSide): Shape {
   const shape = new Shape(31 + side.length + side.charCodeAt(0)), place = PLACE[side], mid = (WALL.upper + 0.07) / 2, deep = WALL.upper + 0.06;
   const wood = 0.92;
-  const strut = (s0: number, y0: number, s1: number, y1: number, wide: number, who: number, depth = deep) => shape.beam(place(s0, y0, mid), place(s1, y1, mid), depth, wide, { up: place(-(y1 - y0), s1 - s0, 0).map((v, i) => v - place(0, 0, 0)[i]!) as unknown as P3, rough: 0.022, parts: 2, tint: wood * shape.random(0.85, 1.05), bone: who });
+  const strut = (s0: number, y0: number, s1: number, y1: number, wide: number, who: number, depth = deep) => shape.beam(place(s0, y0, mid), place(s1, y1, mid), depth, wide, { up: place(-(y1 - y0), s1 - s0, 0).map((v, i) => v - place(0, 0, 0)[i]!) as unknown as P3, rough: 0.022, parts: Math.hypot(s1 - s0, y1 - y0) > 2.6 ? 2 : 1, tint: wood * shape.random(0.85, 1.05), bone: who });
   const low = WALL.ledge + 0.12, high = EAVE - 0.1;
   if (side === 'north' || side === 'south') {
     // Sablière basse et sablière haute, en morceaux là où le mur casse.
@@ -32,7 +32,11 @@ export function buildFrame(side: WallSide): Shape {
     strut(-4, high, 4, high, 0.24, 0, deep + 0.05);
     strut(-4, low, 4, low, 0.2, 0);
     if (side === 'west') { strut(-1.6, low, -3.4, high, 0.17, 0, deep - 0.05); strut(1.6, low, 3.4, high, 0.17, 0, deep - 0.05); strut(0, low, 0, high, 0.19, 0); }
-    else strut(-1.85, low, -3.45, high, 0.17, 0, deep - 0.05);
+    else {
+      strut(-1.85, low, -3.45, high, 0.17, 0, deep - 0.05);
+      // Le linteau de l'âtre : une poutre noircie.
+      shape.beam([HEARTH.x + 0.06, 1.61, HEARTH.z - HEARTH.half - 0.14], [HEARTH.x + 0.06, 1.61, HEARTH.z + HEARTH.half + 0.14], 0.34, 0.32, { rough: 0.035, parts: 4, tint: 0.6 });
+    }
     // Dans le pignon : un poinçon, un entrait, deux arbalétriers.
     const flying = bone(side === 'east' ? 'gableEast' : 'gableWest'), top = gableHigh[side];
     strut(0, high, 0, top - 0.1, 0.2, 0);

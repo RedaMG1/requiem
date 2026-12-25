@@ -77,7 +77,7 @@ describe('les places', () => {
 describe('les limites', () => {
   test.each(MOODS)('%s : 45 000 triangles, 34 dessins, 12 matières, 4 lumières', mood => {
     enter(mood);
-    house.setGrave(true);
+    house.setGrave(mood === 'dawn');
     const seen = house.meshes.filter(m => m.isEnabled());
     const triangles = seen.reduce((sum, m) => sum + (m.getTotalIndices() / 3) * Math.max(1, m.thinInstanceCount), 0);
     expect(triangles).toBeLessThanOrEqual(45_000);

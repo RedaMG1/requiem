@@ -3,7 +3,7 @@ import { bone, COLUMNS } from './pieces';
 import { clamp, cross, type P2, type P3, Shape, sub, unit, wobble } from './shape';
 
 const HALF = 5.75, THICK = 0.56, EDGE = ROOM.z + OVERHANG;
-const NU = 25, NV = 10;
+const NU = 21, NV = 8;
 
 export type Slope = 'N' | 'S';
 const away = (slope: Slope) => (slope === 'N' ? -1 : 1);
@@ -83,9 +83,9 @@ export function buildRafters(): Shape {
     }
     for (let k = 0; k < COLUMNS; k++) {
       const x0 = -HALF + (k * HALF * 2) / COLUMNS, x1 = x0 + (HALF * 2) / COLUMNS;
-      for (const [t, row] of [[0.42, 'Low'], [0.74, 'High']] as const) shape.beam(under(slope, x0, t, 0.2), under(slope, x1, t, 0.2), 0.17, 0.17, { rough: 0.014, parts: 2, tint: dark, bone: bone(`roof${slope}${row}${k}`) });
+      for (const [t, row] of [[0.42, 'Low'], [0.74, 'High']] as const) shape.beam(under(slope, x0, t, 0.2), under(slope, x1, t, 0.2), 0.17, 0.17, { rough: 0.014, parts: 2, tint: dark, chamfer: 0, bone: bone(`roof${slope}${row}${k}`) });
       // Voliges : de fines lattes sous la paille.
-      for (const t of [0.1, 0.2, 0.31, 0.53, 0.63, 0.85, 0.94]) shape.beam(under(slope, x0, t, -0.025), under(slope, x1, t, -0.025), 0.07, 0.035, { rough: 0, parts: 1, chamfer: 0, ends: false, tint: 0.8, bone: roofBone(slope, (x0 + x1) / 2, t) });
+      for (const t of [0.12, 0.26, 0.56, 0.86]) shape.beam(under(slope, x0, t, -0.025), under(slope, x1, t, -0.025), 0.07, 0.035, { rough: 0, parts: 1, chamfer: 0, ends: false, tint: 0.8, bone: roofBone(slope, (x0 + x1) / 2, t) });
     }
   }
   for (let k = 0; k < COLUMNS; k++) {

@@ -62,13 +62,13 @@ function strands(width: number, height: number, seed: number, count: number, len
 
 /** Un mur entier, de bas en haut : moellons jusqu'au quart, torchis chaulé au-dessus, qui s'écaille. */
 function paintWall(): Picture {
-  const size = 1024, stones = cells(301, 11), warp = fractal(302, 9, 9, 3), warp2 = fractal(303, 9, 9, 3), grit = fractal(304, 90, 90, 3), mottled = fractal(305, 6, 6, 5), soft = fractal(306, 12, 12, 3), stain = fractal(307, 22, 3, 4), flake = fractal(308, 7, 7, 5), crack = cells(309, 6), trowel = fractal(311, 7, 18, 3);
+  const size = 1024, stones = cells(301, 11, 4), warp = fractal(302, 9, 9, 3), warp2 = fractal(303, 9, 9, 3), grit = fractal(304, 90, 90, 3), mottled = fractal(305, 6, 6, 5), soft = fractal(306, 12, 12, 3), stain = fractal(307, 22, 3, 4), flake = fractal(308, 7, 7, 5), crack = cells(309, 6), trowel = fractal(311, 7, 18, 3);
   const straw = strands(size, size, 312, 5200, [9, 34], 1.5);
   return hollow(fill(size, size, (x, y, i, p) => {
     const h = (1 - y) * 5, bend = (warp(x, y) - 0.5) * 0.1, bend2 = (warp2(x, y) - 0.5) * 0.1, g = grit(x, y), m = mottled(x, y);
-    const edge = 1.16 + (soft(x, 0.3) - 0.5) * 0.14;
+    const edge = 1.25;
     if (h < edge) {
-      const sx = x + bend, sy = y * 1.55 + bend2, [near, second, id] = stones(sx, sy), joint = step(0.05, 0.2, second - near);
+      const sx = x + bend, sy = y * 4 + bend2 * 1.5, [near, second, id] = stones(sx, sy), joint = step(0.05, 0.19, second - near);
       const face = 0.72 + id * 0.42 + (g - 0.5) * 0.5 + (m - 0.5) * 0.3;
       const rock = dim(mix([0.5, 0.47, 0.43], [0.56, 0.47, 0.36], (id * 3.7) % 1), face), mortar = dim([0.52, 0.45, 0.35], 0.72 + g * 0.45);
       set(p, i, mix(mortar, rock, joint), joint * 7 * (0.7 + id * 0.5) - near * 4.5 * joint + g * 2.6, 0.9 - joint * 0.08 + (g - 0.5) * 0.12);
@@ -112,12 +112,12 @@ function paintThatch(): Picture {
 
 /** Terre battue, cailloux, brindilles. La teinte d'herbe vient des points du terrain. */
 function paintGround(): Picture {
-  const size = 1024, lumps = fractal(341, 9, 9, 5), grit = fractal(342, 120, 120, 3), pebbles = cells(343, 34), big = cells(344, 13), sparse = fractal(345, 5, 5, 3), twigs = strands(size, size, 346, 2600, [6, 26], 1.7), crumbs = fractal(347, 44, 44, 3);
+  const size = 1024, lumps = fractal(341, 9, 9, 5), grit = fractal(342, 120, 120, 3), pebbles = cells(343, 34), big = cells(344, 13), sparse = fractal(345, 5, 5, 3), twigs = strands(size, size, 346, 6500, [8, 34], 1.6), crumbs = fractal(347, 44, 44, 3);
   return hollow(fill(size, size, (x, y, i, p) => {
-    const g = grit(x, y), l = lumps(x, y), c = crumbs(x, y), [near, , id] = pebbles(x + (c - 0.5) * 0.014, y + (g - 0.5) * 0.008), [far] = big(x + (c - 0.5) * 0.02, y), reach = 0.1 + id * 0.16, stone = (1 - step(reach, reach + 0.07, near)) * step(0.5, 0.6, sparse(x, y) + (id - 0.7) * 0.4), slab = (1 - step(0.13, 0.19, far)) * step(0.55, 0.6, sparse(x + 0.5, y)), twig = twigs[i]! * step(0.42, 0.6, sparse(x, y + 0.4));
-    const soil = dim(mix([0.5, 0.405, 0.3], [0.425, 0.355, 0.27], l), 0.62 + g * 0.42 + c * 0.34), rock = dim([0.6, 0.565, 0.51], 0.6 + id * 0.35 + g * 0.3);
+    const g = grit(x, y), l = lumps(x, y), c = crumbs(x, y), [near, , id] = pebbles(x + (c - 0.5) * 0.014, y + (g - 0.5) * 0.008), [far] = big(x + (c - 0.5) * 0.02, y), reach = 0.1 + id * 0.16, stone = (1 - step(reach, reach + 0.07, near)) * step(0.5, 0.6, sparse(x, y) + (id - 0.75) * 0.4), slab = (1 - step(0.13, 0.19, far)) * step(0.55, 0.6, sparse(x + 0.5, y)), twig = twigs[i]! * step(0.42, 0.6, sparse(x, y + 0.4));
+    const soil = dim(mix([0.5, 0.405, 0.3], [0.425, 0.355, 0.27], l), 0.62 + g * 0.42 + c * 0.34), rock = dim([0.54, 0.5, 0.44], 0.62 + id * 0.25 + g * 0.3);
     const base = mix(soil, rock, Math.max(stone, slab));
-    set(p, i, mix(base, [0.66, 0.54, 0.36], twig * 0.75), l * 16 + c * 6 + g * 2 + stone * (1 - near * 4) * 7 + slab * 5 + twig * 2.4, 0.95 - Math.max(stone, slab) * 0.12);
+    set(p, i, mix(base, [0.66, 0.54, 0.36], twig * 0.6), l * 16 + c * 6 + g * 2 + stone * (1 - near * 4) * 7 + slab * 5 + twig * 2.4, 0.95 - Math.max(stone, slab) * 0.12);
   }), 8, 0.14, 0.55);
 }
 
@@ -200,11 +200,11 @@ function paintFoliage(): Picture {
     ctx.stroke();
     ctx.restore();
   };
-  const greens: readonly Rgb[] = [[0.4, 0.43, 0.2], [0.47, 0.46, 0.22], [0.34, 0.38, 0.18], [0.6, 0.5, 0.26], [0.55, 0.42, 0.2]];
+  const greens: readonly Rgb[] = [[0.47, 0.49, 0.24], [0.56, 0.53, 0.27], [0.41, 0.45, 0.22], [0.7, 0.59, 0.34], [0.64, 0.52, 0.29]];
   const pick = () => greens[Math.floor(R(0, greens.length))]!;
   const draw: Record<Leaf, () => void> = {
-    grassTall: () => { for (let i = 0; i < 46; i++) blade(R(40, 216), 256, R(90, 238), R(-60, 60), R(2.2, 4.6), rgb(pick(), R(0.65, 1.1))); },
-    grassShort: () => { for (let i = 0; i < 54; i++) blade(R(20, 236), 256, R(50, 205), R(-70, 70), R(2.6, 5.2), rgb(pick(), R(0.6, 1.08))); },
+    grassTall: () => { for (let i = 0; i < 74; i++) blade(R(10, 246), 256, R(70, 236), R(-46, 46), R(2.2, 4.6), rgb(pick(), R(0.65, 1.1))); },
+    grassShort: () => { for (let i = 0; i < 90; i++) blade(R(8, 248), 256, R(40, 215), R(-54, 54), R(2.6, 5.2), rgb(pick(), R(0.6, 1.08))); },
     weeds: () => { for (let i = 0; i < 17; i++) { const x = R(50, 206), h = R(130, 236), lean = R(-34, 34), tone: Rgb = [0.52, 0.42, 0.25]; blade(x, 256, h, lean, 2, rgb(tone, R(0.7, 1))); for (let k = 0; k < 10; k++) { const t = 1 - k * 0.035; ctx.fillStyle = rgb([0.62, 0.5, 0.31], R(0.7, 1.15)); ctx.beginPath(); ctx.ellipse(x + lean * t ** 1.6 + R(-4, 4), 256 - h * t + 4, 2.6, 5.5, R(-0.6, 0.6), 0, 7); ctx.fill(); } } },
     fern: () => { for (let i = 0; i < 15; i++) { const a = R(-2.75, -0.4), l = R(70, 170); for (let k = 2; k < 12; k++) { const t = k / 12, x = 128 + Math.cos(a) * l * t, y = 250 + Math.sin(a) * l * t * (1.15 - t * 0.3); for (const s of [-1, 1]) leaf(x, y, 23 * (1.15 - t), a + s * 1.05, [0.36, 0.4, 0.2]); } } },
     foliageA: () => bunch(0),
@@ -243,8 +243,8 @@ function paintFoliage(): Picture {
   });
   const { data } = ctx.getImageData(0, 0, width, height), g = fractal(372, 160, 80, 3), folds = fractal(373, 30, 5, 3);
   const cut = new Float32Array(width * height), p = fill(width, height, (x, y, i, picture) => {
-    const alpha = data[i * 4 + 3]! / 255, cloth = y > 0.5 && x > 0.5, k = 0.86 + g(x, y) * 0.28, weave = cloth ? Math.sin(x * 2600) * Math.sin(y * 1300) * 0.04 : 0;
-    set(picture, i, alpha > 0.02 ? dim([data[i * 4]! / 255, data[i * 4 + 1]! / 255, data[i * 4 + 2]! / 255], k + weave) : [0.36, 0.34, 0.18], cloth ? folds(x, y) * 14 + weave * 20 : (data[i * 4 + 1]! / 255) * 5, cloth ? 0.95 : 0.78);
+    const alpha = data[i * 4 + 3]! / 255, cloth = y > 0.5 && x > 0.5, k = cloth ? 0.97 + g(x, y) * 0.06 : 0.86 + g(x, y) * 0.28, weave = cloth ? Math.sin(x * 2600) * Math.sin(y * 1300) * 0.04 : 0;
+    set(picture, i, alpha > 0.02 ? dim([data[i * 4]! / 255, data[i * 4 + 1]! / 255, data[i * 4 + 2]! / 255], k + weave) : [0.36, 0.34, 0.18], cloth ? folds(x, y) * 9 + weave * 20 : (data[i * 4 + 1]! / 255) * 5, cloth ? 0.95 : 0.78);
     cut[i] = alpha;
   });
   p.alpha = cut;
