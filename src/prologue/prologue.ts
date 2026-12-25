@@ -35,8 +35,8 @@ const ORDER = Object.keys(SCENES) as SceneId[];
 const DEFENSES: readonly string[] = ['parry', 'dodge', 'jump'] satisfies DefenseKind[];
 
 export interface Prologue {
-  /** Joue le prologue depuis cette scène. Rend les deux réponses du joueur quand il est fini. */
-  play(from?: SceneId): Promise<Answers>;
+  /** Joue le prologue de cette scène à cette autre. Rend les deux réponses du joueur quand il est fini. */
+  play(from?: SceneId, last?: SceneId): Promise<Answers>;
   frame(realNow: number): void;
   /** Son permis : à appeler dans le clic qui lance la partie. */
   unlock(): void;
@@ -100,7 +100,8 @@ export async function createPrologue(canvas: HTMLCanvasElement, engine: Engine, 
   }, options().sound);
   let paused = false;
   let playing: SceneId | null = null;
-  let last = performance.now();
+  /** Heure de la dernière image. */
+  let seen = performance.now();
   const pause = (on: boolean) => {
     if (on === paused || (on && playing === null)) return;
     paused = on;
@@ -109,8 +110,8 @@ export async function createPrologue(canvas: HTMLCanvasElement, engine: Engine, 
     sound.sleep(on);
     if (on) clock.pause();
     else {
-      last = performance.now();
-      clock.resume(last);
+      seen = performance.now();
+      clock.resume(seen);
       quality.settle();
     }
   };
@@ -149,8 +150,8 @@ export async function createPrologue(canvas: HTMLCanvasElement, engine: Engine, 
     ring.update(realMs);
   };
   const frame = (realNow: number) => {
-    const real = Math.min(100, Math.max(0, realNow - last));
-    last = realNow;
+    const real = Math.min(100, Math.max(0, realNow - seen));
+    seen = realNow;
     for (const action of input.drain()) handle(action);
     for (const action of queued.splice(0)) handle(action);
     ui.setDevice(input.device);
@@ -194,10 +195,10 @@ export async function createPrologue(canvas: HTMLCanvasElement, engine: Engine, 
       return paused;
     },
     unlock: () => sound.unlock(),
-    async play(from = 'day') {
-      last = performance.now();
+    async play(from = 'day', last = 'dawn') {
+      seen = performance.now();
       quality.settle();
-      for (const id of ORDER.slice(ORDER.indexOf(from))) {
+      for (const id of ORDER.slice(ORDER.indexOf(from), ORDER.indexOf(last) + 1)) {
         playing = id;
         teaching = id === 'day';
         stage.clear();
