@@ -19,7 +19,6 @@ import { CANDLE_COUNT, createCandles, createCrown, type CandleField, type Crown 
 import { asIs, createCostume, CROWN, wornAlready, type Costume } from './costume';
 import { captureSurroundings, createMist, createWetFloor, noiseTexture } from './environment';
 import type { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
-import { dress } from '../prologue/human';
 import { createKit, loadSkins } from './materials';
 import { LEVELS } from './quality';
 import { createWeapon } from './weapons';
@@ -108,7 +107,7 @@ export type Lead = 'duelist' | 'brother';
 export const LEADS: Record<Lead, ActorDef> = {
   duelist: ACTORS.duelist,
   // Depuis le prologue, il se bat avec ce qui reste de son épée.
-  brother: { ...ACTORS.duelist, model: 'brother', held: 'Épée brisée', scale: 1, dress, tint: new Color3(1, 1, 1) },
+  brother: { ...ACTORS.duelist, model: 'brother', held: 'Épée brisée', scale: 1, tint: new Color3(1, 1, 1) },
 };
 
 /** Taille d'un veilleur errant, comparée au Veilleur. */

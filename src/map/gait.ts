@@ -44,8 +44,8 @@ export function reachOf(wanted: number, full: number): number {
 }
 
 const X = new Vector3(1, 0, 0);
-/** De la cheville à l'avant du pied, pied à plat. */
-const BALL = { up: 0.1, back: 0.2, sole: 0.05 };
+/** De la cheville à l'avant du pied, pied à plat, et l'épaisseur dessous. Mesuré sur chaque corps : ses pieds touchent alors juste le sol. */
+interface Ball { up: number; back: number; sole: number }
 
 interface Leg { thigh: TransformNode; shin: TransformNode; foot: TransformNode; toes: TransformNode; side: number; rest: Quaternion; restToes: Quaternion; thighIn: Quaternion; shinIn: Quaternion; at: Foot; idle: Vector3 }
 
@@ -56,6 +56,7 @@ export class Gait {
   landed = false;
   private readonly bone: (name: string) => TransformNode;
   private readonly legs: Leg[];
+  private readonly ball: Ball;
   private readonly q = Array.from({ length: 8 }, () => new Quaternion());
   private readonly v = Array.from({ length: 8 }, () => new Vector3());
 
@@ -66,6 +67,8 @@ export class Gait {
       const [thigh, shin, foot, toes] = ['upperleg', 'lowerleg', 'foot', 'toes'].map(n => this.bone(`${n}.${s}`)) as [TransformNode, TransformNode, TransformNode, TransformNode];
       return { thigh, shin, foot, toes, side: i === 0 ? 1 : -1, rest: this.modelRotation(foot, new Quaternion()).clone(), restToes: this.modelRotation(toes, new Quaternion()).clone(), thighIn: this.inFrame(thigh), shinIn: this.inFrame(shin), at: { z: 0, y: 0, pitch: 0, planted: true }, idle: new Vector3() };
     });
+    const [ankle, front] = [this.modelPosition(this.legs[0]!.foot, new Vector3()), this.modelPosition(this.legs[0]!.toes, new Vector3())];
+    this.ball = { up: ankle.y - front.y, back: Math.hypot(front.x - ankle.x, front.z - ankle.z), sole: front.y };
   }
 
   /** Repère d'un os de jambe : le long de l'os, et l'axe de la charnière du genou. */
@@ -130,12 +133,13 @@ export class Gait {
     this.turn(hips, on * -0.13 * wave, on * mix(0.03, 0.15, run) + lean * 0.5, on * 0.05 * Math.sin(a) + bank * 0.6);
 
     // Jambes : on place le pied, la hanche et le genou suivent.
+    const { ball } = this;
     const [, , , thighQ, shinQ, aim, foot] = this.q as [Quaternion, Quaternion, Quaternion, Quaternion, Quaternion, Quaternion, Quaternion];
     const [hip, goal, line, knee, dir, pole, hinge] = this.v as [Vector3, Vector3, Vector3, Vector3, Vector3, Vector3, Vector3];
     this.legs.forEach((leg, i) => {
       const at = footAt(this.phase + i * 0.5, speed, leg.at), c = Math.cos(at.pitch), s = Math.sin(at.pitch);
       const x = mix(leg.idle.x, leg.side * mix(0.1, 0.07, run), on);
-      goal.set(x, BALL.sole + at.y + BALL.up * c + BALL.back * s, at.z + BALL.up * s - BALL.back * c);
+      goal.set(x, ball.sole + at.y + ball.up * c + ball.back * s, at.z + ball.up * s - ball.back * c);
       Vector3.LerpToRef(leg.idle, goal, on, goal);
       goal.y += ground(goal.z + 0.1, x);
       this.modelPosition(leg.thigh, hip);

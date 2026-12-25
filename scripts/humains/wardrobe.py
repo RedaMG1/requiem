@@ -202,7 +202,15 @@ def dress_sister(o):
     U, V = mesh_uv(g)
     g.push(crumple(U, V, 2.5, 2.4, 19, 2.0) * 0.7 * cm * V)
     g = hem_in(g, 0.6 * cm, 2 * cm)
-    o.add('skirt', g, skirt_weights(b, g.p.reshape(-1, 3), waist - 2 * cm, 9 * cm, shin=0.45), 1150, (1.9, 0.56), 'wool', sway=sway_from(g), density=0.85)
+    o.add('skirt', g, skirt_weights(b, g.p.reshape(-1, 3), waist - 2 * cm, 9 * cm, shin=0.45), 1095, (1.9, 0.56), 'wool', sway=sway_from(g), density=0.85)
+    # Un jupon sombre ferme la jupe par-dessous : assise ou couchée, on ne voit que du tissu.
+    ring = Grid(g.p[:-2], g.u[0], g.v[:-2, 0])
+    ring.closed = True
+    ring = ring.smooth(6).p[int(g.shape[0] * 0.80)][::11]
+    centre = ring.mean(axis=0)
+    under = Grid(np.stack([ring * (0.985, 1, 0.985) + centre * (0.015, 0, 0.015), centre + (ring - centre) * (0.5, 1, 0.5) + Y * 5 * cm, centre + (ring - centre) * 0.02 + Y * 7 * cm]), np.linspace(0, 1, len(ring)), [0.985, 0.99, 0.995])
+    under.closed = True
+    o.add('petticoat', under, skirt_weights(b, under.p.reshape(-1, 3), waist - 2 * cm, 9 * cm, shin=0.45), 80, (1.9, 0.56), 'wool', share='skirt')
     belt(o, waist + 1.2 * cm, 3.4 * cm, 2.9 * cm, 'waist', 90, folds=1)
     pocket(o, 'skirt', 0.415, 0.40, 13, 12, 'pocket')
     # Collants et bottines.

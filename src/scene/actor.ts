@@ -8,6 +8,7 @@ import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
 import { readFile } from '../files';
+import { dressHuman } from './flesh';
 import type { ArmBones } from './garment';
 import { easeGaze, gazeTo } from './gaze';
 import { bakeClips, ClipPlayer, lookWith, Pose, twistBone } from './pose';
@@ -69,8 +70,6 @@ export interface ActorDef {
   breath: number;
   /** Le modèle est complet : corps, habits, matières et arme, sous ce nom. Rien d'autre ne l'habille. */
   held?: string;
-  /** Règle les matières d'un modèle complet, avant sa teinte. */
-  dress?: (meshes: readonly AbstractMesh[]) => void;
   /** Incline l'arme dans la main, en radians. */
   weaponTilt?: number;
 }
@@ -141,11 +140,11 @@ export async function createActor(scene: Scene, def: ActorDef, made: Weapon | nu
   const chest = find('chest');
   for (const name of ['lowerarm.l', 'lowerarm.r', 'wrist.l', 'wrist.r']) find(name).position.scaleInPlace(def.reach);
   for (const name of ['upperarm.l', 'upperarm.r']) find(name).scaling.setAll(def.armScale);
-  def.dress?.(body.meshes.filter(mesh => mesh.getTotalVertices() > 0));
   if (gloves) {
     // Les mains reprennent une matière commune : leur couleur est déjà portée par leurs sommets.
     for (const mesh of body.meshes) if (mesh.getTotalVertices() > 0) mesh.material = gloves;
   } else if (def.tint) setSurface(body.meshes, def.tint);
+  dressHuman(body.meshes);
   const weapon = made ?? heldWeapon(scene, find(def.held!) as AbstractMesh, hand);
   if (made) {
     made.node.parent = hand;

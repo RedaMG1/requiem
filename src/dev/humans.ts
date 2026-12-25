@@ -36,6 +36,8 @@ interface View {
   /** Décalage de ce qu'il regarde, vu de lui, en unités. `null` : droit devant. */
   look?: [number, number, number] | null;
   light?: 'mood' | 'flat' | 'cold';
+  /** Fond rouge vif : le moindre trou se voit. */
+  bright?: boolean;
 }
 
 const canvas = document.querySelector('canvas')!;
@@ -101,8 +103,10 @@ const step = (ms: number) => {
   }
 };
 
-function show({ who = 'trio', shot = 'full', yaw = 0, pitch = 0, clip = 'Idle', seconds = 0.3, face = 'calm', held = null, sleep = false, talk, blink, look = [0, 0, 6], light = 'mood' }: View): { draws: number; triangles: number } {
+function show({ who = 'trio', shot = 'full', yaw = 0, pitch = 0, clip = 'Idle', seconds = 0.3, face = 'calm', held = null, sleep = false, talk, blink, look = [0, 0, 6], light = 'mood', bright = false }: View): { draws: number; triangles: number } {
   setLight(light);
+  scene.clearColor.set(bright ? 1 : 0.008, bright ? 0.1 : 0.011, bright ? 0.1 : 0.022, 1);
+  floor.setEnabled(!bright);
   for (const id of IDS) {
     const human = people[id];
     const shown = who === 'trio' || who === id;

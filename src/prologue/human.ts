@@ -1,5 +1,3 @@
-import { Material } from '@babylonjs/core/Materials/material';
-import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
@@ -7,6 +5,7 @@ import type { MorphTarget } from '@babylonjs/core/Morph/morphTarget';
 import type { Scene } from '@babylonjs/core/scene';
 import { createRng } from '../core/rng';
 import { loadModel } from '../scene/actor';
+import { dressHuman } from '../scene/flesh';
 import { bakeClips, ClipPlayer, lookWith, Pose, twistBone } from '../scene/pose';
 import type { Expression, Held, Human, HumanId } from './types';
 import type { Edge } from '../scene/trails';
@@ -42,26 +41,6 @@ const BREATH: Record<HumanId, { ms: number; phase: number }> = {
   brother: { ms: 4200, phase: 0 }, sister: { ms: 3300, phase: 2.1 }, mother: { ms: 4700, phase: 4 },
 };
 
-/** Règle les matières pour les lumières du jeu. */
-export function dress(meshes: readonly AbstractMesh[]): void {
-  const seen = new Set<Material>();
-  for (const mesh of meshes) {
-    // Le rouge des points dit combien le tissu peut se balancer : ce n'est pas une couleur à montrer.
-    if (mesh.name !== 'Cheveux') mesh.useVertexColors = false;
-    const { material } = mesh;
-    if (!(material instanceof PBRMaterial) || seen.has(material)) continue;
-    seen.add(material);
-    material.maxSimultaneousLights = 6;
-    if (mesh.name === 'Cheveux') {
-      // Les mèches gardent la lumière du volume qu'elles couvrent, vues des deux côtés.
-      material.backFaceCulling = false;
-      material.twoSidedLighting = false;
-      // Un cheveu renvoie peu : son reflet est peint, étiré le long des brins.
-      material.metallicF0Factor = 0.22;
-    }
-  }
-}
-
 export async function createHuman(scene: Scene, id: HumanId): Promise<Human> {
   const body = await loadModel(scene, id);
   const root = new TransformNode(id, scene);
@@ -81,7 +60,7 @@ export async function createHuman(scene: Scene, id: HumanId): Promise<Human> {
   Vector3.CenterToRef(sockets[0].position, sockets[1].position, eyes.position);
 
   const drawn = body.meshes.filter(mesh => mesh.getTotalVertices() > 0);
-  dress(drawn);
+  dressHuman(drawn);
   const props = new Map<Held, AbstractMesh>();
   for (const [held, name] of Object.entries(PROPS) as [Exclude<Held, null>, string][]) {
     const mesh = drawn.find(m => m.name === name);

@@ -220,8 +220,8 @@ class Hair:
             # Une mèche folle encadre le visage : elle ne passe ni sur l'œil ni dans la joue.
             q = (pos - self.body.eye_mid) / self.cm / self.k
             if guard and q[2] > self.line.zmid / self.k + 2 and q[1] < 4.2:
-                aside = 5.3 + 0.10 * min(4.0, 4.2 - q[1])
-                pos[0] += np.sign(root[0]) * max(0.0, aside - abs(q[0])) * self.k * self.cm * 0.35
+                aside = 5.3 + 0.75 * smoothstep(4.2, 2.6, q[1])
+                pos[0] += np.sign(root[0]) * max(0.0, aside - abs(q[0])) * self.k * self.cm * 0.5
         return np.array(pts), np.array(outs)
 
     def roots(self, count, low, high, where=None, spread=1.0):
@@ -255,7 +255,7 @@ class Hair:
             side = np.cross(n, d)
             return unit(d + side * rng.normal(0.25, wild))
         for low, high, count, length, width, lift, wild, tone in (
-                (0.0, 2.2, 46, (3.0, 4.8), (1.3, 2.0), (0.0, 0.35, 0.5), 0.35, 0.85), (1.6, 30, 74, (4.5, 7.0), (1.5, 2.4), (0.1, 0.7, 1.0), 0.5, 1.05), (4.0, 30, 34, (4.8, 7.5), (1.2, 1.9), (0.3, 1.4, 2.2), 0.8, 1.35)):
+                (0.0, 2.2, 46, (3.0, 4.8), (1.3, 2.0), (0.0, 0.35, 0.5), 0.35, 0.85), (1.6, 30, 74, (4.5, 7.0), (1.5, 2.4), (0.1, 0.7, 1.0), 0.5, 1.05), (4.0, 30, 34, (4.8, 7.5), (1.2, 1.9), (0.2, 0.9, 1.5), 0.7, 1.2)):
             for root in self.roots(count, low, high):
                 p, n = self.skull(root)
                 q = (p - self.body.eye_mid) / cm
@@ -274,10 +274,10 @@ class Hair:
             pts, out = self.comb(p, np.array([lean, -0.3, 1.0]), rng.uniform(4.4, 7.6) * k * (1 - 0.03 * abs(x)), 4, np.array([0.1, 0.9, 0.9, 0.5]) * k * rng.uniform(0.7, 1.3), gravity=1.2, wave=0.16, free=0.5)
             self.ribbon(pts, out, rng.uniform(1.0, 1.9) * k, tone=rng.uniform(0.8, 1.45), strip=int(rng.integers(1, 5)), curl=rng.normal(0, 0.7))
         # Épis : quelques cheveux seuls qui cassent le contour, sur le dessus et la nuque.
-        for root in self.roots(18, 1.0, 30, where=lambda q: (q[:, 1] > 6 * k) | (q[:, 2] < self.line.zmid - 5 * k)):
+        for root in self.roots(10, 1.0, 30, where=lambda q: (q[:, 1] > 6 * k) | (q[:, 2] < self.line.zmid - 5 * k)):
             p, n = self.skull(root)
             low_ = (p - self.body.eye_mid)[1] < 2 * k * cm
-            pts, out = self.comb(p, flow(p, n, 0.9), rng.uniform(3.5, 6.0) * k, 3, np.array([0.2, 1.5, 2.6]) * k * rng.uniform(0.7, 1.2) * (0.6 if low_ else 1), gravity=0.2, wave=0.2)
+            pts, out = self.comb(p, flow(p, n, 0.9), rng.uniform(3.5, 6.0) * k, 3, np.array([0.1, 0.8, 1.4]) * k * rng.uniform(0.7, 1.2) * (0.6 if low_ else 1), gravity=0.2, wave=0.2)
             self.ribbon(pts, np.cross(n, unit(pts[-1] - pts[0])) + n * 0.4, rng.uniform(0.8, 1.4) * k, strip=int(rng.integers(3, 5)), tone=1.3, curl=rng.normal(0, 0.8))
 
     def loose(self, count, sides, length, drop=1.0):
@@ -294,10 +294,10 @@ class Hair:
         """La raie : de part et d'autre, des mèches qui partent du front et passent au-dessus de l'oreille."""
         cm, k, rng = self.cm, self.k, self.rng
         for s in (1, -1):
-            for f in np.linspace(0, 1, 12):
+            for f in np.linspace(0, 0.86, 12):
                 root = self.body.eye_mid + np.array([x0 + s * (0.15 + 4.6 * f ** 1.2) + rng.normal(0, 0.15), 6.6 - 1.7 * f ** 1.6 + rng.uniform(-0.15, 0.35), 1.0 - 3.0 * f]) * k * cm
                 p, n = self.skull(root)
-                pts, out = self.comb(p, np.array([s * 1.0, 0.25 - 0.5 * f, -0.35]), rng.uniform(7.5, 11.0) * k, 5, np.array([0.0, 0.35, 0.5, 0.4, 0.2]) * k * rng.uniform(0.6, 1.5), gravity=0.45, wave=0.08)
+                pts, out = self.comb(p, np.array([s * 1.0, 0.25 - 0.5 * f, -0.35]), rng.uniform(7.5, 11.0) * k, 5, np.array([0.0, 0.35, 0.5, 0.4, 0.2]) * k * rng.uniform(0.6, 1.5), gravity=0.45, wave=0.08, guard=True)
                 self.ribbon(pts, out, rng.uniform(1.0, 1.7) * k, strip=int(rng.integers(0, 4)), tone=rng.uniform(0.75, 1.5), root=0.55, curl=rng.normal(0, 0.3))
 
     def fringe(self, count, x0, length):
@@ -324,7 +324,7 @@ class Hair:
         cm, k, rng = self.cm, self.k, self.rng
         for low, high, count, lift, width, tone in layers:
             # Au bord du front, des mèches plus fines et plus nombreuses : la naissance des cheveux reste floue.
-            for root in self.roots(count, low, high):
+            for root in self.roots(count, low, high, where=lambda q: (q[:, 1] > 3.4 * k) | (q[:, 2] < self.line.zmid + 0.5 * k)):
                 p, n = self.skull(root)
                 q = (p - self.body.eye_mid) / cm
                 start = np.array([np.sign(q[0] + 0.6 * k) * 0.9, 0.1, -0.35]) if q[2] > self.line.zmid else goal - p
@@ -339,11 +339,11 @@ class Hair:
         self.cap(knot, 7, bulge=lambda q: 0.7 * smoothstep(3, 9, q[:, 1]))
         self.swept(knot, [(-0.15, 1.2, 18, (0.15, 0.25), (1.2, 1.9), 0.95), (1.6, 30, 24, (0.35, 0.5), (1.7, 2.5), 1.1)])
         self.parting(-0.9)
-        self.fringe(15, -0.9, (2.4, 5.2))
+        self.fringe(15, -0.9, (2.0, 3.9))
         self.loose(22, (1, -1, 1), (6, 13))
         self.wisps(10)
         # Mèches libres devant l'oreille gauche, là où les cheveux ne vont pas à la natte.
-        self.loose(5, (1,), (11, 15), 1.2)
+        self.loose(5, (1,), (7, 10), 1.2)
         self.braid(knot)
 
     def braid(self, knot):

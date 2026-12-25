@@ -44,6 +44,26 @@ Peintes une fois pour toutes par `node scripts/textures.mjs`, à partir de `art/
 - L'ombre des plis est calculée une fois, au chargement, et portée par les points du tissu : elle ne coûte rien ensuite.
 - Les avant-bras et les mains viennent du modèle de la Duelliste (`scripts/hands.mjs`), pour tous.
 
+## Les trois humains
+
+Le frère, la petite et la mère sortent de `scripts/humains`, sans retouche à la main. Pour en changer un :
+
+1. `python scripts/humains/build.py <makehuman/data> <mpfb/data> <dossier brut> [brother sister mother]` : modèle, habits, cheveux, peinture et ombres (environ une minute chacun). Il faut Python 3.13 avec `bpy`, `numpy`, `scipy`, `numba`, `pillow` et `meshoptimizer`.
+2. `node scripts/humains/pack.mjs <dossier brut> <Rogue_Hooded.glb>` : gestes et compression, vers `public/assets`.
+3. `node scripts/humains/look.mjs <dossier> '<vues>'` : des images, pour juger. À la main : `src/dev/humans.html` avec `npm run dev`.
+
+| À changer | Fichier |
+| --- | --- |
+| Traits du visage, taille, âge | `people.py` |
+| Peau, sourcils, yeux | `skin.py` |
+| Coiffure | `hair.py` |
+| Habits et plis | `wardrobe.py` |
+| Étoffes, cuirs, taches | `fabrics.py` |
+| Expressions | `head.py` |
+| Gestes, écart des bras, pas | `pack.mjs` |
+
+Limites : trois dessins par personnage, 14 000 triangles pour le frère, 10 000 pour les autres, 5 Mo pour les trois. `tests/humans.test.ts` les vérifie.
+
 ## Avant de pousser une version
 
 1. `npx tsc --noEmit` et `npm test`
