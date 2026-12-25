@@ -19,8 +19,7 @@ import { CANDLE_COUNT, createCandles, createCrown, type CandleField, type Crown 
 import { createCostume, CROWN, wornAlready, type Costume } from './costume';
 import { captureSurroundings, createMist, createWetFloor, noiseTexture } from './environment';
 import type { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
-import type { Texture } from '@babylonjs/core/Materials/Textures/texture';
-import { addWeave, createKit, loadSkins } from './materials';
+import { createKit, loadSkins } from './materials';
 import { LEVELS } from './quality';
 import { createWeapon } from './weapons';
 
@@ -90,16 +89,6 @@ export const ACTORS: Record<ActorId, ActorDef> = {
 const RESIZE_MS = 150;
 const DAWN_MS = 2600;
 
-/** Velours de la Duelliste : la même trame que les autres, à l'échelle de son propre modèle. */
-function dressDuelist({ meshes, weapon }: ActorView, weave: Texture): void {
-  const cloth = meshes.find(mesh => mesh !== weapon.blade)!.material as PBRMaterial;
-  const own = weave.clone();
-  own.uScale = own.vScale = 26;
-  addWeave(cloth, own, 0.35);
-  cloth.metallicF0Factor = 0.45;
-  cloth.enableSpecularAntiAliasing = true;
-}
-
 function createPipeline(scene: Scene): DefaultRenderingPipeline {
   const pipeline = new DefaultRenderingPipeline('image', true, scene, scene.cameras);
   pipeline.bloomEnabled = true;
@@ -155,8 +144,7 @@ export async function createScene(canvas: HTMLCanvasElement): Promise<SceneRig> 
     const [arena, ...views] = await Promise.all([createArena(scene, rng), ...ids.map(id => createActor(scene, ACTORS[id], id === 'duelist' ? null : createWeapon(scene, id, kit), gloves[id]))]);
     const actors = Object.fromEntries(ids.map((id, i) => [id, views[i]!])) as Record<ActorId, ActorView>;
 
-    dressDuelist(actors.duelist, skins.weave);
-    const costumes = Object.fromEntries(ids.map(id => [id, id === 'duelist' ? wornAlready(scene, actors[id], kit) : createCostume(scene, id, actors[id], kit)])) as Record<ActorId, Costume>;
+    const costumes = Object.fromEntries(ids.map(id => [id, id === 'duelist' ? wornAlready(scene, actors[id], kit.satin, skins.weave) : createCostume(scene, id, actors[id], kit)])) as Record<ActorId, Costume>;
     const crown = createCrown(scene, actors.boss.head, CROWN, 1.25);
     const candles = createCandles(scene, candleSpots(CANDLE_COUNT, rng), rng);
     for (const mesh of ids.flatMap(id => costumes[id].silhouette)) arena.shadows.addShadowCaster(mesh, false);

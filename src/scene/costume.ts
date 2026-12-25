@@ -8,12 +8,13 @@ import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder';
 import { CreateTube } from '@babylonjs/core/Meshes/Builders/tubeBuilder';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
+import type { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import type { Scene } from '@babylonjs/core/scene';
 import type { ActorView } from './actor';
 import { regionUv, sharedRegion, type Dressed, type Region } from './atlas';
 import { faceLines, openEyes, sculptFace, traceOnFace, waxTear } from './face';
 import { Garment, type BodyBones, type Clothes } from './garment';
-import { Assembly, createMaterial, hoop, rgb, shadeMesh, type Kit } from './materials';
+import { addWeave, Assembly, createMaterial, hoop, rgb, shadeMesh, type Kit } from './materials';
 import { fold } from './folds';
 
 export interface Costume {
@@ -29,11 +30,18 @@ interface Bones extends BodyBones {
   head: TransformNode;
 }
 
-/** Costume d'un modèle déjà habillé : son corps suffit à l'ombre et au reflet. Le jeu ne lui ajoute que son masque. */
-export function wornAlready(scene: Scene, { meshes, weapon, head }: ActorView, kit: Kit): Costume {
-  const mask = createMask(scene, kit);
+/** Costume d'un modèle déjà habillé : son corps suffit à l'ombre et au reflet. Le jeu lui ajoute son masque, et la trame de son velours. */
+export function wornAlready(scene: Scene, { meshes, weapon, head }: ActorView, wax: PBRMaterial, weave: Texture): Costume {
+  const mask = createMask(scene, wax);
   // Sur le crâne, et non sur `head` : ce modèle tourne déjà la tête lui-même.
   mask.parent = head.parent;
+  // La même trame que les autres, à l'échelle de ce modèle.
+  const velvet = meshes.find(mesh => mesh !== weapon.blade)!.material as PBRMaterial;
+  const own = weave.clone();
+  own.uScale = own.vScale = 26;
+  addWeave(velvet, own, 0.35);
+  velvet.metallicF0Factor = 0.45;
+  velvet.enableSpecularAntiAliasing = true;
   return {
     meshes: [mask],
     silhouette: meshes.filter((mesh): mesh is Mesh => mesh instanceof Mesh && mesh !== weapon.blade),
@@ -43,13 +51,13 @@ export function wornAlready(scene: Scene, { meshes, weapon, head }: ActorView, k
 }
 
 /** Masque de la Duelliste : porcelaine claire, yeux ouverts dans l'ombre, lèvres fardées. */
-function createMask(scene: Scene, kit: Kit): Mesh {
+function createMask(scene: Scene, wax: PBRMaterial): Mesh {
   const socket = new TransformNode('duelist-mask', scene);
   const parts = new Assembly();
   const place = (mesh: Mesh, color: Color3) => {
     mesh.scaling.set(0.42, 0.372, 0.42);
     mesh.position.set(0.01, 0.088, 0.142);
-    parts.add(mesh, kit.satin, color, socket);
+    parts.add(mesh, wax, color, socket);
   };
   place(sculptFace(scene, 24, rgb(0.62, 0.2, 0.17)), rgb(0.47, 0.41, 0.35));
   for (const eye of openEyes(scene)) place(eye, rgb(0.012, 0.008, 0.008));
