@@ -107,9 +107,9 @@ npx vite build -c vite.map.config.ts && node scripts/pack-map.mjs  # version à 
 
 | Au pire moment | Carte | Combat depuis la carte |
 | --- | --- | --- |
-| Dessins | 98, limite 110 (91 avant l'agrandissement) | 86, limite 130 |
-| Triangles | 144 000, limite 200 000 (142 000 avant) | 142 000, limite 220 000 |
-| Mémoire gagnée | 0,3 Mo en 1 minute, 2 tours complets | 0,2 Mo après 10 combats |
+| Dessins | 101, limite 110 (98 avant les façades) | 88, limite 130 |
+| Triangles | 173 000, limite 200 000 (144 000 avant) | 142 000, limite 220 000 |
+| Mémoire gagnée | 0,2 Mo en 2 tours complets | 0,1 Mo après 10 combats |
 
 Jamais mesuré sur une vraie carte graphique ni sur un téléphone.
 
@@ -120,6 +120,7 @@ Jamais mesuré sur une vraie carte graphique ni sur un téléphone.
 ## À décider
 
 - La carte agrandie plaît-elle ? Si oui, elle rejoint `prologue`, puis `main`.
+- Les dix veilleuses : on garde, on enlève, ou elles prennent un sens dans l'histoire ?
 - Quatre flammes pour ouvrir la grille, ou deux comme avant ?
 - Soigner l'équipe avant chaque combat, ou garder les blessures ?
 - Où s'ennuie-t-on, et où a-t-on envie d'aller voir ?
