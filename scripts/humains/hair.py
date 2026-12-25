@@ -65,7 +65,7 @@ def paint_hair(who, size=512):
                 t = np.linspace(0, 1, 14)
                 x = x0 + w * np.clip(f + (tip - f) * t ** 1.2 + bow * np.sin(np.pi * t) + 0.014 * np.sin(wave + t * 8), 0.015, 0.985)
                 y = (start + rng.uniform(0, 0.035) + t * (length - start)) * (n - 4) + 1
-                thick = rng.uniform(1.8, 4.6) if k < 3 else rng.uniform(1.6, 3.2)
+                thick = rng.uniform(2.0, 4.6) if k < 3 else rng.uniform(2.8, 4.8)
                 tint = shade * rng.uniform(0.65, 1.45)
                 points = np.stack([x, y], 1)
                 strand(cover.copy(), grey, points, thick * 0.9, 1.0 if silver and rng.random() < 0.7 else 0.0, (1, 1), (0.9, 0.4))
@@ -188,7 +188,7 @@ class Hair:
             part['weights'] = np.tile(weights, (2, 1))
         self.parts.append(part)
 
-    def comb(self, root, heading, length, steps, lift, gravity=0.0, toward=None, wave=0.0, free=None):
+    def comb(self, root, heading, length, steps, lift, gravity=0.0, toward=None, wave=0.0, free=None, guard=False):
         """Suit le crâne depuis une racine. `lift` : hauteur au-dessus de la peau, au fil de la mèche. `free` : à partir d'où la mèche quitte le crâne."""
         ds = length * self.cm / (steps * 4)
         p, n = self.skull(root)
@@ -216,6 +216,11 @@ class Hair:
             if free is None or t < free:
                 d = unit(d - n * (d @ n))
             pos = pos + unit(d + sway) * ds
+            # Une mèche folle encadre le visage : elle ne passe ni sur l'œil ni dans la joue.
+            q = (pos - self.body.eye_mid) / self.cm / self.k
+            if guard and q[2] > self.line.zmid / self.k + 2 and q[1] < 4.2:
+                aside = 5.3 + 0.10 * min(4.0, 4.2 - q[1])
+                pos[0] += np.sign(root[0]) * max(0.0, aside - abs(q[0])) * self.k * self.cm * 0.35
         return np.array(pts), np.array(outs)
 
     def roots(self, count, low, high, where=None, spread=1.0):
@@ -268,7 +273,7 @@ class Hair:
             pts, out = self.comb(p, np.array([lean, -0.3, 1.0]), rng.uniform(4.4, 7.6) * k * (1 - 0.03 * abs(x)), 4, np.array([0.1, 0.9, 0.9, 0.5]) * k * rng.uniform(0.7, 1.3), gravity=1.2, wave=0.16, free=0.5)
             self.ribbon(pts, out, rng.uniform(1.0, 1.9) * k, tone=rng.uniform(0.8, 1.45), strip=int(rng.integers(1, 5)), curl=rng.normal(0, 0.7))
         # Épis : quelques cheveux seuls qui cassent le contour, sur le dessus et la nuque.
-        for root in self.roots(22, 1.0, 30, where=lambda q: (q[:, 1] > 6 * k) | (q[:, 2] < self.line.zmid - 5 * k)):
+        for root in self.roots(18, 1.0, 30, where=lambda q: (q[:, 1] > 6 * k) | (q[:, 2] < self.line.zmid - 5 * k)):
             p, n = self.skull(root)
             low_ = (p - self.body.eye_mid)[1] < 2 * k * cm
             pts, out = self.comb(p, flow(p, n, 0.9), rng.uniform(3.5, 6.0) * k, 3, np.array([0.2, 1.5, 2.6]) * k * rng.uniform(0.7, 1.2) * (0.6 if low_ else 1), gravity=0.2, wave=0.2)
@@ -281,7 +286,7 @@ class Hair:
             s = sides[i % len(sides)]
             root = self.body.eye_mid + np.array([s * rng.uniform(1.0, 6.2), rng.uniform(4.6, 7.2), rng.uniform(-3.5, 0.5)]) * k * cm
             p, n = self.skull(root)
-            pts, out = self.comb(p, np.array([s * 1.0, -0.3, 0.45]), rng.uniform(*length) * k, 5, np.array([0.1, 0.7, 0.8, 0.9]) * k * rng.uniform(0.7, 1.6), gravity=1.0 * drop, wave=0.26, free=0.3)
+            pts, out = self.comb(p, np.array([s * 1.0, -0.3, 0.45]), rng.uniform(*length) * k, 5, np.array([0.1, 0.7, 0.8, 0.9]) * k * rng.uniform(0.7, 1.6), gravity=1.0 * drop, wave=0.26, free=0.3, guard=True)
             self.ribbon(pts, out, rng.uniform(0.7, 1.5) * k, strip=int(rng.choice([2, 3, 3, 4])), tone=rng.uniform(1.0, 1.6), curl=rng.normal(0, 0.9), free=True)
 
     def parting(self, x0):
@@ -321,9 +326,9 @@ class Hair:
         ear = b.eye_mid + np.array([-5.6, -5.6, self.line.zmid - 2.4]) * k * cm
         knot, _ = self.skull(ear)
         self.cap(knot, 7, bulge=lambda q: 0.7 * smoothstep(3, 9, q[:, 1]))
-        self.swept(knot, [(-0.15, 1.2, 24, (0.15, 0.25), (1.2, 1.9), 0.95), (1.6, 30, 34, (0.35, 0.5), (1.5, 2.3), 1.1)])
+        self.swept(knot, [(-0.15, 1.2, 24, (0.15, 0.25), (1.2, 1.9), 0.95), (1.6, 30, 26, (0.35, 0.5), (1.7, 2.5), 1.1)])
         self.parting(-0.9)
-        self.loose(20, (1, -1, 1), (6, 13))
+        self.loose(28, (1, -1, 1), (6, 13))
         self.wisps(10)
         # Mèches libres devant l'oreille gauche, là où les cheveux ne vont pas à la natte.
         self.loose(5, (1,), (11, 15), 1.2)
