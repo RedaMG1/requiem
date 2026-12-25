@@ -13,7 +13,7 @@ export const EAVE = 3.5;
 export const PITCH = 0.95;
 /** Débord du toit au-delà de la face intérieure du mur. */
 export const OVERHANG = 1.25;
-/** Hauteur du faîte, sous le chaume. */
+/** Hauteur du faîte, sous les ardoises. */
 export const RIDGE = EAVE + (ROOM.z + WALL.base) * PITCH;
 /** Hauteur du dessous du toit au-dessus d'une profondeur donnée. */
 export const roofAt = (z: number) => RIDGE - Math.abs(z) * PITCH;
@@ -38,14 +38,15 @@ export const BED = { x: -4.05, z: 2.15, halfX: 0.58, halfZ: 1.12, top: 0.72 } as
 export const CHEST = { x: 0.55, z: 3.2, halfX: 0.78, halfZ: 0.36, top: 0.86 } as const;
 export const BENCH = { x: -4.28, z: -1.55, halfX: 0.4, halfZ: 1.15, top: 1.16 } as const;
 
-export const FENCE = { x: 13.5, z: -20.5 } as const;
+/** La cour, d'un mur à l'autre : les maisons voisines à l'ouest et à l'est, le mur bas au nord. */
+export const YARD = { x: 13.5, north: -20.5 } as const;
 export const GATE = { x: 2.6, half: 1.15 } as const;
-export const TREE = { x: -7.1, z: -14.6 } as const;
+/** Le pommier, dans son cercle de pierres. */
+export const TREE = { x: -7.1, z: -14.6, ring: 1.15 } as const;
 /** Tertre de l'aube : son centre. La pierre est au nord, la bougie est posée dessus. */
 export const GRAVE = { x: -4.3, z: -12.3, half: 1.25 } as const;
 export const BLOCK = { x: 5.4, z: -7.4 } as const;
 export const DRYING = { x: 5.1, z: -16.4 } as const;
-export const LINE = [[6.6, -9.6], [10.6, -13.2]] as const;
 /** La cathédrale, au loin. */
 export const MINSTER = { x: -7, y: -7.5, z: -232 } as const;
 
@@ -98,10 +99,14 @@ export const FOOTPRINTS: readonly Footprint[] = [
   { name: 'table', x: TABLE.x, z: TABLE.z, halfX: TABLE.halfX, halfZ: TABLE.halfZ, when: 'before' },
   { name: 'table renversée', x: WRECK.x, z: WRECK.z, halfX: 0.75, halfZ: 1.1, when: 'after' },
   { name: 'feu renversé', x: SPILL.x, z: SPILL.z, halfX: SPILL.radius, halfZ: SPILL.radius, when: 'after' },
-  { name: 'pommier', x: TREE.x, z: TREE.z, halfX: 0.5, halfZ: 0.5, when: 'always' },
+  { name: 'pommier', x: TREE.x, z: TREE.z, halfX: TREE.ring, halfZ: TREE.ring, when: 'always' },
+  { name: 'maisons de l’ouest', x: -YARD.x - 2, z: -12, halfX: 2, halfZ: 9, when: 'always' },
+  { name: 'maisons de l’est', x: YARD.x + 2, z: -12, halfX: 2, halfZ: 9, when: 'always' },
+  { name: 'mur de la ruelle, ouest', x: -9.4, z: -3.9, halfX: 4.4, halfZ: 0.32, when: 'always' },
+  { name: 'mur de la ruelle, est', x: 9.4, z: -3.9, halfX: 4.4, halfZ: 0.32, when: 'always' },
   { name: 'billot', x: BLOCK.x, z: BLOCK.z, halfX: 0.55, halfZ: 0.55, when: 'always' },
   { name: 'séchoir', x: DRYING.x, z: DRYING.z, halfX: 1.6, halfZ: 0.6, when: 'always' },
   { name: 'tombe', x: GRAVE.x, z: GRAVE.z, halfX: 0.75, halfZ: GRAVE.half + 0.2, when: 'after' },
-  { name: 'clôture nord, ouest', x: (GATE.x - GATE.half - FENCE.x) / 2, z: FENCE.z, halfX: (GATE.x - GATE.half + FENCE.x) / 2, halfZ: 0.2, when: 'always' },
-  { name: 'clôture nord, est', x: (GATE.x + GATE.half + FENCE.x) / 2, z: FENCE.z, halfX: (FENCE.x - GATE.x - GATE.half) / 2, halfZ: 0.2, when: 'always' },
+  { name: 'mur de la cour, nord-ouest', x: (GATE.x - GATE.half - YARD.x) / 2, z: YARD.north, halfX: (GATE.x - GATE.half + YARD.x) / 2, halfZ: 0.3, when: 'always' },
+  { name: 'mur de la cour, nord-est', x: (GATE.x + GATE.half + YARD.x) / 2, z: YARD.north, halfX: (YARD.x - GATE.x - GATE.half) / 2, halfZ: 0.3, when: 'always' },
 ];

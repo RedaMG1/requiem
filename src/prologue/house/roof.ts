@@ -2,7 +2,7 @@ import { OVERHANG, RIDGE, ROOM, roofAt } from './layout';
 import { bone, COLUMNS } from './pieces';
 import { clamp, cross, type P2, type P3, Shape, sub, unit, wobble } from './shape';
 
-const HALF = 5.75, THICK = 0.56, EDGE = ROOM.z + OVERHANG;
+const HALF = 5.75, THICK = 0.17, EDGE = ROOM.z + OVERHANG;
 const NU = 21, NV = 8;
 
 export type Slope = 'N' | 'S';
@@ -14,8 +14,8 @@ export function roofBone(slope: Slope, x: number, t: number): number {
   return bone(`roof${slope}${t > 0.52 + wobble(x * 1.7, 3, slope === 'N' ? 4 : 5) * 0.16 ? 'High' : 'Low'}${column}`);
 }
 
-/** Le chaume : deux pentes épaisses, prédécoupées. Les cassures ne se voient que quand il se déchire. */
-export function buildThatch(): Shape {
+/** Les ardoises : deux pentes, prédécoupées. Les cassures ne se voient que quand il se déchire. */
+export function buildSlates(): Shape {
   const shape = new Shape(21);
   for (const slope of ['N', 'S'] as const) {
     const z = away(slope);
@@ -26,8 +26,8 @@ export function buildThatch(): Shape {
     const spot = (i: number, j: number, outer: boolean): P3 => {
       const [x, t] = flat(clamp(i, 0, NU), clamp(j, 0, NV)), out = EDGE * (1 - t), under = roofAt(out) + 0.1;
       if (!outer) return [x, under + wobble(x * 3, t * 9, 1) * 0.03, z * out];
-      const sag = 0.1 * Math.cos((x / HALF) * 1.5) * t, worn = wobble(x * 0.8, t * 2.4, z + 9) * 0.09 + wobble(x * 2.6, t * 8, z + 3) * 0.045;
-      return [x * 1.012, under + THICK * (j === 0 ? 0.74 : 1) - sag + worn, z * (out + (j === 0 ? 0.13 : 0))];
+      const sag = 0.13 * Math.cos((x / HALF) * 1.5) * t, worn = wobble(x * 0.8, t * 2.4, z + 9) * 0.05 + wobble(x * 2.6, t * 8, z + 3) * 0.015;
+      return [x * 1.012, under + THICK * (j === 0 ? 0.74 : 1) - sag + worn, z * (out + (j === 0 ? 0.05 : 0))];
     };
     const exists = (i: number, j: number) => i >= 0 && j >= 0 && i < NU && j < NV;
     const owner = (i: number, j: number) => roofBone(slope, ((i + 0.5) / NU - 0.5) * HALF * 2, (j + 0.5) / NV);
@@ -37,9 +37,9 @@ export function buildThatch(): Shape {
       if (known !== undefined) return known;
       const across = sub(spot(i + 1, j, outer), spot(i - 1, j, outer)), up = sub(spot(i, j + 1, outer), spot(i, j - 1, outer));
       const lift = cross(across, up), n = unit(outer === lift[1] > 0 ? lift : cross(up, across)), [x, t] = flat(i, j);
-      const old = 0.82 + wobble(x * 0.9, t * 3, 2) * 0.16, moss = outer ? clamp(wobble(x * 0.7, t * 2.2, z + 6) * 1.3 - 0.1) * (slope === 'N' ? 0.75 : 0.35) : 0;
+      const old = 0.95 + wobble(x * 0.9, t * 3, 2) * 0.16, moss = outer ? clamp(wobble(x * 0.7, t * 2.2, z + 6) * 1.3 - 0.1) * (slope === 'N' ? 0.75 : 0.35) : 0;
       const tint: P3 = outer ? [old * (1 - moss * 0.45), old * (1 - moss * 0.12), old * (1 - moss * 0.4)] : [0.42, 0.38, 0.33];
-      const id = shape.point(spot(i, j, outer), n, x / 3, (t * slant) / 3, { tint, bone: who });
+      const id = shape.point(spot(i, j, outer), n, x / 4, (t * slant) / 4, { tint, bone: who });
       points.set(key, id);
       return id;
     };
@@ -61,18 +61,18 @@ export function buildThatch(): Shape {
       rim(i + 1, j, i + 1, j + 1, [i + 1, j]);
     }
   }
-  // Le faîtage : un bourrelet de paille, cousu.
+  // Le faîtage : des tuiles rondes, scellées à la chaux.
   for (let k = 0; k < COLUMNS; k++) {
     const x0 = -HALF + (k * HALF * 2) / COLUMNS, wide = (HALF * 2) / COLUMNS, who = bone(`roofSHigh${k}`);
     shape.patch(6, 6, (u, v) => {
-      const x = x0 + u * wide * 1.004, a = (v - 0.5) * 2, z = -a * 0.62;
-      return [x, RIDGE + 0.1 + THICK + 0.13 - 0.1 * Math.cos((x / HALF) * 1.5) - Math.abs(a) ** 1.4 * 0.62 + wobble(x * 2, a * 2, 5) * 0.035, z];
-    }, (u, v) => [(v * 1.3) / 1.4, (x0 + u * wide) / 3], (_, v) => ({ tint: 0.62 + 0.3 * (1 - Math.abs(v - 0.5) * 2), bone: who }));
+      const x = x0 + u * wide * 1.004, a = (v - 0.5) * 2, z = -a * 0.24;
+      return [x, RIDGE + 0.1 + THICK + 0.09 - 0.13 * Math.cos((x / HALF) * 1.5) - Math.abs(a) ** 1.6 * 0.25 + wobble(x * 2, a * 2, 5) * 0.012, z];
+    }, (u, v) => [(v * 0.6) / 4, (x0 + u * wide) / 4], (_, v) => ({ tint: 0.62 + 0.3 * (1 - Math.abs(v - 0.5) * 2), bone: who }));
   }
   return shape;
 }
 
-/** Chevrons, pannes et faîtière : chaque bout suit le morceau de chaume qu'il porte. */
+/** Chevrons, pannes et faîtière : chaque bout suit le morceau de toit qu'il porte. */
 export function buildRafters(): Shape {
   const shape = new Shape(22), dark = 0.72;
   const under = (slope: Slope, x: number, t: number, drop: number): P3 => { const out = EDGE * (1 - t); return [x, roofAt(out) + 0.08 - drop, away(slope) * out]; };
@@ -84,7 +84,7 @@ export function buildRafters(): Shape {
     for (let k = 0; k < COLUMNS; k++) {
       const x0 = -HALF + (k * HALF * 2) / COLUMNS, x1 = x0 + (HALF * 2) / COLUMNS;
       for (const [t, row] of [[0.42, 'Low'], [0.74, 'High']] as const) shape.beam(under(slope, x0, t, 0.2), under(slope, x1, t, 0.2), 0.17, 0.17, { rough: 0.014, parts: 2, tint: dark, chamfer: 0, bone: bone(`roof${slope}${row}${k}`) });
-      // Voliges : de fines lattes sous la paille.
+      // Voliges : de fines lattes sous les ardoises.
       for (const t of [0.12, 0.26, 0.56, 0.86]) shape.beam(under(slope, x0, t, -0.025), under(slope, x1, t, -0.025), 0.07, 0.035, { rough: 0, parts: 1, chamfer: 0, ends: false, tint: 0.8, bone: roofBone(slope, (x0 + x1) / 2, t) });
     }
   }

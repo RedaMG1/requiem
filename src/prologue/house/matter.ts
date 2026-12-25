@@ -4,7 +4,7 @@ import type { UniformBuffer } from '@babylonjs/core/Materials/uniformBuffer';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import type { Scene } from '@babylonjs/core/scene';
 import { createMaterial } from '../../scene/materials';
-import { loadSkin, wear } from '../../scene/textures';
+import { loadImage, loadSkin, wear } from '../../scene/textures';
 
 /** Le vent : chaque point bouge selon sa prise, écrite dans `sway`. */
 class Wind extends MaterialPluginBase {
@@ -50,9 +50,16 @@ class Wind extends MaterialPluginBase {
 }
 
 export interface Matter {
+  /** Celles de la ville : tout le jeu est bâti des mêmes pierres. */
   wall: PBRMaterial;
+  plaster: PBRMaterial;
+  slate: PBRMaterial;
+  paving: PBRMaterial;
+  /** La planche des petites matières : bois, fer, verre, pierre de taille. Voir `src/map/trim.ts`. */
+  trim: PBRMaterial;
+  /** Les fenêtres éclairées. */
+  glow: PBRMaterial;
   wood: PBRMaterial;
-  thatch: PBRMaterial;
   ground: PBRMaterial;
   floor: PBRMaterial;
   props: PBRMaterial;
@@ -63,9 +70,9 @@ export interface Matter {
 /** Toutes les matières éclairées de la maison. La teinte de chaque pièce est portée par ses points. */
 export async function loadMatter(scene: Scene): Promise<Matter> {
   const make = async (name: string, relief: number, options: { twoSided?: boolean; cut?: boolean } = {}) => {
-    const material = createMaterial(scene, `house-${name}`, { color: Color3.White(), roughness: 1, metallic: 1, twoSided: options.twoSided ?? false });
+    const material = createMaterial(scene, name, { color: Color3.White(), roughness: 1, metallic: 1, twoSided: options.twoSided ?? false });
     material.maxSimultaneousLights = 4;
-    const skin = await loadSkin(scene, `house-${name}`);
+    const skin = await loadSkin(scene, name);
     wear(material, skin, relief);
     for (const texture of [skin.color, skin.slope, skin.surface]) texture.anisotropicFilteringLevel = 8;
     if (options.cut) {
@@ -76,6 +83,12 @@ export async function loadMatter(scene: Scene): Promise<Matter> {
     }
     return material;
   };
-  const [wall, wood, thatch, ground, floor, props, foliage] = await Promise.all([make('wall', 1.1), make('wood', 1), make('thatch', 1.1, { twoSided: true }), make('ground', 1), make('floor', 1), make('props', 0.8, { twoSided: true }), make('foliage', 0.6, { twoSided: true, cut: true })]);
-  return { wall, wood, thatch, ground, floor, props, foliage, wind: new Wind(foliage) };
+  const [wall, plaster, slate, paving, trim, wood, ground, floor, props, foliage, panes] = await Promise.all([
+    make('town-wall', 1.15), make('town-plaster', 0.9), make('town-slate', 1.1, { twoSided: true }), make('town-paving', 1), make('town-trim', 1),
+    make('house-wood', 1), make('house-ground', 1), make('house-floor', 1), make('house-props', 0.8, { twoSided: true }), make('house-foliage', 0.6, { twoSided: true, cut: true }),
+    loadImage(scene, 'town-panes-color', true),
+  ]);
+  const glow = createMaterial(scene, 'house-window', { color: Color3.Black(), roughness: 1, metallic: 0 });
+  Object.assign(glow, { maxSimultaneousLights: 4, emissiveTexture: panes, emissiveColor: new Color3(5.6, 2.6, 0.84) });
+  return { wall, plaster, slate, paving, trim, glow, wood, ground, floor, props, foliage, wind: new Wind(foliage) };
 }

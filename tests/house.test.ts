@@ -14,7 +14,7 @@ const engine = new NullEngine(), scene = new Scene(engine);
 scene.useRightHandedSystem = true;
 scene.activeCamera = new TargetCamera('camera', new Vector3(0, 2, 6), scene);
 const plain = (name: string) => new PBRMaterial(name, scene);
-const matter: Matter = { wall: plain('wall'), wood: plain('wood'), thatch: plain('thatch'), ground: plain('ground'), floor: plain('floor'), props: plain('props'), foliage: plain('foliage'), wind: { time: 0, force: 1 } };
+const matter: Matter = { wall: plain('wall'), plaster: plain('plaster'), slate: plain('slate'), paving: plain('paving'), trim: plain('trim'), glow: plain('glow'), wood: plain('wood'), ground: plain('ground'), floor: plain('floor'), props: plain('props'), foliage: plain('foliage'), wind: { time: 0, force: 1 } };
 const house = assemble(scene, matter);
 afterAll(() => engine.dispose());
 

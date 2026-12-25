@@ -19,16 +19,17 @@ export interface Hour {
 }
 
 export const HOURS: Record<Mood, Hour> = {
+  // La nuit tombe : la lune se lève, il reste une lueur froide au fond de la vallée. Même ciel et même lune que la ville.
   day: {
-    star: { aim: [0.8, 0.5, -0.12], color: [1, 0.77, 0.5], force: 9, target: [0, 0.8, -11], reach: 11, darkness: 0.05 },
-    ambient: { sky: [0.5, 0.6, 0.78], ground: [0.34, 0.27, 0.17], force: 0.62 },
-    surroundings: { at: [0.2, 1.8, -11], force: 0.8 },
-    hearth: 0,
-    fog: { color: [0.82, 0.86, 0.86], density: 0.003 },
-    sky: { top: [0.13, 0.33, 0.78], low: [0.86, 1.0, 1.06], halo: [1.7, 1.3, 0.8], lit: [2.3, 2.05, 1.7], dark: [0.86, 0.9, 1.0], disc: [0.9994, 0.0003, 9, 0], cloud: [0.49, 0.13, 0.95, 0.62] },
-    far: { aim: [0.8, 0.5, 0.3], sun: [5, 3.8, 2.4], sky: [0.95, 1.1, 1.35], bounce: [0.4, 0.34, 0.24], haze: [0.66, 0.82, 0.96], hazeSun: [1.5, 1.25, 0.9], veil: [0.0017, 0.0012, -14, 0.09], glow: [0.08, 0.22] },
-    air: { amount: [0.8, 1, 0, 0], more: [0, 0, 0, 1], zone: [0, 2.2, -11, 13], sunlit: [1.5, 1.2, 0.8], fogged: [0.5, 0.52, 0.55] },
-    wind: 1,
+    star: { aim: [-0.3, 0.62, -0.72], color: [0.52, 0.7, 0.95], force: 3.1, target: [0, 0.8, -11], reach: 11.5, darkness: 0.05 },
+    ambient: { sky: [0.34, 0.42, 0.58], ground: [0.1, 0.085, 0.09], force: 1.28 },
+    surroundings: { at: [0.2, 1.8, -11], force: 1.1 },
+    hearth: 16,
+    fog: { color: [0.05, 0.07, 0.105], density: 0.0062 },
+    sky: { top: [0.018, 0.034, 0.085], low: [0.16, 0.215, 0.31], halo: [0.3, 0.36, 0.46], lit: [0.16, 0.2, 0.28], dark: [0.035, 0.05, 0.085], disc: [0.99955, 0.0002, 2.2, 0.7], cloud: [0.47, 0.17, 0.85, 0.6] },
+    far: { sun: [0.16, 0.21, 0.32], sky: [0.07, 0.1, 0.17], bounce: [0.012, 0.015, 0.025], haze: [0.1, 0.135, 0.2], hazeSun: [0.14, 0.18, 0.25], veil: [0.0024, 0.0024, -14, 0.09], glow: [1.3, 0.7] },
+    air: { amount: [0.35, 0, 0, 0.1], more: [0, 0, 0, 0.6], zone: [0, 2.2, -11, 13], sunlit: [0.16, 0.21, 0.3], fogged: [0.1, 0.13, 0.18] },
+    wind: 0.7,
   },
   evening: {
     star: { aim: [0, 1, 0], color: [1, 0.56, 0.24], force: 26, target: [0, 0, 0], reach: 0, darkness: 0.12 },

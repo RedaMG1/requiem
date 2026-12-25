@@ -194,6 +194,29 @@ export class Shape {
     }, (u, v) => (look.region ? within(look.region, v, u) : [u0 + along[Math.round(v * rows)]! / grain[0], v0 + u * around]), look);
   }
 
+  /** Les triangles que `keep` retient d'après leur place dans l'image, avec d'autres coordonnées : une matière de plus, la même forme. */
+  part(keep: (low: number, high: number) => boolean, uv: (u: number, v: number) => P2): Shape {
+    const out = new Shape(), moved = new Map<number, number>();
+    const move = (from: number) => {
+      const known = moved.get(from);
+      if (known !== undefined) return known;
+      const to = out.positions.length / 3, slice = (list: number[], n: number) => list.slice(from * n, from * n + n);
+      out.positions.push(...slice(this.positions, 3));
+      out.normals.push(...slice(this.normals, 3));
+      out.uvs.push(...uv(this.uvs[from * 2]!, this.uvs[from * 2 + 1]!));
+      out.colors.push(...slice(this.colors, 4));
+      out.bones.push(this.bones[from]!);
+      out.sways.push(this.sways[from]!);
+      moved.set(from, to);
+      return to;
+    };
+    for (let i = 0; i < this.indices.length; i += 3) {
+      const three = this.indices.slice(i, i + 3), heights = three.map(k => this.uvs[k * 2 + 1]!);
+      if (keep(Math.min(...heights), Math.max(...heights))) out.indices.push(...three.map(move));
+    }
+    return out;
+  }
+
   /** `skinned` : la pièce suit les os. `wind` : ses points portent leur prise au vent. */
   build(scene: Scene, name: string, { skinned = false, wind = false } = {}): Mesh {
     const mesh = new Mesh(name, scene), data = new VertexData(), count = this.positions.length / 3;

@@ -1,6 +1,10 @@
 /** Cadrages d'essai. Position et cible de la caméra, en unités du jeu. */
 const lesson = ['lessonBrother', 'lessonSister'], table = ['tableBrother', 'tableSister', 'tableMother'], night = ['nightBrother', 'nightSister', 'nightMother'];
 export const SHOTS = {
+  'court-back': { mood: 'day', from: [1.6, 2.5, -4.9], to: [-0.6, 1.9, -14], people: lesson },
+  'court-home': { mood: 'day', from: [-1.4, 2.3, -17.5], to: [1.6, 2.2, -4], people: lesson },
+  'court-west': { mood: 'day', from: [6.5, 2.4, -7.5], to: [-12, 2.6, -13], people: lesson },
+  'court-east': { mood: 'day', from: [-5.5, 2.4, -17], to: [12, 2.6, -8], people: lesson },
   'day-lesson': { mood: 'day', from: [1.9, 2.35, -5.4], to: [-0.9, 1.6, -13], people: lesson },
   'day-reverse': { mood: 'day', from: [-1.6, 1.6, -16.6], to: [0.9, 1.9, -6], people: lesson },
   'day-wide': { mood: 'day', from: [11.5, 3.6, -21.5], to: [-1, 1.8, -7], people: lesson },

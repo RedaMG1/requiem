@@ -12,18 +12,19 @@ import { TargetCamera } from '@babylonjs/core/Cameras/targetCamera';
 import { Scene } from '@babylonjs/core/scene';
 import { captureSurroundings, noiseTexture } from '../scene/environment';
 import { createAir } from './house/air';
+import { buildCourt } from './house/court';
 import { buildFar, createFarMaterial } from './house/far';
 import { buildFurniture, buildProps, buildShelves, buildWares } from './house/furniture';
 import { BED, BENCH, CANDLE, CHEST, createMarks, HEARTH, SEAT, SPILL, TABLE, WINDOW } from './house/layout';
 import { loadMatter, type Matter } from './house/matter';
 import { HOURS, type Hour } from './house/moods';
-import { buildRafters, buildThatch } from './house/roof';
+import { buildRafters, buildSlates } from './house/roof';
 import { clamp, type P3, type Shape, smooth } from './house/shape';
 import { createSky } from './house/sky';
 import { Wreckage } from './house/tear';
 import { buildFrame } from './house/timber';
-import { buildWall, type WallSide } from './house/walls';
-import { buildFloor, buildFoliage, buildGrave, buildGround, buildYardProps, buildYardWood } from './house/yard';
+import { buildWall, masonry, type WallSide } from './house/walls';
+import { buildFloor, buildFoliage, buildGrave, buildGround, buildPaving, buildYardProps, buildYardWood } from './house/yard';
 import type { House, Mood, Side } from './types';
 
 const SIDES = ['north', 'south', 'east', 'west'] as const satisfies readonly WallSide[];
@@ -68,21 +69,24 @@ export function assemble(scene: Scene, matter: Matter): Homestead {
   for (const side of SIDES) {
     const frame = buildFrame(side);
     if (side === 'west' || side === 'south') buildShelves(frame, side);
-    sides[side].push(put(buildWall(side), `wall-${side}`, matter.wall), put(frame, `frame-${side}`, matter.wood));
+    const { stone, lime } = masonry(buildWall(side));
+    sides[side].push(put(stone, `wall-${side}`, matter.wall), put(lime, `plaster-${side}`, matter.plaster), put(frame, `frame-${side}`, matter.wood));
     if (side === 'west' || side === 'south') sides[side].push(put(buildWares(side), `wares-${side}`, matter.props));
   }
-  sides.roof = [put(buildThatch(), 'thatch', matter.thatch), put(buildRafters(), 'rafters', matter.wood)];
+  sides.roof = [put(buildSlates(), 'slates', matter.slate), put(buildRafters(), 'rafters', matter.wood)];
   const furniture = put(buildFurniture(), 'furniture', matter.wood), props = put(buildProps(), 'props', matter.props);
   const floor = put(buildFloor([{ ...TABLE, dark: 0.35 }, { ...BED, dark: 0.55 }, { ...BENCH, dark: 0.5 }, { ...CHEST, dark: 0.6 }, { x: HEARTH.x, z: HEARTH.z, halfX: 0.5, halfZ: 0.9, dark: 0.45 }]), 'floor', matter.floor, { skinned: false });
-  const ground = put(buildGround(), 'ground', matter.ground, { skinned: false });
+  const ground = put(buildGround(), 'ground', matter.ground, { skinned: false }), paving = put(buildPaving(), 'paving', matter.paving, { skinned: false });
   const yardWood = put(buildYardWood(), 'yard-wood', matter.wood), yardProps = put(buildYardProps(), 'yard-props', matter.props);
   const foliage = put(buildFoliage(), 'foliage', matter.foliage, { skinned: false, wind: true });
   const tomb = buildGrave(), grave = [put(tomb.shape, 'grave', matter.props), put(tomb.mound, 'grave-mound', matter.ground, { skinned: false })];
   const farMaterial = createFarMaterial(scene), far = put(buildFar(), 'far', farMaterial, { skinned: false });
   far.alwaysSelectAsActiveMesh = true;
+  const court = buildCourt(scene, matter), glimmers = [court.lights.wax, court.lights.flame, court.lights.pool];
+  meshes.push(...court.town, ...court.facade, ...glimmers);
   const sky = createSky(scene, noise), air = createAir(scene, noise);
   meshes.push(sky.mesh, air.mesh);
-  for (const mesh of [far, floor, ground]) mesh.receiveShadows = mesh !== far;
+  for (const mesh of [floor, ground, paving]) mesh.receiveShadows = true;
 
   // --- Quatre lumières, toujours les mêmes : changer d'heure ne prépare aucun nouveau programme ---
   const ambient = new HemisphericLight('house-ambient', new Vector3(0, 1, 0), scene);
@@ -130,6 +134,9 @@ export function assemble(scene: Scene, matter: Matter): Homestead {
     props.setEnabled(indoors);
     // Le soir, le séchoir de la cour ne se voit pas depuis la pièce.
     yardProps.setEnabled(next !== 'evening');
+    // Le quartier non plus, une fois les volets tirés. La façade, elle, ne se voit que de la cour.
+    for (const mesh of [...court.town, ...glimmers]) mesh.setEnabled(next !== 'evening');
+    for (const mesh of court.facade) mesh.setEnabled(!indoors);
     for (const mesh of grave) mesh.setEnabled(false);
     for (const side of [...SIDES, 'roof'] as const) for (const mesh of sides[side]) mesh.layerMask = VISIBLE;
     flame = smoke = 0;
@@ -224,6 +231,7 @@ export function assemble(scene: Scene, matter: Matter): Homestead {
     const falling = wreckage.progress > 0.04 && wreckage.progress < 0.98;
     if (mood !== 'dawn') dust = falling ? Math.min(1, dust + dtMs / 900) : Math.max(wreckage.progress > 0.5 ? 0.14 : 0, dust - dtMs / DUST_MS);
     matter.wind.time = t;
+    if (mood !== 'evening' && camera) court.lights.update(dtMs * 0.001, t);
 
     sky.material.setVector3('eye', eye);
     sky.material.setFloat('time', t);

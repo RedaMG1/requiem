@@ -2,6 +2,16 @@ import { DOOR, EAVE, HEARTH, RIDGE, ROOM, roofAt, WALL, WINDOW } from './layout'
 import { bone, NORTH_CHUNKS } from './pieces';
 import { clamp, cross, lerp, type P2, type P3, scale, Shape, smooth, sub, unit, wobble } from './shape';
 
+/** Côté, en unités, des images de la ville : pierre, enduit, ardoise. */
+const TOWN = 4;
+/** Le mur, partagé entre les deux matières de la ville : la pierre en bas et sur l'âtre, l'enduit entre les colombages. */
+export function masonry(wall: Shape): { stone: Shape; lime: Shape } {
+  return {
+    stone: wall.part(low => low <= STONE, (u, v) => [(u * 5) / TOWN, (v * WALL.ledge) / (STONE - 0.012) / TOWN]),
+    lime: wall.part(low => low > STONE, (u, v) => [(u * 5) / TOWN, ((v - STONE - 0.012) * 5 + WALL.ledge) / TOWN]),
+  };
+}
+
 export type WallSide = 'north' | 'south' | 'east' | 'west';
 
 /** Place d'un point du mur : `s` vers la droite vu de l'intérieur, `y` en hauteur, `d` vers l'extérieur. */
