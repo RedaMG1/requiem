@@ -1,64 +1,40 @@
 # Histoire
 
-**Rien n'est décidé.** Reda choisira. Ce document garde ce qu'il a dit, ce que le combat a déjà posé, et des pistes à prendre ou à jeter.
+Reda a écrit le début : c'est le **prologue**, réplique par réplique, dans `PROLOGUE.md`. La suite n'est pas décidée. On n'invente rien sans lui : ce qui manque est noté ici comme une question.
 
 ## Ce que Reda veut
 
-- Une histoire **originale**.
-- Qu'on ressente de vraies émotions, une histoire qui marque.
-- L'ambition émotionnelle de *Clair Obscur*, sans en copier l'univers, les personnages ni l'intrigue.
+- Une histoire **originale**, qui marque, avec de vraies émotions.
+- L'ambition de *Clair Obscur*, sans en copier l'univers, les personnages ni l'intrigue.
 
-## Ce que le combat a posé
+## Ce qui est décidé
 
-Des éléments d'ambiance, choisis pour le premier combat. Tout peut changer.
+- **Le joueur est le frère.** Il part de chez lui, à l'aube, avec une épée brisée et le bâton de sa petite sœur.
+- **Le Veilleur** a arraché le toit et emporté la petite. Il a un masque blanc, les yeux clos, des larmes de cire.
+- **La question.** « Si un monstre attaque, tu sauves qui, maman ou moi ? » On y répond deux fois : à table pour rire, puis la nuit pour de vrai. Le jeu garde les deux réponses.
+- **Le choix compte.** La mère est vivante ou morte, et la petite sait si on l'a choisie. Quand il la retrouvera, elle ne lui parlera pas pareil.
+- **L'air de la petite.** Elle le fredonne le jour, il le reprend à l'aube. Il commence par les quatre notes que chante déjà la musique du Veilleur, mais en majeur et à trois temps.
 
-- Le jeu s'appelle **Requiem**.
-- Une cathédrale en ruine, presque noire, éclairée par cent bougies. **Les bougies sont la vie de l'équipe** : elles s'éteignent quand on souffre.
-- **Le Veilleur**, un géant au masque blanc, « qui ne dort jamais ». Des larmes de cire coulent de ses yeux clos. Quand il tombe, le jour se lève enfin derrière la rosace.
-- Trois héros sans nom : la Duelliste, le Colosse, la Mage.
-- À l'essai sur la carte : une ville vide au pied de la cathédrale, et des veilleurs errants à tête de lanterne qui font leur ronde. On ne sait pas encore qui ils sont.
+## Ce que le jeu a déjà posé
 
-## Trois pistes
+Des éléments d'ambiance. Tout peut encore changer.
 
-Des propositions de Claude. Elles se mélangent.
+- Une cathédrale en ruine au bout de la ville, et cent bougies : **la vie de l'équipe**.
+- Des veilleurs errants, une lanterne à la place de la tête.
+- Deux compagnons sans nom, le Colosse et la Mage. Pour l'instant, ils sont là dès le premier combat après le prologue, sans explication.
 
-### A. La veillée
+## Questions pour Reda, dans l'ordre
 
-Quand quelqu'un meurt, un proche doit veiller sa bougie jusqu'à l'aube. Sans veilleur, le mort est oublié : son nom, son visage, tout. Depuis des années, l'aube ne vient plus. Le Veilleur garde la bougie de son enfant et refuse que la nuit finisse. Trois inconnus viennent la faire finir.
+1. **Pourquoi le Veilleur emporte-t-il la petite** au lieu de la tuer ?
+2. **Que sait la mère ?** Elle ferme les volets et allume une bougie tous les soirs. Elle en fabrique, même.
+3. **Qui sont le Colosse et la Mage ?** Un nom, un manque, un secret chacun. Où les rencontre-t-il ?
+4. **Que doit-on ressentir à la toute fin ?**
+5. **Combien de temps dure l'aventure ?** Deux heures bien remplies valent mieux que dix heures vides.
 
-- **La révélation :** les cent bougies sont celles des héros et des leurs. Quand le jour se lèvera, eux aussi s'éteindront. Ils le comprennent avant nous.
-- **Ce qu'on ressent :** on déteste le Veilleur, puis on le comprend, puis on doit quand même le battre.
-- **Lien avec le jeu :** les bougies sont déjà la vie de l'équipe, et l'aube est déjà la victoire.
-- **Risque :** une histoire très triste. Il faut des moments drôles et doux entre les combats.
+## Pistes d'avant le prologue
 
-### B. Trois voix
+Proposées par Claude le 24/12, ni choisies ni jetées. Elles peuvent répondre aux questions 1 et 2.
 
-Un requiem se chante à trois voix. La Duelliste, le Colosse et la Mage ont aimé la même personne, chacun à sa façon, et ne se supportent pas. Chaque ennemi vaincu leur rend un souvenir d'elle, et les souvenirs ne concordent pas.
-
-- **La révélation :** l'un des trois est responsable de sa mort, et les deux autres commencent à s'en douter.
-- **Ce qu'on ressent :** on s'attache à trois points de vue, et on doute de celui qu'on préférait.
-- **Lien avec le jeu :** les actions à trois deviennent plus fortes à mesure qu'ils se pardonnent.
-- **Risque :** demande de bons dialogues.
-
-### C. Le prix de l'aube
-
-Pour chaque nuit gagnée, il faut donner un souvenir à la flamme. Au joueur de choisir lequel : le rire d'un frère, une chanson, un prénom. Ce qui est donné disparaît vraiment des dialogues.
-
-- **La révélation :** les héros ont déjà gagné, plusieurs fois. Ils l'ont donné à la flamme.
-- **Ce qu'on ressent :** on perd des choses qu'on a appris à aimer, par choix.
-- **Lien avec le jeu :** chaque boss vaincu demande un vrai choix.
-- **Risque :** beaucoup de textes en plusieurs versions.
-
-**Avis de Claude :** A, avec le choix des souvenirs de C. C'est ce qui colle le mieux à ce que le combat montre déjà.
-
-## À décider, dans l'ordre
-
-1. Quelle piste, ou laquelle de Reda ?
-2. Qu'est-ce que le joueur doit ressentir à la toute fin ?
-3. Qui sont les trois héros : un nom, un manque, un secret chacun.
-4. Pourquoi le Veilleur veille-t-il ?
-5. Combien de temps dure l'aventure ? Deux heures bien remplies valent mieux que dix heures vides.
-
-## Une fois la piste choisie
-
-On ajoute ici : l'histoire en dix phrases, la fiche de chaque personnage, puis les scènes, une par une.
+- **La veillée.** Quand quelqu'un meurt, un proche doit veiller sa bougie jusqu'à l'aube, sinon le mort est oublié. Le Veilleur garde celle de son enfant et refuse que la nuit finisse. On le déteste, on le comprend, puis on doit quand même le battre.
+- **Le prix de l'aube.** Pour chaque nuit gagnée, on donne un souvenir à la flamme, au choix. Ce qui est donné disparaît des dialogues. L'air de la petite pourrait en être un.
+- **Trois voix.** Les trois héros ont aimé la même personne, et leurs souvenirs d'elle ne concordent pas.

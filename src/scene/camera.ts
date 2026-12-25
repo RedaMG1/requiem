@@ -88,6 +88,10 @@ const NARROW = 1.5;
 export const frameFov = (fov: number, aspect: number): number =>
   aspect >= NARROW ? fov : 2 * Math.atan(Math.tan(fov / 2) * Math.sqrt(NARROW / aspect));
 
+/** Ses coups, vus de profil. Le frère porte du sombre contre une robe sombre : on s'approche, et on vise un peu plus vers lui. */
+const HIS_BLOWS: readonly Shot[] = ['heroAttack', 'finisher', 'lunge', 'counter', 'ultimate'];
+const CLOSE_IN = 0.76;
+
 /** Ces cadrages regardent un héros : la taille de l'adversaire n'y change rien. */
 const ON_HERO: readonly Shot[] = ['draw', 'charge', 'ultimate'];
 /** Ceux-ci sont à hauteur de son visage : la caméra descend avec lui. */
@@ -95,12 +99,19 @@ const ON_FACE: readonly Shot[] = ['introNear', 'enrage', 'together'];
 
 const ease = (t: number) => t * t * (3 - 2 * t);
 
-export function createCameraRig(scene: Scene, homeOf: (actor: ActorId) => Vector3, bossNow: () => Vector3): CameraRig {
+export function createCameraRig(scene: Scene, homeOf: (actor: ActorId) => Vector3, bossNow: () => Vector3, close = false): CameraRig {
   const camera = new TargetCamera('camera', new Vector3(0, 2, 12), scene);
   camera.minZ = 0.1;
   camera.maxZ = 60;
   let stature = 1;
   const pose = (shot: Shot, focus: ActorId): Pose => {
+    const seen = framed(shot, focus);
+    if (!close || focus !== 'duelist' || !HIS_BLOWS.includes(shot)) return seen;
+    const boss = shot === 'counter' ? bossNow() : homeOf('boss');
+    const to = Vector3.Lerp(seen.to, boss.add(v(0, 1.7, 3.6)), 0.35);
+    return { from: Vector3.Lerp(to, seen.from, CLOSE_IN), to, fov: seen.fov };
+  };
+  const framed = (shot: Shot, focus: ActorId): Pose => {
     const { from, to, fov } = SHOTS[shot](homeOf(focus), shot === 'counter' || shot === 'together' ? bossNow() : homeOf('boss'));
     if (stature === 1 || ON_HERO.includes(shot)) return { from, to, fov };
     const low = 0.25 + 0.75 * stature;

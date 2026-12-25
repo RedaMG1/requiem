@@ -18,9 +18,16 @@ Ce qui existe, ce qui manque, et comment en ajouter.
 | Niveaux | 3 | Histoire, Normal, Maître |
 | Écrans | 5 | Titre, combat, pause, bilan, réglages d'essai |
 
-## À l'essai, sur la branche `essai-map`
+## À l'essai, sur la branche `prologue`
 
-Un lieu à explorer, trois veilleurs errants avec 2 ou 3 coups chacun, et trois décors de combat dehors. Voir `CARTE.md`.
+| Quoi | Combien | Détail |
+| --- | --- | --- |
+| Scènes jouées | 5 | Le jour, le soir, la nuit, le choix, l'aube. Voir `PROLOGUE.md` |
+| Fins du prologue | 2 | La mère vivante, ou sa tombe |
+| Humains | 3 | Le frère, la petite, la mère. Fabriqués par `scripts/humains` |
+| Zones à explorer | Voir `CARTE.md` | Chargées en marchant |
+| Veilleurs errants | 3 | 2 ou 3 coups chacun, et trois décors de combat dehors |
+| Sons du prologue et des corps | 55 | `scripts/make-prologue-sounds.mjs`. Les fichiers commencent par `p-` |
 
 ## Ce qu'il faudra pour l'aventure
 
@@ -31,10 +38,10 @@ La carte et les ennemis ordinaires ont un premier essai. Le reste n'est pas comm
 | Une carte à explorer | 1 lieu, 15 à 20 minutes | L'histoire |
 | Ennemis ordinaires | 3, avec 2 ou 3 coups chacun | La carte |
 | Un deuxième boss | 1 | L'histoire |
-| Dialogues | Avant et après chaque combat | L'histoire |
+| Dialogues | Le prologue en a. Avant et après chaque combat ensuite | L'histoire |
 | Campement | 1 lieu calme pour se parler et se soigner | L'histoire |
 | Progression | Une amélioration à choisir après chaque combat | Le gameplay |
-| Sauvegarde | Automatique, à chaque combat gagné | La carte |
+| Sauvegarde | Les deux réponses du prologue sont gardées. Le reste, à chaque combat gagné | La carte |
 
 **Règle :** un petit nombre de choses très bien faites. Un ennemi de plus ne sert à rien s'il se combat comme un autre.
 

@@ -6,9 +6,9 @@ Cette page suffit pour démarrer. **N'ouvre que le document du sujet**, jamais t
 
 ## Où on en est (25/12/2026)
 
-- **Combat contre le Veilleur** : jouable, sur `main`. Reda a dit de le garder comme ça pour l'instant : on n'y touche pas sans son accord. Depuis, à sa demande : une touche par action, et des personnages plus réalistes.
-- **Carte et rencontres** : un essai jouable, sur la branche `essai-map` seulement. À valider par Reda avant d'entrer dans `main`.
-- **Histoire** : rien n'est choisi.
+- **Combat contre le Veilleur** : jouable, sur `main`. Reda a dit de le garder comme ça : on n'y touche pas sans son accord.
+- **L'aventure** : sur la branche `prologue`. Le prologue écrit par Reda, puis la carte en zones et les combats, avec le frère pour héros et des attaques refaites. À valider par Reda avant d'entrer dans `main`.
+- **Histoire** : le prologue est écrit. La suite ne l'est pas : ne rien inventer, poser les questions de `docs/HISTOIRE.md`.
 - **En attente** : le détail est dans `docs/FEUILLE-DE-ROUTE.md`.
 
 ## Quel document ouvrir
@@ -16,8 +16,9 @@ Cette page suffit pour démarrer. **N'ouvre que le document du sujet**, jamais t
 | Sujet | Fichier |
 | --- | --- |
 | Ce qui est fait, décidé, en attente | `docs/FEUILLE-DE-ROUTE.md` |
+| Le prologue : répliques, scènes, décor, code | `docs/PROLOGUE.md` |
 | Règles et chiffres du combat | `docs/GAMEPLAY.md` |
-| Carte, veilleurs errants, entrée en combat | `docs/CARTE.md` |
+| Carte, zones, veilleurs errants, entrée en combat | `docs/CARTE.md` |
 | Attaques et animations | `docs/ANIMATIONS.md` |
 | Histoire | `docs/HISTOIRE.md` |
 | Ce qui existe, ajouter un ennemi ou un coup | `docs/CONTENU.md` |

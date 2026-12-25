@@ -34,7 +34,7 @@
       #flash.gold { background: radial-gradient(circle, rgb(255 214 138 / .5), transparent 34%, #6b4712 135%); }
       #stick { position: absolute; left: 24px; bottom: calc(34px + env(safe-area-inset-bottom)); width: 124px; height: 124px; border: 1px solid rgb(233 223 205 / .35); border-radius: 50%; pointer-events: none; display: none; }
       #stick i { position: absolute; left: 38px; top: 38px; width: 46px; height: 46px; border-radius: 50%; background: rgb(233 223 205 / .3); }
-      .touch #stick { display: block; }
+      .touch[data-ready="yes"] #stick { display: block; }
       #plan { height: auto; position: absolute; top: calc(64px + env(safe-area-inset-top)); right: 10px; width: 176px; border: 1px solid rgb(138 106 60 / .6); border-radius: 6px; background: rgb(10 9 13 / .82); display: none; pointer-events: none; }
       #plan.on { display: block; }
       #act { position: absolute; left: 50%; bottom: calc(92px + env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 8px 20px 8px 10px; font: 700 1.15rem/1 'Alegreya Sans', Georgia, sans-serif; color: #f3e6c9; background: rgb(12 9 11 / .78); border: 1px solid #d6a65c; border-radius: 6px; cursor: pointer; box-shadow: 0 0 26px rgb(234 154 72 / .28); }
