@@ -173,12 +173,12 @@ export function buildYardProps(): Shape {
 }
 
 /** Un tertre de terre fraîche, une pierre simple, une bougie éteinte. */
-export function buildGrave(): { shape: Shape; stone: P3 } {
-  const shape = new Shape(66), { x, z, half } = GRAVE, soil = prop('soil');
-  shape.patch(12, 18, (u, v) => {
+export function buildGrave(): { mound: Shape; shape: Shape } {
+  const shape = new Shape(66), mound = new Shape(67), { x, z, half } = GRAVE;
+  mound.patch(12, 18, (u, v) => {
     const lx = (u * 2 - 1) * 0.72, lz = (1 - v * 2) * (half + 0.12), edge = 1 - Math.max(Math.abs(u * 2 - 1) ** 2.4, Math.abs(v * 2 - 1) ** 5);
     return [x + lx * (1 + wobble(lz * 1.4, 0, 1) * 0.12), groundAt(x + lx, z + lz) - 0.05 + Math.max(0, edge) ** 0.6 * (0.34 + wobble(lx * 4, lz * 4, 2) * 0.1) + wobble(lx * 9, 1, lz * 9) * 0.05, z + lz];
-  }, (u, v) => within(soil, u, v), (u, v) => ({ tint: 0.7 + 0.35 * Math.min(1, 3 * (1 - Math.max(Math.abs(u * 2 - 1), Math.abs(v * 2 - 1)))) }));
+  }, (u, v) => [u * 0.5, v * 0.95], (u, v) => { const k = 0.42 + 0.22 * Math.min(1, 3 * (1 - Math.max(Math.abs(u * 2 - 1), Math.abs(v * 2 - 1)))); return { tint: [k, k * 0.9, k * 0.8] }; });
   // La pierre : une dalle levée, à peine dégrossie.
   const sz = z - half - 0.25, y0 = groundAt(x, sz) - 0.1, w = 0.42, h = 1.02, region = prop('stone');
   const face = (d: number) => (u: number, v: number): P3 => { const s = (u * 2 - 1) * w * (1 - 0.16 * v ** 3), round = 1 - 0.13 * Math.abs(u * 2 - 1) ** 2.2; return [x + s * (1 + wobble(v * 3, d, 1) * 0.06), y0 + v * h * round, sz + d * (0.1 - 0.015 * v) + wobble(u * 4, v * 4, d) * 0.018 - v * 0.07]; };
@@ -189,7 +189,7 @@ export function buildGrave(): { shape: Shape; stone: P3 } {
   rim((t, v) => face(v ? -1 : 1)(1, t));
   rim((t, v) => face(v ? 1 : -1)(0, t));
   const stone: P3 = [x - 0.03, y0 + h - 0.015, sz - 0.07];
-  candle(shape, stone, 0.3, 0.05);
+  candle(shape, stone, 0.3, 0.037, 0, false, 1, 11);
   for (let i = 0; i < 4; i++) candle(shape, add(stone, [Math.cos(i * 1.7) * 0.05, 0, Math.sin(i * 1.7) * 0.05]), 0.035 + i * 0.012, 0.022);
-  return { shape, stone };
+  return { mound, shape };
 }

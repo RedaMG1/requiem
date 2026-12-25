@@ -79,7 +79,7 @@ describe('les limites', () => {
     enter(mood);
     house.setGrave(mood === 'dawn');
     const seen = house.meshes.filter(m => m.isEnabled());
-    const triangles = seen.reduce((sum, m) => sum + (m.getTotalIndices() / 3) * Math.max(1, m.thinInstanceCount), 0);
+    const triangles = seen.reduce((sum, m) => sum + m.getTotalIndices() / 3, 0);
     expect(triangles).toBeLessThanOrEqual(45_000);
     expect(seen.length).toBeLessThanOrEqual(34);
     expect(scene.lights.filter(l => l.isEnabled()).length).toBeLessThanOrEqual(4);

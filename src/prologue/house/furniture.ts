@@ -78,8 +78,13 @@ export function buildShelves(shape: Shape, side: 'west' | 'south'): void {
 }
 
 /** Une bougie pendue par la mèche, ou debout. `y` : le pied. */
-export function candle(shape: Shape, [x, y, z]: P3, height: number, radius: number, who = 0, hung = false, tint: P3 | number = 1): void {
+export function candle(shape: Shape, [x, y, z]: P3, height: number, radius: number, who = 0, hung = false, tint: P3 | number = 1, sides = 5): void {
   const lean = hung ? 0.02 : 0, look = { bone: who, tint };
+  if (sides > 6) {
+    // De près : la cire a fondu en cuvette et coulé d'un côté.
+    shape.lathe([x, y, z], [[radius * 1.5, 0], [radius * 1.12, height * 0.05], [radius * 1.02, height * 0.3], [radius * 1.05, height * 0.62], [radius * 0.96, height * 0.9], [radius * 0.99, height * 0.985], [radius * 0.8, height], [radius * 0.3, height - 0.018], [0.007, height - 0.015], [0.005, height + 0.045]], sides, { bone: who, tint }, prop('wax'), { wild: 0.16 });
+    return;
+  }
   shape.lathe([x + wobble(x * 9, y, z * 9) * lean, y, z], hung
     ? [[0, -0.02], [radius * 0.95, 0.03], [radius * 0.74, height * 0.96], [0.008, height], [0.006, height + 0.12]]
     : [[radius * 1.16, 0], [radius, height * 0.35], [radius * 0.94, height * 0.98], [0.007, height + 0.005], [0.005, height + 0.07]], 5, look, prop('wax'), { wild: 0.1 });
@@ -88,11 +93,11 @@ export function candle(shape: Shape, [x, y, z]: P3, height: number, radius: numb
 /** Coussin, pain, sac : un volume mou, plus plat dessous. */
 function loaf(shape: Shape, [x, y, z]: P3, [w, h, d]: P3, turn: number, skin: Prop, who = 0, tint: P3 | number = 1): void {
   const small = Math.max(w, d) < 0.2, region = prop(skin), c = Math.cos(turn), s = Math.sin(turn);
-  shape.patch(small ? 7 : 12, small ? 3 : 6, (u, v) => {
+  shape.patch(small ? 8 : 14, small ? 3 : 7, (u, v) => {
     const a = -u * Math.PI * 2, b = (v - 0.5) * Math.PI, k = Math.cos(b) ** 0.7, f = 1 + wobble(Math.cos(a) * 1.5 + x, b * 1.4, Math.sin(a) * 1.5 + z) * 0.1;
     const lx = Math.cos(a) * k * w * 0.5 * f, lz = Math.sin(a) * k * d * 0.5 * f, ly = Math.sin(b) * h * (b < 0 ? 0.35 : 0.65) * f;
     return [x + lx * c + lz * s, y + h * 0.35 + ly, z - lx * s + lz * c];
-  }, (u, v) => within(region, Math.abs(u * 2 - 1), v), { bone: who, tint });
+  }, (u, v) => { const a = -u * Math.PI * 2, k = Math.cos((v - 0.5) * Math.PI) ** 0.7 * 0.5; return within(region, 0.5 + Math.cos(a) * k, 0.5 + Math.sin(a) * k); }, (_, v) => ({ bone: who, tint: typeof tint === 'number' ? tint * (0.55 + 0.45 * Math.min(1, v * 2.4)) : tint }));
 }
 
 const PLATE: readonly P2[] = [[0, 0], [0.13, 0], [0.2, 0.035], [0.235, 0.055], [0.23, 0.062], [0.18, 0.035], [0.1, 0.018], [0, 0.018]];
@@ -104,18 +109,18 @@ const POT: readonly P2[] = [[0, 0], [0.2, 0.02], [0.33, 0.13], [0.36, 0.28], [0.
 export function buildProps(): Shape {
   const shape = new Shape(51), table = bone('table'), plates = bone('plates'), top = TABLE.top;
   for (const [x, z] of [[-0.72, -0.62], [0.7, -0.68], [0.0, -1.0]] as const) {
-    shape.lathe([x, top, z], PLATE, 12, { bone: plates }, prop('pottery'), { wild: 0.02 });
+    shape.lathe([x, top, z], PLATE, 16, { bone: plates }, prop('pottery'), { wild: 0.02 });
     loaf(shape, [x + 0.03, top + 0.02, z + 0.02], [0.17, 0.06, 0.12], x * 3, 'crumb', plates);
   }
   loaf(shape, [-0.3, top, -0.34], [0.44, 0.2, 0.25], 0.5, 'crust', plates);
   loaf(shape, [-0.02, top, -0.24], [0.12, 0.045, 0.15], 1.1, 'crumb', plates);
-  shape.lathe([0.52, top, -0.28], BOWL, 12, { bone: plates }, prop('pottery'), { wild: 0.02 });
+  shape.lathe([0.52, top, -0.28], BOWL, 16, { bone: plates }, prop('pottery'), { wild: 0.02 });
   shape.lathe([0.78, top, -0.98], [[0, 0], [0.06, 0], [0.068, 0.15], [0.06, 0.155], [0.05, 0.03], [0, 0.03]], 9, { bone: plates }, prop('pottery'));
   shape.lathe([-0.62, top, -0.98], [[0, 0], [0.06, 0], [0.068, 0.15], [0.06, 0.155], [0.05, 0.03], [0, 0.03]], 9, { bone: plates }, prop('pottery'));
   // La bougie de la table, dans sa coupelle d'étain, des coulures au pied.
   shape.lathe([CANDLE.x, top, CANDLE.z], [[0, 0], [0.12, 0], [0.16, 0.03], [0.155, 0.036], [0.1, 0.015], [0, 0.015]], 12, { bone: table }, prop('iron'));
-  candle(shape, [CANDLE.x, top + 0.012, CANDLE.z], CANDLE.y - top - 0.05, 0.05, table);
-  for (let i = 0; i < 5; i++) { const a = i * 1.3 + 0.4; loaf(shape, [CANDLE.x + Math.cos(a) * 0.055, top + 0.01, CANDLE.z + Math.sin(a) * 0.055], [0.05, 0.05 + (i % 3) * 0.05, 0.05], a, 'wax', table); }
+  candle(shape, [CANDLE.x, top + 0.012, CANDLE.z], CANDLE.y - top - 0.05, 0.037, table, false, 1, 11);
+  for (let i = 0; i < 5; i++) { const a = i * 1.3 + 0.4; loaf(shape, [CANDLE.x + Math.cos(a) * 0.045, top + 0.01, CANDLE.z + Math.sin(a) * 0.045], [0.034, 0.05 + (i % 3) * 0.06, 0.034], a, 'wax', table); }
 
   hangCandles(shape, 'racksWest');
 

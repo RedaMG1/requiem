@@ -113,7 +113,7 @@ function lived(side: WallSide, s: number, y: number): P3 {
   const reach = side === 'north' || side === 'south' ? ROOM.x : ROOM.z;
   const corner = 1 - 0.42 * Math.exp(-Math.max(0, reach - Math.abs(s)) / 0.45), foot = 1 - 0.45 * Math.exp(-y / 0.3), eave = 1 - 0.3 * Math.exp(-Math.abs(y - EAVE) / 0.3);
   const soot = side === 'east' ? 0.55 * Math.exp(-(((s - HEARTH.z) / 1.7) ** 2)) * smooth(1, 2.6, y) : 0;
-  const smoke = 0.24 * smooth(3, 7, y), tone = (0.95 + wobble(s * 0.7, y * 0.7, 1) * 0.1) * corner * foot * eave * (1 - soot) * (1 - smoke);
+  const ledge = 1 - 0.45 * Math.exp(-(((y - WALL.ledge - 0.03) / 0.05) ** 2)), smoke = 0.24 * smooth(3, 7, y), tone = (0.95 + wobble(s * 0.7, y * 0.7, 1) * 0.1) * corner * foot * eave * ledge * (1 - soot) * (1 - smoke);
   return [tone, tone * (0.985 - soot * 0.04), tone * (0.96 - soot * 0.06)];
 }
 
@@ -189,7 +189,7 @@ export function rock(shape: Shape, [x, y, z]: P3, size: P3, turn: number, tint: 
 /** Éboulis du mur nord, sur les côtés du passage. Ils sortent du sol sous la poussière. */
 function rubble(shape: Shape): void {
   const who = bone('rubble');
-  for (let i = 0; i < 62; i++) {
+  for (let i = 0; i < 52; i++) {
     const left = i % 5 < 3, spread = shape.random() ** 1.5;
     const x = left ? -1.75 - spread * 1.9 : 1.55 + spread * 1.05, z = -3.95 + shape.random(-1, 1) * (0.5 + 1.25 * shape.random());
     if (!left && z > -3.4 && x > 2) continue;
@@ -219,7 +219,7 @@ function hearth(shape: Shape): void {
     }
   };
   for (const s of [-1, 1]) stack(0, 1.46, back, () => ({ half: 0.2, front: x, mid: z + s * (half - 0.2) }), y => 0.6 + 0.3 * smooth(0, 0.5, y));
-  stack(1.76, 4.7, back, y => { const t = smooth(1.76, 4.7, y); return { half: lerp(half, 0.62, t), front: lerp(x, 4.14, t), mid: z }; }, y => lerp(0.48, 0.8, smooth(1.7, 4, y)));
+  stack(1.58, 4.7, back, y => { const t = smooth(1.76, 4.7, y); return { half: lerp(half, 0.62, t), front: lerp(x, 4.14, t), mid: z }; }, y => lerp(0.48, 0.8, smooth(1.7, 4, y)));
   stack(4.6, 9.0, 5.26, () => ({ half: 0.56, front: 4.14, mid: z }), y => 0.8 + wobble(y, 2, 2) * 0.12);
   // Dehors, la souche descend le long du pignon.
   for (let b = 0; b < 8; b++) { const y0 = b * WALL.ledge, y1 = Math.min(9, y0 + WALL.ledge); shape.patch(3, 3, (u, v) => { const y = lerp(y0, y1, v), s = z + (0.62 - u * 1.24) * (b < 3 ? 1.25 : 1); return [5.36 + (b < 3 ? 0.2 : 0) + wobble(s * 3, y * 3, 6) * 0.04, y, s]; }, (u, v) => [0.2 * b + u / 4, v * (STONE - 0.004) * ((y1 - y0) / WALL.ledge)], (_, v) => ({ tint: 0.85 * (b ? 1 : 0.7 + 0.3 * v) })); for (const k of [-1, 1]) shape.patch(1, 1, (u, v) => { const y = v ? y1 : y0, out = 5.36 + (b < 3 ? 0.2 : 0), near: P3 = [4.9, y, z + k * 0.62 * (b < 3 ? 1.25 : 1)], far: P3 = [out, near[1], near[2]]; return (k > 0) === (u < 0.5) ? near : far; }, (u, v) => [0.2 * b + u * 0.12, v * (STONE - 0.004)], { tint: 0.75 }); }

@@ -8,12 +8,12 @@ import { createRng } from '../../core/rng';
 import { HEARTH, TREE } from './layout';
 
 /** Tout ce qui flotte, en un seul dessin. La carte graphique calcule les trajets : rien à faire à chaque image. */
-export const AIR = { mote: 0, leaf: 1, dust: 2, mist: 3, wick: 4, straw: 5, ember: 6, smoke: 7 } as const;
+export const AIR = { mote: 0, leaf: 1, dust: 2, mist: 3, wick: 4, straw: 5, ember: 6, smoke: 7, flame: 8 } as const;
 
 const VERTEX = `precision highp float;
 attribute vec3 position; attribute vec4 grain; attribute vec2 corner;
 uniform mat4 viewProjection; uniform vec3 eye; uniform vec3 right; uniform vec3 up; uniform float time;
-uniform vec4 amount; uniform vec4 more; uniform vec3 wick; uniform float tear; uniform vec4 zone; uniform vec3 sunlit; uniform vec3 fogged; uniform vec3 candleGlow;
+uniform vec4 amount; uniform vec4 more; uniform vec3 wick; uniform float tear; uniform vec4 zone; uniform vec3 sunlit; uniform vec3 fogged; uniform vec3 candleGlow; uniform vec2 fires;
 varying vec2 vUV; varying vec4 vTint; varying vec2 vKind;
 void main() {
   float kind = grain.x, seed = grain.y, size = grain.z, pace = grain.w, on = 0.0; vec3 p = position, tint = sunlit; vec2 c = corner; float alpha = 1.0, add = 0.0, spin = seed * 6.28;
@@ -46,6 +46,10 @@ void main() {
     on = more.y * step(0.001, t); tint = fogged * mix(vec3(1.3, 1.05, 0.65), vec3(0.75, 0.6, 0.38), step(0.999, t)); alpha = 1.0;
   } else if (kind < 6.5) {                              // Braises
     on = more.z * (0.75 + 0.25 * sin(time * (1.3 + pace) + seed * 30.0)); tint = mix(vec3(1.6, 0.26, 0.03), vec3(2.6, 0.9, 0.16), fract(seed * 5.0)); add = 1.0; alpha = 0.8;
+  } else if (kind > 7.5) {                              // Flammes : celle de la table suit la mèche
+    float t = time + seed * 40.0, flicker = 0.86 + 0.09 * sin(t * 9.0) + 0.05 * sin(t * 23.0 + seed * 7.0), h = corner.y * 0.5 + 0.5;
+    on = pace < 0.5 ? fires.x : fires.y; if (pace < 0.5) p = wick;
+    p += right * (corner.x * 0.18 + h * h * 0.1 * sin(t * 3.1)) * on * size + vec3(0.0, (h - 0.06) * 0.5 * on * flicker * size, 0.0); c = vec2(0.0); tint = vec3(flicker);
   } else {                                              // Fumée de la cheminée
     float t = fract(seed + time * 0.045); p += vec3(t * 2.6 + sin(t * 5.0 + time * 0.3) * 0.3, t * 5.0, t * 1.1); size *= 0.4 + t * 1.9;
     on = more.w; tint = fogged; alpha = 0.24 * smoothstep(0.0, 0.1, t) * (1.0 - t);
@@ -61,6 +65,13 @@ void main() {
 const FRAGMENT = `precision highp float;
 varying vec2 vUV; varying vec4 vTint; varying vec2 vKind; uniform sampler2D noise; uniform float time;
 void main() {
+  if (vKind.x > 7.5) {
+    vec2 p = vec2(vUV.x, vUV.y * 0.5 + 0.5); float y = clamp((p.y - 0.06) / 0.78, 0.0, 1.0), width = 0.78 * sqrt(y) * pow(1.0 - y, 0.85);
+    float body = (1.0 - smoothstep(width * 0.45, width + 0.03, abs(p.x))) * step(0.06, p.y), halo = exp(-dot(vec2(p.x, (p.y - 0.36) * 1.5), vec2(p.x, (p.y - 0.36) * 1.5)) * 5.5);
+    float edge = (1.0 - smoothstep(0.75, 1.0, abs(p.x))) * smoothstep(0.0, 0.08, p.y) * (1.0 - smoothstep(0.9, 1.0, p.y));
+    vec3 core = mix(vec3(1.0, 0.42, 0.10), vec3(1.0, 0.86, 0.55), body * (1.0 - smoothstep(0.1, 0.75, p.y)));
+    gl_FragColor = vec4((core * body * 3.2 + vec3(1.0, 0.36, 0.08) * halo * 0.3 * edge) * vTint.a * vTint.r, 0.0); return;
+  }
   float r = length(vUV), a = 1.0 - smoothstep(0.15, 1.0, r);
   if (vKind.x > 0.5 && vKind.x < 1.5) a = step(abs(vUV.x) * 1.25 + vUV.y * vUV.y * 0.75, 0.8);
   else if (vKind.x > 4.5 && vKind.x < 5.5) a = 1.0;
@@ -84,8 +95,10 @@ export function createAir(scene: Scene, noise: Texture): { mesh: Mesh; material:
   for (let i = 0; i < 170; i++) add(AIR.mote, rng.next(), rng.next(), rng.next(), R(0.006, 0.014));
   for (let i = 0; i < 26; i++) add(AIR.leaf, TREE.x + R(-2.6, 2.6), R(2.2, 4.6), TREE.z + R(-2.6, 2.6), R(0.045, 0.075));
   for (let i = 0; i < 16; i++) add(AIR.wick, 0, 0, 0, 0.045, 1, i / 16);
-  for (let i = 0; i < 130; i++) add(AIR.straw, R(-4.4, 4.4), R(3.4, 6), R(-3.8, 3.2), R(0.05, 0.13));
+  for (let i = 0; i < 110; i++) add(AIR.straw, R(-4.4, 4.4), R(3.4, 6), R(-3.8, 3.2), R(0.05, 0.13));
   for (let i = 0; i < 44; i++) add(AIR.ember, HEARTH.x + R(0.14, 0.6), R(0.13, 0.3), HEARTH.z + R(-0.42, 0.42), R(0.015, 0.05));
+  add(AIR.flame, 0, 0, 0, 0.3, 0, 0.13);
+  for (const [x, y, z, size] of [[0.3, 0.27, 0.05, 0.72], [0.4, 0.24, -0.2, 0.55], [0.4, 0.24, 0.25, 0.5], [0.22, 0.24, -0.08, 0.4], [0.44, 0.27, 0.1, 0.62]] as const) add(AIR.flame, HEARTH.x + x, y, HEARTH.z + z, size, 1);
   const mesh = new Mesh('house-air', scene), data = new VertexData();
   Object.assign(data, { positions, indices });
   data.applyToMesh(mesh);
@@ -93,7 +106,7 @@ export function createAir(scene: Scene, noise: Texture): { mesh: Mesh; material:
   mesh.setVerticesData('corner', new Float32Array(corner), false, 2);
   const material = new ShaderMaterial('house-air', scene, { vertexSource: VERTEX, fragmentSource: FRAGMENT }, {
     attributes: ['position', 'grain', 'corner'], samplers: ['noise'], needAlphaBlending: true,
-    uniforms: ['viewProjection', 'eye', 'right', 'up', 'time', 'amount', 'more', 'wick', 'tear', 'zone', 'sunlit', 'fogged', 'candleGlow'],
+    uniforms: ['viewProjection', 'eye', 'right', 'up', 'time', 'amount', 'more', 'wick', 'tear', 'zone', 'sunlit', 'fogged', 'candleGlow', 'fires'],
   });
   material.alphaMode = Constants.ALPHA_PREMULTIPLIED;
   material.backFaceCulling = false;

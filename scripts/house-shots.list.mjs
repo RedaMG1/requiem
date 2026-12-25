@@ -21,6 +21,8 @@ export const SHOTS = {
   'dawn-road': { mood: 'dawn', from: [2.9, 1.9, -13.6], to: [0.2, 1.9, -30], grave: true },
   'day-gable': { mood: 'day', from: [12, 2.6, -2.5], to: [4.6, 3.2, -1] },
   'evening-hearth': { mood: 'evening', from: [1.2, 1.7, 1.9], to: [4.4, 1.2, 0.1], candle: 1, shutters: 1 },
+  'close-table': { mood: 'evening', from: [0.75, 1.85, 0.35], to: [0, 1.1, -0.65], fov: 0.7, candle: 1, shutters: 1 },
+  'close-hills': { mood: 'day', from: [0, 2.4, -19], to: [-6, 3, -200], fov: 0.35 },
   'top-day': { mood: 'day', from: [0.1, 42, -7], to: [0, 0, -9], people: lesson },
   'top-night': { mood: 'dawn', from: [0.1, 24, -2.5], to: [0, 0, -4], people: [...night, 'nightWatcher'], grave: true },
 };

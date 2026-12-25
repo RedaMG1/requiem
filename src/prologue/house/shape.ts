@@ -104,10 +104,19 @@ export class Shape {
     for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) grid.push(at(i / nu, j / nv));
     const g = (i: number, j: number) => grid[clamp(j, 0, nv) * (nu + 1) + clamp(i, 0, nu)]!;
     const first = this.positions.length / 3;
+    const normal = (i: number, j: number): P3 => {
+      const across = sub(g(i + 1, j), g(i - 1, j)), up = sub(g(i, j + 1), g(i, j - 1)), next = j === 0 ? 1 : j - 1;
+      return unit(cross(Math.hypot(...across) > 1e-6 ? across : sub(g(i + 1, next), g(i - 1, next)), up));
+    };
+    /** Au bout d'une forme, tout un rang se réduit à un point : une seule normale, la moyenne. */
+    const tips = [0, nv].map(j => {
+      if (Math.hypot(...sub(g(0, j), g(Math.ceil(nu / 2), j))) > 1e-6 || nu < 3) return null;
+      let sum: P3 = [0, 0, 0];
+      for (let i = 0; i < nu; i++) sum = add(sum, normal(i, j));
+      return unit(sum);
+    });
     for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
-      const p = g(i, j), across = sub(g(i + 1, j), g(i - 1, j)), up = sub(g(i, j + 1), g(i, j - 1));
-      // Au bout d'une forme, tout un rang se réduit à un point : on prend la largeur du rang voisin.
-      const wide = Math.hypot(...across) > 1e-6 ? across : sub(g(i + 1, j === 0 ? 1 : j - 1), g(i - 1, j === 0 ? 1 : j - 1)), n = unit(cross(wide, up)), [s, t] = uv(i / nu, j / nv, p);
+      const p = g(i, j), n = (j === 0 ? tips[0] : j === nv ? tips[1] : null) ?? normal(i, j), [s, t] = uv(i / nu, j / nv, p);
       this.point(p, n, s, t, typeof look === 'function' ? look(i / nu, j / nv, p) : look);
     }
     for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) {

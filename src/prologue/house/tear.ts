@@ -96,6 +96,11 @@ export class Wreckage {
     return this.#progress;
   }
 
+  /** Volets : 0 ouverts, 1 fermés. */
+  get closed(): number {
+    return this.#shut;
+  }
+
   matrix(name: string): Matrix {
     return this.#matrices[bone(name)]!;
   }
@@ -107,7 +112,7 @@ export class Wreckage {
     this.#send();
   }
 
-  /** Volets : 0 ouverts, 1 fermés. */
+  /** Tourne les volets. */
   shut(closed: number): void {
     this.#shut = clamp(closed);
     this.#hinges();
