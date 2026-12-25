@@ -72,6 +72,31 @@ describe('tissu', () => {
     expect(spread(0)).toBeGreaterThan(0.1);
     expect(spread(robe.profile.length - 1)).toBeLessThan(1e-6);
   });
+  test('un choc pousse l’ourlet, pas le col, puis le tissu revient', () => {
+    const cloth = make();
+    cloth.update(pose(), 16, 0);
+    const at = (row: number) => cloth.positions[(row * (SEGMENTS + 1) + SEGMENTS / 4) * 3]!;
+    const [collar, hem] = [at(0), at(robe.profile.length - 1)];
+    cloth.shove(4, 0);
+    for (let i = 0; i < 5; i++) cloth.update(pose(), 16, 0);
+    expect(at(robe.profile.length - 1) - hem).toBeGreaterThan(0.08);
+    expect(Math.abs(at(0) - collar)).toBeLessThan(0.01);
+    for (let i = 0; i < 80; i++) cloth.update(pose(), 16, 0);
+    expect(at(robe.profile.length - 1)).toBeCloseTo(hem, 2);
+  });
+  test('le buste tourne : le haut de la robe avec lui, l’ourlet plus tard et moins', () => {
+    const cloth = make();
+    cloth.update(pose({ chestRight: { x: 1, y: 0, z: 0 }, chestFront: { x: 0, y: 0, z: 1 } }), 16, 0);
+    const twisted = pose({ chestRight: { x: 0, y: 0, z: -1 }, chestFront: { x: 1, y: 0, z: 0 } });
+    /** Angle du premier point de cette rangée autour de l'axe du corps. */
+    const angle = (row: number) => Math.atan2(cloth.positions[row * (SEGMENTS + 1) * 3]!, cloth.positions[row * (SEGMENTS + 1) * 3 + 2]!);
+    cloth.update(twisted, 16, 0);
+    expect(angle(1)).toBeGreaterThan(angle(robe.profile.length - 1) + 0.3);
+    for (let i = 0; i < 100; i++) cloth.update(twisted, 16, 0);
+    expect(angle(0)).toBeCloseTo(Math.PI / 2, 1);
+    expect(angle(robe.profile.length - 1)).toBeGreaterThan(0.4);
+    expect(angle(robe.profile.length - 1)).toBeLessThan(1.2);
+  });
   test('la manche pend sous le poignet', () => {
     const cloth = make();
     cloth.update(pose(), 16, 0);

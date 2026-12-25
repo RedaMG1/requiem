@@ -35,7 +35,7 @@ class Swatch:
         cross = a * b if not twill else a
         long_ = self.n(3.0, 2, 3, 0.16, 1.6) + self.n(3.0, 3, 3, 1.6, 0.16)
         soft = self.n(0.09, 4, 4)
-        tone = 1 + contrast * 0.6 * cross + slub * 0.20 * long_ + 0.12 * soft + 0.08 * self.n(1.6, 5, 3)
+        tone = 1 + contrast * 0.42 * cross + slub * 0.17 * long_ + 0.12 * soft + 0.08 * self.n(1.6, 5, 3)
         self.color = c * tone[..., None]
         self.height = self.height + depth * (0.6 * cross + 0.9 * long_)
         return self
@@ -131,7 +131,7 @@ def vest(s):
 
 
 def shirt(s):
-    s.weave((0.203, 0.240, 0.324), 0.55, 0.16, 0.4, 0.02)
+    s.weave((0.180, 0.205, 0.260), 0.55, 0.16, 0.4, 0.02)
     s.worn(0.35, 0.13, (1.4, 1.35, 1.25))
     s.dirt(smoothstep(0.78, 0.95, s.V), 0.3, (0.05, 0.05, 0.055))
 
@@ -149,7 +149,7 @@ def pants(s):
 
 
 def leather_apron(s):
-    s.leather((0.318, 0.192, 0.114))
+    s.leather((0.275, 0.185, 0.125))
     edge = np.minimum(np.minimum(s.x, s.wide - s.x), s.tall * 0.95 - s.y)
     s.color = mix(s.color, np.array([0.075, 0.045, 0.028]), np.exp(-(np.clip(edge, 0, 9) / 1.1) ** 1.5) * 0.6)
     s.dirt(smoothstep(0.1, 0.75, s.n(0.07, 41, 4)), 0.55, (0.055, 0.035, 0.024))
@@ -158,7 +158,7 @@ def leather_apron(s):
 
 
 def belt(s):
-    s.leather((0.270, 0.156, 0.094))
+    s.leather((0.240, 0.155, 0.105))
     s.seam((s.V - 0.5) * s.tall, s.x, (0.28, 0.20, 0.13), 0.9, depth=0.05)
     edge_dark(s, np.minimum(s.y, s.tall - s.y), 0.9, 0.5)
 
@@ -195,7 +195,7 @@ def toggle(s):
 
 
 LINEN = (0.585, 0.535, 0.450)
-WOOL = (0.370, 0.120, 0.088)
+WOOL = (0.335, 0.138, 0.108)
 
 
 def linen(s, u=None):

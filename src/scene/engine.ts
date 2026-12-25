@@ -19,7 +19,6 @@ import { CANDLE_COUNT, createCandles, createCrown, type CandleField, type Crown 
 import { asIs, createCostume, CROWN, wornAlready, type Costume } from './costume';
 import { captureSurroundings, createMist, createWetFloor, noiseTexture } from './environment';
 import type { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
-import { dress } from '../prologue/human';
 import { createKit, loadSkins } from './materials';
 import { LEVELS } from './quality';
 import { createWeapon } from './weapons';
@@ -44,6 +43,8 @@ export interface Stage {
 }
 
 export interface SceneRig {
+  /** Qui tient la première place. */
+  readonly lead: Lead;
   /** Taille de l'adversaire, comparée au Veilleur. */
   readonly stature: number;
   /** Où se passe le combat. `null` : dans la nef. */
@@ -96,7 +97,7 @@ export const ACTORS: Record<ActorId, ActorDef> = {
     scale: 1.0, lift: 0.86, reach: 1.75, armScale: 0.72, weaponTilt: -Math.PI / 2,
   },
   boss: {
-    model: 'boss', breath: 0.2, idle: 'Idle_Combat', position: new Vector3(0, 0, -3.4), facing: 0,
+    model: 'boss', forged: true, breath: 0.2, idle: 'Garde', position: new Vector3(0, 0, -3.4), facing: 0,
     scale: 2.3, lift: 1.35, reach: 2.0, armScale: 0.85,
   },
 };
@@ -106,7 +107,7 @@ export type Lead = 'duelist' | 'brother';
 export const LEADS: Record<Lead, ActorDef> = {
   duelist: ACTORS.duelist,
   // Depuis le prologue, il se bat avec ce qui reste de son épée.
-  brother: { ...ACTORS.duelist, model: 'brother', held: 'Épée brisée', scale: 1, dress, tint: new Color3(1, 1, 1) },
+  brother: { ...ACTORS.duelist, model: 'brother', held: 'Épée brisée', scale: 1, tint: new Color3(1, 1, 1) },
 };
 
 /** Taille d'un veilleur errant, comparée au Veilleur. */
@@ -297,7 +298,7 @@ export async function createScene(canvas: HTMLCanvasElement, shared?: Engine, le
     // Ces matières ne changent plus : inutile de les revérifier à chaque image. L'acier du boss, lui, chauffe.
     for (const material of [...Object.values(kit), ...arena.stones.map(m => m.material), candles.wax.material]) material?.freeze();
     return {
-      engine, scene, actors, gaze, costumes, candles, crown, camera, homes, project, aimPoint, reset, update,
+      lead, engine, scene, actors, gaze, costumes, candles, crown, camera, homes, project, aimPoint, reset, update,
       facing: id => ACTORS[id].facing,
       setQuality, setStage, setOpponent,
       get stature() {

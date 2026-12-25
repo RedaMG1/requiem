@@ -97,14 +97,29 @@ export function bakeClips(groups: readonly AnimationGroup[]): { bones: Bone[]; c
 export class Pose {
   private readonly sum: Float32Array;
   private weight = 0;
+  private settled = false;
+  /** Pose montrée, et la précédente : c'est de là, et à cette vitesse, que part le geste suivant. */
+  private shown: Float32Array;
+  private before: Float32Array;
+  /** Écart entre cette pose et le nouveau geste, et vitesse de cet écart : trois nombres pour la rotation, trois pour la place. */
+  private readonly gap: Float32Array;
+  private readonly drift: Float32Array;
+  /** Temps écoulé entre les deux dernières poses, en ms. 0 : on ne sait rien de la vitesse. */
+  private stepMs = 0;
+  private known = false;
 
   constructor(private readonly bones: readonly Bone[]) {
     this.sum = new Float32Array(bones.length * STRIDE);
+    this.shown = new Float32Array(bones.length * STRIDE);
+    this.before = new Float32Array(bones.length * STRIDE);
+    this.gap = new Float32Array(bones.length * 6);
+    this.drift = new Float32Array(bones.length * 6);
   }
 
   clear(): void {
     this.sum.fill(0);
     this.weight = 0;
+    this.settled = false;
   }
 
   add({ data, frames, seconds }: Clip, at: number, weight: number): void {
@@ -133,17 +148,143 @@ export class Pose {
     this.weight += weight;
   }
 
+  /** Ramène la somme à une vraie pose : des rotations de longueur un, des places moyennes. */
+  private settle(): void {
+    const { sum, weight } = this;
+    if (this.settled) return;
+    this.settled = true;
+    const share = 1 / weight;
+    for (let o = 0; o < sum.length; o += STRIDE) {
+      const x = sum[o]!, y = sum[o + 1]!, z = sum[o + 2]!, w = sum[o + 3]!;
+      const unit = 1 / (Math.sqrt(x * x + y * y + z * z + w * w) || 1);
+      sum[o] = x * unit;
+      sum[o + 1] = y * unit;
+      sum[o + 2] = z * unit;
+      sum[o + 3] = w * unit;
+      sum[o + 4]! *= share;
+      sum[o + 5]! *= share;
+      sum[o + 6]! *= share;
+    }
+    this.weight = 1;
+  }
+
   apply(): void {
-    const { sum, bones, weight } = this;
-    if (weight <= 0) return;
+    const { sum, bones } = this;
+    if (this.weight <= 0) return;
+    this.settle();
     for (let b = 0; b < bones.length; b++) {
       const { node, moves } = bones[b]!;
       const o = b * STRIDE;
-      const length = Math.hypot(sum[o]!, sum[o + 1]!, sum[o + 2]!, sum[o + 3]!) || 1;
-      node.rotationQuaternion!.copyFromFloats(sum[o]! / length, sum[o + 1]! / length, sum[o + 2]! / length, sum[o + 3]! / length);
-      if (moves) node.position.copyFromFloats(sum[o + 4]! / weight, sum[o + 5]! / weight, sum[o + 6]! / weight);
+      node.rotationQuaternion!.copyFromFloats(sum[o]!, sum[o + 1]!, sum[o + 2]!, sum[o + 3]!);
+      if (moves) node.position.copyFromFloats(sum[o + 4]!, sum[o + 5]!, sum[o + 6]!);
     }
   }
+
+  /**
+   * Retient l'écart entre ce qu'on montrait et le geste qui commence, et la vitesse de cet écart.
+   * `next` : le nouveau geste, `at` où il commence, `rate` à quelle vitesse il avance, `ms` le temps que l'écart mettra à s'éteindre.
+   */
+  depart(next: Clip, at: number, rate: number, ms: number): void {
+    const { shown, before, gap, drift, bones, stepMs } = this;
+    const perMs = stepMs > 0 ? 1 / stepMs : 0;
+    // Le nouveau geste a lui aussi sa vitesse : l'écart part à la différence des deux.
+    const ahead = (rate * PROBE_MS) / 1000;
+    this.clear();
+    this.add(next, at + ahead, 1);
+    this.settle();
+    for (let b = 0; b < bones.length; b++) {
+      const o = b * STRIDE;
+      turnBetween(this.before, o, shown, o, spin);
+      for (let k = 0; k < 3; k++) drift[b * 6 + k] = spin[k]! * perMs;
+      for (let k = 0; k < 3; k++) drift[b * 6 + 3 + k] = (shown[o + 4 + k]! - before[o + 4 + k]!) * perMs;
+    }
+    // `before` ne sert plus à rien d'autre : on y garde la pose sondée, le temps du calcul.
+    before.set(this.sum);
+    this.clear();
+    this.add(next, at, 1);
+    this.settle();
+    const { sum } = this;
+    for (let b = 0; b < bones.length; b++) {
+      const o = b * STRIDE;
+      turnBetween(sum, o, before, o, spin);
+      for (let k = 0; k < 3; k++) drift[b * 6 + k]! -= spin[k]! / PROBE_MS;
+      for (let k = 0; k < 3; k++) drift[b * 6 + 3 + k]! -= (before[o + 4 + k]! - sum[o + 4 + k]!) / PROBE_MS;
+      turnBetween(sum, o, shown, o, spin);
+      for (let k = 0; k < 3; k++) gap[b * 6 + k] = spin[k]!;
+      for (let k = 0; k < 3; k++) gap[b * 6 + 3 + k] = shown[o + 4 + k]! - sum[o + 4 + k]!;
+      // Un bras coupé en plein élan dépasse un peu, puis revient. Un peu seulement.
+      const fling = Math.hypot(drift[b * 6]!, drift[b * 6 + 1]!, drift[b * 6 + 2]!) * ms;
+      if (fling > MOST_FLING) for (let k = 0; k < 3; k++) drift[b * 6 + k]! *= MOST_FLING / fling;
+    }
+    before.set(shown);
+  }
+
+  /** Ajoute ce qui reste de l'écart, `t` ms après le départ d'une transition de `ms`. */
+  carry(t: number, ms: number): void {
+    this.settle();
+    const x = Math.min(1, t / ms);
+    const left = (1 - x) ** 3;
+    // L'écart et sa vitesse s'éteignent ensemble, sans à-coup ni à un bout ni à l'autre.
+    const stay = left * (1 + 3 * x + 6 * x * x);
+    const slide = left * x * (1 + 3 * x) * ms;
+    const { sum, gap, drift, bones } = this;
+    for (let b = 0; b < bones.length; b++) {
+      const o = b * STRIDE, g = b * 6;
+      let rx = gap[g]! * stay + drift[g]! * slide, ry = gap[g + 1]! * stay + drift[g + 1]! * slide, rz = gap[g + 2]! * stay + drift[g + 2]! * slide;
+      const angle = Math.sqrt(rx * rx + ry * ry + rz * rz);
+      if (angle > 1e-5) {
+        const s = Math.sin(angle / 2) / angle, w = Math.cos(angle / 2);
+        rx *= s;
+        ry *= s;
+        rz *= s;
+        const ax = sum[o]!, ay = sum[o + 1]!, az = sum[o + 2]!, aw = sum[o + 3]!;
+        sum[o] = w * ax + rx * aw + ry * az - rz * ay;
+        sum[o + 1] = w * ay - rx * az + ry * aw + rz * ax;
+        sum[o + 2] = w * az + rx * ay - ry * ax + rz * aw;
+        sum[o + 3] = w * aw - rx * ax - ry * ay - rz * az;
+      }
+      if (bones[b]!.moves) for (let k = 3; k < 6; k++) sum[o + 1 + k]! += gap[g + k]! * stay + drift[g + k]! * slide;
+    }
+  }
+
+  /** Garde la pose montrée, pour en connaître la vitesse. */
+  remember(dtMs: number): void {
+    // Image figée : la vitesse reste celle d'avant.
+    if (dtMs <= 0 && this.stepMs > 0) return;
+    const old = this.before;
+    this.before = this.shown;
+    this.shown = old;
+    old.set(this.sum);
+    this.stepMs = this.known ? dtMs : 0;
+    this.known = true;
+  }
+}
+
+/** Élan gardé au plus par un os, en radians par durée de transition : il dépasse alors d'une vingtaine de degrés. */
+const MOST_FLING = 2.4;
+/** Temps sur lequel on mesure la vitesse d'un geste. */
+const PROBE_MS = 8;
+const spin = new Float32Array(3);
+
+/** Rotation qui mène de `a` à `b`, par le plus court chemin : un axe multiplié par un angle. */
+function turnBetween(a: Float32Array, i: number, b: Float32Array, j: number, out: Float32Array): void {
+  const ax = -a[i]!, ay = -a[i + 1]!, az = -a[i + 2]!, aw = a[i + 3]!;
+  const bx = b[j]!, by = b[j + 1]!, bz = b[j + 2]!, bw = b[j + 3]!;
+  let x = bw * ax + bx * aw + by * az - bz * ay;
+  let y = bw * ay - bx * az + by * aw + bz * ax;
+  let z = bw * az + bx * ay - by * ax + bz * aw;
+  let w = bw * aw - bx * ax - by * ay - bz * az;
+  if (w < 0) {
+    x = -x;
+    y = -y;
+    z = -z;
+    w = -w;
+  }
+  const s = Math.sqrt(x * x + y * y + z * z);
+  const k = s > 1e-6 ? (2 * Math.atan2(s, w)) / s : 2;
+  out[0] = x * k;
+  out[1] = y * k;
+  out[2] = z * k;
 }
 
 export interface Playback {
@@ -156,31 +297,43 @@ export interface Playback {
 
 interface Layer extends Playback {
   clip: Clip;
-  weight: number;
 }
 
-/** Enchaîne les gestes en fondu. Le même geste peut se succéder à lui-même : l'ancien s'efface pendant que le nouveau démarre. */
+/** Une transition dure ce temps par ms de fondu demandé : elle part et arrive en douceur, là où un fondu va droit. */
+const STRETCH = 1.5;
+
+/**
+ * Enchaîne les gestes par inertie. Un nouveau geste joue seul, tout de suite : le corps, lui, part de la pose et de la vitesse
+ * qu'il avait vraiment, et l'écart s'éteint en douceur. Rien ne glisse entre deux gestes, et une seule pose est calculée par image.
+ */
 export class ClipPlayer {
-  private readonly layers: Layer[] = [];
-  private fadeMs = 1;
+  private layer: Layer | undefined;
   private renewed = false;
+  /** Transition en cours : temps écoulé et durée. */
+  private sinceMs = 0;
+  private lastMs = 0;
+  private starting = false;
 
   constructor(private readonly clips: ReadonlyMap<string, Clip>, private readonly pose: Pose) {}
 
   get top(): Readonly<Layer> | undefined {
-    return this.layers.at(-1);
+    return this.layer;
   }
 
   push(name: string, playback: Playback, fadeMs: number): void {
     const clip = this.clips.get(name);
     if (!clip) throw new Error(`animation « ${name} » absente`);
-    this.layers.push({ ...playback, clip, weight: this.layers.length === 0 || fadeMs <= 0 ? 1 : 0 });
-    this.fadeMs = Math.max(1, fadeMs);
+    // Le premier geste, et un fondu nul, s'installent d'un coup.
+    const from = this.layer !== undefined && fadeMs > 0;
+    this.layer = { ...playback, clip };
+    this.starting = from;
+    this.sinceMs = 0;
+    this.lastMs = from ? fadeMs * STRETCH : 0;
   }
 
   /** Montre ce geste à cet instant précis. Il n'arrive en fondu que s'il est nouveau, ou annoncé par `renew`. */
   hold(name: string, seconds: number, fadeMs: number): void {
-    const top = this.layers.at(-1);
+    const top = this.layer;
     if (this.renewed || top?.clip.name !== name || !top.manual) this.push(name, { seconds, speed: 1, loop: false, manual: true }, fadeMs);
     else top.seconds = seconds;
     this.renewed = false;
@@ -192,24 +345,23 @@ export class ClipPlayer {
   }
 
   update(dtMs: number): void {
-    const { layers, pose } = this;
-    const top = layers.at(-1);
-    if (!top) return;
-    top.weight = Math.min(1, top.weight + dtMs / this.fadeMs);
-    let rest = 1 - top.weight;
-    for (let i = layers.length - 2; i >= 0; i--) {
-      const layer = layers[i]!;
-      layer.weight = Math.min(layer.weight, rest);
-      rest = Math.max(0, rest - layer.weight);
-      if (layer.weight <= 0.001) layers.splice(i, 1);
+    const { layer, pose } = this;
+    if (!layer) return;
+    const { seconds: length } = layer.clip;
+    if (this.starting) {
+      this.starting = false;
+      // Un geste posé à son premier instant y attend souvent : une parade, avant le choc.
+      pose.depart(layer.clip, layer.seconds, layer.manual && layer.seconds === 0 ? 0 : layer.speed, this.lastMs);
     }
+    if (!layer.manual) layer.seconds += (dtMs / 1000) * layer.speed;
     pose.clear();
-    for (const layer of layers) {
-      const { seconds: length } = layer.clip;
-      if (!layer.manual) layer.seconds += (dtMs / 1000) * layer.speed;
-      pose.add(layer.clip, layer.loop && length > 0 ? layer.seconds % length : layer.seconds, layer.weight);
+    pose.add(layer.clip, layer.loop && length > 0 ? layer.seconds % length : layer.seconds, 1);
+    if (this.sinceMs < this.lastMs) {
+      this.sinceMs += dtMs;
+      pose.carry(this.sinceMs, this.lastMs);
     }
     pose.apply();
+    pose.remember(dtMs);
   }
 }
 

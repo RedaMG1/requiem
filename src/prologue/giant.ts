@@ -8,6 +8,7 @@ import type { Torso } from '../scene/choreography';
 import { createCostume, CROWN } from '../scene/costume';
 import { ACTORS } from '../scene/engine';
 import { createKit, loadSkins } from '../scene/materials';
+import type { Edge } from '../scene/trails';
 import { createWeapon } from '../scene/weapons';
 import { reachFor } from './reach';
 
@@ -19,6 +20,8 @@ export interface Giant {
   readonly chest: TransformNode;
   readonly leftHand: TransformNode;
   readonly rightHand: TransformNode;
+  /** Le tranchant de sa lame. */
+  readonly edge: Edge;
   /** Pointe de sa lame, dans le repère du monde. */
   readonly tip: () => Vector3;
   readonly meshes: readonly AbstractMesh[];
@@ -30,6 +33,8 @@ export interface Giant {
   /** Tend ce bras vers un point. `amount` : de 0 à 1. */
   reach(side: 'left' | 'right', target: Vector3, amount: number): void;
   crack(amount: number): void;
+  /** Un choc : sa robe part de ce côté, puis revient. */
+  shove(x: number, z: number): void;
   look(at: Vector3 | null): void;
   arm(on: boolean): void;
   setEnabled(on: boolean): void;
@@ -66,6 +71,7 @@ export async function createGiant(scene: Scene): Promise<Giant> {
     chest: actor.chest,
     leftHand,
     rightHand: actor.hand,
+    edge: weapon,
     tip() {
       weapon.node.computeWorldMatrix(true);
       return Vector3.TransformCoordinatesToRef(weapon.tip, weapon.node.getWorldMatrix(), tip);
@@ -86,6 +92,7 @@ export async function createGiant(scene: Scene): Promise<Giant> {
       arms[side].amount = amount;
     },
     crack: amount => costume.setCracks(amount),
+    shove: (x, z) => costume.shove?.(x, z),
     look(at) {
       watched = at;
     },

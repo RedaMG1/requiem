@@ -3,7 +3,7 @@ import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { Scene } from '@babylonjs/core/scene';
 import type { ActorId } from '../core/types';
 
-export type Shot = 'title' | 'introFar' | 'introNear' | 'heroMenu' | 'heroAttack' | 'finisher' | 'draw' | 'lunge' | 'charge' | 'bossTurn' | 'counter' | 'together' | 'ultimate' | 'impact' | 'broken' | 'enrage' | 'requiem' | 'endFar' | 'end';
+export type Shot = 'title' | 'introFar' | 'introNear' | 'heroMenu' | 'heroAttack' | 'finisher' | 'draw' | 'lunge' | 'charge' | 'bossTurn' | 'bossHigh' | 'counter' | 'together' | 'ultimate' | 'impact' | 'broken' | 'enrage' | 'requiem' | 'endFar' | 'end';
 
 export interface CameraRig {
   readonly camera: TargetCamera;
@@ -53,6 +53,8 @@ const SHOTS: Record<Shot, (at: Vector3, boss: Vector3) => Pose> = {
   // Bélier : il fonce vers nous.
   charge: (at, boss) => ({ from: v(at.x * 0.1 - 0.2, 0.95, boss.z + 3.5), to: at.add(v(-0.5, 1.7, 0)), fov: 0.9 }),
   bossTurn: at => ({ from: v(at.x * 0.55 + 0.9, 2.6, at.z + 6.9), to: v(at.x * 0.68 - 0.1, 3.05, -1.2), fov: 0.88 }),
+  // Il lève sa lame au ciel : plus bas, et tourné vers le haut, pour la suivre là-haut sans perdre celui qu'il vise.
+  bossHigh: at => ({ from: v(at.x * 0.55 + 0.9, 1.95, at.z + 7.1), to: v(at.x * 0.68 - 0.1, 3.95, -1.2), fov: 1.0 }),
   // Contre : au ras du sol, derrière l'épaule du héros, du côté où aucun allié ne cache la vue.
   counter: (_, boss) => {
     const side = boss.x > 1 ? -1 : 1;
@@ -70,7 +72,8 @@ const SHOTS: Record<Shot, (at: Vector3, boss: Vector3) => Pose> = {
         : { from: v(6.0, 1.9, boss.z + 6.4), to: v(0.2, 2.6, boss.z + 2.0), fov: 0.98 },
   impact: (_, boss) => ({ from: v(4.5, 1.2, boss.z + 8.6), to: v(0.4, 2.9, boss.z + 2.0), fov: 1.02 }),
   requiem: () => ({ from: v(1.5, 2.3, 11.2), to: v(0, 4.1, -4), fov: 0.95 }),
-  broken: (_, boss) => ({ from: boss.add(v(2.5, 1.4, 6.4)), to: boss.add(v(0, 3.0, 0.2)), fov: 0.82 }),
+  // Il est à genoux, accroché à son épée : assez loin pour voir l'homme, la lame et la pierre.
+  broken: (_, boss) => ({ from: boss.add(v(2.35, 1.35, 6.8)), to: boss.add(v(0, 3.05, 0.4)), fov: 0.94 }),
   // Entre la mage et la duelliste : le boss à terre, sous la lumière de la rosace.
   endFar: () => ({ from: v(-1.9, 1.5, 11.8), to: v(-0.3, 4.2, -6), fov: 0.9 }),
   end: () => ({ from: v(-1.9, 2.3, 10.2), to: v(-0.3, 3.1, -6), fov: 0.84 }),

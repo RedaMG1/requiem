@@ -36,6 +36,8 @@ interface View {
   /** Décalage de ce qu'il regarde, vu de lui, en unités. `null` : droit devant. */
   look?: [number, number, number] | null;
   light?: 'mood' | 'flat' | 'cold';
+  /** Fond rouge vif : le moindre trou se voit. */
+  bright?: boolean;
 }
 
 const canvas = document.querySelector('canvas')!;
@@ -101,8 +103,10 @@ const step = (ms: number) => {
   }
 };
 
-function show({ who = 'trio', shot = 'full', yaw = 0, pitch = 0, clip = 'Idle', seconds = 0.3, face = 'calm', held = null, sleep = false, talk, blink, look = [0, 0, 6], light = 'mood' }: View): { draws: number; triangles: number } {
+function show({ who = 'trio', shot = 'full', yaw = 0, pitch = 0, clip = 'Idle', seconds = 0.3, face = 'calm', held = null, sleep = false, talk, blink, look = [0, 0, 6], light = 'mood', bright = false }: View): { draws: number; triangles: number } {
   setLight(light);
+  scene.clearColor.set(bright ? 1 : 0.008, bright ? 0.1 : 0.011, bright ? 0.1 : 0.022, 1);
+  floor.setEnabled(!bright);
   for (const id of IDS) {
     const human = people[id];
     const shown = who === 'trio' || who === id;
@@ -123,11 +127,11 @@ function show({ who = 'trio', shot = 'full', yaw = 0, pitch = 0, clip = 'Idle', 
     people[id].look(eyes.getAbsolutePosition().add(new Vector3(...look)));
   }
   step(2400);
-  if (blink !== undefined || talk !== undefined) for (const id of IDS) {
+  if (!sleep) for (const id of IDS) {
     const manager = people[id].meshes.find(m => m.name === 'Tête')!.morphTargetManager!;
     for (let i = 0; i < manager.numTargets; i++) {
       const target = manager.getTarget(i);
-      if (target.name === 'blink' && blink !== undefined) target.influence = blink;
+      if (target.name === 'blink') target.influence = blink ?? 0;
       if (target.name === 'talk' && talk !== undefined) target.influence = talk;
     }
   }

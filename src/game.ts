@@ -12,6 +12,7 @@ import { createHaptics } from './input/haptics';
 import { createInput, type Device, type GameAction, type Shortcut } from './input/input';
 import { createLayout } from './input/layout';
 import { createAudio, type Audio } from './audio/audio';
+import { BOSS_CLIPS } from './scene/bossMoves';
 import type { Shot } from './scene/camera';
 import { CANDLE_COUNT } from './scene/candles';
 import { createDirector, type Director } from './scene/director';
@@ -256,7 +257,7 @@ export async function createGame(canvas: HTMLCanvasElement, host?: Host): Promis
       feedback,
       menu: createMenu(combat),
       director: createDirector(rig, combat, () => options.reduced),
-      spectacle: createSpectacle({ combat, effects, audio, tempo, reduced: () => options.reduced, camera: rig.camera, haptics }),
+      spectacle: createSpectacle({ combat, effects, audio, tempo, reduced: () => options.reduced, camera: rig.camera, haptics, ...(host?.lead && { lead: host.lead }) }),
       advance: bot ? createAutoplay(combat, bot, seed) : dt => combat.advance(dt),
       menuAt: -Infinity,
       bossTurns: 0,
@@ -324,14 +325,14 @@ export async function createGame(canvas: HTMLCanvasElement, host?: Host): Promis
     rig.candles.setLit(CANDLE_COUNT);
     rig.camera.cut('introFar', 'boss');
     rig.camera.blend('introNear', 'boss', INTRO_MS);
-    rig.actors.boss.play('Taunt_Longer', { fadeMs: 0, speed: 0.92 });
+    rig.actors.boss.play(BOSS_CLIPS.rage, { fadeMs: 0, speed: 0.92 });
     audio.play('ultimate', { volume: 0.55, rate: 0.84 });
     setPhase('intro');
   };
   const start = () => begin(null);
   const endIntro = () => {
     if (phase !== 'intro') return;
-    rig.actors.boss.play('Idle_Combat', { loop: true, fadeMs: 350 });
+    rig.actors.boss.play(BOSS_CLIPS.idle, { loop: true, fadeMs: 350 });
     rig.camera.blend('heroMenu', 'duelist', 1100);
     // Passer l'ouverture par plusieurs appuis ne doit pas lancer une attaque.
     session.menuAt = session.combat.now + TURN_GRACE_MS;

@@ -6,23 +6,24 @@ import { DAY } from '../script';
 import { portrait, profile, shoulder, spot } from '../shots';
 import { ahead, type Stage } from '../stage';
 
-/** Les coups de bâton de la petite. Chaque `contact` est l'instant du geste où le bâton est le plus loin devant elle. */
-export const CHOP: Move = { clip: '1H_Melee_Attack_Chop', contact: 0.46, follow: 0.18, lean: 0.12 };
-export const CUT: Move = { clip: '1H_Melee_Attack_Slice_Diagonal', contact: 0.4, follow: 0.2, lean: 0.1 };
-export const POKE: Move = { clip: '1H_Melee_Attack_Stab', contact: 0.42, follow: 0.16, lean: 0.16 };
-export const LOW: Move = { clip: '2H_Melee_Attack_Spin', contact: 0.74, follow: 0.24, lean: 0.42 };
+/** Les coups de bâton de la petite, forgés d'un seul tenant par `scripts/gestes`. `contact` : l'instant où le bâton passe devant elle. */
+export const CHOP: Move = { clip: 'CoupHaut', contact: 0.62, whole: true };
+export const CUT: Move = { clip: 'CoupTravers', contact: 0.6, whole: true };
+export const POKE: Move = { clip: 'CoupPointe', contact: 0.6, whole: true };
+export const LOW: Move = { clip: 'CoupBas', contact: 0.9, whole: true };
 
 const STICKS = ['p-stick1', 'p-stick2', 'p-stick3'] as const;
-const strike = (move: Move, at: number, accepts: readonly DefenseKind[]): Assault => ({ blows: [{ move, at, accepts }], reach: 2.05, clash: STICKS, whip: 'p-whip', dust: 'wood' });
+/** `reach` : assez loin pour que les bâtons se croisent entre eux, et non dans son frère. */
+const strike = (move: Move, at: number, accepts: readonly DefenseKind[], reach = 2.35): Assault => ({ blows: [{ move, at, accepts }], reach, clash: STICKS, whip: 'p-whip', dust: 'wood' });
 
 /** On apprend un geste à la fois, puis les trois ensemble. */
 const LESSONS: readonly { key: DefenseKind; text: string; assault: Assault; times: number }[] = [
   { key: 'parry', text: 'Parer, quand le cercle se referme', assault: strike(CHOP, 1150, ['parry']), times: 2 },
   { key: 'dodge', text: 'Esquiver', assault: strike(POKE, 1150, ['dodge']), times: 1 },
-  { key: 'jump', text: 'Sauter', assault: strike(LOW, 1250, ['jump']), times: 1 },
+  { key: 'jump', text: 'Sauter', assault: strike(LOW, 1250, ['jump'], 1.95), times: 1 },
 ];
 const ALL: Assault = {
-  reach: 2.05, clash: STICKS, whip: 'p-whip', dust: 'wood',
+  reach: 2.2, clash: STICKS, whip: 'p-whip', dust: 'wood',
   blows: [{ move: CUT, at: 950, accepts: ['parry', 'dodge'] }, { move: CHOP, at: 1650, accepts: ['parry', 'dodge'] }, { move: LOW, at: 2750, accepts: ['jump'] }],
 };
 /** Au-delà, elle passe à la suite : on n'est jamais bloqué ici. */
@@ -32,13 +33,13 @@ export async function day(stage: Stage): Promise<void> {
   const { cast: { brother, sister }, ui, sound, lens, duel, flow } = stage;
   stage.set({ mood: 'day', people: ['brother', 'sister'] });
   stage.place('brother', 'lessonBrother', 'Garde');
-  stage.place('sister', 'lessonSister', 'Idle');
+  stage.place('sister', 'lessonSister', 'Attente');
   for (const one of [brother, sister]) one.give('stick');
   sister.feel('smile', 0);
   brother.look(sister.eyes.getAbsolutePosition());
   sister.look(brother.eyes.getAbsolutePosition());
   const his = stage.corner('brother', stage.mark('lessonBrother').position, 'Garde');
-  const hers = stage.corner('sister', stage.mark('lessonSister').position, 'Idle');
+  const hers = stage.corner('sister', stage.mark('lessonSister').position, 'Attente');
   const wide = duelFrame(stage);
 
   // Dans le noir : deux bâtons.
@@ -86,7 +87,7 @@ export async function day(stage: Stage): Promise<void> {
   ui.setCinema(true);
   sound.loop('p-day', 0.32, 1400);
   sound.loop('p-panting', 0.7, 300);
-  brother.play('Idle', { loop: true, fadeMs: 380 });
+  for (const one of [brother, sister]) one.play('Idle', { loop: true, fadeMs: 380 });
   void stage.turn('brother', spot(sister.root), 300);
   const [why, protect, tall, nobody] = DAY.after;
   lens.cut(shoulder(sister, brother, { side: -0.6, back: 1.3, up: 0.1 }), 0.03);
@@ -128,12 +129,12 @@ export async function day(stage: Stage): Promise<void> {
   await stage.wait(1600);
 }
 
-/** De côté et un peu derrière lui : on voit venir chaque geste de la petite, et la ville au loin. */
+/** De trois quarts derrière lui : on voit venir chaque geste de la petite, les deux bâtons se croiser, et la ville au loin. */
 function duelFrame(stage: Stage) {
   const { cast: { brother, sister } } = stage;
   const a = spot(brother.root), b = spot(sister.root);
   const way = b.subtract(a).normalize();
   const right = new Vector3(-way.z, 0, way.x);
   const { fov } = profile(brother, sister);
-  return { eye: a.subtract(way.scale(2.5)).addInPlace(right.scale(1.75)).addInPlaceFromFloats(0, 2.35, 0), at: Vector3.Lerp(a, b, 0.55).addInPlaceFromFloats(0, 1.42, 0), fov: fov * 1.08 };
+  return { eye: a.subtract(way.scale(2.35)).addInPlace(right.scale(2.25)).addInPlaceFromFloats(0, 2.2, 0), at: Vector3.Lerp(a, b, 0.55).addInPlace(right.scale(0.45)).addInPlaceFromFloats(0, 1.4, 0), fov: fov * 1.1 };
 }

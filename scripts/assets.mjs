@@ -43,9 +43,8 @@ const CHARACTERS = [
   {
     out: 'boss', pack: 'skel', file: 'Skeleton_Warrior',
     hands: { size: 1.12, length: 1.2, right: 'grip', left: 'open', plain: [0.42, 0.34, 0.26], trim: [0.3, 0.2, 0.1] },
-    clips: ['Idle_Combat', '2H_Melee_Attack_Slice', '1H_Melee_Attack_Slice_Diagonal', '1H_Melee_Attack_Slice_Horizontal', '2H_Melee_Attack_Chop',
-      '1H_Melee_Attack_Jump_Chop', '2H_Melee_Attack_Spin', '2H_Melee_Attack_Stab', 'Throw', 'Unarmed_Melee_Attack_Punch_A', 'Taunt_Longer',
-      'Death_C_Skeletons', 'Hit_A', 'Hit_B', 'Sit_Floor_Down', 'Sit_Floor_StandUp'],
+    // Tous ses gestes sont forgés, à la fin, par `scripts/gestes/greffe.mjs`.
+    clips: [],
   },
 ];
 const HEAD_SCALE = 0.8;
@@ -149,6 +148,7 @@ for (const [name, pack] of PROPS) {
   await save(await io.read(file), name);
 }
 if (!given) rmSync(source, { recursive: true, force: true });
+execFileSync('node', ['scripts/gestes/greffe.mjs', 'boss'], { stdio: 'inherit' });
 
 const files = readdirSync(OUT).map(f => [f, statSync(join(OUT, f)).size]);
 for (const [f, size] of files) console.log(`${(size / 1024).toFixed(0).padStart(6)} Ko  ${f}`);

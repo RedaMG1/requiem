@@ -1,5 +1,3 @@
-import { Material } from '@babylonjs/core/Materials/material';
-import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
@@ -7,8 +5,10 @@ import type { MorphTarget } from '@babylonjs/core/Morph/morphTarget';
 import type { Scene } from '@babylonjs/core/scene';
 import { createRng } from '../core/rng';
 import { loadModel } from '../scene/actor';
+import { dressHuman } from '../scene/flesh';
 import { bakeClips, ClipPlayer, lookWith, Pose, twistBone } from '../scene/pose';
 import type { Expression, Held, Human, HumanId } from './types';
+import type { Edge } from '../scene/trails';
 
 const degrees = (value: number) => (value * Math.PI) / 180;
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
@@ -34,30 +34,12 @@ const BLINK = { close: 70, hold: 35, open: 130 };
 const SLEEP_MS = 420;
 const TALK = { syllableMs: 175, onMs: 45, offMs: 110 };
 
+/** Du milieu de l'arme à sa pointe. Le modèle la garde droite, pointe en haut. */
+const EDGES = { sword: [-0.35, 0.19, -0.08], stick: [-0.5, 0.03, -0.05] } as const;
 const PROPS: Record<Exclude<Held, null>, string> = { sword: 'Épée', broken: 'Épée brisée', stick: 'Bâton' };
 const BREATH: Record<HumanId, { ms: number; phase: number }> = {
   brother: { ms: 4200, phase: 0 }, sister: { ms: 3300, phase: 2.1 }, mother: { ms: 4700, phase: 4 },
 };
-
-/** Règle les matières pour les lumières du jeu. */
-export function dress(meshes: readonly AbstractMesh[]): void {
-  const seen = new Set<Material>();
-  for (const mesh of meshes) {
-    // Le rouge des points dit combien le tissu peut se balancer : ce n'est pas une couleur à montrer.
-    if (mesh.name !== 'Cheveux') mesh.useVertexColors = false;
-    const { material } = mesh;
-    if (!(material instanceof PBRMaterial) || seen.has(material)) continue;
-    seen.add(material);
-    material.maxSimultaneousLights = 6;
-    if (mesh.name === 'Cheveux') {
-      // Les mèches gardent la lumière du volume qu'elles couvrent, vues des deux côtés.
-      material.backFaceCulling = false;
-      material.twoSidedLighting = false;
-      // Un cheveu renvoie peu : son reflet est peint, étiré le long des brins.
-      material.metallicF0Factor = 0.22;
-    }
-  }
-}
 
 export async function createHuman(scene: Scene, id: HumanId): Promise<Human> {
   const body = await loadModel(scene, id);
@@ -78,7 +60,7 @@ export async function createHuman(scene: Scene, id: HumanId): Promise<Human> {
   Vector3.CenterToRef(sockets[0].position, sockets[1].position, eyes.position);
 
   const drawn = body.meshes.filter(mesh => mesh.getTotalVertices() > 0);
-  dress(drawn);
+  dressHuman(drawn);
   const props = new Map<Held, AbstractMesh>();
   for (const [held, name] of Object.entries(PROPS) as [Exclude<Held, null>, string][]) {
     const mesh = drawn.find(m => m.name === name);
@@ -86,6 +68,9 @@ export async function createHuman(scene: Scene, id: HumanId): Promise<Human> {
     mesh.setEnabled(false);
     props.set(held, mesh);
   }
+  const armed = props.get('sword') ?? props.get('stick') ?? null;
+  const [low, high, depth] = EDGES[props.has('sword') ? 'sword' : 'stick'];
+  const edge: Edge = { node: armed ?? find('handslot.r'), base: new Vector3(-0.01, low, depth), tip: new Vector3(-0.01, high, depth) };
 
   const morphs = new Map<string, MorphTarget>();
   const manager = drawn.find(mesh => mesh.name === 'Tête')?.morphTargetManager;
@@ -199,6 +184,7 @@ export async function createHuman(scene: Scene, id: HumanId): Promise<Human> {
     head: skull,
     eyes,
     chest,
+    edge,
     rightHand: find('handslot.r'),
     leftHand: find('handslot.l'),
     meshes: drawn,

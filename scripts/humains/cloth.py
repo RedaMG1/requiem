@@ -80,7 +80,9 @@ class Grid:
         else:
             du = np.gradient(p, axis=1)
         dv = np.gradient(p, axis=0)
-        n = unit(np.cross(du, dv))
+        # Là où des tours se touchent, la pente n'est plus définie : elle vient alors des voisins.
+        raw = np.cross(du, dv)
+        n = unit(raw + ndimage.gaussian_filter1d(raw, 1.2, axis=0, mode='nearest') * 0.15)
         centre = p.mean(axis=1, keepdims=True)
         return n if ((p - centre) * n).sum() > 0 else -n
 
@@ -185,7 +187,7 @@ def path(points, count, frame_from=None):
     return fine, d, s[-1]
 
 
-def skirt_weights(body, p, waist, soft_side, shin=0.75, thigh=0.94):
+def skirt_weights(body, p, waist, soft_side, shin=0.75, thigh=0.94, behind=None):
     """Jupe : tenue au bassin en haut, puis à chaque cuisse, puis en partie au mollet. Entre les jambes, un mélange."""
     out = np.zeros((len(p), len(ORDER)))
     hip = body.bone('upperleg.l')[1]
@@ -195,6 +197,10 @@ def skirt_weights(body, p, waist, soft_side, shin=0.75, thigh=0.94):
     left = left * left * (3 - 2 * left)
     span = hip - knee
     t = np.clip((waist - y) / (waist - (hip - span * 0.42)), 0, 1)
+    if behind is not None:
+        # Un cuir raide tombe droit derrière, même quand les genoux plient.
+        z = np.clip((p[:, 2] - body.bone('hips')[2]) / (9 * body.cm) + 0.45, 0, 1)
+        thigh = behind + (thigh - behind) * z * z * (3 - 2 * z)
     leg = thigh * t * t * (3 - 2 * t)
     k = np.clip((knee + span * 0.16 - y) / (span * 0.42), 0, 1)
     low = shin * k * k * (3 - 2 * k)

@@ -5,10 +5,10 @@ from geo import turn, unit
 
 D = np.pi / 180
 # Par doigt : flexion des trois phalanges, puis écart sur le côté. En degrés. Le pouce est réglé à part.
-FIST = {2: (62, 84, 42, 2), 3: (68, 88, 44, 0), 4: (72, 88, 44, -2), 5: (76, 84, 42, -5)}
+FIST = {2: (66, 98, 52, 1), 3: (72, 100, 54, 0), 4: (76, 100, 54, -1), 5: (80, 96, 52, -2)}
 SOFT = {2: (12, 20, 10, 1), 3: (20, 26, 14, 0), 4: (25, 30, 16, -1), 5: (28, 32, 18, -3)}
 # Pouce : ramené devant la paume, rapproché de l'index, puis flexion des deux dernières phalanges.
-THUMB = {'fist': (34, 18, 30, 42), 'soft': (8, 8, 12, 14)}
+THUMB = {'fist': (52, 22, 34, 50), 'soft': (8, 8, 12, 14)}
 
 
 def palm_axes(base, v, S):

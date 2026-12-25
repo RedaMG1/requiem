@@ -8,6 +8,7 @@ import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
 import { readFile } from '../files';
+import { dressHuman } from './flesh';
 import type { ArmBones } from './garment';
 import { easeGaze, gazeTo } from './gaze';
 import { bakeClips, ClipPlayer, lookWith, Pose, twistBone } from './pose';
@@ -59,6 +60,8 @@ export interface ActorDef {
   tint?: Color3;
   /** Rehausse le corps : la robe cache la différence, la silhouette s'allonge. */
   lift: number;
+  /** Ses gestes sont forgés à ses mesures (`scripts/gestes`) : ils disent eux-mêmes jusqu'où il plie ou tombe. */
+  forged?: boolean;
   /** Allonge les bras. */
   reach: number;
   /** Épaisseur des bras et des mains. */
@@ -67,8 +70,6 @@ export interface ActorDef {
   breath: number;
   /** Le modèle est complet : corps, habits, matières et arme, sous ce nom. Rien d'autre ne l'habille. */
   held?: string;
-  /** Règle les matières d'un modèle complet, avant sa teinte. */
-  dress?: (meshes: readonly AbstractMesh[]) => void;
   /** Incline l'arme dans la main, en radians. */
   weaponTilt?: number;
 }
@@ -139,11 +140,11 @@ export async function createActor(scene: Scene, def: ActorDef, made: Weapon | nu
   const chest = find('chest');
   for (const name of ['lowerarm.l', 'lowerarm.r', 'wrist.l', 'wrist.r']) find(name).position.scaleInPlace(def.reach);
   for (const name of ['upperarm.l', 'upperarm.r']) find(name).scaling.setAll(def.armScale);
-  def.dress?.(body.meshes.filter(mesh => mesh.getTotalVertices() > 0));
   if (gloves) {
     // Les mains reprennent une matière commune : leur couleur est déjà portée par leurs sommets.
     for (const mesh of body.meshes) if (mesh.getTotalVertices() > 0) mesh.material = gloves;
   } else if (def.tint) setSurface(body.meshes, def.tint);
+  dressHuman(body.meshes);
   const weapon = made ?? heldWeapon(scene, find(def.held!) as AbstractMesh, hand);
   if (made) {
     made.node.parent = hand;
@@ -195,10 +196,13 @@ export async function createActor(scene: Scene, def: ActorDef, made: Weapon | nu
       twistBone(spine, view.twist * 0.5, view.arch * 0.45);
       twistBone(chest, followTwist * 0.5, followArch * 0.55);
       twistBone(skull, (view.twist + followTwist) * -0.35, (view.arch + followArch) * -0.3);
+      if (def.forged) posture.position.y = def.lift * (1 - view.crouch * CROUCH_DEPTH);
+      else {
       // Debout, le corps est rehaussé. À terre, il redescend au sol.
       const height = Vector3.Distance(chest.getAbsolutePosition(), posture.getAbsolutePosition()) / root.scaling.y;
       const standing = Math.min(1, Math.max(0, (chest.getAbsolutePosition().y / root.scaling.y - posture.position.y - LYING) / (UPRIGHT - LYING)));
       posture.position.y = def.lift * standing * Math.min(1, height / UPRIGHT) * (1 - view.crouch * CROUCH_DEPTH);
+      }
       if (watched) {
         skull.computeWorldMatrix(true).invertToRef(toHead);
         Vector3.TransformCoordinatesToRef(watched, toHead, seen);

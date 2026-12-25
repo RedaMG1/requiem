@@ -1,4 +1,5 @@
 import type { HeroId } from '../core/types';
+import { wholeSecond } from './bossMoves';
 import { clipTimeAt, coilAt } from './clipSync';
 import type { Shot } from './camera';
 
@@ -10,8 +11,8 @@ export interface Move {
   follow?: number;
   /** Inclinaison du corps vers l'avant à l'impact, en radians. */
   lean?: number;
-  /** Joué à l'envers à partir de cet instant : la lame revient par où elle est passée. */
-  from?: number;
+  /** Forgé d'un seul tenant : il porte déjà son élan et sa tenue, et se joue à sa vitesse. */
+  whole?: boolean;
   /** Torsion du buste, en radians. Positive, il se déroule vers sa gauche ; négative, vers sa droite. */
   coil?: number;
   /** Buste qui se cambre en s'armant, puis se ferme sur le coup, en radians. */
@@ -95,10 +96,9 @@ export function track(t: number, keys: Keys | undefined): number {
 const FOLLOW_SEC = 0.4;
 
 /** Instant du geste à montrer, `elapsed` ms après son départ, pour toucher à `impact`. `rebound` : recul d'une lame parée, en secondes. */
-export function clipSecond({ contact, follow = FOLLOW_SEC, from }: Move, elapsed: number, impact: number, rebound = 0): number {
-  const length = from === undefined ? contact : from - contact;
-  const seconds = Math.max(0, clipTimeAt(elapsed, impact, length, undefined, follow) - rebound);
-  return from === undefined ? seconds : Math.max(0, from - seconds);
+export function clipSecond({ contact, follow = FOLLOW_SEC, whole }: Move, elapsed: number, impact: number, rebound = 0): number {
+  const seconds = whole ? wholeSecond(elapsed, [impact], { contacts: [contact] }) : clipTimeAt(elapsed, impact, contact, undefined, follow);
+  return Math.max(0, seconds - rebound);
 }
 
 export interface Torso { twist: number; arch: number }
@@ -129,10 +129,6 @@ export function actAt(t: number, acts: readonly Act[]): { clip: string; seconds:
 
 // Chaque `contact` est mesuré sur la lame : `tests/moves.test.ts` vérifie qu'elle est bien sur la cible à cet instant.
 
-/** De haut en bas, de sa gauche vers sa droite. */
-export const DIAGONAL: Move = { clip: '1H_Melee_Attack_Slice_Diagonal', contact: 0.4, lean: 0.24, coil: -0.5, whip: 0.16 };
-/** Le retour : de sa droite vers sa gauche, à partir de là où une première entaille l'a laissée. */
-export const BACK_ACROSS: Move = { clip: '1H_Melee_Attack_Slice_Horizontal', from: 0.44, contact: 0.27, follow: 0.09, lean: 0.2, coil: 0.55, whip: 0.08 };
 export const CHOP: Move = { clip: '2H_Melee_Attack_Chop', contact: 0.83, lean: 0.3, coil: -0.35, whip: 0.32, wind: 340 };
 export const SWEEP: Move = { clip: '2H_Melee_Attack_Slice', contact: 0.43, lean: 0.26, coil: -0.55, whip: 0.1, wind: 320 };
 const SHOVE: Move = { clip: 'Block_Attack', contact: 0.33, follow: 0.2, coil: 0.3, whip: 0.2 };
@@ -344,3 +340,11 @@ const STRIKES: Record<HeroId, { attack: Scene; skill: Scene; counter: Scene }> =
 export const strikeOf = (id: HeroId, type: 'attack' | 'skill', impacts: readonly number[], end: number): Choreography => STRIKES[id][type](impacts, end);
 export const counterOf = (id: HeroId, impacts: readonly number[], end: number): Choreography => STRIKES[id].counter(impacts, end);
 export const counterTogether = together;
+
+/** Ce qui manque à une lame brisée pour toucher, en mètres : il frappe d’un peu plus près, et ses bras tendus font le reste. */
+export const SHORT_BLADE = 0.15;
+const softer = (keys: Keys | undefined, part: number): Keys => (keys ?? []).map(([at, value, curve]) => [at, value * part, curve] as const);
+/** La mise en scène de la Duelliste, pour le frère : ni pirouette ni grand bond. Il court, il tombe sur sa cible, et recule comme il peut. */
+export const roughly = ({ turn: _, ...scene }: Choreography): Choreography => ({
+  ...scene, range: scene.range - SHORT_BLADE, side: softer(scene.side, 0.6), high: softer(scene.high, 0.45),
+});
