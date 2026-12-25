@@ -28,23 +28,23 @@ export function fractal(seed: number, columns: number, rows: number, octaves = 4
 /** Crêtes fines là où le bruit passe par son milieu : plis, rayures, veines. */
 export const ridge = (value: number, sharpness = 1) => (1 - Math.abs(value * 2 - 1)) ** sharpness;
 
-/** Distances au premier et au deuxième point les plus proches, dans des cases tirées au sort. Sert aux craquelures. */
-export function cells(seed: number, size: number): (x: number, y: number) => [near: number, second: number] {
+/** Distances au premier et au deuxième point les plus proches, et numéro du premier entre 0 et 1. Sert aux craquelures et aux pierres. */
+export function cells(seed: number, size: number): (x: number, y: number) => [near: number, second: number, id: number] {
   const rng = createRng(seed);
   const points = Float32Array.from({ length: size * size * 2 }, () => rng.next());
   return (x, y) => {
     const u = x * size, v = y * size;
     const i = Math.floor(u), j = Math.floor(v);
-    let near = 9, second = 9;
+    let near = 9, second = 9, id = 0;
     for (let dj = -1; dj <= 1; dj++) {
       for (let di = -1; di <= 1; di++) {
         const k = (wrap(j + dj, size) * size + wrap(i + di, size)) * 2;
         const d = Math.hypot(i + di + points[k]! - u, j + dj + points[k + 1]! - v);
-        if (d < near) [near, second] = [d, near];
+        if (d < near) [near, second, id] = [d, near, (points[k]! * 7.13) % 1];
         else if (d < second) second = d;
       }
     }
-    return [near, second];
+    return [near, second, id];
   };
 }
 

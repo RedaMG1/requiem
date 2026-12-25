@@ -31,9 +31,9 @@ async function until(ready: () => boolean, patienceMs: number, what: string): Pr
  * Photographie la nef une fois au chargement, pour que le métal, la cire et la porcelaine
  * la reflètent. Aucun coût ensuite, à part une lecture d'image par point éclairé.
  */
-export async function captureSurroundings(scene: Scene, meshes: readonly AbstractMesh[]): Promise<void> {
+export async function captureSurroundings(scene: Scene, meshes: readonly AbstractMesh[], at = new Vector3(0, 2.6, 0.5)): Promise<void> {
   const probe = new ReflectionProbe('surroundings', 128, scene, true, true, true);
-  probe.position = new Vector3(0, 2.6, 0.5);
+  probe.position = at;
   probe.renderList!.push(...meshes);
   probe.refreshRate = RenderTargetTexture.REFRESHRATE_RENDER_ONCE;
   // Seulement ce que l'appareil photographie : attendre toute la scène préparerait des programmes jamais utilisés.
