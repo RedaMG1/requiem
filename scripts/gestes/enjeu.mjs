@@ -1,7 +1,7 @@
 // Photographie les gestes dans le vrai jeu, à des instants choisis, sans jouer les images entre deux.
 // Usage : node scripts/gestes/enjeu.mjs <dossier> '<{"nom": {...}}>' [port]
 //   combat   : {"page": "index.html?actor=boss&open=chain", "times": [ms de combat], "press": [["parry", ms]], "command": "attack"}
-//   prologue : {"page": "map.html?scene=night", "from": "fight", "times": [...]}. Les instants se comptent depuis `skip` ms d'histoire ; `act` : appuis pour avancer.
+//   prologue : {"page": "map.html?scene=night", "times": [...]}. Les instants se comptent en temps du jeu depuis le début de la scène ; `act` : appuis pour avancer.
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium } from '@playwright/test';
@@ -33,14 +33,16 @@ try {
         const canvas = engine.getRenderingCanvas();
         const all = [];
         let real = performance.now() + 100, told = 0;
-        const presses = press.map(([kind, at]) => ({ kind, at }));
+        const presses = press.map(([kind, at]) => ({ kind, at })), nudges = act.map(at => ({ at }));
+        const start = stage.clock.now;
         for (const time of times) {
           while (told < time) {
             real += step;
-            told += step;
             for (const p of presses) if (!p.done && told >= p.at) { p.done = true; stage.duel.press(p.kind, stage.clock.now); }
-            if (act.some(at => told - step < at && told >= at)) stage.nudge();
+            for (const p of nudges) if (!p.done && told >= p.at) { p.done = true; stage.nudge(); }
             prologue.frame(real);
+            // Le temps de l'histoire : un ralenti ne le fausse pas.
+            told = stage.clock.now - start;
             for (let i = 0; i < 6; i++) await Promise.resolve();
           }
           render();

@@ -427,6 +427,8 @@ export function createDirector(rig: SceneRig, combat: Combat, reduced: () => boo
     return torso;
   };
 
+  /** Sa robe et ses manches prennent le choc avec lui, dans le sens de la lame. */
+  const ruffle = (power: number, side = 0) => rig.costumes.boss.shove?.(side * 5 * power, -6 * power);
   /** Coup au milieu d'une série : il encaisse sur place, et reste à portée du suivant. */
   const flinch = (amount: number, push: number, side: number) => {
     const from = actor('boss').root.position.clone();
@@ -478,7 +480,10 @@ export function createDirector(rig: SceneRig, combat: Combat, reduced: () => boo
       }
       case 'hitResolved': {
         if (event.result.outcome === 'parried') {
-          if (volley) volley.parriedAt = now();
+          if (volley && volley.parriedAt !== now()) {
+            volley.parriedAt = now();
+            ruffle(0.7);
+          }
           if (event.hero === 'duelist') parry(true);
         }
         if (event.damage === 0) return;
@@ -519,6 +524,7 @@ export function createDirector(rig: SceneRig, combat: Combat, reduced: () => boo
       }
       case 'bossDamaged':
         if (combat.state.boss.hp === 0) return;
+        ruffle(Math.min(1, 0.35 + event.amount / 260), sideOf(event.by));
         if (event.last || kneeling('boss')) return stagger(event.amount, event.counter, sideOf(event.by));
         return flinch(event.amount, event.by === 'colossus' && lastCommand === 'skill' && !event.counter ? RAM_PUSH : 0, sideOf(event.by));
       case 'enrage':

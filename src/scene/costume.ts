@@ -24,6 +24,8 @@ export interface Costume {
   /** Fissures du masque, de 0 à 1. Sans effet sur les héros. */
   setCracks(amount: number): void;
   update(dtMs: number, nowMs: number): void;
+  /** Un choc : l'étoffe part de ce côté, puis revient. Rien pour un modèle déjà habillé. */
+  shove?(x: number, z: number): void;
   /** Change le Veilleur en veilleur errant : robe noire, et une lanterne de fer à la place de la tête. */
   hood?(on: boolean): void;
 }
@@ -186,6 +188,7 @@ export function createCostume(scene: Scene, id: Dressed, bones: Bones, kit: Kit)
   const face = solid.filter(m => m.parent === mount);
   const headgear = solid.filter(m => m.parent === mount && m.material === { colossus: kit.iron, mage: kit.cloth, boss: kit.cloth }[id]);
   return {
+    shove: (x, z) => garment.shove(x, z),
     meshes: [garment.mesh, ...solid, ...loose],
     silhouette: [garment.mesh, ...headgear, ...(hooded ? [hooded.meshes[0], hooded.meshes[1]] : [])],
     ...(hooded && {

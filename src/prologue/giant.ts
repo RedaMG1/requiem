@@ -30,6 +30,8 @@ export interface Giant {
   /** Tend ce bras vers un point. `amount` : de 0 à 1. */
   reach(side: 'left' | 'right', target: Vector3, amount: number): void;
   crack(amount: number): void;
+  /** Un choc : sa robe part de ce côté, puis revient. */
+  shove(x: number, z: number): void;
   look(at: Vector3 | null): void;
   arm(on: boolean): void;
   setEnabled(on: boolean): void;
@@ -86,6 +88,7 @@ export async function createGiant(scene: Scene): Promise<Giant> {
       arms[side].amount = amount;
     },
     crack: amount => costume.setCracks(amount),
+    shove: (x, z) => costume.shove?.(x, z),
     look(at) {
       watched = at;
     },

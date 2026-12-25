@@ -132,6 +132,11 @@ async function fight(stage: Stage): Promise<void> {
   const right = new Vector3(-way.z, 0, way.x);
   /** Bas, derrière lui : la silhouette entière du Veilleur, et assez de lui pour lire ses gestes. */
   const wide = { eye: home.position.subtract(way.scale(4.1)).addInPlace(right.scale(1.5)).addInPlaceFromFloats(0, 2.1, 0), at: home.position.add(way.scale(3.4)).addInPlaceFromFloats(0, 2.75, 0), fov: 0.95 };
+  /** Il lève sa lame : le cadre se renverse pour la suivre, sans perdre le frère. */
+  const tall = { eye: home.position.subtract(way.scale(4.3)).addInPlace(right.scale(1.5)).addInPlaceFromFloats(0, 1.45, 0), at: home.position.add(way.scale(3.4)).addInPlaceFromFloats(0, 3.75, 0), fov: 1.08 };
+  const lookUp = ({ whole }: Assault, late = 0) => {
+    if (whole?.high !== undefined) void stage.wait(whole.high + late).then(() => lens.glide(tall, 520), () => {});
+  };
   const close = { eye: home.position.add(way.scale(0.7)).addInPlace(right.scale(3.3)).addInPlaceFromFloats(0, 1.35, 0), at: post.position.subtract(way.scale(2.7)).addInPlaceFromFloats(0, 2.15, 0), fov: 1.0 };
 
   brother.give('sword');
@@ -161,6 +166,7 @@ async function fight(stage: Stage): Promise<void> {
       own = Math.max(LEFT, own - WOUND);
       ui.vitals(own, foe);
     });
+    lookUp(round, 120);
     if (round.blows[0]!.travel) void stage.wait(round.blows[0]!.at - WAVE_TRAVEL_MS).then(() => {
       sound.play('slam');
       lens.shake(0.7);
@@ -168,16 +174,21 @@ async function fight(stage: Stage): Promise<void> {
     }, () => {});
     await flow.until(() => duel.idle);
     watch();
+    lens.glide(wide, 600);
     await stage.wait(180);
 
     // À lui de frapper.
     await stage.act('Frapper');
     lens.cut(close);
-    await strike(stage, his, post.position, () => {
+    await strike(stage, his, post.position, last => {
+      // Il le sent à peine : un frisson, et sa lame qui bouge.
+      if (last) giant.play(BOSS_CLIPS.hit, { fadeMs: 70 });
+      giant.shove(way.x * 3 + right.x * (last ? -3 : 3), way.z * 3 + right.z * (last ? -3 : 3));
       foe -= SCRATCH / 2;
       ui.vitals(own, foe);
     });
     if (i === ROUNDS.length - 1) giant.crack(0.25);
+    giant.play(BOSS_CLIPS.idle, { loop: true, fadeMs: 300 });
     lens.cut(wide);
     await stage.wait(420);
   }
@@ -188,6 +199,8 @@ async function fight(stage: Stage): Promise<void> {
   let met = false;
   for (let turn = 0; turn < 3 && !met; turn++) {
     const sure = turn === 2;
+    lens.glide(wide, 300);
+    lookUp(LAST, 300);
     duel.start(its, his, { ...LAST, sure }, result => {
       if (result.outcome === 'dodged') return;
       met = true;
@@ -240,10 +253,10 @@ function doze(stage: Stage): void {
 }
 
 /** Il court, frappe deux fois, et recule en trébuchant. */
-async function strike(stage: Stage, { fighter, home, idle }: Corner, foe: Vector3, onHit: () => void): Promise<void> {
+async function strike(stage: Stage, { fighter, home, idle }: Corner, foe: Vector3, onHit: (last: boolean) => void): Promise<void> {
   const { sound, impacts, lens, tempo } = stage;
   const { root } = fighter;
-  const goal = Vector3.Lerp(foe, home, 3.05 / Vector3.Distance(foe, home));
+  const goal = Vector3.Lerp(foe, home, 3.75 / Vector3.Distance(foe, home));
   const HITS = [560, 800];
   let landed = 0;
   sound.play('p-stepGrass', { volume: 0.7 });
@@ -255,13 +268,13 @@ async function strike(stage: Stage, { fighter, home, idle }: Corner, foe: Vector
     if (back > 0 && back < 1) root.position.y += 0.28 * Math.sin(Math.PI * back);
     if (landed < HITS.length && t >= HITS[landed]!) {
       landed++;
-      const point = Vector3.Lerp(foe, root.position, 0.42);
+      const point = Vector3.Lerp(foe, root.position, 0.46);
       point.y = 1.9 + 0.5 * landed;
       impacts.burst('steel', point, 0.6);
       sound.play(landed === 1 ? 'slash' : 'strike', { volume: 0.75 });
       tempo.hitStop(55);
       lens.shake(0.22);
-      onHit();
+      onHit(landed === HITS.length);
     }
   });
   root.position.copyFrom(home);

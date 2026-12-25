@@ -82,6 +82,11 @@ export class Garment {
     this.mesh.isPickable = false;
   }
 
+  /** Un choc reçu, dans le repère du monde. */
+  shove(x: number, z: number): void {
+    this.cloth.shove(x, z);
+  }
+
   update(dtMs: number, nowMs: number): void {
     const { root, chest, arms } = this.bones;
     // Recalcule la chaîne d'os jusqu'aux poignets, sinon le tissu aurait une image de retard.
