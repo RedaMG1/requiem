@@ -201,7 +201,7 @@ async function fight(stage: Stage): Promise<void> {
   ui.prompt(null);
   sound.silence(80);
   sound.play('p-break');
-  const guard = spot(brother.rightHand).add(new Vector3(0, 0.7, 0));
+  const guard = spot(brother.rightHand).add(new Vector3(0, 0.45, 0));
   impacts.burst('steel', guard);
   brother.give('broken');
   props.shard(guard, way.scale(-1));
@@ -209,7 +209,8 @@ async function fight(stage: Stage): Promise<void> {
   lens.shake(0.8);
   lens.punch(1);
   // De côté : son visage, la lame qui part en deux, et le bras du géant qui descend.
-  lens.cut({ eye: guard.add(way.scale(0.35)).addInPlace(right.scale(2.5)).addInPlaceFromFloats(0, -0.2, 0), at: guard.add(new Vector3(0, -0.05, 0)), fov: 0.8 });
+  const face = spot(brother.eyes);
+  lens.cut({ eye: Vector3.Lerp(face, guard, 0.4).addInPlace(way.scale(0.5)).addInPlace(right.scale(2.7)).addInPlaceFromFloats(0, -0.1, 0), at: Vector3.Lerp(face, guard, 0.45), fov: 0.78 });
   await stage.wait(420);
   duel.stop();
   its.fighter.play('Idle_Combat', { loop: true, fadeMs: 700 });
