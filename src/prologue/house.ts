@@ -14,8 +14,10 @@ import { captureSurroundings, noiseTexture } from '../scene/environment';
 import { createAir } from './house/air';
 import { buildFar, createFarMaterial } from './house/far';
 import { buildFurniture, buildProps, buildShelves, buildWares } from './house/furniture';
-import { BED, BENCH, CANDLE, CHEST, createMarks, HEARTH, SEAT, SPILL, TABLE, WINDOW } from './house/layout';
+import { BED, BENCH, CANDLE, CHEST, HEARTH, SEAT, SPILL, TABLE, WINDOW } from './house/layout';
+import { createMarks } from './house/marks';
 import { loadMatter, type Matter } from './house/matter';
+import { toMesh } from './house/mesh';
 import { HOURS, type Hour } from './house/moods';
 import { buildRafters, buildThatch } from './house/roof';
 import { clamp, type P3, type Shape, smooth } from './house/shape';
@@ -58,7 +60,7 @@ export interface Homestead extends House {
 export function assemble(scene: Scene, matter: Matter): Homestead {
   const noise = noiseTexture(scene), wreckage = new Wreckage(scene), meshes: Mesh[] = [];
   const put = (shape: Shape, name: string, material: Material, { skinned = true, wind = false } = {}) => {
-    const mesh = shape.build(scene, `house-${name}`, { skinned, wind });
+    const mesh = toMesh(shape, scene, `house-${name}`, { skinned, wind });
     mesh.material = material;
     if (skinned) mesh.skeleton = wreckage.skeleton;
     meshes.push(mesh);

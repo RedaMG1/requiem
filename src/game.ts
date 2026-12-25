@@ -112,6 +112,8 @@ export interface Game {
   /** Suspend ou reprend le son du combat, musique comprise. */
   sleep(on: boolean): void;
   play: Audio['play'];
+  /** Part de musique qu'on entend sur la carte. */
+  presence: Audio['presence'];
   readonly rig: SceneRig;
   dispose(): void;
 }
@@ -582,6 +584,7 @@ export async function createGame(canvas: HTMLCanvasElement, host?: Host): Promis
     frame,
     sleep: audio.sleep,
     play: audio.play,
+    presence: audio.presence,
     rig,
     pause() {
       pause();

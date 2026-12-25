@@ -31,7 +31,7 @@ document.body.classList.toggle('touch', touch);
 const saves = createSaves(localStorageOrNothing());
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const options = () => saves.options(reduced);
-/** Pour essayer un morceau tout de suite : `?carte`, ou `?scene=night`. */
+/** Pour essayer un morceau tout de suite : `?carte`, `?carte&zone=square`, ou `?scene=night`. */
 const asked = new URLSearchParams(location.search);
 
 /** Un écran où l'on choisit d'entrer. Rend le bouton choisi. */
@@ -74,7 +74,7 @@ async function run() {
   const known = saves.story();
   let straight = asked.has('carte');
   if (!straight) {
-    // Le prologue déjà vu, on peut reprendre sur la jetée sans même le charger.
+    // Le prologue déjà vu, on peut reprendre au portillon sans même le charger.
     if (known && !scene) straight = (await choose('Tu es en route vers la cathédrale.', 'Continuer', 'Revoir le prologue')) === 'main';
     if (!straight) await tellPrologue(engine, scene);
   }
@@ -105,9 +105,11 @@ async function tellPrologue(engine: Engine, from: SceneId | null) {
 }
 
 async function enterMap(engine: Engine, sharp: number, plain: boolean) {
-  if (plain) hint.textContent = 'La ville s’éveille…';
+  if (plain) hint.textContent = 'La vallée s’éveille…';
   const map = await createMap(engine, {
     touch, sharp,
+    // Après le prologue, on sort du jardin : c'est la vallée d'abord.
+    from: asked.get('zone') ?? 'orchard',
     tell: (text: string) => {
       if (plain) hint.textContent = text;
     },

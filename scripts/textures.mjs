@@ -1,5 +1,5 @@
 // Peint les matières du jeu dans public/textures, à partir de art/paint.
-// Usage : node scripts/textures.mjs [costumes|house]
+// Usage : node scripts/textures.mjs [costumes|house|town]
 // Sans précision, tout est repeint.
 import { mkdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
@@ -8,7 +8,7 @@ import sharp from 'sharp';
 import { createServer } from 'vite';
 
 const OUT = 'public/textures';
-const parts = process.argv[2] ? [process.argv[2]] : ['costumes', 'house'];
+const parts = process.argv[2] ? [process.argv[2]] : ['costumes', 'house', 'town'];
 const server = await createServer({ server: { port: Number(process.env.PORT ?? 5188) }, logLevel: 'error' });
 await server.listen();
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH });
@@ -22,7 +22,7 @@ try {
   mkdirSync(OUT, { recursive: true });
   const png = name => Buffer.from(images[name].split(',')[1], 'base64');
   /** Une pente mal compressée se voit tout de suite en lumière rasante : les reliefs gardent plus de qualité. */
-  const quality = name => (name.startsWith('house-') ? { color: 70, normal: 74, surface: 62 } : { color: 86, normal: 90, surface: 90 })[name.split('-').at(-1)];
+  const quality = name => (/^(house|town)-/.test(name) ? { color: 70, normal: 74, surface: 62 } : { color: 86, normal: 90, surface: 90 })[name.split('-').at(-1)];
   const save = (name, input = sharp(png(name))) => input.webp({ quality: quality(name), smartSubsample: true, effort: 6 }).toFile(join(OUT, `${name}.webp`));
   for (const name of Object.keys(images)) if (!name.startsWith('weave')) await save(name);
 
