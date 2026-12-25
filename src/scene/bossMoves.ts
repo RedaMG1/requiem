@@ -24,7 +24,7 @@ export const BOSS_MOVES: Record<BossAttackId, BossMove> = {
 /** Il se jette en avant de cette distance dans chaque coup. */
 export const LUNGE = 0.45;
 /** Le dernier coup du prologue. */
-export const COUPERET: BossMove = { clip: 'Couperet', contacts: [1.75], sides: [0], reach: 5.2 };
+export const COUPERET: BossMove = { clip: 'Couperet', contacts: [1.75], sides: [0], reach: 5.2, high: 300 };
 
 /** Ses autres gestes. */
 export const BOSS_CLIPS = {

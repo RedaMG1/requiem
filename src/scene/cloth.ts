@@ -63,12 +63,16 @@ export interface ClothGrid {
   /** Lignes et colonnes de chaque pièce, dans l'ordre : robes, puis manches. */
   readonly pieces: readonly { first: number; rows: number; columns: number }[];
   update(pose: Pose, dtMs: number, nowMs: number): void;
+  /** Un choc : le tissu part de ce côté, de plus en plus vite vers l'ourlet, puis ses ressorts le ramènent. En unités par seconde. */
+  shove(x: number, z: number): void;
 }
 
 /** Amortissement des ressorts : un peu moins que 1, pour que l'ourlet dépasse puis revienne. */
 const DAMPING = 0.72;
 /** Part de la torsion du buste perdue à l'ourlet, pour une robe longue : les pieds tournent moins que les épaules. */
 const TWIST_LOST = 0.55;
+/** Part d'un choc qui passe dans le balancement des manches, en secondes. */
+const SLEEVE_SHOVE = 0.07;
 const UP: Point = { x: 0, y: 1, z: 0 };
 
 const circle = (count: number, f: (angle: number) => number) => Float32Array.from({ length: count + 1 }, (_, s) => f(((s % count) / count) * Math.PI * 2));
@@ -317,6 +321,17 @@ export function createClothGrid(robes: readonly RobeShape[], sleeves: readonly S
     shades,
     indices,
     pieces,
+    shove(x, z) {
+      for (const [index, line] of rings.entries()) for (const [r, ring] of line.entries()) {
+        const down = (r / (line.length - 1)) * robes[index]!.length;
+        ring.vx += x * down;
+        ring.vz += z * down;
+      }
+      for (const cuff of cuffs) {
+        cuff.x += x * SLEEVE_SHOVE;
+        cuff.z += z * SLEEVE_SHOVE;
+      }
+    },
     update(pose, dtMs, nowMs) {
       robes.forEach((_, i) => drape(i, pose, dtMs, nowMs));
       sleeves.forEach((_, i) => slip(i, pose, dtMs));

@@ -19,8 +19,8 @@ try {
   if (out === 'cost') {
     for (const [who, clips] of Object.entries(JSON.parse(views))) {
       const runs = [];
-      for (let i = 0; i < 5; i++) runs.push(await page.evaluate(([w, c]) => globalThis.gestes.cost(w, c), [who, clips]));
-      console.log(who, runs.map(r => r.toFixed(1)).join(' '), 'µs par image');
+      for (let i = 0; i < 12; i++) runs.push(await page.evaluate(([w, c]) => globalThis.gestes.cost(w, c), [who, clips]));
+      console.log(who, `${Math.min(...runs).toFixed(1)} µs par image au mieux, ${runs.sort((a, b) => a - b)[6].toFixed(1)} en médiane`);
     }
   } else {
     mkdirSync(out, { recursive: true });

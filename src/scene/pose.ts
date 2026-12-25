@@ -97,9 +97,10 @@ export function bakeClips(groups: readonly AnimationGroup[]): { bones: Bone[]; c
 export class Pose {
   private readonly sum: Float32Array;
   private weight = 0;
+  private settled = false;
   /** Pose montrée, et la précédente : c'est de là, et à cette vitesse, que part le geste suivant. */
-  private readonly shown: Float32Array;
-  private readonly before: Float32Array;
+  private shown: Float32Array;
+  private before: Float32Array;
   /** Écart entre cette pose et le nouveau geste, et vitesse de cet écart : trois nombres pour la rotation, trois pour la place. */
   private readonly gap: Float32Array;
   private readonly drift: Float32Array;
@@ -118,6 +119,7 @@ export class Pose {
   clear(): void {
     this.sum.fill(0);
     this.weight = 0;
+    this.settled = false;
   }
 
   add({ data, frames, seconds }: Clip, at: number, weight: number): void {
@@ -149,10 +151,19 @@ export class Pose {
   /** Ramène la somme à une vraie pose : des rotations de longueur un, des places moyennes. */
   private settle(): void {
     const { sum, weight } = this;
+    if (this.settled) return;
+    this.settled = true;
+    const share = 1 / weight;
     for (let o = 0; o < sum.length; o += STRIDE) {
-      const length = Math.hypot(sum[o]!, sum[o + 1]!, sum[o + 2]!, sum[o + 3]!) || 1;
-      for (let k = 0; k < 4; k++) sum[o + k]! /= length;
-      for (let k = 4; k < STRIDE; k++) sum[o + k]! /= weight;
+      const x = sum[o]!, y = sum[o + 1]!, z = sum[o + 2]!, w = sum[o + 3]!;
+      const unit = 1 / (Math.sqrt(x * x + y * y + z * z + w * w) || 1);
+      sum[o] = x * unit;
+      sum[o + 1] = y * unit;
+      sum[o + 2] = z * unit;
+      sum[o + 3] = w * unit;
+      sum[o + 4]! *= share;
+      sum[o + 5]! *= share;
+      sum[o + 6]! *= share;
     }
     this.weight = 1;
   }
@@ -232,7 +243,7 @@ export class Pose {
         sum[o + 2] = w * az + rx * ay - ry * ax + rz * aw;
         sum[o + 3] = w * aw - rx * ax - ry * ay - rz * az;
       }
-      for (let k = 0; k < 3; k++) sum[o + 4 + k]! += gap[g + 3 + k]! * stay + drift[g + 3 + k]! * slide;
+      if (bones[b]!.moves) for (let k = 3; k < 6; k++) sum[o + 1 + k]! += gap[g + k]! * stay + drift[g + k]! * slide;
     }
   }
 
@@ -240,8 +251,10 @@ export class Pose {
   remember(dtMs: number): void {
     // Image figée : la vitesse reste celle d'avant.
     if (dtMs <= 0 && this.stepMs > 0) return;
-    this.before.set(this.shown);
-    this.shown.set(this.sum);
+    const old = this.before;
+    this.before = this.shown;
+    this.shown = old;
+    old.set(this.sum);
     this.stepMs = this.known ? dtMs : 0;
     this.known = true;
   }

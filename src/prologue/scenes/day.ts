@@ -13,16 +13,17 @@ export const POKE: Move = { clip: 'CoupPointe', contact: 0.6, whole: true };
 export const LOW: Move = { clip: 'CoupBas', contact: 0.9, whole: true };
 
 const STICKS = ['p-stick1', 'p-stick2', 'p-stick3'] as const;
-const strike = (move: Move, at: number, accepts: readonly DefenseKind[]): Assault => ({ blows: [{ move, at, accepts }], reach: 2.3, clash: STICKS, whip: 'p-whip', dust: 'wood' });
+/** `reach` : assez loin pour que les bâtons se croisent entre eux, et non dans son frère. */
+const strike = (move: Move, at: number, accepts: readonly DefenseKind[], reach = 2.35): Assault => ({ blows: [{ move, at, accepts }], reach, clash: STICKS, whip: 'p-whip', dust: 'wood' });
 
 /** On apprend un geste à la fois, puis les trois ensemble. */
 const LESSONS: readonly { key: DefenseKind; text: string; assault: Assault; times: number }[] = [
   { key: 'parry', text: 'Parer, quand le cercle se referme', assault: strike(CHOP, 1150, ['parry']), times: 2 },
   { key: 'dodge', text: 'Esquiver', assault: strike(POKE, 1150, ['dodge']), times: 1 },
-  { key: 'jump', text: 'Sauter', assault: strike(LOW, 1250, ['jump']), times: 1 },
+  { key: 'jump', text: 'Sauter', assault: strike(LOW, 1250, ['jump'], 1.95), times: 1 },
 ];
 const ALL: Assault = {
-  reach: 2.3, clash: STICKS, whip: 'p-whip', dust: 'wood',
+  reach: 2.2, clash: STICKS, whip: 'p-whip', dust: 'wood',
   blows: [{ move: CUT, at: 950, accepts: ['parry', 'dodge'] }, { move: CHOP, at: 1650, accepts: ['parry', 'dodge'] }, { move: LOW, at: 2750, accepts: ['jump'] }],
 };
 /** Au-delà, elle passe à la suite : on n'est jamais bloqué ici. */

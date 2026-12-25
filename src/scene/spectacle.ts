@@ -5,6 +5,7 @@ import type { HeroId } from '../core/types';
 import { ANSWERS, BOSS_ATTACKS, type BossAttackId } from '../data/boss';
 import type { Haptics } from '../input/haptics';
 import type { CameraRig } from './camera';
+import { BOSS_MOVES } from './bossMoves';
 import { BOLT_MS, counterOf, counterTogether, strikeOf } from './choreography';
 import { WAVE_TRAVEL_MS } from './clipSync';
 import type { Effects } from './effects';
@@ -40,6 +41,8 @@ const WINDUP: Record<BossAttackId, SoundId> = { slash: 'windupSlash', chain: 'wi
 const SWING_LEAD_MS = 150;
 const TRAIL_LEAD_MS = 190;
 const HEAT_MS = 620;
+/** La lame touche la pierre ce temps après avoir touché le héros. */
+const GROUND_MS = 75;
 
 const HERO_TRAIL: Record<HeroId, Color3> = {
   duelist: new Color3(1, 0.3, 0.2),
@@ -111,13 +114,20 @@ export function createSpectacle({ combat, effects, audio, tempo, camera, haptics
     for (const impact of impacts) swing(hero, impact);
   };
 
-  const bossAttack = (attack: BossAttackId) => {
+  const bossAttack = (attack: BossAttackId, targets: readonly HeroId[]) => {
     const { hits } = BOSS_ATTACKS[attack];
     audio.play(WINDUP[attack]);
     const weapons = hits.filter(h => h.kind === 'weapon');
     weapons.forEach((hit, i) => {
       const heavy = weapons.length === 1 || i === weapons.length - 1;
       later(hit.at - SWING_LEAD_MS, () => audio.play(heavy ? 'swingHeavy' : 'swing', { rate: 0.8 }), true);
+    });
+    // Une lame abattue d'en haut finit dans la pierre, aux pieds de celui qu'elle visait.
+    hits.forEach((hit, i) => {
+      if (hit.kind === 'weapon' && BOSS_MOVES[attack].sides[i] === 0) later(hit.at + GROUND_MS, () => {
+        effects.gust(targets[0]!);
+        shake(0.28);
+      }, true);
     });
     let previous = 0;
     for (const hit of hits) {
@@ -154,7 +164,7 @@ export function createSpectacle({ combat, effects, audio, tempo, camera, haptics
       case 'heroAction':
         return heroAction(event.hero, event.command, event.impactsMs, event.endMs);
       case 'bossAttack':
-        return bossAttack(event.attack);
+        return bossAttack(event.attack, event.targets);
       case 'press':
         // Un son tout de suite, même en parade : le joueur sait que son appui est compté.
         if (event.kind === 'parry') return event.result === 'armed' ? audio.play('ready') : audio.play('refuse', { volume: 0.5 });
