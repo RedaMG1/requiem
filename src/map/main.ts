@@ -84,7 +84,9 @@ export async function createMap(engine, { touch, sharp, tell, ended }) {
   for (const m of hero.weapon.meshes) m.setEnabled(false);
   for (const m of hero.meshes) { m.receiveShadows = true; m.alwaysSelectAsActiveMesh = true; }
   const hand = hero.root.getDescendants(false).find(n => n.name === 'handslot.l');
-  const lamp = createLamp(scene, world.materials.iron, plainMaterial(scene, 'lampfire', [0, 0, 0], 1, 0, [3.4, 1.45, 0.42]));
+  const lampIron = plainMaterial(scene, 'lamp-iron', [0.09, 0.085, 0.09], 0.45, 0.8);
+  lampIron.directIntensity = 0.1; // la flamme est à un doigt du fer : sans cela, elle le blanchirait
+  const lamp = await createLamp(scene, lampIron, plainMaterial(scene, 'lampfire', [0, 0, 0], 1, 0, [3.4, 1.45, 0.42]));
 
   hero.update(0, null);
   const walker = new Walker(hero.root, { ground: groundAt, slide: body => slide(body, 0.62, state.gate) }), { pos, vx, vz, face, lean, bank, ahead, height, pace, gait } = walker, sway = createSway(hero.meshes.find(m => m.name === 'Corps') ?? hero.meshes[0]);

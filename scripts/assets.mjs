@@ -151,6 +151,7 @@ if (!given) rmSync(source, { recursive: true, force: true });
 execFileSync('node', ['scripts/gestes/greffe.mjs', 'boss'], { stdio: 'inherit' });
 // L'habit du Veilleur vient d'Astra. Les mains posées plus haut restent : ce sont celles des veilleurs errants.
 execFileSync('node', ['scripts/veilleur.mjs'], { stdio: 'inherit' });
+execFileSync('node', ['scripts/lantern.mjs'], { stdio: 'inherit' });
 
 const files = readdirSync(OUT).map(f => [f, statSync(join(OUT, f)).size]);
 for (const [f, size] of files) console.log(`${(size / 1024).toFixed(0).padStart(6)} Ko  ${f}`);

@@ -105,7 +105,7 @@ export async function createPrologue(canvas: HTMLCanvasElement, engine: Engine, 
   iron.maxSimultaneousLights = fire.maxSimultaneousLights = 4;
   // La flamme est à un doigt du fer : sans cela, elle le blanchirait.
   iron.directIntensity = 0.1;
-  const lamp = createLamp(scene, iron, fire);
+  const lamp = await createLamp(scene, iron, fire);
   const stage = createStage({ flow, clock, tempo, ui, lens, sound, duel, impacts, house, cast, giant, props, streaks, answers, stroll, lamp });
 
   const menu = createPause(place, {
