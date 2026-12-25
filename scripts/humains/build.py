@@ -136,7 +136,7 @@ def lash_strips(body, head, moves, look):
             k = body.eyes['l'][0] / 2.95
             m = len(root)
             t = np.linspace(0, 1, m)
-            length = k * (0.72 if upper else 0.36) * (0.45 + 0.75 * t ** 0.8) * {'brother': 0.8, 'sister': 1.05, 'mother': 0.85}[body.who]
+            length = k * (0.72 if upper else 0.36) * (0.45 + 0.75 * t ** 0.8) * {'brother': 0.8, 'sister': 1.05, 'mother': 1.05}[body.who]
             radial = unit((root - centre) * (1, 0.2, 1))
             outer = np.array([1.0 if side == 'l' else -1.0, 0, 0])
             way = lambda up, fan: unit(radial * 0.75 + np.array([0, up, 0]) + outer * (t[:, None] - 0.35) * fan + np.array([0, 0, 0.45]))
@@ -210,7 +210,7 @@ def build_head(body, line, moves, mpfb, rng):
     near = chart.mask & (np.abs(q[..., 1]) < 2.5) & (np.abs(q[..., 0]) < 6)
     du[near] = cKDTree(ups).query(position[near])[0] / body.cm
     dl[near] = cKDTree(lows).query(position[near])[0] / body.cm
-    lash_dark = {'brother': 0.62, 'sister': 0.72, 'mother': 0.5}[body.who]
+    lash_dark = {'brother': 0.62, 'sister': 0.72, 'mother': 0.68}[body.who]
     color = mix(color, np.array(look['base']) * (0.80, 0.52, 0.48), np.exp(-(np.minimum(du, dl) / 0.17) ** 2) * 0.6)
     color = mix(color, np.array([0.075, 0.055, 0.05]), np.exp(-(du / 0.085) ** 2) * lash_dark)
     color = mix(color, np.array([0.12, 0.08, 0.075]), np.exp(-(dl / 0.06) ** 2) * lash_dark * 0.45)

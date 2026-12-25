@@ -12,7 +12,7 @@ from strands import strand
 LOOK = {
     'brother': dict(base=(0.600, 0.452, 0.372), red=(0.585, 0.318, 0.268), brow=(0.095, 0.075, 0.07), brow_full=1.0, lips=(0.490, 0.300, 0.265), iris=(0.20, 0.14, 0.095), stubble=0.55, freckles=0.05, age=0.12, dark_eyes=0.55, pores=1.0, hair=(0.07, 0.06, 0.06)),
     'sister': dict(base=(0.640, 0.498, 0.418), red=(0.650, 0.348, 0.292), brow=(0.13, 0.095, 0.08), brow_full=0.72, lips=(0.590, 0.375, 0.330), iris=(0.24, 0.155, 0.09), stubble=0.0, freckles=1.0, age=0.0, dark_eyes=0.22, pores=0.45, hair=(0.075, 0.06, 0.055)),
-    'mother': dict(base=(0.600, 0.462, 0.388), red=(0.590, 0.335, 0.288), brow=(0.17, 0.14, 0.13), brow_full=0.6, lips=(0.485, 0.310, 0.280), iris=(0.22, 0.19, 0.15), stubble=0.0, freckles=0.12, age=1.0, dark_eyes=0.7, pores=0.9, hair=(0.16, 0.145, 0.14)),
+    'mother': dict(base=(0.600, 0.462, 0.388), red=(0.590, 0.335, 0.288), brow=(0.17, 0.14, 0.13), brow_full=0.5, lips=(0.530, 0.315, 0.285), iris=(0.22, 0.19, 0.15), stubble=0.0, freckles=0.12, age=1.0, dark_eyes=0.7, pores=0.9, hair=(0.16, 0.145, 0.14)),
 }
 
 
@@ -41,7 +41,7 @@ class Marks:
         self.chin = j('oris02')
         k = self.eye[0] / 2.95
         # Ligne du sourcil, sur l'os : la racine un peu basse, l'arche aux deux tiers.
-        low, arch, tail = {'brother': (-0.75, -0.05, 0.40), 'sister': (-0.66, -0.16, 0.44), 'mother': (-0.62, -0.18, 0.40)}[body.who]
+        low, arch, tail = {'brother': (-0.75, -0.05, 0.40), 'sister': (-0.66, -0.16, 0.44), 'mother': (-0.50, 0.05, 0.42)}[body.who]
         self.brow = np.array([j('oculi01.L', 'tail'), j('oculi01.L'), j('oculi02.L')]) + np.array([[-0.05, low, 0], [0.35, arch, 0], [-0.1, tail, 0]]) * k
         skin = (v[:13380] - body.eye_mid) / cm
         mid = (np.abs(skin[:, 0]) < 0.8) & (skin[:, 1] < -1) & (skin[:, 1] > self.mouth[1] + 1)
@@ -216,7 +216,7 @@ def draw_brows(body, color, height, q, inside, m, look, rng):
     cover = np.zeros((h, w))
     tone = np.zeros((h, w))
     raise_ = {'brother': 0.0, 'sister': -0.12, 'mother': -0.2}[body.who] * k
-    thick = {'brother': 0.52, 'sister': 0.36, 'mother': 0.33}[body.who] * k
+    thick = {'brother': 0.52, 'sister': 0.36, 'mother': 0.23}[body.who] * k
 
     def pixel(p):
         d, i = tree.query(p)
