@@ -297,7 +297,7 @@ def hand_pieces(body):
         fv = S @ body.v[keep]
         fn = normals(fv, triangles(fine))
         fp, fc = np.unique(np.stack([fine.reshape(-1), fine_uv.reshape(-1)], 1), axis=0, return_inverse=True)
-        out.append(dict(name=f'hand.{s}', v=v, n=n[ids], uv=local, tris=triangles(corner), weights=body.weights[ids], budget=HAND_BUDGET[body.who], paint='hand', size=(0.22, 0.21), density=1.15,
+        out.append(dict(name=f'hand.{s}', v=v, n=n[ids], uv=local, tris=triangles(corner), weights=body.hand_weights[ids], budget=HAND_BUDGET[body.who], paint='hand', size=(0.22, 0.21), density=1.15,
                         share='hand.l' if s == 'r' else None, sway=None, fine=(fv[fp[:, 0]], fn[fp[:, 0]], (T @ local)[fp[:, 1]], triangles(fc.reshape(-1, 4)), (T @ base.uvs[pairs[:, 1]])[fp[:, 1]])))
     return out
 

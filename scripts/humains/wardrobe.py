@@ -114,7 +114,8 @@ def dress_brother(o):
         rows = 72
         t = np.linspace(0, 1, rows)
         ease = np.interp(t, [0, 0.15, 0.5, 0.75, 0.9, 0.97, 1], [0.4, 0.7, 2.2, 3.6, 4.4, 2.6, 0.5]) * cm
-        g = o.leg(s, waist + 2 * cm, end, rows, 64, ease)
+        # Il s'arrête sous la ceinture : plus haut, il perçait le dos du gilet.
+        g = o.leg(s, waist - 4 * cm, end, rows, 64, ease)
         U, V = mesh_uv(g)
         g.push((strokes(U, V, kneefolds) * 1.7 + gathers(U, V, 9, 5, start=0.05, sharp=1.2) * 0.9 * (1 - smoothstep(0.6, 0.8, V)) + gathers(U, 1 - V, 17, 6) * 1.1 * smoothstep(0.80, 0.93, V) + crumple(U, V, 1.1, 3, 12) * 0.7) * cm * smoothstep(1.0, 0.95, V))
         o.add(f'pants.{s}', g, o.near(g, leg_bones(s), 3), 620, (0.66, 0.66), 'pants', density=0.9, share='pants.l' if s == 'r' else None)

@@ -43,7 +43,8 @@ class Head:
         centre = uv[uvq].mean(axis=1)
         c3 = v[quads].mean(axis=1)
         island = (centre[:, 0] > 0.64) & (centre[:, 1] > 0.148) & (centre[:, 1] < 0.82) & (c3[:, 1] > body.bone('head')[1] - 0.2 * body.scale * 10) & (centre[:, 0] < 1)
-        mouth = (centre[:, 0] > 0.757) & (centre[:, 1] < 0.137)
+        # Sur l'image de MakeHuman, un bout de doigt touche la bouche : il ne fait pas partie de la tête.
+        mouth = (centre[:, 0] > 0.757) & (centre[:, 1] < 0.137) & (c3[:, 1] > body.bone('chest')[1])
         socket = (centre[:, 0] < 0.152) & (centre[:, 1] > 0.546) & (centre[:, 1] < 0.634)
         torso = ~island & ~mouth & ~socket & (centre[:, 1] > 0.2)
         # Le haut du buste, visible dans l'échancrure.

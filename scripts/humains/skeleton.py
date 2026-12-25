@@ -1,7 +1,7 @@
 """Squelette du jeu, taillé aux mesures d'un corps MakeHuman."""
 import numpy as np
 
-from geo import between, quat_matrix, unit
+from geo import between, matrix_quat, quat_matrix, unit
 
 H = 0.70710678
 # Repos des modèles de Kay Lousberg (`Rogue_Hooded.glb`) : parent et rotation locale. Les longueurs sont les nôtres.
@@ -21,7 +21,9 @@ HELPERS = ['kneeIK', 'control-toe-roll', 'control-heel-roll', 'control-foot-roll
 # Deux os de plus que les autres modèles : les yeux, qui suivent un regard.
 EYES = {'eye.l': ('head', (0, 0, 0, 1)), 'eye.r': ('head', (0, 0, 0, 1))}
 BONES = {**REST, **EYES}
-ORDER = list(BONES)
+# Et trois os par doigt, du pouce (1) au petit doigt (5). Leur repos vient de la main modelée.
+FINGERS = {f'finger{f}-{k}.{s}': f'finger{f}-{k - 1}.{s}' if k > 1 else f'hand.{s}' for s in 'lr' for f in range(1, 6) for k in (1, 2, 3)}
+ORDER = [*BONES, *FINGERS]
 
 # Os MakeHuman vers os du jeu, avec la part de chacun.
 def _sided(side):
@@ -39,13 +41,15 @@ MAP = {'root': {'hips': 1}, 'spine05': {'hips': 0.75, 'spine': 0.25}, 'spine04':
        'neck01': {'chest': 0.75, 'head': 0.25}, 'neck02': {'chest': 0.45, 'head': 0.55}, 'neck03': {'chest': 0.12, 'head': 0.88}, **_sided('l'), **_sided('r')}
 
 
-def game_weights(base):
-    """Poids du maillage de base, regroupés sur les os du jeu : un tableau sommets × os."""
+def game_weights(base, fingers=False):
+    """Poids du maillage de base, regroupés sur les os du jeu : un tableau sommets × os. Sans `fingers`, les doigts suivent la main d'un bloc : c'est ce qu'il faut aux habits."""
     out = np.zeros((len(base.verts), len(ORDER)))
     for bone, w in base.weights.items():
         share = MAP.get(bone)
         if not share:
-            if bone.startswith(('finger', 'metacarpal')):
+            if fingers and bone.startswith('finger'):
+                share = {f'{bone[:-1]}{bone[-1].lower()}': 1}
+            elif bone.startswith(('finger', 'metacarpal')):
                 share = {f'hand.{bone[-1].lower()}': 1}
             elif bone.startswith('toe'):
                 share = {f'toes.{bone[-1].lower()}': 1}
@@ -59,8 +63,8 @@ def game_weights(base):
 class Skeleton:
     """`bind` : place des os dans la pose où le corps est modelé. `rest` : les mêmes, bras en croix, comme les gestes l'attendent."""
 
-    def __init__(self, base, v, grip):
-        """`v` : sommets en unités du jeu, pieds au sol. `grip` : centre du poing droit et de la main gauche."""
+    def __init__(self, base, v, grip, fingers):
+        """`v` : sommets en unités du jeu, pieds au sol. `grip` : centre de chaque poing. `fingers` : repère de chaque phalange."""
         j = lambda name, end='head': base.joint(v, base.bones[name][end])
         at = {}
         hip = (j('upperleg01.L') + j('upperleg01.R')) / 2
@@ -107,6 +111,7 @@ class Skeleton:
             m = np.eye(4)
             m[:3, :3], m[:3, 3] = r, at[name]
             self.bind[name] = m
+        self.bind |= fingers
 
     def local(self):
         """Repos de chaque os dans son parent : rotation imposée, longueur mesurée sur le corps."""
@@ -114,6 +119,9 @@ class Skeleton:
         for name, (parent, q) in BONES.items():
             t = np.zeros(3) if parent is None else np.linalg.inv(self.bind[parent])[:3, :3] @ (self.at[name] - self.at[parent])
             out[name] = (parent, t, np.array(q))
+        for name, parent in FINGERS.items():
+            m = np.linalg.inv(self.bind[parent]) @ self.bind[name]
+            out[name] = (parent, m[:3, 3], matrix_quat(m[:3, :3]))
         return out
 
     def inverse_binds(self):

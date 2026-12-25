@@ -11,6 +11,7 @@ import { readFile } from '../files';
 import { dressHuman } from './flesh';
 import type { ArmBones } from './garment';
 import { easeGaze, gazeTo } from './gaze';
+import { createHands, type Grip } from './hands';
 import { bakeClips, ClipPlayer, lookWith, Pose, twistBone } from './pose';
 import type { Weapon } from './weapons';
 
@@ -30,6 +31,10 @@ export interface ActorView {
   readonly chest: TransformNode;
   readonly arms: readonly [ArmBones, ArmBones];
   readonly weapon: Weapon;
+  /** Ce que fait sa main gauche. `null` : elle se ferme d'elle-même sur la poignée quand un geste l'y amène. */
+  left: Grip | null;
+  /** Ce que fait sa main droite quand elle est vide. Armée, elle tient toujours son arme. */
+  right: Grip;
   /** Le corps, puis l'arme. */
   readonly meshes: AbstractMesh[];
   play(clip: string, options?: PlayOptions): void;
@@ -83,6 +88,10 @@ const LYING = 0.25;
 const UPRIGHT = 0.6;
 /** Part de la hauteur ajoutée que le corps perd en se fléchissant complètement. */
 const CROUCH_DEPTH = 0.62;
+/** Du milieu de l'autre main à la poignée, en unités du modèle : en deçà, la main se ferme dessus. */
+const HANDLE = 0.13;
+/** La poignée, sous la main droite. */
+const HANDLE_LENGTH = 0.34;
 /** Retard des épaules sur les reins dans une torsion. */
 const FOLLOW_MS = 38;
 
@@ -173,6 +182,16 @@ export async function createActor(scene: Scene, def: ActorDef, made: Weapon | nu
   const spine = find('spine');
   const { bones, clips } = bakeClips(body.animationGroups);
   const player = new ClipPlayer(clips, new Pose(bones));
+  const hands = createHands(body.transformNodes);
+  const otherHand = find('handslot.l');
+  const toHandle = new Matrix();
+  const reached = new Vector3();
+  /** L'autre main est sur la poignée : on le lit sur l'image d'avant, sans rien recalculer. */
+  const onHandle = () => {
+    hand.getWorldMatrix().invertToRef(toHandle);
+    Vector3.TransformCoordinatesToRef(otherHand.getAbsolutePosition(), toHandle, reached);
+    return Math.hypot(reached.x, reached.z) < HANDLE && Math.abs(reached.y) < HANDLE_LENGTH;
+  };
   /** Torsion et cambrure du haut du buste : elles suivent celles du bas avec un temps de retard. */
   let followTwist = 0;
   let followArch = 0;
@@ -188,6 +207,8 @@ export async function createActor(scene: Scene, def: ActorDef, made: Weapon | nu
     crouch: 0,
     twist: 0,
     arch: 0,
+    left: null,
+    right: 'soft',
     get clip() {
       return player.top?.clip.name ?? '';
     },
@@ -201,6 +222,13 @@ export async function createActor(scene: Scene, def: ActorDef, made: Weapon | nu
     renew: () => player.renew(),
     update(dtMs, watched) {
       player.update(dtMs);
+      if (hands) {
+        const armed = weapon.blade.isEnabled(false);
+        hands.right.hold(armed ? 'fist' : view.right);
+        hands.left.hold(view.left ?? (armed && onHandle() ? 'fist' : 'soft'));
+        hands.left.update(dtMs);
+        hands.right.update(dtMs);
+      }
       // Le coup part du bassin : les reins tournent, puis les épaules, et la tête reste sur sa cible.
       const catchUp = 1 - Math.exp(-dtMs / FOLLOW_MS);
       followTwist += (view.twist - followTwist) * catchUp;

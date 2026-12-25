@@ -509,7 +509,7 @@ export function forge(body, { name, seconds, poses: written, over, lead = 1, gri
       }
     }
 
-    for (const [bone, q] of turns) if (!/IK|control|^root$|^eye/.test(bone) && (body.legs && feet[0].length || !/leg|foot|toes/.test(bone))) track(bone, q);
+    for (const [bone, q] of turns) if (!/IK|control|^root$|^eye|^finger/.test(bone) && (body.legs && feet[0].length || !/leg|foot|toes/.test(bone))) track(bone, q);
     hipsTrack.push(hips.x, hips.y - body.lift, hips.z);
     const final = body.solve(turns, hips);
     path.push({ t, grip: final.get('handslot.r').p, dir: turned(Vector3.Up(), final.get('handslot.r').q), chest: final.get('chest').p, hips: hips.clone(), pose });

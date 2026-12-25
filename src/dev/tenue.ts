@@ -1,0 +1,136 @@
+/** Page d'essai, servie seulement en développement : les bras, les mains et ce qu'elles tiennent, comme en jeu, en ville et en combat. Voir `scripts/tenue.mjs`. */
+import { ArcRotateCamera } from '@babylonjs/core/Cameras/arcRotateCamera';
+import { Engine } from '@babylonjs/core/Engines/engine';
+import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
+import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight';
+import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
+import { Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { CreateGround } from '@babylonjs/core/Meshes/Builders/groundBuilder';
+import { MeshoptCompression } from '@babylonjs/core/Meshes/Compression/meshoptCompression';
+import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
+import { Scene } from '@babylonjs/core/scene';
+import { createLamp } from '../map/lamp';
+import { Walker } from '../map/walker';
+import { createActor, type ActorView } from '../scene/actor';
+import { createCostume, type Costume } from '../scene/costume';
+import { ACTORS, LEADS } from '../scene/engine';
+import { createKit, createMaterial, loadSkins, rgb } from '../scene/materials';
+import { createVeilleur } from '../scene/veilleur';
+import { createWeapon } from '../scene/weapons';
+
+type Shot = 'full' | 'top' | 'waist' | 'legs' | 'left' | 'right';
+interface Sheet {
+  who: 'town' | 'brother' | 'duelist' | 'colossus' | 'mage' | 'boss' | 'wanderer';
+  /** En ville : ses allures, en m/s, une case par allure et par instant du pas. */
+  speeds?: number[];
+  /** Instants du pas, de 0 à 1. */
+  phases?: number[];
+  /** En combat : le geste, et ses instants. */
+  clip?: string;
+  times?: number[];
+  /** Angles autour du sujet, en degrés : 0 de face, 90 à sa gauche, 180 de dos. */
+  views?: number[];
+  shot?: Shot;
+  pitch?: number;
+  tile?: [number, number];
+}
+
+const canvas = document.querySelector('canvas')!;
+const engine = new Engine(canvas, true, { preserveDrawingBuffer: true, audioEngine: false });
+MeshoptCompression.Configuration.decoder.url = `${import.meta.env.BASE_URL}lib/meshopt_decoder.js`;
+const scene = new Scene(engine);
+scene.useRightHandedSystem = true;
+scene.clearColor = new Color4(0.8, 0.8, 0.79, 1);
+scene.environmentIntensity = 0;
+const camera = new ArcRotateCamera('camera', 0, Math.PI / 2, 30, Vector3.Zero(), scene);
+camera.minZ = 1;
+camera.maxZ = 80;
+const sky = new HemisphericLight('sky', Vector3.Up(), scene);
+sky.intensity = 1.7;
+sky.groundColor = rgb(0.5, 0.45, 0.4);
+const sun = new DirectionalLight('sun', new Vector3(-0.5, -0.8, -0.5), scene);
+sun.intensity = 3;
+sun.diffuse = Color3.White();
+const floor = CreateGround('floor', { width: 400, height: 400 }, scene);
+floor.material = createMaterial(scene, 'floor', { color: rgb(0.5, 0.49, 0.47), roughness: 1 });
+
+const at = Vector3.Zero();
+const kit = createKit(scene, await loadSkins(scene));
+const [town, brother, duelist, colossus, mage, boss, wanderer] = await Promise.all([
+  createActor(scene, { ...LEADS.brother, idle: 'Idle', position: at }, null),
+  createActor(scene, { ...LEADS.brother, position: at, facing: 0 }, null),
+  createActor(scene, { ...LEADS.duelist, position: at, facing: 0 }, null),
+  createActor(scene, { ...ACTORS.colossus, position: at, facing: 0 }, createWeapon(scene, 'colossus', kit), kit.iron),
+  createActor(scene, { ...ACTORS.mage, position: at, facing: 0 }, createWeapon(scene, 'mage', kit), kit.leather),
+  createActor(scene, { ...ACTORS.boss, position: at, facing: 0 }, null, kit.satin),
+  createActor(scene, { ...ACTORS.boss, position: at, facing: 0 }, null, kit.satin),
+]);
+const cast: Record<Sheet['who'], ActorView> = { town, brother, duelist, colossus, mage, boss, wanderer };
+const hooded = createVeilleur(scene, wanderer, kit, { wanderer: true });
+hooded.hood?.(true);
+const dressed: Partial<Record<Sheet['who'], Costume>> = { colossus: createCostume(scene, 'colossus', colossus, kit), mage: createCostume(scene, 'mage', mage, kit), boss: createVeilleur(scene, boss, kit), wanderer: hooded };
+for (const mesh of town.weapon.meshes) mesh.setEnabled(false);
+town.left = 'hook';
+const node = (body: ActorView, name: string) => body.root.getDescendants(false).find(n => n.name === name) as TransformNode;
+const flat = { ground: () => 0, slide: () => {} };
+const walker = new Walker(town.root, flat);
+const lamp = await createLamp(scene, createMaterial(scene, 'iron', { color: rgb(0.2, 0.19, 0.18), roughness: 0.5 }), createMaterial(scene, 'fire', { color: rgb(1, 0.6, 0.2), roughness: 1 }));
+const lampHand = node(town, 'handslot.l');
+
+/** Le fait marcher à cette allure jusqu'à l'instant du pas voulu. */
+function walk(speed: number, phase: number): void {
+  const dt = 1 / 120;
+  let left = 240;
+  for (let i = 0; i < 2000; i++) {
+    const before = walker.gait.phase;
+    const moved = walker.move(dt, { course: 0, want: speed, run: speed > 6, yaw: Math.PI });
+    town.update(dt * 1000, null);
+    walker.stride(dt, moved);
+    town.right = moved > 2.6 ? 'run' : 'soft';
+    lamp.hang(lampHand, walker, moved);
+    left--;
+    if (left <= 0 && (speed === 0 || (before <= phase && walker.gait.phase >= phase) || walker.gait.phase < before && phase < walker.gait.phase)) break;
+  }
+  lamp.hang(lampHand, walker, walker.pace.value);
+}
+
+function sheet({ who, speeds = [0], phases = [0], clip = 'Garde', times = [0], views = [0, 90, 180], shot = 'full', pitch = 4, tile = [230, 300] }: Sheet): string {
+  const body = cast[who], [w, h] = tile;
+  for (const one of Object.values(cast)) one.root.setEnabled(one === body);
+  lamp.root.setEnabled(who === 'town');
+  engine.setSize(w, h);
+  const cells: { label: string; pose: () => void }[] = who === 'town'
+    ? speeds.flatMap(speed => (speed === 0 ? [0] : phases).map(phase => ({ label: `${speed} m/s ${phase.toFixed(2)}`, pose: () => walk(speed, phase) })))
+    : times.map(time => ({ label: `${clip} ${time.toFixed(2)}`, pose: () => { body.setClipTime(clip, time, 1); for (let i = 0; i < 60; i++) { body.update(16, null); dressed[who]?.update(16, i * 16); } } }));
+  if (who === 'town') { walker.place(0, 0, 0); town.play('Idle', { loop: true, fadeMs: 0 }); }
+  const out = document.createElement('canvas');
+  out.width = w * cells.length;
+  out.height = h * views.length;
+  const ink = out.getContext('2d')!;
+  ink.font = '13px sans-serif';
+  const huge = who === 'boss' || who === 'wanderer', size = ACTORS[who === 'town' || who === 'brother' || who === 'wanderer' ? 'duelist' : who].scale * (who === 'wanderer' ? 2.2 : 1);
+  cells.forEach(({ label, pose }, i) => {
+    pose();
+    body.root.computeWorldMatrix(true);
+    const from = body.root.getAbsolutePosition(), target = camera.target;
+    const close = shot === 'left' ? 'handslot.l' : shot === 'right' ? 'handslot.r' : null;
+    if (close) { const hand = node(body, close); hand.computeWorldMatrix(true); target.copyFrom(hand.getAbsolutePosition()); }
+    else target.set(from.x, from.y + { full: 1.35, top: 1.75, waist: 1.35, legs: 0.6 }[shot as 'full'] * (huge ? 2.9 : size), from.z);
+    const span = (close ? 0.8 : { full: 3.2, top: 1.9, waist: 1.1, legs: 1.5 }[shot as 'full']) * (huge && !close ? 2.9 : size);
+    camera.fov = 2 * Math.atan(span / 2 / camera.radius);
+    views.forEach((angle, v) => {
+      camera.alpha = Math.PI / 2 - (angle * Math.PI) / 180;
+      camera.beta = Math.PI / 2 - (pitch * Math.PI) / 180;
+      scene.render();
+      ink.drawImage(canvas, 0, 0, w, h, i * w, v * h, w, h);
+      if (v === 0) { ink.fillStyle = '#a00'; ink.fillText(label, i * w + 6, 15); }
+    });
+  });
+  return out.toDataURL('image/jpeg', 0.9);
+}
+
+declare global {
+  var tenue: { sheet: typeof sheet; cast: typeof cast; walker: Walker; walk: typeof walk; node: typeof node } | undefined;
+}
+await scene.whenReadyAsync();
+globalThis.tenue = { sheet, cast, walker, walk, node };

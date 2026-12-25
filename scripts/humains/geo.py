@@ -277,3 +277,15 @@ def quat_matrix(q):
         [1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)],
         [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
         [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]])
+
+
+def matrix_quat(m):
+    """L'inverse de `quat_matrix` : x, y, z, w."""
+    k = int(np.argmax([*np.diag(m), np.trace(m)]))
+    if k == 3:
+        q = np.array([m[2, 1] - m[1, 2], m[0, 2] - m[2, 0], m[1, 0] - m[0, 1], 1 + np.trace(m)])
+    else:
+        a, b = (k + 1) % 3, (k + 2) % 3
+        q = np.zeros(4)
+        q[k], q[a], q[b], q[3] = 1 + m[k, k] - m[a, a] - m[b, b], m[a, k] + m[k, a], m[b, k] + m[k, b], m[b, a] - m[a, b]
+    return q / np.linalg.norm(q)

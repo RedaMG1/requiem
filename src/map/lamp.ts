@@ -11,8 +11,8 @@ export const FLAME = { color: [1, 0.55, 0.24], range: 17, power: 46 } as const;
 /** Du sol au centre de la lanterne posée. */
 const STANDING = 0.64;
 
-/** De la main au milieu de l'anse, en mètres : vers le dehors, puis vers le bas. Le haut de l'anse passe dans ses doigts. */
-const GRIP = { out: 0.03, down: 0.055 };
+/** Du creux de la main au milieu de l'anse, en mètres : le haut de l'anse repose dans ses doigts repliés. */
+const DOWN = 0.093;
 
 /** La lanterne du frère, faite par Astra et préparée par `scripts/lantern.mjs`. Elle pend par son anse. */
 export interface Lamp {
@@ -44,11 +44,13 @@ export async function createLamp(scene: Scene, iron: Material, fire: Material): 
   return {
     root, meshes, glow,
     hang(hand, { face, lean, bank, gait }, moved) {
+      gait.lamp = true;
       const s = Math.sin(face.value), c = Math.cos(face.value), alive = Math.min(1, moved);
       hand.computeWorldMatrix(true);
       root.position.copyFrom(hand.getAbsolutePosition());
-      root.position.x += c * GRIP.out; root.position.z -= s * GRIP.out; root.position.y -= GRIP.down;
-      root.rotation.set(-lean.value * 1.2 + Math.sin(gait.phase * 12.57) * 0.05 * alive, face.value, bank.value * 1.3 + Math.sin(gait.phase * 6.28) * 0.09 * alive);
+      root.position.y -= DOWN;
+      // L'anse est dans le sens de la marche, comme les doigts qui la tiennent : la lanterne est donc tournée d'un quart de tour.
+      root.rotation.set(-bank.value * 1.3 - Math.sin(gait.phase * 6.28) * 0.09 * alive, face.value + Math.PI / 2, -lean.value * 1.2 + Math.sin(gait.phase * 12.57) * 0.05 * alive);
       glow.set(root.position.x + s * 0.35, root.position.y - 0.1, root.position.z + c * 0.35);
     },
     stand(x, y, z, turn) {

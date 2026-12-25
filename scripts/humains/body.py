@@ -27,11 +27,13 @@ class Body:
         v[:, 1] += SOLE * UNIT
         self.cm = UNIT / 100
         self.flat = v.copy()
-        right = 'soft' if who == 'mother' else 'fist'
-        v, grip_r, _, self.fist = pose_hand(base, v, 'r', right)
-        v, grip_l, _, _ = pose_hand(base, v, 'l', 'soft')
+        grip = {s: pose_hand(base, v, s, 'fist')[1] for s in 'lr'}
+        fingers = {}
+        for s in 'lr':
+            v, _, _, frames = pose_hand(base, v, s, 'soft')
+            fingers |= frames
         self.v = v
-        self.skeleton = Skeleton(base, self.flat, {'r': grip_r, 'l': grip_l})
+        self.skeleton = Skeleton(base, self.flat, grip, fingers)
         # L'os de la main s'aligne sur la vraie paume : le manche passe alors dans l'axe du poing.
         for s in 'lr':
             across, along, _ = palm_axes(base, self.flat, s.upper())
@@ -47,6 +49,7 @@ class Body:
             slot = self.skeleton.bind[f'handslot.{s}']
             slot[:3, :3] = self.skeleton.bind[f'hand.{s}'][:3, :3] @ quat_matrix(BONES[f'handslot.{s}'][1])
         self.weights = game_weights(base)
+        self.hand_weights = game_weights(base, fingers=True)
         self.tree = cKDTree(v[:13380])
         j = lambda n: base.joint(v, base.bones[n]['head'])
         self.eyes = {s: j(f'eye.{s.upper()}') for s in 'lr'}

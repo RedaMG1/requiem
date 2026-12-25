@@ -82,6 +82,7 @@ export async function createMap(engine, { touch, sharp, tell, ended }) {
   // --- Le personnage ---
   const hero = await createActor(scene, { ...LEADS.brother, idle: 'Idle', position: new Vector3(0, 0, 44) }, null);
   for (const m of hero.weapon.meshes) m.setEnabled(false);
+  hero.left = 'hook';
   for (const m of hero.meshes) { m.receiveShadows = true; m.alwaysSelectAsActiveMesh = true; }
   const hand = hero.root.getDescendants(false).find(n => n.name === 'handslot.l');
   const lampIron = plainMaterial(scene, 'lamp-iron', [0.09, 0.085, 0.09], 0.45, 0.8);
@@ -287,6 +288,7 @@ export async function createMap(engine, { touch, sharp, tell, ended }) {
     if (cine) run = false;
     const want = amount === 0 ? 0 : cine ? SPEED.stroll : run ? SPEED.sprint : SPEED.jog * Math.max(0.35, amount), course = amount === 0 ? face.value : cine ? Math.atan2(-pos.x, DOOR.stop - 0.6 - pos.z) : yaw + Math.PI - Math.atan2(going.x, going.y);
     const moved = walker.move(dt, { course, want, run, yaw }), gesture = cine && cine.kind !== 'door';
+    hero.right = moved > 2.6 ? 'run' : 'soft';
     hero.update(dt * 1000, null);
     // Pendant un geste, c'est l'animation qui tient le corps, pas la marche.
     if (!gesture) walker.stride(dt, moved);

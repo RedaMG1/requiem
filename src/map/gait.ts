@@ -54,13 +54,28 @@ interface Ball { up: number; back: number; sole: number }
 
 interface Leg { thigh: TransformNode; shin: TransformNode; foot: TransformNode; toes: TransformNode; side: number; rest: Quaternion; restToes: Quaternion; thighIn: Quaternion; shinIn: Quaternion; at: Foot; idle: Vector3 }
 
+/** Les bras de tous les corps du jeu ont ce repos, bras en croix, paumes vers le bas : `scripts/humains/skeleton.py`. */
+const SPREAD = { upper: [-0.5141, -0.4855, -0.4855, 0.5141], lower: [0, 0, -0.0553, 0.99847], wrist: [0, 0, 0.0267, 0.99964] } as const;
+const RAD = Math.PI / 180;
+/** Debout, à l'arrêt : l'écart de chaque pied, l'avance de l'un sur l'autre, et la part de la longueur de jambe : le genou garde un peu de souplesse. */
+const STANCE = { wide: 0.17, stagger: 0.07, straight: 0.99 };
+
+interface Arm { upper: TransformNode; lower: TransformNode; wrist: TransformNode; hand: TransformNode; side: number; upperIn: Quaternion; lowerIn: Quaternion; wristIn: Quaternion }
+/** Un bras, en degrés. `out` : écarté du corps. `swing` : levé vers l'avant. `bend` : coude plié. `inward` : l'avant-bras rentre devant le corps. `roll` : la paume tourne vers le sol. `cock` : le poignet plie vers la paume. */
+interface Aim { out: number; swing: number; bend: number; inward: number; roll: number; cock: number }
+const AIM: Aim = { out: 0, swing: 0, bend: 0, inward: 0, roll: 0, cock: 0 };
+
 /** Marche et course calculées à chaque image : les allures s'enchaînent sans changement d'animation. */
 export class Gait {
   phase = 0.1;
   /** Vrai à l'image où un pied touche le sol. */
   landed = false;
+  /** Sa main gauche porte la lanterne : à redire à chaque image. */
+  lamp = false;
+  private breath = 0;
   private readonly bone: (name: string) => TransformNode;
   private readonly legs: Leg[];
+  private readonly limbs: Arm[];
   private readonly ball: Ball;
   private readonly q = Array.from({ length: 8 }, () => new Quaternion());
   private readonly v = Array.from({ length: 8 }, () => new Vector3());
@@ -71,6 +86,17 @@ export class Gait {
     this.legs = (['l', 'r'] as const).map((s, i) => {
       const [thigh, shin, foot, toes] = ['upperleg', 'lowerleg', 'foot', 'toes'].map(n => this.bone(`${n}.${s}`)) as [TransformNode, TransformNode, TransformNode, TransformNode];
       return { thigh, shin, foot, toes, side: i === 0 ? 1 : -1, rest: this.modelRotation(foot, new Quaternion()).clone(), restToes: this.modelRotation(toes, new Quaternion()).clone(), thighIn: this.inFrame(thigh), shinIn: this.inFrame(shin), at: { z: 0, y: 0, pitch: 0, planted: true }, idle: new Vector3() };
+    });
+    this.limbs = (['l', 'r'] as const).map((s, i) => {
+      const side = i === 0 ? 1 : -1, [upper, lower, wrist, hand] = ['upperarm', 'lowerarm', 'wrist', 'hand'].map(n => this.bone(`${n}.${s}`)) as [TransformNode, TransformNode, TransformNode, TransformNode];
+      // Le côté droit est le reflet du gauche. Bras en croix, le coude plie vers l'avant.
+      const spread = ([x, y, z, w]: readonly [number, number, number, number]) => new Quaternion(x, y * side, z * side, w).normalize();
+      const cross = spread(SPREAD.upper), fore = cross.multiply(spread(SPREAD.lower)), hinge = new Vector3(0, -side, 0);
+      const within = (q: Quaternion) => {
+        const along = Vector3.Up().applyRotationQuaternionInPlace(q).normalize();
+        return this.frame(along, hinge.subtract(along.scale(Vector3.Dot(hinge, along))).normalize(), new Quaternion()).conjugate().multiply(q);
+      };
+      return { upper, lower, wrist, hand, side, upperIn: within(cross), lowerIn: within(fore), wristIn: spread(SPREAD.wrist) };
     });
     const [ankle, front] = [this.modelPosition(this.legs[0]!.foot, new Vector3()), this.modelPosition(this.legs[0]!.toes, new Vector3())];
     this.ball = { up: ankle.y - front.y, back: Math.hypot(front.x - ankle.x, front.z - ankle.z), sole: front.y };
@@ -129,8 +155,11 @@ export class Gait {
     const half = Math.floor(this.phase * 2) !== Math.floor(before * 2);
     this.landed = half && speed > 0.5;
     const a = this.phase * Math.PI * 2, wave = Math.cos(a), twice = Math.cos(a * 2 + mix(-0.3, 1.5, run));
-    for (const leg of this.legs) this.modelPosition(leg.foot, leg.idle);
-
+    // À l'arrêt, il se tient droit, un pied un peu devant l'autre : la figurine, elle, attendait genoux pliés, les pieds loin derrière.
+    this.modelPosition(this.legs[0]!.thigh, this.v[0]!);
+    this.legs.forEach(({ foot, side, idle }) => { this.modelPosition(foot, idle); idle.x = side * STANCE.wide; idle.z = side * STANCE.stagger - 0.02; });
+    const rise = this.legs[0]!.shin.position.length() + this.legs[0]!.foot.position.length();
+    this.bone('hips').position.y += (1 - on) * (Math.sqrt((rise * STANCE.straight) ** 2 - STANCE.stagger ** 2) - (this.v[0]!.y - this.legs[0]!.idle.y));
     // Bassin : il descend un peu, rebondit deux fois par cycle et accompagne la jambe qui avance.
     const hips = this.bone('hips');
     hips.position.y += on * (mix(-0.085, -0.17, run) - twice * mix(0.026, 0.05, run));
@@ -181,11 +210,58 @@ export class Gait {
     this.turn(this.bone('chest'), on * mix(0.13, 0.2, run) * wave + ahead * 0.3, on * mix(0, 0.05, run) + lean * 0.15, bank * -0.2);
     this.turn(this.bone('head'), on * mix(-0.09, -0.15, run) * wave + ahead * 0.35, -on * mix(0.02, 0.2, run) - dash * 0.12 - lean * 0.7, bank * -0.15);
 
-    // Bras : le droit balance à l'opposé de sa jambe. Le gauche tient la lanterne, presque immobile.
-    const swing = on * mix(0.34, 0.72, run) + dash * 0.16, late = Math.cos(a - 0.35);
-    this.turn(this.bone('upperarm.r'), 0, mix(0.04, 0.16, run) * on - swing * -late, 0.02);
-    this.turn(this.bone('lowerarm.r'), 0, -on * mix(0.16, 1.15, run) - on * 0.18 * (1 - late), 0);
-    this.turn(this.bone('upperarm.l'), 0, -0.12 - on * 0.1 * run - swing * 0.22 * late, 0.1);
-    this.turn(this.bone('lowerarm.l'), 0, -0.3 - on * mix(0.06, 0.4, run) + on * 0.06 * late, 0);
+    this.arms(dt, a, speed);
+  }
+
+  /**
+   * Les bras, posés de bout en bout : la pose de repos vient d'une figurine large, qui les tient écartés.
+   * Une main vide balance à l'opposé de sa jambe. Celle qui tient la lanterne l'avance un peu, et ne balance presque pas.
+   */
+  private arms(dt: number, a: number, speed: number): void {
+    const on = smoothstep(0.05, 0.9, speed), run = smoothstep(2.6, 5.6, speed), dash = sprinting(speed);
+    this.breath = (this.breath + dt / 4.2) % 1;
+    const air = Math.sin(this.breath * Math.PI * 2) * (1 - on), lamp = this.lamp;
+    this.lamp = false;
+    const chest = this.modelRotation(this.bone('chest'), this.q[7]!), ahead = this.v[0]!.set(0, 0, 1).applyRotationQuaternionInPlace(chest), yaw = Math.atan2(ahead.x, ahead.z);
+    for (const arm of this.limbs) {
+      const { side } = arm, forward = Math.cos(a - 0.35) * -side, held = lamp && side > 0;
+      const swing = on * mix(mix(17, 36, run), 46, dash) * forward;
+      const free: Aim = AIM;
+      if (held) {
+        free.out = mix(15, 17, on) + air * 0.4; free.swing = mix(9, 4, run) + swing * 0.14; free.bend = mix(24, 34, run) - on * 3 * forward; free.inward = -6; free.roll = 0; free.cock = mix(4, 10, run);
+      } else {
+        // En courant, le coude plie, et plie encore quand la main passe devant.
+        free.out = mix(7, 11, run) + air * 0.5; free.swing = mix(-1, mix(-9, -14, dash), run) + swing; free.inward = mix(16, 8, run); free.roll = mix(0, 6, run); free.cock = mix(6, 2, run);
+        free.bend = mix(13 + on * (7 + 9 * forward), mix(78, 88, dash) + 12 * forward, run);
+      }
+      this.reach(arm, free, chest, yaw);
+    }
+  }
+
+  /** Pose un bras : épaule, coude, poignet, d'après ses angles. */
+  private reach(arm: Arm, { out, swing, bend, inward, roll, cock }: Aim, chest: Quaternion, yaw: number): void {
+    const { side } = arm, [parentQ, aim, upper, lower] = this.q as [Quaternion, Quaternion, Quaternion, Quaternion], [along, front, across, hinge, next] = this.v as [Vector3, Vector3, Vector3, Vector3, Vector3];
+    const [so, co, ss, cs, si, ci, sb, cb] = [Math.sin(out * RAD), Math.cos(out * RAD), Math.sin(swing * RAD), Math.cos(swing * RAD), Math.sin(inward * RAD), Math.cos(inward * RAD), Math.sin(bend * RAD), Math.cos(bend * RAD)];
+    // Le long du bras, puis ce qui est devant lui, puis ce qui est vers le corps : le coude plie entre les deux.
+    along.set(side * so, -co * cs, co * ss);
+    front.set(0, ss, cs);
+    across.set(-side * co, -so * cs, so * ss);
+    front.scaleInPlace(ci).addInPlace(across.scaleInPlace(si));
+    Vector3.CrossToRef(along, front, hinge);
+    next.copyFrom(along).scaleInPlace(cb).addInPlace(front.scaleInPlace(sb));
+    Quaternion.RotationYawPitchRollToRef(yaw, 0, 0, aim);
+    for (const v of [along, hinge, next]) v.applyRotationQuaternionInPlace(aim);
+    this.frame(along, hinge, upper).multiplyToRef(arm.upperIn, upper);
+    chest.conjugateToRef(parentQ);
+    parentQ.multiplyToRef(upper, arm.upper.rotationQuaternion!);
+    this.frame(next, hinge, lower).multiplyToRef(arm.lowerIn, lower);
+    // La main tourne avec l'avant-bras : la moitié de la torsion s'y fait, l'autre au poignet.
+    Quaternion.RotationAxisToRef(Vector3.UpReadOnly, side * roll * RAD * 0.5, aim);
+    lower.multiplyToRef(aim, lower);
+    upper.conjugateToRef(parentQ);
+    parentQ.multiplyToRef(lower, arm.lower.rotationQuaternion!);
+    Quaternion.RotationYawPitchRollToRef(side * roll * RAD * 0.5, cock * RAD, 0, aim);
+    arm.wristIn.multiplyToRef(aim, arm.wrist.rotationQuaternion!);
+    arm.hand.rotationQuaternion!.copyFromFloats(0, 0, 0, 1);
   }
 }
