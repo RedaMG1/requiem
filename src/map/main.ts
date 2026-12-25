@@ -9,10 +9,6 @@ import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
 import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { Viewport } from '@babylonjs/core/Maths/math.viewport';
 import { WANDERERS } from '../data/foes';
-import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder';
-import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder';
-import { Mesh } from '@babylonjs/core/Meshes/mesh';
-import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import '@babylonjs/core/Rendering/depthRendererSceneComponent';
 import { Scene } from '@babylonjs/core/scene';
 import '@babylonjs/loaders/glTF/2.0';
@@ -30,13 +26,16 @@ import { AREAS, areaAt, isSeen, seesWater } from './areas';
 import { ALTARS, ceilingAt, FOES, GARDEN, GATE_Z, groundAt, isLow, ORCHARD, PLACE, sightline, slide, TREE, walkable, ZONES } from './plan';
 import { createStages } from './stage';
 import { canStrike, createWatcher, farthest, isAmbush, stepWatcher } from './watcher';
-import { Gait, SPEED } from './gait';
+import { Chase } from './chase';
+import { SPEED } from './gait';
+import { createLamp, FLAME, flicker } from './lamp';
 import { NIGHTLIGHTS, REACH, tally } from './nightlights';
 import { createSway } from './sway';
-import { mix, smoothDamp, smoothstep, turnDamp, wrap } from './smooth';
+import { mix, smoothstep, turnDamp, wrap } from './smooth';
 import { createSound } from './sound';
 import { createView } from './view';
 import { loadTown, plainMaterial } from './stone';
+import { Walker } from './walker';
 import { createWanderer, createWorld } from './world';
 
 const $ = id => document.getElementById(id);
@@ -54,7 +53,7 @@ export async function createMap(engine, { touch, sharp, tell, ended }) {
   const ambient = new HemisphericLight('ambient', new Vector3(0, 1, 0), scene); ambient.diffuse = new Color3(0.34, 0.42, 0.58); ambient.groundColor = new Color3(0.1, 0.085, 0.09); ambient.specular = Color3.Black(); ambient.intensity = 0.95;
   const moon = new DirectionalLight('moon', new Vector3(0.16, -0.5, 1).normalize(), scene); moon.diffuse = new Color3(0.52, 0.7, 0.95); moon.intensity = 2.3; moon.autoUpdateExtends = false; moon.autoCalcShadowZBounds = false;
   Object.assign(moon, { orthoLeft: -20, orthoRight: 20, orthoTop: 20, orthoBottom: -20, shadowMinZ: 1, shadowMaxZ: 90 });
-  const lantern = new PointLight('lantern', new Vector3(), scene); lantern.diffuse = new Color3(1, 0.55, 0.24); lantern.range = 17;
+  const lantern = new PointLight('lantern', new Vector3(), scene); lantern.diffuse = new Color3(...FLAME.color); lantern.range = FLAME.range;
   const glows = [0, 1, 2].map(i => { const l = new PointLight(`glow${i}`, new Vector3(0, -50, 0), scene); l.diffuse = new Color3(1, 0.47, 0.17); l.range = 13; l.intensity = 0; return l; });
 
   const world = createWorld(scene, await loadTown(scene));
@@ -84,16 +83,10 @@ export async function createMap(engine, { touch, sharp, tell, ended }) {
   for (const m of hero.weapon.meshes) m.setEnabled(false);
   for (const m of hero.meshes) { m.receiveShadows = true; m.alwaysSelectAsActiveMesh = true; }
   const hand = hero.root.getDescendants(false).find(n => n.name === 'handslot.l');
-  const lampRoot = new TransformNode('lamp', scene);
-  const iron = world.materials.iron, fire = plainMaterial(scene, 'lampfire', [0, 0, 0], 1, 0, [3.4, 1.45, 0.42]);
-  const lampParts = [[0.34, 0.34, 0.05, 0], [0.3, 0.12, 0.12, 0.42], [0.05, 0.05, 0.2, 0.52]].map(([b, t, h, y]) => { const m = CreateCylinder('lp', { height: h, diameterBottom: b, diameterTop: t, tessellation: 8 }, scene); m.position.y = y - 0.62; m.material = iron; return m; });
-  for (let i = 0; i < 4; i++) { const m = CreateCylinder('lb', { height: 0.4, diameter: 0.03, tessellation: 5 }, scene); const a = i * Math.PI / 2 + 0.78; m.position.set(Math.cos(a) * 0.14, -0.4, Math.sin(a) * 0.14); m.material = iron; lampParts.push(m); }
-  lampParts.splice(0, 7, Mesh.MergeMeshes(lampParts, true)); // tout le fer en un seul dessin
-  const bulb = CreateSphere('bulb', { diameter: 0.2, segments: 8 }, scene); bulb.position.y = -0.4; bulb.scaling.y = 1.4; bulb.material = fire; lampParts.push(bulb);
-  for (const m of lampParts) { m.parent = lampRoot; m.isPickable = false; }
+  const lamp = createLamp(scene, world.materials.iron, plainMaterial(scene, 'lampfire', [0, 0, 0], 1, 0, [3.4, 1.45, 0.42]));
 
   hero.update(0, null);
-  const gait = new Gait(hero.root), sway = createSway(hero.meshes.find(m => m.name === 'Corps') ?? hero.meshes[0]);
+  const walker = new Walker(hero.root, { ground: groundAt, slide: body => slide(body, 0.62, state.gate) }), { pos, vx, vz, face, lean, bank, ahead, height, pace, gait } = walker, sway = createSway(hero.meshes.find(m => m.name === 'Corps') ?? hero.meshes[0]);
 
   // --- Les veilleurs errants ---
   const foes = FOES.map(({ path, home, safe }) => Object.assign(createWatcher(path), { home, safe, area: areaAt(...path[0]), shade: false, look: createWanderer(scene, world.materials), gone: 0, heat: 0, bow: 0 }));
@@ -169,14 +162,13 @@ export async function createMap(engine, { touch, sharp, tell, ended }) {
 
   // --- La partie ---
   const START = { x: 0, z: 44 };
-  const pos = new Vector3(START.x, 0, START.z), eye = camera.position.clone(), aim = new Vector3(0, 9, 0);
-  /** Vitesse au sol et orientation : chacune a son amorti, rien ne change d'un coup. */
-  const vx = { value: 0, speed: 0 }, vz = { value: 0, speed: 0 }, face = { value: Math.PI, speed: 0 };
-  const lean = { value: 0, speed: 0 }, bank = { value: 0, speed: 0 }, ahead = { value: 0, speed: 0 }, height = { value: 0, speed: 0 }, pace = { value: 0, speed: 0 };
-  const follow = { x: { value: 0, speed: 0 }, y: { value: 0, speed: 0 }, z: { value: 44, speed: 0 }, dist: { value: 6, speed: 0 }, wide: { value: 0, speed: 0 }, side: { value: 1, speed: 0 }, yaw: { value: 0, speed: 0 } };
-  const wideEye = new Vector3(), wantEye = new Vector3(), wantAim = new Vector3(), farAim = new Vector3(0, 20, -60);
-  const floorAt = (forward, side) => { const s = Math.sin(face.value), c = Math.cos(face.value), k = 1.05; return clamp((groundAt(pos.x + (s * forward + c * side) * k, pos.z + (c * forward - s * side) * k) - pos.y) / k, -0.5, 0.5); };
-  const body = { x: 0, z: 0, vx: 0, vz: 0 }, picked = [null, null, null], NOTHING = { x: 0, y: -50, z: 0, far: true };
+  const eye = camera.position.clone(), aim = new Vector3(0, 9, 0);
+  pos.set(START.x, 0, START.z);
+  /** La caméra peut passer au-dessus de l'eau et des jardins, pas dans les maisons. */
+  const chase = new Chase({ open: (x, z) => z > 1.4 || isLow(x, z) || walkable(x, z, -0.25, true), free: (x, z) => z > 1.4 || isLow(x, z) || walkable(x, z, 0.12, true), ceiling: ceilingAt, ground: groundAt }), wantEye = chase.eye, wantAim = chase.aim;
+  chase.snap(pos);
+  const wideEye = new Vector3(), farAim = new Vector3(0, 20, -60);
+  const picked = [null, null, null], NOTHING = { x: 0, y: -50, z: 0, far: true };
   let intro = 0, playing = false, held = 0, bellAt = 14, gateOpen = 0, punch = 0, lookAgain = 0, smoothDt = 1 / 60;
   const state = { flames: ALTARS.map(() => false), nightlights: NIGHTLIGHTS.map(() => 0), gate: false, ended: false, told: false, warned: false };
   /** Allume les fenêtres autour d'une veilleuse, sur la carte et dans les décors de combat. */
@@ -189,7 +181,7 @@ export async function createMap(engine, { touch, sharp, tell, ended }) {
   const cut = createCut($('cut'), still);
   let fight = null;
   const reset = () => {
-    pos.set(START.x, 0, START.z); view.reset(); for (const k of [vx, vz, lean, bank, ahead, height, pace]) k.value = k.speed = 0; face.value = Math.PI; face.speed = 0; follow.x.value = START.x; follow.y.value = 0; follow.z.value = START.z; intro = 0; held = 0; gateOpen = 0; Object.assign(state, { flames: ALTARS.map(() => false), gate: false, ended: false, told: false, warned: false }); cine = null; world.portal.setEnabled(false);
+    pos.set(START.x, 0, START.z); view.reset(); for (const k of [vx, vz, lean, bank, ahead, height, pace]) k.value = k.speed = 0; face.value = Math.PI; face.speed = 0; chase.snap(pos); intro = 0; held = 0; gateOpen = 0; Object.assign(state, { flames: ALTARS.map(() => false), gate: false, ended: false, told: false, warned: false }); cine = null; world.portal.setEnabled(false);
     lights.reset(); altars.reset(); NIGHTLIGHTS.forEach((_, k) => wake(k, 0)); shownPlace = '';
     for (const f of foes) { f.dead = false; calm(f); f.look.root.setEnabled(true); f.look.root.scaling.setAll(1); }
     for (const l of world.leaves) l.rotation.y = 0;
@@ -284,7 +276,7 @@ export async function createMap(engine, { touch, sharp, tell, ended }) {
       const [x, z, a] = c.kind === 'door' ? [0, -90.5, Math.PI] : f.safe;
       pos.set(x, groundAt(x, z), z); face.value = a; for (const other of foes) if (!other.dead) calm(other);
     }
-    face.speed = 0; height.value = pos.y; height.speed = 0; follow.x.value = pos.x; follow.z.value = pos.z; follow.y.value = pos.y; view.look(face.value - Math.PI, 0.13);
+    face.speed = 0; height.value = pos.y; height.speed = 0; chase.snap(pos); view.look(face.value - Math.PI, 0.13);
     safe = 1.6; mode = 'map'; void view.capture(); last = performance.now();
     if (outcome === 'victory') say(foes.every(o => o.dead) ? 'Plus aucun veilleur ne marche dehors.' : WANDERERS[foes.indexOf(f)].farewell, 4.5);
     else say(c.kind === 'door' ? 'Te revoilà sur le parvis. Les portes sont toujours là.' : outcome === 'fled' ? 'Tu as fui. Il a repris sa ronde.' : 'Tu te relèves un peu plus loin. Il a repris sa ronde.', 5);
@@ -311,26 +303,13 @@ export async function createMap(engine, { touch, sharp, tell, ended }) {
     if (stick.id !== null && amount > 0.9) run = true;
     if (cine) run = false;
     const want = amount === 0 ? 0 : cine ? SPEED.stroll : run ? SPEED.sprint : SPEED.jog * Math.max(0.35, amount), course = amount === 0 ? face.value : cine ? Math.atan2(-pos.x, DOOR.stop - 0.6 - pos.z) : yaw + Math.PI - Math.atan2(mx, my);
-    // Vitesse : elle part vite, s'arrête un peu plus vite encore, et tourne sans angle.
-    const ease = amount > 0 ? (run ? 0.24 : 0.17) : 0.13, ox = vx.value, oz = vz.value;
-    smoothDamp(vx, Math.sin(course) * want, ease, dt); smoothDamp(vz, Math.cos(course) * want, ease, dt);
-    const bx = pos.x, bz = pos.z; body.x = pos.x + vx.value * dt; body.z = pos.z + vz.value * dt; body.vx = vx.value; body.vz = vz.value;
-    slide(body, 0.62, state.gate); pos.x = body.x; pos.z = body.z; vx.value = body.vx; vz.value = body.vz;
-    pos.y = smoothDamp(height, groundAt(pos.x, pos.z), 0.07, dt);
-    const moved = smoothDamp(pace, Math.max(Math.hypot(pos.x - bx, pos.z - bz) / Math.max(dt, 1e-4), amount > 0 && Math.abs(wrap(course - face.value)) > 0.5 ? SPEED.jog * 0.6 : 0), 0.1, dt); // en demi-tour, elle continue de poser ses pas
-    // Elle se tourne vers sa route, se penche dans les virages, et son regard y arrive avant son corps.
-    const turning = face.speed; if (amount > 0) turnDamp(face, course, run ? 0.13 : 0.16, dt); else smoothDamp(face, face.value, 0.1, dt);
-    const gesture = cine && cine.kind !== 'door', s = Math.sin(face.value), c = Math.cos(face.value), push = ((vx.value - ox) * s + (vz.value - oz) * c) / Math.max(dt, 1e-3);
-    smoothDamp(lean, clamp(push * 0.012, -0.16, 0.2), 0.14, dt); smoothDamp(bank, clamp(-turning * moved * 0.011, -0.24, 0.24), 0.13, dt);
-    smoothDamp(ahead, amount > 0 ? clamp(wrap(course - face.value) * 0.8, -0.8, 0.8) : clamp(wrap(yaw + Math.PI - face.value) * 0.35, -0.5, 0.5), 0.16, dt);
-    hero.root.position.copyFrom(pos); hero.root.rotation.y = face.value; hero.update(dt * 1000, null);
+    const moved = walker.move(dt, { course, want, run, yaw }), gesture = cine && cine.kind !== 'door';
+    hero.update(dt * 1000, null);
     // Pendant un geste, c'est l'animation qui tient le corps, pas la marche.
-    if (!gesture) gait.update(dt, moved, lean.value, bank.value, ahead.value, floorAt);
+    if (!gesture) walker.stride(dt, moved);
     sway.update(dt, vx.value, vz.value, gait.phase, moved);
     // La lanterne pend de sa main, avec un léger balancement.
-    hand.computeWorldMatrix(true); lampRoot.position.copyFrom(hand.getAbsolutePosition()); lampRoot.position.x += c * 0.1; lampRoot.position.z -= s * 0.1;
-    lampRoot.rotation.set(-lean.value * 1.2 + Math.sin(gait.phase * 12.57) * 0.05 * Math.min(1, moved), face.value, bank.value * 1.3 + Math.sin(gait.phase * 6.28) * 0.09 * Math.min(1, moved));
-    lantern.position.set(lampRoot.position.x + s * 0.35, lampRoot.position.y - 0.1, lampRoot.position.z + c * 0.35); lantern.intensity = 46 * (0.92 + 0.06 * Math.sin(time * 9.1) + 0.04 * Math.sin(time * 21.7));
+    lamp.hang(hand, walker, moved); lantern.position.copyFrom(lamp.glow); lantern.intensity = FLAME.power * flicker(time);
 
     // Les bougies s'allument à son passage.
     if (playing) for (let i = 0; i < lights.spots.length; i++) { const q = lights.spots[i]; if (q.find !== undefined) continue; const r = q.z < -84 ? 13 : q.z < -64 ? 7.6 : q.y > 2.5 ? 7 : 4.6; if ((q.x - pos.x) ** 2 + (q.z - pos.z) ** 2 < r * r && lights.light(i)) sound.candle(); }
@@ -375,24 +354,11 @@ export async function createMap(engine, { touch, sharp, tell, ended }) {
     if (time > sayUntil) $('say').style.opacity = 0; if (time > placeUntil) $('place').style.opacity = 0;
 
     // --- Caméra : elle suit le corps avec un peu de souplesse, et l'œil suit la souris sans retard ---
-    const portrait = engine.getAspectRatio(camera) < 1, far = (portrait ? 7.4 : 6) * view.zoom, pitch = view.pitch;
-    if (amount > 0) view.trail(smoothDamp(follow.yaw, clamp(wrap(face.value - Math.PI - yaw), -1.2, 1.2) * 0.75, 0.5, dt) * dt); else smoothDamp(follow.yaw, 0, 0.25, dt);
-    smoothDamp(follow.x, pos.x, 0.09, dt); smoothDamp(follow.z, pos.z, 0.09, dt); smoothDamp(follow.y, pos.y, 0.2, dt); smoothDamp(follow.wide, smoothstep(4.4, 8.2, moved), 0.4, dt);
-    const cy = Math.cos(pitch), ex = Math.sin(yaw) * cy, ez = Math.cos(yaw) * cy, ey = Math.sin(pitch);
-    const tx = follow.x.value, ty = follow.y.value + 2.25, tz = follow.z.value, reach = clear(tx, tz, ex, ez, far + 0.4 * follow.wide.value);
-    // Un mur approche : elle avance vite. La place revient : elle recule lentement.
-    smoothDamp(follow.dist, reach, reach < follow.dist.value ? 0.07 : 0.55, dt);
-    const dist = follow.dist.value * (1 - punch * 0.12), px = tx + ex * dist, pz = tz + ez * dist, ox1 = Math.cos(yaw) * 0.55, oz1 = -Math.sin(yaw) * 0.55;
-    // Elle regarde par-dessus l'épaule droite, sauf si un mur est là : elle se recentre alors, au lieu d'entrer dedans.
-    let side = 1; while (side > -0.7 && !free(px + ox1 * side, pz + oz1 * side)) side -= 0.4;
-    smoothDamp(follow.side, side, side < follow.side.value ? 0.06 : 0.4, dt);
-    const sx = ox1 * follow.side.value, sz = oz1 * follow.side.value, e = intro * intro * (3 - 2 * intro);
-    wantEye.set(tx + ex * dist + sx, Math.max(groundAt(tx, tz + ez * dist) + 0.35, ty + ey * dist + 0.25), tz + ez * dist + sz);
-    wantEye.y = Math.min(wantEye.y, ceilingAt(wantEye.x, wantEye.z));
-    wantAim.set(tx + sx - ex * 3, ty + 0.55 - ey * 3, tz + sz - ez * 3);
+    chase.update(dt, walker, moved, amount > 0, view, (engine.getAspectRatio(camera) < 1 ? 7.4 : 6) * view.zoom, punch);
+    const e = intro * intro * (3 - 2 * intro);
     if (intro < 1) { wideEye.set(5.5 * (1 - e), 7.5, 63); Vector3.LerpToRef(wideEye, wantEye, e, eye); Vector3.LerpToRef(farAim, wantAim, e, aim); } else { eye.copyFrom(wantEye); aim.copyFrom(wantAim); }
     camera.position.copyFrom(eye); if (punch > 0) camera.position.addInPlaceFromFloats(Math.sin(time * 71) * 0.05 * punch, Math.sin(time * 83) * 0.05 * punch, 0);
-    camera.setTarget(aim); camera.fov = frameFov(0.95 + 0.11 * follow.wide.value, engine.getAspectRatio(camera));
+    camera.setTarget(aim); camera.fov = frameFov(chase.fov, engine.getAspectRatio(camera));
 
     if (spotted) {
       if (time > spotUntil || spotted.dead) { spotted = null; $('spot').hidden = true; }
@@ -423,14 +389,6 @@ export async function createMap(engine, { touch, sharp, tell, ended }) {
     for (let i = 0; i < ALTARS.length && n < 3; i++) if (state.flames[i] && Math.hypot(ALTARS[i].x - pos.x, ALTARS[i].z - pos.z) < 22) picked[n++] = altarGlow[i];
     for (; n < 3; n++) { let best = null, near = 260; for (let i = 0; i < lights.spots.length; i++) { if (lights.life[i] < 0.5) continue; const q = lights.spots[i], d = (q.x - pos.x) ** 2 + (q.z - pos.z) ** 2; if (d >= near) continue; let free = true; for (let k = 0; k < n; k++) if ((picked[k].x - q.x) ** 2 + (picked[k].z - q.z) ** 2 < 25) free = false; if (free) { near = d; best = q; } } if (!best) break; picked[n] = best; }
   }
-  /** Recul possible derrière elle, au centimètre près : par paliers, la caméra tremblerait le long des murs. */
-  function clear(x, z, dx, dz, far) {
-    let ok = 1.2; for (let k = 1.5; k <= far; k += 0.35) { if (!open(x + dx * k, z + dz * k)) { let lo = ok, hi = k; for (let i = 0; i < 6; i++) { const m = (lo + hi) / 2; if (open(x + dx * m, z + dz * m)) lo = m; else hi = m; } return Math.max(1.3, lo - 0.3); } ok = k; }
-    return far;
-  }
-  /** La caméra peut passer au-dessus de l'eau et des jardins, pas dans les maisons. */
-  const open = (x, z) => z > 1.4 || isLow(x, z) || walkable(x, z, -0.25, true);
-  const free = (x, z) => z > 1.4 || isLow(x, z) || walkable(x, z, 0.12, true);
 
   update(0.016);
   // Ce qui n'apparaît que plus tard, sa lame et la lumière des portes, passe une fois devant la carte graphique : rien ne se prépare en plein jeu.
