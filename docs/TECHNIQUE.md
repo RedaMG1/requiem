@@ -46,6 +46,20 @@ Peintes une fois pour toutes par `node scripts/textures.mjs`, à partir de `art/
 - L'ombre des plis est calculée une fois, au chargement, et portée par les points du tissu : elle ne coûte rien ensuite.
 - Les avant-bras et les mains viennent du modèle de la Duelliste (`scripts/hands.mjs`), pour tous.
 
+## Matières de la ville
+
+Peintes par `node scripts/textures.mjs town`, à partir de `art/paint/town.ts`, dans `public/textures/town-*` : 0,8 Mo. La carte les lit au lieu de les calculer au lancement.
+
+| Matière | Sert à | Couvre |
+| --- | --- | --- |
+| `wall`, `plaster`, `slate`, `paving` | Murs, enduit, toits, rues | 4 m, 5,5 m pour les rues |
+| `trim` | Poutres, planches, vitres éteintes, toile, sac, fer, pierre de taille | Une bande par matière |
+| `panes` | Huit vues de fenêtres éclairées | Une fenêtre |
+
+- **La planche `trim` est la règle.** Tout ce qui est petit y prend une bande : une matière de plus n'ajoute aucun dessin. Une image à part en coûte un par lieu visible, et d'autres pour le reflet et l'ombre. Les bandes sont dans `src/map/trim.ts`.
+- La terre et les feuillages sont ceux du prologue.
+- Les façades ont un hasard à elles : changer une porte ne déplace ni les tombes ni les bougies.
+
 ## Les trois humains
 
 Le frère, la petite et la mère sortent de `scripts/humains`, sans retouche à la main. Pour en changer un :
@@ -80,6 +94,7 @@ Limites : trois dessins par personnage, 14 000 triangles pour le frère, 10 000 
 - `main` : le jeu. Toujours jouable.
 - `prologue` : l'aventure. Contient tout `main`, plus `src/prologue`, `src/map` et `src/world`. Entrera dans `main` quand Reda l'aura validée.
 - `map-agrandie` : `prologue`, avec la carte agrandie et neuf veilleurs. À l'essai.
+- `batiments` : `map-agrandie` et `sons` réunies, avec les façades, les matières et les veilleuses. À l'essai, la plus à jour.
 - `essai-map` : le premier essai de carte, avec la Duelliste. Gardé tel quel.
 - `visuels` : l'atelier de GPT-6.3 Astra (modèles et animations). Claude prend ce qui est prêt et l'intègre dans `main`.
 

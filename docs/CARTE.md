@@ -67,6 +67,12 @@ Contre un veilleur errant, l'image se fend comme sous une lame, dorée ou rouge 
 
 **Après :** en cas de victoire, il s'éteint et on reprend la marche. Les autres recommencent leur ronde au plus loin du joueur. En cas de défaite, on peut recommencer ou revenir un peu plus loin. Le menu de pause permet de fuir. L'équipe est soignée avant chaque combat.
 
+## Les veilleuses
+
+Dix petites niches de pierre, une par lieu, un peu à l'écart du chemin. On les allume avec la touche d'action. Chacune rallume, de proche en proche, les fenêtres éteintes autour d'elle ; les dix, toute la ville. Rien d'obligatoire, et aucune histoire derrière : c'est à Reda de dire si elles en ont une.
+
+La liste est dans `src/map/nightlights.ts` : une ligne par veilleuse. `tests/nightlights.test.ts` vérifie qu'on peut toutes les atteindre et qu'aucune ne gêne la marche. La borne est une forme provisoire, à remplacer par le modèle d'Astra.
+
 ## Dans le code
 
 Tout est dans `src/map`.
@@ -77,6 +83,9 @@ Tout est dans `src/map`.
 | `areas.ts` | Ce qu'on dessine depuis chaque lieu |
 | `world.ts`, `quarters.ts` | Le décor : la première carte, puis les cinq lieux ajoutés |
 | `stone.ts`, `nature.ts`, `build.ts` | Matières, ciel, eau, bougies |
+| `trim.ts` | La planche des petites matières : bois, fer, verre, toile, pierre de taille |
+| `growth.ts` | Herbes, lierre, linge |
+| `nightlights.ts` | Les veilleuses |
 | `gait.ts`, `sway.ts`, `smooth.ts` | Foulée, robe, amortis |
 | `view.ts` | Souris, doigt, manette |
 | `watcher.ts` | Ce que fait un veilleur. Que des nombres, donc facile à tester |

@@ -24,6 +24,7 @@ Mise à jour le 25/12/2026.
 - [x] Sons et musique de la carte : pas selon le sol, un air par lieu, cinq nouveaux morceaux. Branche `sons`, à valider par Reda. Voir la partie Son de `DIRECTION-ARTISTIQUE.md`
 - [x] La première carte, après le prologue. Voir `CARTE.md`
 - [x] Carte agrandie, sur la branche `map-agrandie` : cinq lieux et six veilleurs de plus, marche et sprint plus rapides
+- [x] Façades et matières de la ville refaites, herbes, lierre, et dix veilleuses à découvrir. Branche `batiments`, qui réunit aussi la carte agrandie et les sons
 - [ ] **En cours : l'avis de Reda**, puis entrée dans `main`
 
 `essai-map` garde l'ancien essai de carte, avec la Duelliste.
@@ -33,6 +34,7 @@ Mise à jour le 25/12/2026.
 - **L'histoire :** les cinq questions de `HISTOIRE.md`.
 - **Bug de caméra dans le combat :** elle traverse le Colosse pendant une fraction de seconde quand son tour suit une rupture, et quand il porte le dernier coup. Correction proposée, pas encore acceptée.
 - **Soins :** l'équipe est soignée avant chaque combat. Ou garder les blessures ?
+- **Objets de la ville par Astra :** étals, barques, puits, enseignes, tombes, veilleuse. Le message est prêt. En attendant, des formes simples.
 - **Modèle du Veilleur par Astra :** à déposer dans `ressources\chatgpt\Veilleur`, si Reda en fait un.
 - **Vraies images par seconde :** à lire sur le PC et le téléphone de Reda, avec la touche T. Ici, aucune carte graphique ne permet de les mesurer.
 
@@ -65,6 +67,7 @@ Mise à jour le 25/12/2026.
 | 25/12 | Reda écrit le prologue. Le joueur est le frère, et le jeu commence là |
 | 25/12 | Retour à la première carte. La carte en zones est mise de côté, sur la branche `prologue-zones` |
 | 25/12 | Plus de carte, plus d'ennemis, une marche et un sprint plus rapides. Fait sur la branche `map-agrandie` |
+| 25/12 | Texturer les bâtiments et ajouter un peu de contenu. Fait sur la branche `batiments` |
 | 25/12 | Attaques plus fluides, plus réalistes, plus belles. Des petits sons partout |
 | 25/12 | Une conversation par sujet, des agents plus légers pour les petites tâches, pas de vidéo sans demande |
 
