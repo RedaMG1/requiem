@@ -54,14 +54,15 @@ export const HOURS: Record<Mood, Hour> = {
     wind: 0.8,
   },
   dawn: {
-    star: { aim: [0.8, 0.27, -0.56], color: [1, 0.58, 0.38], force: 11, target: [0, 0.6, -4.5], reach: 13, darkness: 0.05 },
-    ambient: { sky: [0.42, 0.44, 0.56], ground: [0.26, 0.21, 0.2], force: 1.15 },
-    surroundings: { at: [0, 2, -1.5], force: 1.6 },
+    // Avant le soleil : tout est encore bleu, avec un seul trait de lumière au bas du ciel.
+    star: { aim: [0.8, 0.27, -0.56], color: [1, 0.6, 0.44], force: 4.6, target: [0, 0.6, -4.5], reach: 13, darkness: 0.05 },
+    ambient: { sky: [0.24, 0.29, 0.44], ground: [0.12, 0.115, 0.14], force: 1.05 },
+    surroundings: { at: [0, 2, -1.5], force: 1.35 },
     hearth: 0,
-    fog: { color: [0.62, 0.48, 0.46], density: 0.0065 },
-    sky: { top: [0.13, 0.2, 0.4], low: [1.1, 0.7, 0.52], halo: [1.7, 0.9, 0.55], lit: [2.0, 1.05, 0.74], dark: [0.52, 0.42, 0.48], disc: [0.9992, 0.0004, 4, 0], cloud: [0.44, 0.3, 0.75, 1.1] },
-    far: { aim: [0.8, 0.3, 0.45], sun: [9, 4.2, 2.3], sky: [0.5, 0.52, 0.7], bounce: [0.22, 0.17, 0.17], haze: [0.84, 0.58, 0.5], hazeSun: [1.5, 0.84, 0.56], veil: [0.0016, 0.0034, -13, 0.13], glow: [0.1, 0.8] },
-    air: { amount: [0.5, 0, 0.12, 1], more: [0, 1, 0, 0], zone: [0, 1.8, -4, 12], sunlit: [0.9, 0.55, 0.42], fogged: [0.4, 0.34, 0.37] },
+    fog: { color: [0.2, 0.2, 0.26], density: 0.0065 },
+    sky: { top: [0.028, 0.048, 0.115], low: [0.5, 0.33, 0.31], halo: [1.15, 0.5, 0.28], lit: [0.62, 0.36, 0.34], dark: [0.1, 0.11, 0.17], disc: [2, 0.0004, 4, 0], cloud: [0.44, 0.3, 0.75, 1.1] },
+    far: { aim: [0.8, 0.3, 0.45], sun: [3, 1.5, 0.95], sky: [0.2, 0.24, 0.37], bounce: [0.08, 0.075, 0.09], haze: [0.3, 0.25, 0.3], hazeSun: [0.72, 0.4, 0.3], veil: [0.0016, 0.0034, -13, 0.13], glow: [0.1, 0.8] },
+    air: { amount: [0.5, 0, 0.12, 1], more: [0, 1, 0, 0], zone: [0, 1.8, -4, 12], sunlit: [0.4, 0.27, 0.23], fogged: [0.15, 0.16, 0.22] },
     wind: 0.45,
   },
 };

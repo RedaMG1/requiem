@@ -31,7 +31,7 @@ import { evening } from './scenes/evening';
 import { night } from './scenes/night';
 import { createSounds } from './sound';
 import { createStage, type Answers, type Stage } from './stage';
-import { createStroll } from './stroll';
+import { createStroll, wallsBefore } from './stroll';
 import type { HumanId, Mood } from './types';
 import { createUi } from './ui';
 
@@ -100,7 +100,7 @@ export async function createPrologue(canvas: HTMLCanvasElement, engine: Engine, 
   // La même main qu'en ville : souris pour regarder, ZQSD ou flèches pour marcher, deux pouces sur un écran.
   const view = createView(canvas, touch);
   const drive = createDrive(canvas, pad, view, { active: () => stroll.free && !paused });
-  const stroll = createStroll({ cast, house, lens, view, drive });
+  const stroll = createStroll({ cast, lens, view, drive });
   const [iron, fire] = [plainMaterial(scene, 'lamp-iron', [0.09, 0.085, 0.09], 0.45, 0.8), plainMaterial(scene, 'lamp-fire', [0, 0, 0], 1, 0, [3.3, 1.2, 0.3])];
   iron.maxSimultaneousLights = fire.maxSimultaneousLights = 4;
   // La flamme est à un doigt du fer : sans cela, elle le blanchirait.
@@ -179,6 +179,7 @@ export async function createPrologue(canvas: HTMLCanvasElement, engine: Engine, 
     props.update(dtMs * stage.pace);
     streaks.update(dtMs);
     lens.update(dtMs, realMs);
+    house.setCut(wallsBefore(lens.camera.position));
     ring.update(realMs);
   };
   const frame = (realNow: number) => {

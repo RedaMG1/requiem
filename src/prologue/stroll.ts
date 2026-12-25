@@ -8,33 +8,35 @@ import { Walker, type Terrain } from '../map/walker';
 import { FOOTPRINTS, GATE, ROOM, roofAt, TREE, YARD } from './house/layout';
 import { courtAt, pathAt } from './house/yard';
 import type { Frame, Lens } from './lens';
-import type { House, Human, HumanId, Side } from './types';
+import type { Human, HumanId, Side } from './types';
 
 /** Où l'on se promène : la cour du soir, la maison fermée, ou les ruines ouvertes sur la cour et le chemin. */
-export type Area = 'court' | 'house' | 'ruins';
+/** `torn` : la pièce, la nuit, une fois le toit arraché et la table renversée. */
+export type Area = 'court' | 'house' | 'torn' | 'ruins';
 
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 /** Place d'un corps contre un mur, et entre deux personnes. */
 const BODY = 0.42, ELBOW = 0.85;
 /** Allures, en unités par seconde : on ne court pas dans une petite pièce. */
-const PACE: Record<Area, { walk: number; run: number }> = { court: { walk: 3, run: 5.6 }, house: { walk: 2, run: 2.9 }, ruins: { walk: 2.2, run: 4.4 } };
+const PACE: Record<Area, { walk: number; run: number }> = { court: { walk: 3, run: 5.6 }, house: { walk: 2, run: 2.9 }, torn: { walk: 2, run: 2.9 }, ruins: { walk: 2.2, run: 4.4 } };
 /** Recul de la caméra. */
-const FAR: Record<Area, number> = { court: 5, house: 3.7, ruins: 4.6 };
-/** Jusqu'où elle peut passer derrière un mur de la pièce : le mur est alors retiré. */
-const BEHIND = 0.75;
+const FAR: Record<Area, number> = { court: 5, house: 3.7, torn: 2.4, ruins: 4.6 };
+/** Dans la pièce, elle reste devant les murs : on ne voit jamais la maison coupée. */
+const AWAY = 0.18;
 
 /** Hauteur du sol : la pièce est plate, la cour a ses pavés et sa terre. */
 export const floorAt = (x: number, z: number): number => (z > -ROOM.z - 0.5 ? 0 : courtAt(x, z));
 
+const indoors = (area: Area) => area === 'house' || area === 'torn';
 const inRoom = (z: number) => z > -ROOM.z - 0.5;
 /** Retient le corps dans le lieu, et le fait glisser le long de ce qui l'arrête. */
 export function hold(area: Area, body: Body, others: Iterable<{ x: number; z: number }> = []): void {
-  const low = area === 'court' ? YARD.north + 0.75 : area === 'house' ? -ROOM.z + 0.4 : -46, high = area === 'court' ? -4.95 : ROOM.z - 0.4;
+  const low = area === 'court' ? YARD.north + 0.75 : indoors(area) ? -ROOM.z + 0.4 : -46, high = area === 'court' ? -4.95 : ROOM.z - 0.4;
   if (body.z < low || body.z > high) { body.z = clamp(body.z, low, high); body.vz = 0; }
   // Passé le portail, on reste sur le chemin.
-  const [middle, half] = area === 'house' || (area === 'ruins' && inRoom(body.z)) ? [0, ROOM.x - 0.4] : body.z < YARD.north - 0.4 ? [pathAt(body.z), 3.2] : [0, YARD.x - 0.6];
+  const [middle, half] = indoors(area) || (area === 'ruins' && inRoom(body.z)) ? [0, ROOM.x - 0.4] : body.z < YARD.north - 0.4 ? [pathAt(body.z), 3.2] : [0, YARD.x - 0.6];
   if (Math.abs(body.x - middle) > half) { body.x = clamp(body.x, middle - half, middle + half); body.vx = 0; }
-  const now = area === 'ruins' ? 'after' : 'before';
+  const now = area === 'ruins' || area === 'torn' ? 'after' : 'before';
   for (const f of FOOTPRINTS) {
     if (f.when !== 'always' && f.when !== now) continue;
     const dx = body.x - f.x, dz = body.z - f.z, ox = f.halfX + BODY - Math.abs(dx), oz = f.halfZ + BODY - Math.abs(dz);
@@ -48,17 +50,32 @@ export function hold(area: Area, body: Body, others: Iterable<{ x: number; z: nu
   }
 }
 
-/** Où la caméra peut aller. */
-const spaces: Record<Area, Space> = (() => {
-  const room = (x: number, z: number) => Math.abs(x) < ROOM.x + BEHIND && Math.abs(z) < ROOM.z + BEHIND, crown = (x: number, z: number) => Math.hypot(x - TREE.x, z - TREE.z) > 2.2;
-  const yard = (x: number, z: number) => Math.abs(x) < YARD.x - 0.15 && z < -4.55 && (z > YARD.north + 0.4 || Math.abs(x - GATE.x) < GATE.half - 0.25 || z < YARD.north - 0.5) && crown(x, z);
-  const ruins = (x: number, z: number) => (z > -4.6 ? Math.abs(x) < ROOM.x + BEHIND && z < ROOM.z + BEHIND : yard(x, z));
-  const of = (open: Space['open'], ceiling: Space['ceiling']): Space => ({ open, free: open, ceiling, ground: floorAt });
-  return { court: of(yard, () => 9), house: of(room, (_, z) => Math.min(3.25, roofAt(z) - 0.4)), ruins: of(ruins, () => 6) };
-})();
+/** Les murs entre l'œil et la pièce : on les retire, et ils reviennent dès que l'œil rentre. */
+export function wallsBefore({ x, z }: { x: number; z: number }): readonly Side[] {
+  const sides: Side[] = [];
+  if (z < -ROOM.z - 0.9) return sides;
+  if (z > ROOM.z - 0.2) sides.push('south');
+  if (z < -ROOM.z + 0.2) sides.push('north');
+  if (x > ROOM.x - 0.2) sides.push('east');
+  if (x < -ROOM.x + 0.2) sides.push('west');
+  return sides;
+}
 
-/** `ms` : le temps que met la caméra à venir dans son dos. `pace` : son allure, 1 d'habitude. */
-export interface Freedom { ms?: number; yaw?: number; pitch?: number; far?: number; pace?: number }
+/** Où la caméra peut aller. */
+const spaces = (shunned: () => Round | null): Record<Area, Space> => {
+  const room = (x: number, z: number) => Math.abs(x) < ROOM.x - AWAY && Math.abs(z) < ROOM.z - AWAY, crown = (x: number, z: number) => Math.hypot(x - TREE.x, z - TREE.z) > 2.2;
+  const yard = (x: number, z: number) => Math.abs(x) < YARD.x - 0.15 && z < -4.55 && (z > YARD.north + 0.4 || Math.abs(x - GATE.x) < GATE.half - 0.25 || z < YARD.north - 0.5) && crown(x, z);
+  const ruins = (x: number, z: number) => (z > -4.6 ? Math.abs(x) < ROOM.x - AWAY && z < ROOM.z - AWAY : yard(x, z));
+  const of = (inside: Space['open'], ceiling: Space['ceiling']): Space => {
+    const open = (x: number, z: number) => { const round = shunned(); return inside(x, z) && (!round || Math.hypot(x - round.x, z - round.z) > round.radius); };
+    return { open, free: open, ceiling, ground: floorAt };
+  };
+  return { court: of(yard, () => 9), house: of(room, (_, z) => Math.min(3.25, roofAt(z) - 0.4)), torn: of(room, () => 6), ruins: of(ruins, () => 6) };
+};
+
+/** `ms` : le temps que met la caméra à venir dans son dos. `pace` : son allure, 1 d'habitude. `shun` : un grand corps où la caméra n'entre pas. */
+export interface Freedom { ms?: number; yaw?: number; pitch?: number; far?: number; pace?: number; shun?: Round }
+interface Round { x: number; z: number; radius: number }
 
 export interface Stroll {
   /** Le joueur dirige le frère. */
@@ -83,9 +100,9 @@ export interface Stroll {
 
 interface Led { who: HumanId; path: readonly Vector3[]; next: number; speed: number; gap: number; done: boolean }
 
-export function createStroll({ cast, house, lens, view, drive }: { cast: Record<HumanId, Human>; house: House; lens: Lens; view: ReturnType<typeof createView>; drive: Drive }): Stroll {
+export function createStroll({ cast, lens, view, drive }: { cast: Record<HumanId, Human>; lens: Lens; view: ReturnType<typeof createView>; drive: Drive }): Stroll {
   const people = Object.keys(cast) as HumanId[], moved: Record<HumanId, number> = { brother: 0, sister: 0, mother: 0 };
-  let area: Area = 'court', free = false, far = 5, factor = 1, led: Led[] = [], hidden = '';
+  let area: Area = 'court', free = false, far = 5, factor = 1, led: Led[] = [], round: Round | null = null;
   const others: { x: number; z: number }[] = [];
   const terrain: Terrain = {
     ground: floorAt,
@@ -97,21 +114,9 @@ export function createStroll({ cast, house, lens, view, drive }: { cast: Record<
   };
   // Tout de suite, tant que les corps sont dans leur pose de repos : la marche y mesure leurs jambes.
   const walkers = Object.fromEntries(people.map(id => [id, new Walker(cast[id].root, id === 'brother' ? terrain : { ground: floorAt, slide: () => {} })])) as Record<HumanId, Walker>;
-  const chases = Object.fromEntries(Object.entries(spaces).map(([id, space]) => [id, new Chase(space)])) as Record<Area, Chase>;
+  const chases = Object.fromEntries(Object.entries(spaces(() => round)).map(([id, space]) => [id, new Chase(space)])) as Record<Area, Chase>;
   const track = (out: Frame) => { const { eye, aim, fov } = chases[area]; out.eye.copyFrom(eye); out.at.copyFrom(aim); out.fov = fov; };
   const settle = (id: HumanId) => { const { position, rotation } = cast[id].root; walkers[id].place(position.x, position.z, rotation.y); moved[id] = 0; };
-  /** Un mur entre l'œil et la pièce disparaît, et revient dès qu'elle rentre. */
-  const cut = () => {
-    if (area === 'court') return;
-    const { eye } = chases[area], sides: Side[] = [];
-    if (eye.z > ROOM.z - 0.2) sides.push('south');
-    if (area === 'house' && eye.z < -ROOM.z + 0.2) sides.push('north');
-    if (eye.z > -ROOM.z - 0.9 && eye.x > ROOM.x - 0.2) sides.push('east');
-    if (eye.z > -ROOM.z - 0.9 && eye.x < -ROOM.x + 0.2) sides.push('west');
-    const key = sides.join();
-    if (key !== hidden) house.setCut(sides);
-    hidden = key;
-  };
 
   const stroll: Stroll = {
     walkers,
@@ -119,8 +124,8 @@ export function createStroll({ cast, house, lens, view, drive }: { cast: Record<
     onStep: () => {},
     get free() { return free; },
     get area() { return area; },
-    start(where, { ms = 900, yaw, pitch = 0.1, far: back = FAR[where], pace = 1 } = {}) {
-      area = where; far = back; free = true; factor = pace; hidden = '?';
+    start(where, { ms = 900, yaw, pitch = 0.1, far: back = FAR[where], pace = 1, shun } = {}) {
+      area = where; far = back; free = true; factor = pace; round = shun ?? null;
       settle('brother');
       cast.brother.play('Idle', { loop: true, fadeMs: 260 });
       view.look(yaw ?? wrap(walkers.brother.face.value - Math.PI), pitch);
@@ -128,7 +133,6 @@ export function createStroll({ cast, house, lens, view, drive }: { cast: Record<
       chases[area].snap(walkers.brother.pos);
       // Une image pour rien : elle trouve sa place derrière lui avant qu'on la voie.
       for (let i = 0; i < 40; i++) chases[area].update(0.05, walkers.brother, 0, false, view, far);
-      cut();
       lens.follow(track, ms);
     },
     stop() {
@@ -169,7 +173,6 @@ export function createStroll({ cast, house, lens, view, drive }: { cast: Record<
       moved.brother = brother.move(dt, { course: amount === 0 ? brother.face.value : yaw + Math.PI - Math.atan2(push.x, push.y), want, run: push.run, yaw });
       const tall = lens.camera.getEngine().getScreenAspectRatio() < 1 ? 1.22 : 1;
       chases[area].update(dt, brother, moved.brother, amount > 0, view, far * tall * view.zoom);
-      cut();
     },
     stride(id, dt) {
       if (dt <= 0 || !((id === 'brother' && free) || led.some(one => one.who === id))) return;
@@ -180,7 +183,6 @@ export function createStroll({ cast, house, lens, view, drive }: { cast: Record<
     clear() {
       stroll.stop();
       led = [];
-      hidden = '';
       stroll.burden = null;
     },
   };

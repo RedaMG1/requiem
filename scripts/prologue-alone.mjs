@@ -8,9 +8,11 @@ export function playAlone() {
   /** S'il bute contre un meuble, il le contourne. */
   let stuck = 0, turn = 0, last = { x: 0, z: 0 };
   window.playAlone = (night = 'sister', extra = new Set()) => {
-    const { stage, view } = window.prologue, want = new Set(extra), { awaited } = stage, prompt = document.querySelector('.prompt:not([hidden]) span')?.textContent ?? '';
-    const buttons = document.querySelectorAll('.choices:not([hidden]) button');
-    if (buttons.length && ![...buttons].some(b => b.classList.contains('picked'))) ([...buttons].find(b => b.textContent.includes(night === 'mother' ? 'mère' : 'sœur')) ?? buttons[2]).click();
+    const { stage, view } = window.prologue, want = new Set(extra), prompt = document.querySelector('.prompt:not([hidden]) span')?.textContent ?? '';
+    const buttons = document.querySelectorAll('.choices.list:not([hidden]) button'), run = document.querySelector('.choices.sides:not([hidden])') ? stage.cast[night].root.position : null;
+    if (buttons.length && ![...buttons].some(b => b.classList.contains('picked'))) buttons[2].click();
+    // La question de la nuit se répond en courant vers l'une ou l'autre.
+    const awaited = run ?? stage.awaited;
     if (prompt && !/Parer|Esquiver|Sauter/.test(prompt)) stage.nudge();
     else if (awaited && stage.stroll.free && !extra.size) {
       const { x, z } = stage.cast.brother.root.position;

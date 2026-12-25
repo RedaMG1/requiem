@@ -149,6 +149,8 @@ export function assemble(scene: Scene, matter: Matter): Homestead {
 
     const { aim, color: tone, force, target, reach, darkness } = hour.star;
     color(star.diffuse, tone);
+    // Au ras des pavés mouillés, le soleil qui vient ferait une flaque blanche.
+    star.specular.copyFrom(star.diffuse).scaleInPlace(next === 'dawn' ? 0.08 : 1);
     toStar.set(...aim).normalize();
     if (reach > 0) {
       star.position.set(target[0] + toStar.x * STAR_DISTANCE, target[1] + toStar.y * STAR_DISTANCE, target[2] + toStar.z * STAR_DISTANCE);
@@ -219,7 +221,7 @@ export function assemble(scene: Scene, matter: Matter): Homestead {
       const night = mood === 'night', from = night ? SLITS : DUSK, torn = night ? open() : 0;
       candle.position.set(from[0] + (MOONLIT[0] - from[0]) * torn, from[1] + (MOONLIT[1] - from[1]) * torn, from[2] + (MOONLIT[2] - from[2]) * torn);
       color(candle.diffuse, night ? MOON_TINT : DUSK_TINT);
-      candle.intensity = fill * (night ? 5 + 15 * torn : mood === 'evening' ? 17 * (1 - wreckage.closed) : 0);
+      candle.intensity = fill * (night ? 9 + 11 * torn : mood === 'evening' ? 17 * (1 - wreckage.closed) : 0);
     } else {
       candle.position.set(CANDLE.x + Math.sin(t * 5.1) * 0.012 * flame, CANDLE.y + 0.24, CANDLE.z);
       color(candle.diffuse, WARM);

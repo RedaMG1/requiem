@@ -113,7 +113,7 @@ export function buildCourt(scene: Scene, matter: Matter): Court {
   // --- Quelques bougies, comme en ville ---
   const spots: { x: number; y: number; z: number; lit: boolean; size: number; pool: number }[] = [];
   const candle = (x: number, y: number, z: number, size: number) => spots.push({ x, y, z, lit: true, size, pool: groundAt(x, z) + 0.05 });
-  for (const x of [west - 0.3, east + 0.3]) { const y = groundAt(x, YARD.north) + 2.66; candle(x, y, YARD.north, 0.8); candle(x + 0.17, y, YARD.north + 0.12, 0.55); }
+  for (const x of [west - 0.3, east + 0.3]) { const y = groundAt(x, YARD.north) + 2.66; candle(x, y, YARD.north, 0.55); candle(x + 0.17, y, YARD.north + 0.12, 0.4); }
   for (const [x, z, size] of [[1.72, -4.62, 0.9], [1.5, -4.85, 0.6], [1.9, -4.95, 0.7], [3.86, -4.66, 0.75]] as const) candle(x, groundAt(x, z) + 0.04, z, size);
 
   const built = (from: Builder): Mesh[] => {

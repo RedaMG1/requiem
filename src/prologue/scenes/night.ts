@@ -3,9 +3,12 @@ import { BOSS_ATTACKS } from '../../data/boss';
 import { BOSS_CLIPS, BOSS_MOVES, COUPERET } from '../../scene/bossMoves';
 import { WAVE_TRAVEL_MS } from '../../scene/clipSync';
 import type { Assault, Corner, Fighter } from '../duel';
+import { wrap } from '../../map/smooth';
+import { DOOR, ROOM } from '../house/layout';
 import type { Frame } from '../lens';
-import { frameOf, portrait, spot } from '../shots';
-import { layDown } from './evening';
+import { frameOf, spot } from '../shots';
+import { NIGHT } from '../script';
+import { BEDSIDE, layDown } from './evening';
 import { ahead, type Stage } from '../stage';
 
 const CLASH = ['parry'] as const;
@@ -28,7 +31,10 @@ const LEFT = 0.14;
 /** Ce que ses coups font au Veilleur : presque rien. */
 const SCRATCH = 0.018;
 
-/** La nuit : le toit arraché, puis un combat que l'on ne gagne pas. */
+/** Endormi à table, vu de derrière son épaule : la bougie devant lui. */
+const DOZE = frameOf([-3.3, 2.2, 0.85], [0.35, 1.32, -0.95], 0.8);
+
+/** La nuit : il se lève dans le noir, le toit s'arrache, puis un combat que l'on ne gagne pas. */
 export async function night(stage: Stage): Promise<void> {
   const { cast: { brother, sister, mother }, ui, sound, lens, house, giant } = stage;
   stage.set({ mood: 'evening', shutters: 1, candle: 0.75, people: ['brother', 'sister', 'mother'] });
@@ -36,15 +42,15 @@ export async function night(stage: Stage): Promise<void> {
   stage.place('brother', 'tableBrother', 'Sit_Chair_Idle', { seated: true });
   layDown(stage);
   mother.setEnabled(false);
+  stage.lantern(BEDSIDE, false);
   brother.sleep(true);
   doze(stage);
 
   sound.loop('p-hearth', 0.16, 900);
   sound.loop('p-crickets', 0.5, 900);
-  ui.setCinema(true);
-  // La bougie d'abord, et lui derrière, endormi sur ses bras.
-  lens.cut(frameOf([1.3, 1.75, 0.2], [-0.62, 1.38, -0.65], 0.62), 0.05);
+  lens.cut(DOZE, 0.05);
   ui.curtain(0, 1300);
+  ui.place('La nuit');
   await stage.wait(3000);
   sound.play('snuff', { volume: 0.8 });
   await stage.over(420, k => house.setCandle(0.75 * (1 - k)));
@@ -54,70 +60,101 @@ export async function night(stage: Stage): Promise<void> {
   sound.loop('p-hearth', 0, 500);
   await stage.wait(700);
   ui.curtain(1, 500);
-  await stage.wait(1300);
-  sound.play('p-step', { volume: 0.32, rate: 0.92 });
-  await stage.wait(1750);
+  await stage.wait(1500);
 
-  // Un pas, puis un autre.
+  // Plus tard. Le noir, et trois lames de lune.
   stage.set({ mood: 'night', shutters: 1, people: ['brother', 'sister', 'mother'] });
   stage.place('brother', 'tableBrother', 'Sit_Chair_Idle', { seated: true });
-  stage.place('sister', 'nightSister', 'Idle');
+  layDown(stage);
   stage.place('mother', 'nightMother', 'Idle');
   brother.sleep(true);
   doze(stage);
-  sister.sleep(false);
-  for (const one of [sister, mother]) one.feel('fear', 0);
-  lens.cut(frameOf([0.25, 1.75, 0.35], [-1.2, 1.66, -0.65], 0.62), 0.05);
-  ui.curtain(0, 260);
-  await stage.wait(500);
-  sound.play('p-step', { volume: 0.62 });
-  lens.shake(0.32);
-  dust(stage, 3);
+  lens.cut(DOZE, 0.04);
+  ui.curtain(0, 500);
+  await stage.wait(1300);
+  // Quelque chose a craqué. Il se réveille d'un coup.
+  sound.play('p-creak', { volume: 0.7 });
+  await stage.wait(260);
   brother.sleep(false);
   sound.play('p-gasp');
-  stage.rustle(0.6);
-  sound.play('p-chair', { volume: 0.6 });
   stage.slump('brother', 0, 380);
   for (const hand of ['left', 'right'] as const) stage.reach('brother', hand, null, 420);
   brother.feel('fear', 260);
-  await stage.wait(420);
-  brother.look(spot(brother.eyes).add(new Vector3(0, 4, 0)).addInPlace(ahead({ position: Vector3.Zero(), facing: brother.root.rotation.y }, 2.4)));
-  await stage.wait(900);
-  sound.play('p-creak', { volume: 0.9 });
-  await stage.wait(1200);
-  sound.play('p-step', { volume: 1, rate: 0.95 });
-  lens.shake(0.6);
-  dust(stage, 6);
-  await stage.wait(760);
+  await stage.wait(1500);
 
-  // Le toit.
-  const his = stage.mark('nightBrother');
-  stage.place('brother', his, 'Idle');
-  brother.feel('fear', 0);
-  giant.setEnabled(true);
+  // Il se lève, et va voir.
+  sound.play('p-chair', { volume: 0.6 });
+  await stage.rise(ahead(stage.mark('tableBrother'), -0.35, -0.95));
+  brother.look(null);
+  stage.free('house', { ms: 900, pace: 0.75 });
+  ui.goal('Va jusqu’à la porte');
+  const door = { position: new Vector3(DOOR.x, 0, -ROOM.z + 0.62), facing: Math.PI };
+  sister.sleep(false);
+  await Promise.all([stage.talk(NIGHT.awake), stage.arrive(door.position, 1.15, 'Vérifier la porte')]);
+  stage.take();
+  const eye = stage.orbit(brother, { yaw: door.facing - 0.35, far: 2.1, side: 0.75, up: 2.05, ahead: 1.6, lift: 1.7, fov: 0.86 }, 800);
+  await stage.walk('brother', door.position, { speed: 0.6, facing: door.facing });
+  brother.play('Interact', { fadeMs: 260 });
+  sound.play('p-shutter', { volume: 0.35, rate: 1.2 });
+  await stage.wait(700);
+  await stage.talk(NIGHT.door, { gaze: false });
+
+  // Un pas, puis un autre. Ça ne vient pas de la porte.
+  const above = ahead(stage.mark('nightBrother'), 0.6).addInPlaceFromFloats(0, 6.5, 0);
+  for (const near of [0.5, 0.75]) {
+    sound.play('p-step', { volume: near, rate: 0.93 });
+    lens.shake(near * 0.6);
+    dust(stage, 3);
+    await stage.wait(near < 0.6 ? 700 : 300);
+    for (const one of [brother, sister, mother]) one.look(above);
+  }
+  // Il se retourne vers la pièce : leur mère est debout, dans le noir.
+  void stage.turn('brother', Math.atan2(-door.position.x * 0.4, 2.6), 700);
+  void eye.to({ yaw: 0.12, far: 1.0, side: 0.55, up: 2.35, ahead: 2.6, lift: 1.9 }, 1100);
+  await stage.wait(900);
+  await stage.talk(NIGHT.candle);
+  sound.play('p-creak', { volume: 0.9 });
   const post = stage.mark('nightWatcher');
+  await stage.wait(500);
+
+  // Le toit part avec le mur, et lui recule jusqu'au milieu de la pièce.
+  const his = stage.mark('nightBrother');
+  giant.setEnabled(true);
   giant.root.position.copyFrom(post.position);
   giant.root.rotation.set(0, post.facing, 0);
   giant.play(BOSS_CLIPS.idle, { loop: true, fadeMs: 0 });
   giant.update(0, 0);
   const mask = spot(giant.eyes);
   for (const one of [brother, sister, mother]) one.look(mask);
-  const heart = Vector3.Lerp(his.position, post.position, 0.3);
-  lens.cut({ eye: ahead(his, -1.5, 0.5).addInPlaceFromFloats(0, 1.0, 0), at: heart.add(new Vector3(0, 5.6, 0)), fov: 1.02 });
   sound.play('p-roof');
   sound.loop('p-wind', 0.55, 2600);
+  brother.play('Running_A', { loop: true, fadeMs: 90 });
+  stage.rustle(1);
+  const from = brother.root.position.clone(), turned = brother.root.rotation.y;
+  void stage.over(950, k => {
+    const t = 1 - (1 - k) ** 2;
+    Vector3.LerpToRef(from, his.position, t, brother.root.position);
+    brother.root.rotation.y = turned + wrap(his.facing - turned) * t;
+  }).then(() => brother.play('Idle', { loop: true, fadeMs: 320 }), () => {});
+  // D'en bas, dans son dos : ce qui s'ouvre au-dessus de lui.
+  const heart = Vector3.Lerp(his.position, post.position, 0.3);
+  lens.glide({ eye: ahead(his, -1.9, 0.6).addInPlaceFromFloats(0, 1.05, 0), at: heart.add(new Vector3(0, 5.2, 0)), fov: 1.02 }, 900);
+  // Elle a sauté du lit.
+  void stage.wait(1000).then(() => {
+    stage.place('sister', 'nightSister', 'Idle');
+    for (const one of [sister, mother]) { one.feel('fear', 0); one.look(mask); }
+  }, () => {});
   void stage.over(3100, k => {
     if (k < 0.85) lens.shake(0.055);
   });
   for (const share of [0.12, 0.3, 0.55]) void stage.wait(3300 * share).then(() => dust(stage, 6), () => {});
   await stage.over(3300, k => house.tearRoof(k));
-  // Le silence retombe. Puis le masque, les yeux clos.
+  // Le silence retombe. Puis le masque, les yeux clos, très haut au-dessus de lui.
   await stage.wait(500);
-  lens.glide({ eye: ahead(his, 0.4, 0.7).addInPlaceFromFloats(0, 2.4, 0), at: mask.add(new Vector3(0, -0.5, 0)), fov: 0.62 }, 3000);
-  await stage.wait(3300);
+  lens.glide({ eye: ahead(his, -2.5, -0.85).addInPlaceFromFloats(0, 1.5, 0), at: Vector3.Lerp(his.position, mask, 0.75).addInPlaceFromFloats(0, 0.55, 0), fov: 0.84 }, 2600);
+  await stage.wait(2900);
   sound.play('p-whisper', { volume: 0.5, rate: 0.8 });
-  lens.cut({ eye: mask.add(new Vector3(0.7, -0.35, 2.3)), at: mask.add(new Vector3(0, -0.05, 0)), fov: 0.55 }, 0.06);
-  await stage.wait(2300);
+  await stage.wait(1700);
 
   await fight(stage);
 }
@@ -143,10 +180,7 @@ async function fight(stage: Stage): Promise<void> {
   brother.play('Garde', { loop: true, fadeMs: 260 });
   brother.feel('anger', 400);
   void stage.turn('brother', post.position, 200);
-  ui.setCinema(false);
-  // La caméra recule au-delà du mur du fond : il ne doit pas la gêner.
-  stage.house.setCut(['south']);
-  lens.cut(wide);
+  lens.glide(wide, 1100);
   sound.loop('music1', 0.42, 1600);
   sound.loop('p-hearth', 0.45, 1200);
   let own = 1, foe = 1;
@@ -161,6 +195,11 @@ async function fight(stage: Stage): Promise<void> {
   await stage.wait(900);
 
   for (const [i, round] of ROUNDS.entries()) {
+    // Elle lui crie de garder les yeux ouverts, juste avant le plus dur.
+    if (i === ROUNDS.length - 1) {
+      void stage.talk(NIGHT.fight, { gaze: false }).catch(() => {});
+      await stage.wait(700);
+    }
     duel.start(its, his, round, result => {
       if (round.blows[result.id]!.travel) impacts.burst('dust', home.position, 1);
       if (result.outcome !== 'hit') return;
@@ -189,7 +228,7 @@ async function fight(stage: Stage): Promise<void> {
     });
     if (i === ROUNDS.length - 1) giant.crack(0.25);
     giant.play(BOSS_CLIPS.idle, { loop: true, fadeMs: 300 });
-    lens.cut(wide);
+    lens.glide(wide, 520);
     await stage.wait(420);
   }
 
@@ -235,15 +274,16 @@ async function fight(stage: Stage): Promise<void> {
   void stage.over(620, k => Vector3.LerpToRef(home.position, fall, 1 - (1 - k) ** 2, brother.root.position));
   ui.pads(false);
   ui.vitals(null);
-  stage.house.setCut([]);
   await stage.wait(900);
-  ui.setCinema(true);
   brother.play('Idle', { loop: true, fadeMs: 420 });
   sound.loop('p-wind', 0.4, 900);
   sound.loop('p-panting', 0.9, 300);
   brother.look(spot(brother.rightHand).add(new Vector3(0, 0.3, 0)));
-  lens.cut(portrait(brother, { yaw: 0.45, far: 1.7, fov: 0.56, low: 0.1 }), 0.05);
-  await stage.wait(2100);
+  // Il regarde ce qui lui reste dans la main. Le Veilleur n'a pas bougé.
+  stage.slump('brother', 0.25, 900);
+  await stage.wait(1300);
+  brother.look(spot(giant.eyes));
+  await stage.wait(1100);
 }
 
 /** Il s'est endormi sur la table, en veillant. */
@@ -257,8 +297,8 @@ function doze(stage: Stage): void {
   }
 }
 
-/** De quel côté on le suit quand il attaque, et à quelle distance. */
-const SIDE = 2.7;
+/** On le suit dans son dos quand il attaque : un pas à droite, deux et demi en arrière. */
+const SIDE = 1.55, BACK = 2.55;
 
 /** Il court, frappe deux fois, et recule en trébuchant. */
 async function strike(stage: Stage, { fighter, home, idle }: Corner, foe: Vector3, onHit: (last: boolean) => void): Promise<void> {
@@ -266,10 +306,13 @@ async function strike(stage: Stage, { fighter, home, idle }: Corner, foe: Vector
   const { root } = fighter;
   const way = foe.subtract(home).normalize();
   const right = new Vector3(-way.z, 0, way.x);
-  // Elle court avec lui, au ras du sol, puis le laisse filer d'un pas : on voit la lame, et le géant au-dessus.
+  // Elle court derrière lui, et le laisse filer d'un pas : on voit la lame, et le géant au-dessus.
   const ground = home.clone();
-  const side = (): Frame => ({ eye: ground.add(right.scale(SIDE)).addInPlace(way.scale(-0.9)).addInPlaceFromFloats(0, 1.2, 0), at: ground.add(way.scale(0.95)).addInPlaceFromFloats(0, 1.75, 0), fov: 0.86 });
-  lens.cut(side());
+  lens.follow(out => {
+    out.eye.set(ground.x + right.x * SIDE - way.x * BACK, ground.y + 1.75, ground.z + right.z * SIDE - way.z * BACK);
+    out.at.set(ground.x + way.x * 1.7, ground.y + 2.15, ground.z + way.z * 1.7);
+    out.fov = 0.92;
+  }, 260);
   const goal = Vector3.Lerp(foe, home, 3.85 / Vector3.Distance(foe, home));
   const HITS = [560, 800];
   let landed = 0, drawn = 0, before = 0;
@@ -284,7 +327,6 @@ async function strike(stage: Stage, { fighter, home, idle }: Corner, foe: Vector
     Vector3.LerpToRef(ground, root.position, 1 - Math.exp((before - t) / 95), ground);
     before = t;
     ground.y = home.y;
-    lens.cut(side());
     if (back > 0 && back < 1) root.position.y += 0.28 * Math.sin(Math.PI * back);
     if (drawn < HITS.length && t >= HITS[drawn]! - 150) {
       drawn++;

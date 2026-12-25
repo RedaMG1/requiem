@@ -15,11 +15,11 @@ const BED_VIEW = frameOf([-0.75, 2.35, 2.75], [-3.75, 1.25, 1.0], 0.82);
 export async function evening(stage: Stage): Promise<void> {
   const { cast: { brother, sister, mother }, ui, sound, lens, house } = stage;
   stage.set({ mood: 'evening', people: ['brother', 'sister', 'mother'] });
-  stage.place('brother', { position: new Vector3(2.75, 0, -2.85), facing: -0.95 }, 'Idle');
+  stage.place('brother', { position: new Vector3(1.95, 0, -2.75), facing: -1.15 }, 'Idle');
   stage.place('sister', 'tableSister', 'Sit_Chair_Idle', { seated: true });
   stage.place('mother', 'window', 'Idle');
   // Il a soufflé sa lanterne en entrant, et l'a laissée près de la porte.
-  stage.lantern(new Vector3(1.75, 0, -3.2), false);
+  stage.lantern(new Vector3(3.75, 0, -3.1), false);
   sister.look(spot(mother.eyes));
   sound.loop('p-hearth', 1, 1500);
   sound.loop('p-crickets', 0.35, 1500);
@@ -43,40 +43,26 @@ export async function evening(stage: Stage): Promise<void> {
   await settled;
   await stage.wait(400);
 
-  await stage.say(EVENING.why);
+  await stage.talk(EVENING.why);
   mother.feel('fear', 700);
   sound.loop('p-table', 0, 300);
   await stage.wait(1100);
   sound.loop('p-table', 0.7, 1500);
-  mother.feel('calm', 500);
-  brother.look(spot(mother.eyes));
-  await stage.say(EVENING.eat);
+  await stage.talk(EVENING.eat);
   // Elle se tourne vers son frère, l'air de rien.
-  sister.feel('smile', 420);
+  await stage.talk(EVENING.question);
+  // Elle ne regarde que lui.
   sister.look(spot(brother.eyes));
-  brother.look(spot(sister.eyes));
-  mother.look(spot(brother.eyes));
-  await stage.say(EVENING.question);
+  mother.look(spot(sister.eyes));
   sound.loop('p-table', 0, 600);
   lens.glide(ASK_VIEW, 1500);
-  const answer = await stage.ask(MEAL_ORDER.map(id => ({ id, label: MEAL[id].label })), 'list', 'Ta réponse');
+  const answer = await stage.ask(MEAL_ORDER.map(id => ({ id, label: MEAL[id].label })), 'Ta réponse');
   stage.answers.meal = answer;
 
-  const { reply } = MEAL[answer];
   lens.glide(TABLE_VIEW, 1300);
-  if (reply.who === 'mother') {
-    mother.feel('smile', 300);
-    sister.feel('smile', 200);
-    brother.look(spot(mother.eyes));
-  }
-  if (answer === 'mother') sister.feel('anger', 180);
-  if (answer === 'both') sister.feel('smile', 200);
-  if (answer === 'unsure') sister.feel('calm', 300);
   await stage.wait(320);
-  await stage.say(reply);
-  if (answer === 'unsure') sister.feel('smile', 400);
-  brother.feel('smile', 500);
-  await stage.wait(1200);
+  await stage.talk(MEAL[answer].reply);
+  await stage.wait(1100);
 
   // Plus tard : elle dort sur la table.
   ui.curtain(1, 900);
@@ -97,6 +83,8 @@ export async function evening(stage: Stage): Promise<void> {
   brother.look(spot(sister.head));
   // Leur mère s'est levée. Elle regarde le feu.
   stage.place('mother', { position: new Vector3(2.75, 0, 1.55), facing: Math.PI / 2 + 0.5 }, 'Idle');
+  // Elle a rallumé la lanterne, et l'a posée près du lit : c'est là qu'il va.
+  stage.lantern(BEDSIDE);
   house.setCandle(0.6);
   sound.loop('p-crickets', 0.2, 900);
   lens.cut(TABLE_VIEW, 0.03);
@@ -119,6 +107,8 @@ export async function evening(stage: Stage): Promise<void> {
   // Leur mère les suit jusqu'au pied du lit.
   const beside = stage.mark('bed');
   void stage.lead('mother', [new Vector3(1.2, 0, 1.4), new Vector3(-1.4, 0, 0.75), new Vector3(-2.95, 0, 0.35)], { speed: 1.35, gap: 20 }).then(() => stage.turn('mother', beside.position, 400), () => {});
+  // Elle parle sans ouvrir les yeux.
+  await stage.talk(EVENING.carried, { gaze: false });
   await stage.arrive(beside.position, 1.3, 'La coucher');
   stage.take();
   lens.glide(BED_VIEW, 1500);
@@ -126,16 +116,11 @@ export async function evening(stage: Stage): Promise<void> {
   await stage.lay(pillow(), TILT);
   sound.play('p-sigh', { volume: 0.7 });
   brother.look(spot(sister.head));
-  mother.feel('grief', 600);
+  mother.look(spot(sister.head));
   await stage.wait(1500);
-  mother.look(spot(brother.eyes));
-  const [promise, always] = EVENING.promise;
-  brother.look(spot(mother.eyes));
-  await stage.say(promise);
+  await stage.talk(EVENING.bedside);
   brother.look(spot(sister.head));
-  await stage.wait(700);
-  await stage.say(always);
-  await stage.wait(700);
+  await stage.wait(900);
   sound.loop('p-evening', 0, 1600);
   ui.curtain(1, 1500);
   await stage.wait(1800);
@@ -162,6 +147,8 @@ async function settleDown(stage: Stage): Promise<void> {
   mother.look(spot(brother.eyes));
 }
 
+/** Là où la lanterne reste, au pied du lit : il la reprendra à l'aube. */
+export const BEDSIDE = new Vector3(-2.95, 0, 3.2);
 const TILT = 0.46;
 /** Sa place sous la couverture, la tête sur l'oreiller, au sud. */
 const pillow = () => ({ position: new Vector3(BED.x, BED.top - 0.2, BED.z + 0.35), facing: Math.PI });

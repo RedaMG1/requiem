@@ -74,10 +74,11 @@ export async function day(stage: Stage): Promise<void> {
   // Le premier coup porte toujours.
   duel.start(her, his, { ...strike(CUT, 760, ['parry']), sure: true });
   await flow.until(() => duel.idle);
-  await stage.say(DAY.tooSlow);
+  await stage.talk(DAY.tooSlow, { gaze: false });
 
   ui.pads(true);
   await stage.wait(320);
+  let teased = false;
   for (const { key, text, assault, times } of LESSONS) {
     ui.prompt(key, text);
     let good = 0;
@@ -87,6 +88,13 @@ export async function day(stage: Stage): Promise<void> {
       if (results[0]?.outcome !== 'hit') good++;
       sister.feel(good > 0 ? 'smile' : 'calm', 200);
       await stage.wait(280);
+      // Elle l'a vu fermer les yeux.
+      if (key === 'parry' && good === 1 && !teased) {
+        teased = true;
+        ui.prompt(null);
+        await stage.talk(DAY.parried, { gaze: false });
+        ui.prompt(key, text);
+      }
     }
   }
   ui.prompt(null);
@@ -100,21 +108,14 @@ export async function day(stage: Stage): Promise<void> {
   sound.loop('p-panting', 0.7, 300);
   for (const one of [brother, sister]) one.play('Idle', { loop: true, fadeMs: 380 });
   void stage.turn('brother', spot(sister.root), 300);
-  const [why, protect, tall, nobody] = DAY.after;
   lens.glide(behind(brother, sister), 1500);
   sound.loop('p-panting', 0, 1800);
-  await stage.say(why);
-  await stage.say(protect);
-  brother.feel('smile', 260);
-  await stage.say(tall);
-  sister.feel('calm', 320);
-  await stage.wait(280);
-  await stage.say(nobody);
+  await stage.talk(DAY.after);
   sister.feel('smile', 500);
   sound.play('p-leaves', { volume: 0.8 });
   await stage.wait(500);
 
-  // Il reprend sa lanterne. Elle part devant en fredonnant, et l'attend s'il traîne.
+  // Il reprend sa lanterne. Elle part devant, en faisant le tour de la cour, et l'attend s'il traîne.
   brother.give(null);
   sound.play('p-pick', { volume: 0.6 });
   stage.rustle(0.6);
@@ -123,12 +124,17 @@ export async function day(stage: Stage): Promise<void> {
   brother.look(null);
   sister.look(null);
   sound.loop('p-day', 0, 1600);
-  const hum = sound.play('p-humGirl', { volume: 0.34 });
+  let hum = (_ms?: number) => {};
   const step = stage.mark('door');
-  const way = stage.lead('sister', [new Vector3(1.95, 0, -11.6), new Vector3(2.9, 0, -8.6), ahead(step, 0.2, -1.05)]);
+  const way = stage.lead('sister', [new Vector3(-2.2, 0, -13.1), new Vector3(-4.4, 0, -11.2), new Vector3(-3.9, 0, -8.4), new Vector3(-0.4, 0, -7.2), ahead(step, 0.2, 1.05)], { speed: 1.55, gap: 4.2 });
+  const chat = stage.talk(DAY.walk).then(() => {
+    // Il ne répond pas. Elle se met à fredonner.
+    hum = sound.play('p-humGirl', { volume: 0.34 });
+    return stage.talk(DAY.hum);
+  });
   stage.free('court', { ms: 1100 });
   ui.goal('Suis-la jusqu’à la maison');
-  await way;
+  await Promise.all([way, chat]);
   await stage.turn('sister', brother.root.position, 420);
   sister.look(brother.eyes.getAbsolutePosition());
   await stage.arrive(step.position, 1.7, 'Rentrer');

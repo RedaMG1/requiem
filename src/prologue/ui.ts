@@ -7,6 +7,9 @@ export interface Question<T extends string> {
   readonly picked: T | null;
   /** Vers quelle réponse le joueur se tourne, sans l'avoir encore donnée. −1 : aucune. */
   readonly leaning: number;
+  /** Répond, ou montre vers quoi il penche, à sa place : quand la réponse se donne en marchant. */
+  pick(id: T): void;
+  lean(index: number): void;
 }
 export interface Option<T extends string> {
   id: T;
@@ -17,7 +20,7 @@ export type DefenseLabel = 'parry' | 'dodge' | 'jump' | 'act';
 /** Tout ce que le joueur lit et touche pendant le prologue. */
 export interface Ui {
   line(line: Line | null): void;
-  /** `sides` : une réponse de chaque côté de l'écran, là où sont les gens. */
+  /** `sides` : une réponse de chaque côté de l'écran, là où sont les gens. On y répond en marchant, ou en la touchant. */
   ask<T extends string>(options: readonly Option<T>[], where: 'list' | 'sides', title: string): Question<T>;
   /** Une question attend sa réponse. */
   readonly asking: boolean;
@@ -121,8 +124,14 @@ export function createUi(place: HTMLElement): Ui {
       words.textContent = line.text;
     },
     ask(options, where, name) {
-      const asked: { picked: (typeof options)[number]['id'] | null; readonly leaning: number } = {
-        picked: null,
+      type Id = (typeof options)[number]['id'];
+      const asked = {
+        picked: null as Id | null,
+        pick(id: Id) {
+          asked.picked ??= id;
+          buttons.forEach((button, i) => button.classList.toggle('picked', options[i]!.id === asked.picked));
+        },
+        lean: point,
         get leaning() {
           return chosen;
         },
@@ -135,10 +144,7 @@ export function createUi(place: HTMLElement): Ui {
         button.type = 'button';
         if (where === 'list') el('kbd', '', button, String(i + 1));
         el('span', '', button, label);
-        button.addEventListener('click', () => {
-          asked.picked ??= id;
-          for (const other of buttons) other.classList.toggle('picked', other === button);
-        });
+        button.addEventListener('click', () => asked.pick(id));
         button.addEventListener('pointerenter', () => point(i));
         return button;
       });
@@ -204,11 +210,11 @@ export function createUi(place: HTMLElement): Ui {
     },
     handle(action) {
       if (!question || question.picked !== null) return false;
+      // De chaque côté de l'écran : on répond en marchant, jamais d'un appui.
+      if (choices.classList.contains('sides')) return false;
       const step = action === 'up' || action === 'left' ? -1 : action === 'down' || action === 'right' ? 1 : 0;
       if (step !== 0) {
-        const sides = choices.classList.contains('sides');
-        if (sides && (action === 'up' || action === 'down')) return true;
-        point(sides ? (step < 0 ? 0 : buttons.length - 1) : (chosen + step + buttons.length) % buttons.length);
+        point((chosen + step + buttons.length) % buttons.length);
         return true;
       }
       if (action === 'confirm' || action === 'jump' || action === 'parry') {

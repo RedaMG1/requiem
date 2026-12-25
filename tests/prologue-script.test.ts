@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { createFlow, Interrupted } from '../src/prologue/flow';
-import { DAWN, DAY, EVENING, MEAL, MEAL_ORDER, NIGHT, question, readingMs, SPEAKERS, verdict, type Line, type MealAnswer } from '../src/prologue/script';
+import { CHOICE, DAWN, DAY, EVENING, MEAL, MEAL_ORDER, NIGHT, question, readingMs, SPEAKERS, verdict, type Line, type MealAnswer } from '../src/prologue/script';
 
 describe('les réponses du joueur', () => {
   it('le Veilleur cite mot pour mot la réponse du repas', () => {
@@ -23,18 +23,28 @@ describe('les réponses du joueur', () => {
     expect(verdict(meal, night)).toEqual({ who: 'watcher', text });
   });
 
-  it('chaque réplique du jeu est dans le texte de Reda, avec la même personne', () => {
-    const plain = (text: string) => text.replaceAll('’', "'");
-    const page = plain(readFileSync('docs/PROLOGUE.md', 'utf8'));
-    const lines: Line[] = [DAY.tooSlow, ...DAY.after, EVENING.why, EVENING.eat, EVENING.question, ...EVENING.promise, NIGHT.mother, NIGHT.sister, ...MEAL_ORDER.map(a => MEAL[a].reply)];
-    for (const { who, text } of lines) expect(page).toContain(`${SPEAKERS[who].toUpperCase()} : ${plain(text)}`);
-    for (const { text } of [NIGHT.asked, NIGHT.held, DAWN.bring]) expect(page).toContain(plain(text));
+  const everyLine: Line[] = [...[DAY, EVENING, NIGHT, CHOICE, DAWN].flatMap(scene => Object.values(scene).flat() as Line[]), ...MEAL_ORDER.flatMap(a => [...MEAL[a].reply])];
+
+  it('les répliques écrites par Reda sont toutes dans le jeu, mot pour mot, dites par la même personne', () => {
+    const plain = (text: string) => text.replaceAll('’', "'"), page = readFileSync('docs/PROLOGUE.md', 'utf8');
+    const text = page.slice(page.indexOf('## Les répliques de Reda'), page.indexOf('## Les répliques provisoires'));
+    const written = [...text.matchAll(/(LA PETITE|LE FRÈRE|LA MÈRE) : ([^|\n]+)/g)].map(([, who, words]) => `${who} : ${plain(words!).trim()}`);
+    const played = everyLine.map(({ who, text }) => `${SPEAKERS[who].toUpperCase()} : ${plain(text)}`);
+    expect(written.length).toBeGreaterThan(15);
+    for (const line of written) expect(played).toContain(line);
+  });
+
+  it('aucune réplique vide, et une apostrophe toujours courbe', () => {
+    for (const { text } of everyLine) {
+      expect(text.trim()).not.toBe('');
+      expect(text).not.toContain("'");
+    }
   });
 
   it('laisse le temps de lire, sans traîner', () => {
     expect(readingMs('Toujours.')).toBe(1500);
-    expect(readingMs(EVENING.question.text)).toBeGreaterThan(3000);
-    expect(readingMs(EVENING.question.text)).toBeLessThan(5000);
+    expect(readingMs(EVENING.question[0].text)).toBeGreaterThan(3000);
+    expect(readingMs(EVENING.question[0].text)).toBeLessThan(5000);
   });
 });
 

@@ -19,7 +19,7 @@ import { readingMs, type Line, type MealAnswer, type NightChoice } from './scrip
 import { heading, spot } from './shots';
 import { floorAt, type Area, type Freedom, type Stroll } from './stroll';
 import type { Sounds } from './sound';
-import type { House, Human, HumanId, Mark, MarkId, Mood, Side } from './types';
+import type { House, Human, HumanId, Mark, MarkId, Mood } from './types';
 import type { Option, Ui } from './ui';
 
 export interface Answers {
@@ -51,7 +51,7 @@ export interface Stage {
   wait(ms: number): Promise<void>;
   over(ms: number, frame: (progress: number) => void): Promise<void>;
   /** Installe le lieu et les gens, derrière le rideau. Ceux qui ne sont pas cités sortent. */
-  set(scene: { mood: Mood; shutters?: number; candle?: number; roof?: number; grave?: boolean; cut?: readonly Side[]; people: readonly HumanId[]; giant?: boolean }): void;
+  set(scene: { mood: Mood; shutters?: number; candle?: number; roof?: number; grave?: boolean; people: readonly HumanId[]; giant?: boolean }): void;
   place(who: HumanId, where: MarkId | Mark, clip: string, options?: { seated?: boolean }): void;
   mark(id: MarkId): Mark;
   /** Marche jusqu'à ce point, puis s'arrête dans ce geste. */
@@ -59,7 +59,11 @@ export interface Stage {
   turn(who: HumanId, to: number | Vector3, ms: number): Promise<void>;
   /** Une réplique, le temps de la lire. Entrée, Espace, un clic ou un toucher passent à la suite. */
   say(line: Line): Promise<void>;
-  ask<T extends string>(options: readonly Option<T>[], where: 'list' | 'sides', title: string, lean?: (toward: number) => void): Promise<T>;
+  /** Un échange, réplique après réplique : ceux qui écoutent regardent celui qui parle. `gaze` : faux pour laisser chacun regarder où il veut. */
+  talk(lines: readonly Line[], options?: { gaze?: boolean }): Promise<void>;
+  ask<T extends string>(options: readonly Option<T>[], title: string): Promise<T>;
+  /** Demande vers qui il court. La réponse est celle qu'il atteint. `lean` : vers laquelle il penche (−1 : aucune), et où il en est du chemin. */
+  choose<T extends string>(options: readonly (Option<T> & { where: Vector3 })[], title: string, radius: number, lean: (toward: number, share: number) => void): Promise<T>;
   /** Attend que le joueur agisse. */
   act(text: string): Promise<void>;
   /** Rend le frère au joueur : il marche lui-même, la caméra dans le dos. */
@@ -68,6 +72,8 @@ export interface Stage {
   take(): void;
   /** Attend que le joueur soit là. Avec un texte, qu'il soit là et qu'il agisse. */
   arrive(where: Vector3, radius: number, text?: string): Promise<void>;
+  /** La caméra dans le dos de quelqu'un que l'histoire dirige : elle tourne autour, elle ne coupe pas. */
+  orbit(who: Human, from: Orbit, ms?: number): Turning;
   /** Quelqu'un ouvre la marche, et attend quand on traîne. */
   lead(who: HumanId, path: readonly Vector3[], options?: { speed?: number; gap?: number }): Promise<void>;
   /** La lanterne : dans sa main gauche, posée quelque part, ou nulle part. `lit` : elle brûle. */
@@ -95,6 +101,10 @@ export interface Stage {
   /** Remet tout au repos entre deux scènes. */
   clear(): void;
 }
+
+/** Sa place dans le dos de quelqu'un. `yaw` : vers où elle regarde. `far`, `side`, `up` : son recul, son décalage à droite, sa hauteur. `ahead`, `lift` : le point qu'elle vise, devant lui. */
+export interface Orbit { yaw: number; far: number; side: number; up: number; ahead: number; lift: number; fov: number }
+export interface Turning { to(next: Partial<Orbit>, ms: number): Promise<void> }
 
 type Reach = { limb: Limb; target: Vector3; node: TransformNode | null; amount: number; from: number; to: number; at: number; ms: number };
 
@@ -177,13 +187,12 @@ export function createStage(kit: Pick<Stage, 'flow' | 'clock' | 'tempo' | 'ui' |
     wait: ms => flow.wait(ms),
     over: (ms, frame) => flow.over(ms, frame),
     mark: id => marks[id],
-    set({ mood, shutters = 0, candle = 0, roof = 0, grave = false, cut = [], people: present, giant: watcher = false }) {
+    set({ mood, shutters = 0, candle = 0, roof = 0, grave = false, people: present, giant: watcher = false }) {
       house.setMood(mood);
       house.tearRoof(roof);
       house.setShutters(shutters);
       house.setCandle(candle);
       house.setGrave(grave);
-      house.setCut(cut);
       for (const id of people) cast[id].setEnabled(present.includes(id));
       giant.setEnabled(watcher);
     },
@@ -264,16 +273,48 @@ export function createStage(kit: Pick<Stage, 'flow' | 'clock' | 'tempo' | 'ui' |
       nudged = false;
       await flow.wait(170);
     },
-    async ask(options, where, title, lean) {
-      const question = ui.ask(options, where, title);
-      let leaning = -1;
-      await flow.until(() => {
-        if (question.leaning !== leaning) lean?.((leaning = question.leaning));
-        return question.picked !== null;
-      });
+    async talk(lines, { gaze = true } = {}) {
+      const eyes = (id: HumanId) => cast[id].eyes.getAbsolutePosition();
+      let before: HumanId | null = null;
+      for (const line of lines) {
+        const { who, feel, wait = 0 } = line;
+        if (wait > 0) await flow.wait(wait);
+        if (who !== 'watcher') {
+          if (feel) cast[who].feel(feel, 300);
+          if (gaze) {
+            cast[who].look(eyes(line.to ?? (before && before !== who ? before : who === 'brother' ? 'sister' : 'brother')));
+            for (const id of people) if (id !== who && cast[id].root.isEnabled()) cast[id].look(eyes(who));
+          }
+          before = who;
+        }
+        await stage.say(line);
+      }
+    },
+    async ask(options, title) {
+      const question = ui.ask(options, 'list', title);
+      await flow.until(() => question.picked !== null);
       sound.play('confirm', { volume: 0.7 });
       await flow.wait(520);
       ui.answered();
+      return question.picked!;
+    },
+    async choose(options, title, radius, lean) {
+      const question = ui.ask(options, 'sides', title), { position } = cast.brother.root;
+      const gap = ({ x, z }: Vector3) => Math.hypot(position.x - x, position.z - z), first = options.map(({ where }) => gap(where));
+      let toward = -1;
+      await flow.until(() => {
+        let next = -1, most = 0.05;
+        for (const [i, { id, where }] of options.entries()) {
+          const left = gap(where), share = Math.min(1, (first[i]! - left) / (first[i]! - radius));
+          if (share > most) { next = i; most = share; }
+          if (left < radius) question.pick(id);
+        }
+        if (next !== toward) question.lean((toward = next));
+        lean(toward, toward < 0 ? 0 : most);
+        return question.picked !== null;
+      });
+      sound.play('confirm', { volume: 0.7 });
+      void flow.wait(900).then(ui.answered, () => {});
       return question.picked!;
     },
     async act(text) {
@@ -310,6 +351,29 @@ export function createStage(kit: Pick<Stage, 'flow' | 'clock' | 'tempo' | 'ui' |
       awaited = null;
       nudged = false;
       ui.prompt(null);
+    },
+    orbit(who, from, ms = 0) {
+      const now = { ...from }, way = new Vector3();
+      let turn = 0;
+      kit.lens.follow(out => {
+        const { eye, at } = out;
+        const { x, y, z } = who.root.position;
+        heading(now.yaw, way);
+        eye.set(x - way.x * now.far - way.z * now.side, y + now.up, z - way.z * now.far + way.x * now.side);
+        at.set(x + way.x * now.ahead - way.z * now.side * 0.4, y + now.lift, z + way.z * now.ahead + way.x * now.side * 0.4);
+        out.fov = now.fov;
+      }, ms);
+      return {
+        to(next, during) {
+          const mine = ++turn, start = { ...now }, goal = { ...now, ...next };
+          goal.yaw = start.yaw + wrap(goal.yaw - start.yaw);
+          return flow.over(during, k => {
+            if (mine !== turn) return;
+            const t = smoothstep(0, 1, k);
+            for (const key of Object.keys(now) as (keyof Orbit)[]) now[key] = mix(start[key], goal[key], t);
+          });
+        },
+      };
     },
     async lead(who, path, options) {
       const walk = stroll.lead(who, path, options);
