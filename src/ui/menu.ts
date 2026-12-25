@@ -1,6 +1,6 @@
 import type { Combat, Command } from '../core/combat';
 import { HERO_IDS, type HeroId } from '../core/types';
-import { HEROES } from '../data/heroes';
+import { heroName, HEROES, type Lead } from '../data/heroes';
 import { tuning } from '../data/tuning';
 import type { Shortcut } from '../input/input';
 
@@ -43,7 +43,7 @@ const TARGET_SHORTCUTS: readonly Shortcut[] = ['ultimate', 'heal', 'skill'];
 
 const plural = (n: number, word: string) => `${n} ${word}${n > 1 ? 's' : ''}`;
 
-export function createMenu(combat: Combat): Menu {
+export function createMenu(combat: Combat, lead: Lead = 'duelist'): Menu {
   let index = 0;
   let asking: Targeted | null = null;
 
@@ -119,7 +119,7 @@ export function createMenu(combat: Combat): Menu {
   const choices = (type: Targeted): Entry[] =>
     targets(type).map((target, i) => {
       const { hp, maxHp } = combat.state.heroes[target];
-      return { shortcut: TARGET_SHORTCUTS[i]!, label: HEROES[target].name, cost: `${hp} / ${maxHp}`, detail: '', reason: null, run: order({ type, target }) };
+      return { shortcut: TARGET_SHORTCUTS[i]!, label: heroName(target, lead), cost: `${hp} / ${maxHp}`, detail: '', reason: null, run: order({ type, target }) };
     });
 
   const entries = (): Entry[] => {

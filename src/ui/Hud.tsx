@@ -3,22 +3,22 @@ import type { CombatState } from '../core/combat';
 import { HERO_IDS, type ActorId, type DefenseKind } from '../core/types';
 import type { Foe } from '../data/foes';
 import type { DifficultyId } from '../data/difficulty';
-import { HEROES } from '../data/heroes';
+import { heroName, type Lead } from '../data/heroes';
 import { tuning } from '../data/tuning';
 import type { Device } from '../input/input';
 import { Emblem, Flame } from './emblems';
 
-const nameOf = (actor: ActorId, foe: Foe) => (actor === 'boss' ? foe.name : HEROES[actor].name);
+const nameOf = (actor: ActorId, foe: Foe, lead: Lead) => (actor === 'boss' ? foe.name : heroName(actor, lead));
 const share = (value: number, max: number) => `${(100 * value) / max}%`;
 const count = (n: number) => Array.from({ length: n }, (_, i) => i);
 
-export function TurnOrder({ order, foe }: { order: readonly ActorId[]; foe: Foe }) {
+export function TurnOrder({ order, foe, lead }: { order: readonly ActorId[]; foe: Foe; lead: Lead }) {
   return (
     <ol className="order" aria-label="Prochains tours">
       {order.map((actor, i) => (
         <li key={i} data-boss={actor === 'boss' || undefined}>
-          <Emblem actor={actor} />
-          <span className={i === 0 ? '' : 'sr'}>{nameOf(actor, foe)}</span>
+          <Emblem actor={actor} lead={lead} />
+          <span className={i === 0 ? '' : 'sr'}>{nameOf(actor, foe, lead)}</span>
         </li>
       ))}
     </ol>
@@ -47,7 +47,7 @@ export function BossBar({ boss, foe }: { boss: CombatState['boss']; foe: Foe }) 
   );
 }
 
-export function Team({ state }: { state: CombatState }) {
+export function Team({ state, lead }: { state: CombatState; lead: Lead }) {
   return (
     <section className="team" aria-label="Équipe">
       {HERO_IDS.map(id => {
@@ -55,8 +55,8 @@ export function Team({ state }: { state: CombatState }) {
         const low = hp > 0 && hp <= maxHp * 0.35;
         return (
           <article key={id} data-active={state.actor === id || undefined} data-down={hp === 0 || undefined} data-low={low || undefined}>
-            <Emblem actor={id} />
-            <h3>{HEROES[id].name}</h3>
+            <Emblem actor={id} lead={lead} />
+            <h3>{heroName(id, lead)}</h3>
             <span className="hp">{hp === 0 ? 'À terre' : <><strong>{hp}</strong> / {maxHp}</>}</span>
             <div className="bar"><s style={{ width: share(hp, maxHp) }} /><i style={{ width: share(hp, maxHp) }} /></div>
             <div className="ap" aria-label={`${ap} points d’action`}>
@@ -108,7 +108,7 @@ export function DefenseButtons({ game, answers, device }: { game: Game; answers:
   return (
     <div className="defenses" role="group" aria-label="Défenses">
       {DEFENSES.map(({ kind, key, pad, label }) => (
-        <button key={kind} type="button" tabIndex={-1} data-answer={answers.includes(kind) || undefined} onPointerDown={event => game.defend(kind, event.timeStamp)}>
+        <button key={kind} type="button" tabIndex={-1} data-kind={kind} data-answer={answers.includes(kind) || undefined} onPointerDown={event => game.defend(kind, event.timeStamp)}>
           <kbd>{device === 'gamepad' ? pad : key}</kbd> {label}
         </button>
       ))}

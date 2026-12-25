@@ -35,7 +35,7 @@ export function Tuning({ level, machine }: { level: DifficultyId; machine: { fps
     void navigator.clipboard.writeText(JSON.stringify({ level, window, lateGrace, focus, damage })).then(() => setCopied(true), () => setCopied(false));
   };
   return (
-    <aside className="tuning" aria-label="Réglages d’essai">
+    <aside className="tuning board" aria-label="Réglages d’essai">
       <h2>Réglages, niveau {rules.name}</h2>
       <p>{machine.fps} images par seconde, qualité {machine.quality}</p>
       {ROWS.map(({ label, min, max, step, read, write }) => (
@@ -45,8 +45,8 @@ export function Tuning({ level, machine }: { level: DifficultyId; machine: { fps
         </label>
       ))}
       <div className="row">
-        <button type="button" onClick={copy}>{copied ? 'Copié' : 'Copier'}</button>
-        <button type="button" className="quiet" onClick={() => change(() => resetDifficulty(level))}>Remettre</button>
+        <button type="button" className="beam lit" onClick={copy}>{copied ? 'Copié' : 'Copier'}</button>
+        <button type="button" className="beam" onClick={() => change(() => resetDifficulty(level))}>Remettre</button>
       </div>
     </aside>
   );

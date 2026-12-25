@@ -11,6 +11,8 @@
  * avant même de voir le Veilleur.
  */
 
+import { BROTHER } from '../data/heroes';
+
 export type Speaker = 'brother' | 'sister' | 'mother' | 'watcher';
 type Someone = Exclude<Speaker, 'watcher'>;
 interface Cue {
@@ -23,7 +25,7 @@ export interface Line extends Cue {
   text: string;
 }
 
-export const SPEAKERS: Record<Speaker, string> = { brother: 'Le frère', sister: 'La petite', mother: 'La mère', watcher: 'Le Veilleur' };
+export const SPEAKERS: Record<Speaker, string> = { brother: BROTHER, sister: 'La petite', mother: 'La mère', watcher: 'Le Veilleur' };
 
 /** À table : qui il sauverait. */
 export type MealAnswer = 'sister' | 'mother' | 'both' | 'unsure';

@@ -1,0 +1,88 @@
+/*
+ * Les matières de tous les menus, sur les deux pages : celles de la ville.
+ * Une seule règle : CE QUI EST CHOISI S'ALLUME COMME UNE FENÊTRE. Le reste est du chêne, du fer, ou du verre éteint.
+ * Le mur, les planches et la poutre sortent des images de la ville : `node scripts/ui-skins.mjs`.
+ */
+:root {
+  color-scheme: dark;
+  --bone: #eadfcb; --dim: #b9aa92; --ember: #ea9a48; --blood: #c8443a; --night: #0b0809; --ink: #1d1009;
+  /* Les couleurs qui ont un sens : parer, esquiver, sauter. */
+  --parry: #ffd08a; --dodge: #93c9f4; --jump: #ff8a5c;
+  --shade: 0 1px 2px #000, 0 0 14px #000a;
+  --fell: 'IM Fell English', Georgia, serif;
+
+  /* `?inline` : l'image voyage dans la feuille, la page emballée n'a rien à aller chercher. */
+  --wall: url('./skins/wall.webp?inline');
+  --oak: url('./skins/oak.webp?inline');
+  --beam: url('./skins/beam.webp?inline');
+  /* Une croix de plomb : répétée, elle fait les losanges des fenêtres. */
+  --lead: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' preserveAspectRatio='none'%3E%3Cpath d='M0 0 24 24M24 0 0 24' stroke='%23150d0a' stroke-width='2.2'/%3E%3C/svg%3E");
+  --pane-lit: radial-gradient(90% 150% at 38% 105%, #ffe3a6, #f0ac55 46%, #b9682a 100%);
+  --pane-out: linear-gradient(#1a222b, #0e1216);
+  /* Au milieu d'un carreau, le verre passe devant le plomb : les mots restent nets. */
+  --clear: linear-gradient(90deg, #f3b56000, #f3b560d6 26% 74%, #f3b56000);
+  --iron: linear-gradient(160deg, #56545b, #2d2b31 45%, #1d1b20);
+  /* Un cercle de fer forgé, entre deux filets noirs. */
+  --hoop: 0 0 0 1px #090606, 0 0 0 4px #37343b, 0 0 0 5px #090606;
+}
+
+button { min-height: 44px; font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+
+/* Une poutre, tenue à chaque bout par une ferrure et son clou. */
+.beam {
+  padding: 0 30px; font-weight: 700; color: var(--bone); text-shadow: 0 1px 2px #000, 0 0 8px #000;
+  background:
+    radial-gradient(circle at 7px 50%, #8f8c96 0 1.4px, #0b0909 2px 2.8px, #0000 3.2px),
+    radial-gradient(circle at calc(100% - 7px) 50%, #8f8c96 0 1.4px, #0b0909 2px 2.8px, #0000 3.2px),
+    linear-gradient(90deg, #0a0808 1px, #3d3a41 1px 13px, #0a0808 13px 14px, #0000 14px calc(100% - 14px), #0a0808 calc(100% - 14px) calc(100% - 13px), #3d3a41 calc(100% - 13px) calc(100% - 1px), #0a0808 calc(100% - 1px)),
+    linear-gradient(#0000 60%, #0007), var(--beam) 30% 50% / auto 118%;
+  border-radius: 2px 3px 2px 3px; box-shadow: inset 0 1px 0 #ffffff26, inset 0 -1px 0 #000, 0 0 0 1px #0a0706, 0 4px 12px #000a;
+}
+/* L'action principale, celle d'Entrée, est déjà allumée. */
+/* Dans une pause, c'est le bouton où l'on se trouve. */
+.beam.lit, .board > .beam:is(:hover, :focus) {
+  color: var(--ink); text-shadow: 0 1px 0 #ffe9bd99;
+  background:
+    var(--clear), var(--lead) 0 0 / 24px 100%, var(--pane-lit);
+  box-shadow: inset 0 0 0 1px #ffe9bd55, inset 0 0 12px #7a3d1499, 0 0 0 2px #17100d, 0 0 0 4px #3a373e, 0 0 0 5px #0a0706, 0 0 34px #ea9a4859;
+}
+.beam:hover { filter: brightness(1.18); }
+button:focus-visible { outline: 2px solid #ffdc9a; outline-offset: 4px; }
+.beam.lit:focus-visible, .board > .beam:focus-visible { outline-offset: 7px; }
+
+/* Une touche : une petite plaque de fer, lettre claire. */
+kbd {
+  display: inline-grid; place-content: center; min-width: 1.9em; height: 1.9em; padding: 0 .5em;
+  font: 700 .95em/1 'Alegreya Sans', sans-serif; color: #f6ecd8; text-shadow: 0 1px 2px #000;
+  background: var(--iron); border-radius: 3px; box-shadow: inset 0 1px 0 #ffffff40, inset 0 0 0 1px #0b0909aa, 0 0 0 1px #0a0808, 0 2px 0 1px #0a0808;
+}
+
+/* Un panneau de planches cerclé de fer, un clou à chaque coin. */
+.board {
+  --nail: radial-gradient(circle, #a19ea8 0 1.6px, #0b0909 2.4px 3.6px, #0000 4px);
+  background:
+    var(--nail) 6px 6px / 12px 12px no-repeat, var(--nail) calc(100% - 6px) 6px / 12px 12px no-repeat,
+    var(--nail) 6px calc(100% - 6px) / 12px 12px no-repeat, var(--nail) calc(100% - 6px) calc(100% - 6px) / 12px 12px no-repeat,
+    radial-gradient(120% 110% at 50% 0, #0000 20%, #0b0809b8 100%), linear-gradient(#0b080966, #0b080966), var(--oak) 0 0 / 700px auto;
+  border-radius: 3px; box-shadow: inset 0 0 40px #000b, inset 0 1px 0 #ffffff1c, var(--hoop), 0 26px 70px #000d; color: var(--bone);
+}
+
+/* Le mur de la ville, la nuit. Une lanterne posée au pied des mots en éclaire un morceau. */
+.wall { isolation: isolate; background: radial-gradient(ellipse 74vmax 54vmax at 50% 60%, #1a0d042e, #0d090aa8 44%, #07070aec 74%, #060609 100%), var(--wall) 50% 50% / 660px; }
+.wall::before { content: ''; position: absolute; inset: 0; z-index: -1; background: radial-gradient(ellipse 46vmax 36vmax at 50% 64%, #ffab4f59, #e27a2a26 48%, #0000 72%); animation: lantern 5.2s ease-in-out infinite; }
+@keyframes lantern { 0%, 100% { opacity: 1; } 22% { opacity: .86; } 31% { opacity: .97; } 54% { opacity: .8; } 68% { opacity: .95; } 83% { opacity: .88; } }
+
+/* Les grands titres, à la feuille d'or, éclairés d'en bas. */
+.gilt { color: #e9bd77; background: linear-gradient(#a9763a, #e3b066 38%, #fff0cd 66%, #dba052 90%); background-clip: text; -webkit-text-fill-color: transparent; text-shadow: none; filter: drop-shadow(0 2px 1px #000c) drop-shadow(0 0 20px #0009); }
+
+/* Curseurs et cases : une rainure de fer, un losange de verre. */
+input[type=range] { appearance: none; height: 28px; margin: 0; background: none; cursor: pointer; }
+input[type=range]::-webkit-slider-runnable-track { height: 6px; background: #0b0809; border-radius: 3px; box-shadow: 0 0 0 1px #47444c, 0 0 0 2px #0a0706; }
+input[type=range]::-moz-range-track { height: 6px; background: #0b0809; border-radius: 3px; box-shadow: 0 0 0 1px #47444c, 0 0 0 2px #0a0706; }
+input[type=range]::-webkit-slider-thumb { appearance: none; width: 15px; height: 15px; margin-top: -4.5px; rotate: 45deg; background: linear-gradient(135deg, #ffe3a6, #d8863a); border: 0; border-radius: 1px; box-shadow: 0 0 0 2px #17100d, 0 0 12px #ea9a4880; }
+input[type=range]::-moz-range-thumb { width: 15px; height: 15px; rotate: 45deg; background: linear-gradient(135deg, #ffe3a6, #d8863a); border: 0; border-radius: 1px; box-shadow: 0 0 0 2px #17100d, 0 0 12px #ea9a4880; }
+input[type=checkbox] { appearance: none; flex: none; width: 1.25em; height: 1.25em; margin: 0; background: var(--pane-out); border-radius: 2px; box-shadow: 0 0 0 1px #0a0706, 0 0 0 2px #55525b; cursor: pointer; }
+input[type=checkbox]:checked { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='m4.5 10.5 4 4 7.5-9' fill='none' stroke='%231d1009' stroke-width='3'/%3E%3C/svg%3E"), var(--pane-lit); }
+input:focus-visible { outline: 2px solid #ffdc9a; outline-offset: 4px; }
+
+@media (prefers-reduced-motion: reduce) { .wall::before { animation: none; } }

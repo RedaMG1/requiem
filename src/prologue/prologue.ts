@@ -299,15 +299,17 @@ interface PauseMenu {
 }
 function createPause(place: HTMLElement, on: { resume(): void; skip(): void; sound(on: boolean): void }, sounding: boolean): PauseMenu {
   const box = document.createElement('div');
-  box.className = 'story-pause';
+  box.className = 'story-pause board';
   box.setAttribute('role', 'dialog');
   box.setAttribute('aria-label', 'Pause');
   box.hidden = true;
   const title = document.createElement('h2');
   title.textContent = 'Pause';
+  title.className = 'gilt';
   const button = (text: string, act: () => void) => {
     const one = document.createElement('button');
     one.type = 'button';
+    one.className = 'beam';
     one.textContent = text;
     one.addEventListener('click', act);
     return one;

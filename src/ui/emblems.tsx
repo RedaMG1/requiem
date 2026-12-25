@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { ActorId } from '../core/types';
+import type { Lead } from '../data/heroes';
 
 const HALO = Array.from({ length: 7 }, (_, i) => {
   const angle = ((i - 3) / 3) * 1.75;
@@ -42,10 +43,22 @@ const SHAPES: Record<ActorId, ReactNode> = {
   ),
 };
 
-export function Emblem({ actor }: { actor: ActorId }) {
+/** Le frère se reconnaît à sa lanterne. */
+const LANTERN = (
+  <>
+    <path d="M13.5 12c0-9 13-9 13 0" stroke="#2b2422" strokeWidth="2" fill="none" />
+    <path d="M12 14.5 20 9l8 5.5z" fill="#3a302c" />
+    <path d="M13 15h14v17H13z" fill="#ffcf7a" />
+    <path d="M20 18.5c2.6 3.2 3.6 5 3.6 7.3a3.6 3.6 0 0 1-7.2 0c0-2.3 1-4.1 3.6-7.3z" fill="#fff6dc" />
+    <path d="M13 15v17M17.7 15v17M22.3 15v17M27 15v17" stroke="#2b2422" strokeWidth="1.3" />
+    <path d="M11.5 31.5h17V35h-17z" fill="#3a302c" />
+  </>
+);
+
+export function Emblem({ actor, lead }: { actor: ActorId; lead: Lead }) {
   return (
     <svg viewBox="0 0 40 40" aria-hidden="true">
-      {SHAPES[actor]}
+      {actor === 'duelist' && lead === 'brother' ? LANTERN : SHAPES[actor]}
     </svg>
   );
 }

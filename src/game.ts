@@ -17,7 +17,8 @@ import type { Shot } from './scene/camera';
 import { CANDLE_COUNT } from './scene/candles';
 import { createDirector, type Director } from './scene/director';
 import { createEffects } from './scene/effects';
-import { createScene, type Lead, type SceneRig } from './scene/engine';
+import type { Lead } from './data/heroes';
+import { createScene, type SceneRig } from './scene/engine';
 import type { Masonry } from './scene/nave';
 import { focusAt, ringAt } from './scene/focus';
 import { createSpectacle, type Spectacle } from './scene/spectacle';
@@ -61,6 +62,8 @@ export interface GameView {
   /** Rang du combat qui vient d'être gagné. `record` : il bat l'ancien. */
   result: { rank: Rank; record: boolean } | null;
   foe: Foe;
+  /** Qui mène l'équipe, pour l'appeler par son nom. */
+  lead: Lead;
   /** Vrai si le combat est né sur la carte : on y retourne après. */
   hosted: boolean;
 }
@@ -170,6 +173,7 @@ export async function createGame(canvas: HTMLCanvasElement, host?: Host): Promis
   // Les sons se préparent pendant que la scène se charge.
   const audio = createAudio(host ? null : 'watcher');
   const rig = await createScene(canvas, host?.engine, host?.lead, host?.town);
+  const lead = host?.lead ?? 'duelist';
   const clock = createClock();
   const listeners = new Set<() => void>();
   const touch = matchMedia('(pointer: coarse)').matches;
@@ -260,7 +264,7 @@ export async function createGame(canvas: HTMLCanvasElement, host?: Host): Promis
     const created: Session = {
       combat,
       feedback,
-      menu: createMenu(combat),
+      menu: createMenu(combat, lead),
       director: createDirector(rig, combat, () => options.reduced),
       spectacle: createSpectacle({ combat, effects, audio, tempo, reduced: () => options.reduced, camera: rig.camera, haptics, ...(host?.lead && { lead: host.lead }) }),
       advance: bot ? createAutoplay(combat, bot, seed) : dt => combat.advance(dt),
@@ -495,6 +499,7 @@ export async function createGame(canvas: HTMLCanvasElement, host?: Host): Promis
       best: saves.best(options.difficulty),
       result: session.result,
       foe: encounter.foe,
+      lead,
       hosted: host !== undefined,
     };
   };

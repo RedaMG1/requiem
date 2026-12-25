@@ -48,7 +48,7 @@ function Settings({ game, options }: { game: Game; options: Options }) {
 export function Opening({ name, device }: { name: string; device: Device }) {
   return (
     <section className="opening">
-      <h1>{name}</h1>
+      <h1 className="gilt">{name}</h1>
       <p>{device === 'touch' ? 'Touche l’écran pour passer' : device === 'gamepad' ? 'A pour passer' : 'Entrée pour passer'}</p>
     </section>
   );
@@ -57,11 +57,11 @@ export function Opening({ name, device }: { name: string; device: Device }) {
 export function Title({ game, options, best }: { game: Game; options: Options; best: Best | undefined }) {
   return (
     <section className="screen title">
-      <h1>Requiem</h1>
+      <h1 className="gilt">Requiem</h1>
       <p>Un gardien qui ne dort jamais. Choisis tes coups sans te presser, puis défends-toi au bon moment.</p>
       <div className="row">
-        <button type="button" onClick={game.start}>Commencer</button>
-        <button type="button" className="quiet" onClick={game.train}>S’entraîner à parer</button>
+        <button type="button" className="beam lit" onClick={game.start}>Commencer</button>
+        <button type="button" className="beam" onClick={game.train}>S’entraîner à parer</button>
       </div>
       <Difficulty game={game} options={options} best={best} />
       <Keys />
@@ -75,15 +75,17 @@ export function Title({ game, options, best }: { game: Game; options: Options; b
 export function Paused({ game, options, training, hosted }: { game: Game; options: Options; training: boolean; hosted: boolean }) {
   return (
     <section className="screen paused" role="dialog" aria-label="Pause">
-      <h1>Pause</h1>
-      <div className="row">
-        <button type="button" onClick={game.resume}>Reprendre</button>
-        {!training && <button type="button" className="quiet" onClick={game.start}>Recommencer</button>}
-        <button type="button" className="quiet" onClick={game.quit}>{training ? 'Arrêter l’entraînement' : hosted ? 'Fuir le combat' : 'Écran titre'}</button>
+      <h1 className="gilt">Pause</h1>
+      <div className="board">
+        <div className="row">
+          <button type="button" className="beam lit" onClick={game.resume}>Reprendre</button>
+          {!training && <button type="button" className="beam" onClick={game.start}>Recommencer</button>}
+          <button type="button" className="beam" onClick={game.quit}>{training ? 'Arrêter l’entraînement' : hosted ? 'Fuir le combat' : 'Écran titre'}</button>
+        </div>
+        <Difficulty game={game} options={options} />
+        <Keys />
+        <Settings game={game} options={options} />
       </div>
-      <Difficulty game={game} options={options} />
-      <Keys />
-      <Settings game={game} options={options} />
     </section>
   );
 }
@@ -102,24 +104,26 @@ export function Summary({ state, game, result, foe, hosted }: { state: CombatSta
     ['Durée', clockTime(elapsedMs)],
   ];
   return (
-    <section className="screen summary" role="dialog" aria-label={won ? 'Victoire' : 'Défaite'}>
-      <h1>{won ? 'Victoire' : 'Défaite'}</h1>
-      <p>{won ? foe.farewell : `Les bougies sont éteintes. Il lui restait ${state.boss.hp} PV.`}</p>
-      {result && (
-        <p className="rank" data-rank={result.rank}>
-          Rang <strong>{result.rank}</strong> {result.record && 'Nouveau record'}
-        </p>
-      )}
-      <dl>
-        {rows.map(([label, value]) => (
-          <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
-        ))}
-      </dl>
-      <div className="row">
-        {hosted && won && <button type="button" onClick={game.quit}>Continuer</button>}
-        {!(hosted && won) && <button type="button" onClick={game.start}>Recommencer</button>}
-        {!hosted && <button type="button" className="quiet" onClick={won ? game.quit : game.train}>{won ? 'Écran titre' : 'S’entraîner'}</button>}
-        {hosted && !won && <button type="button" className="quiet" onClick={game.quit}>Revenir sur la carte</button>}
+    <section className="screen summary" data-lost={!won || undefined} role="dialog" aria-label={won ? 'Victoire' : 'Défaite'}>
+      <h1 className="gilt">{won ? 'Victoire' : 'Défaite'}</h1>
+      <div className="board">
+        <p>{won ? foe.farewell : `Les bougies sont éteintes. Il lui restait ${state.boss.hp} PV.`}</p>
+        {result && (
+          <p className="rank" data-rank={result.rank}>
+            Rang <strong>{result.rank}</strong> {result.record && 'Nouveau record'}
+          </p>
+        )}
+        <dl>
+          {rows.map(([label, value]) => (
+            <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
+          ))}
+        </dl>
+        <div className="row">
+          {hosted && won && <button type="button" className="beam lit" onClick={game.quit}>Continuer</button>}
+          {!(hosted && won) && <button type="button" className="beam lit" onClick={game.start}>Recommencer</button>}
+          {!hosted && <button type="button" className="beam" onClick={won ? game.quit : game.train}>{won ? 'Écran titre' : 'S’entraîner'}</button>}
+          {hosted && !won && <button type="button" className="beam" onClick={game.quit}>Revenir sur la carte</button>}
+        </div>
       </div>
     </section>
   );

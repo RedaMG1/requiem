@@ -12,6 +12,7 @@ import { Scene } from '@babylonjs/core/scene';
 import '@babylonjs/loaders/glTF/2.0';
 import { createRng } from '../core/rng';
 import type { ActorId } from '../core/types';
+import type { Lead } from '../data/heroes';
 import { createActor, type ActorDef, type ActorView } from './actor';
 import { candleSpots, createArena, NAVE, type Mood } from './arena';
 import { createCameraRig, type CameraRig } from './camera';
@@ -107,8 +108,7 @@ export const ACTORS: Record<ActorId, ActorDef> = {
 /** Ses habits sont sombres : dans la nef et dans la nuit, il prend un peu plus de lumière que les autres, directe puis ambiante. */
 const LIT = [1.7, 1.8] as const;
 
-/** Qui tient la première place : la Duelliste du premier combat, ou le frère, dans l'aventure. Les mêmes gestes pour les deux. */
-export type Lead = 'duelist' | 'brother';
+/** Le corps de celui qui mène. Les mêmes gestes pour les deux. */
 export const LEADS: Record<Lead, ActorDef> = {
   duelist: ACTORS.duelist,
   // Depuis le prologue, il se bat avec ce qui reste de son épée.

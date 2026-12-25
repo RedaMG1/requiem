@@ -73,7 +73,7 @@ export function createUi(place: HTMLElement): Ui {
   const flash = el('p', 'verdict', root);
   const note = el('p', 'note', root);
   note.setAttribute('aria-live', 'polite');
-  const title = el('h1', 'title', root);
+  const title = el('h1', 'title gilt', root);
   title.hidden = true;
   const where = el('p', 'place', root);
   const goal = el('p', 'goal', root);
@@ -87,7 +87,7 @@ export function createUi(place: HTMLElement): Ui {
   };
   const foe = bar('foe', SPEAKERS.watcher);
   const own = bar('own', SPEAKERS.brother);
-  const prompt = el('p', 'prompt', root);
+  const prompt = el('p', 'prompt beam', root);
   prompt.hidden = true;
   const key = el('kbd', '', prompt);
   const deed = el('span', '', prompt);
@@ -140,7 +140,7 @@ export function createUi(place: HTMLElement): Ui {
       choices.className = `choices ${where}`;
       choices.setAttribute('aria-label', name);
       buttons = options.map(({ id, label }, i) => {
-        const button = el('button', '', choices);
+        const button = el('button', where === 'list' ? 'beam' : '', choices);
         button.type = 'button';
         if (where === 'list') el('kbd', '', button, String(i + 1));
         el('span', '', button, label);
@@ -248,7 +248,10 @@ export function createUi(place: HTMLElement): Ui {
 
   function point(index: number) {
     chosen = index;
-    buttons.forEach((button, i) => button.classList.toggle('chosen', i === index));
+    buttons.forEach((button, i) => {
+      button.classList.toggle('chosen', i === index);
+      if (button.classList.contains('beam')) button.classList.toggle('lit', i === index);
+    });
   }
   /** Les réponses du repas se choisissent aussi par leur numéro. */
   function digits(event: KeyboardEvent) {

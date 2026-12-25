@@ -2,6 +2,7 @@ import '@fontsource/im-fell-english/latin-400.css';
 import '@fontsource/alegreya-sans/latin-400.css';
 import '@fontsource/alegreya-sans/latin-500.css';
 import '@fontsource/alegreya-sans/latin-700.css';
+import './ui/style.css';
 import { Engine } from '@babylonjs/core/Engines/engine';
 import { Effect } from '@babylonjs/core/Materials/effect';
 import { MeshoptCompression } from '@babylonjs/core/Meshes/Compression/meshoptCompression';

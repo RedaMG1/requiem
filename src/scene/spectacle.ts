@@ -9,7 +9,7 @@ import { BOSS_MOVES } from './bossMoves';
 import { BOLT_MS, counterOf, counterTogether, strikeOf } from './choreography';
 import { WAVE_TRAVEL_MS } from './clipSync';
 import type { Effects } from './effects';
-import type { Lead } from './engine';
+import type { Lead } from '../data/heroes';
 import { TONE_COLOR } from './timingRing';
 import type { Tempo } from './tempo';
 

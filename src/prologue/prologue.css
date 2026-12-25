@@ -1,7 +1,7 @@
 .story { position: absolute; inset: 0; pointer-events: none; color: #f0e7d6; font-family: 'Alegreya Sans', Georgia, sans-serif; overflow: hidden; }
 .story [hidden] { display: none !important; }
 .story p, .story h1 { margin: 0; }
-.story kbd { display: inline-grid; place-items: center; min-width: 34px; height: 32px; padding: 0 9px; font: 700 1.02rem/1 'Alegreya Sans', Georgia, sans-serif; color: #1a1408; background: #ead9b5; border-radius: 5px; box-shadow: 0 2px 0 #8a6a3c; }
+.story kbd { min-width: 34px; height: 32px; padding: 0 9px; font-size: 1.02rem; }
 
 /* Deux bandes de cinéma : elles se retirent quand on joue. */
 .story::before, .story::after { content: ''; position: absolute; left: 0; right: 0; height: 9vh; background: #050507; transition: transform .7s cubic-bezier(.4, 0, .2, 1); }
@@ -23,7 +23,7 @@
 
 .story .note { position: absolute; left: 50%; top: 50%; width: min(86vw, 34rem); transform: translate(-50%, -50%); text-align: center; font: 400 clamp(1.3rem, 3vw, 1.8rem)/1.4 'IM Fell English', Georgia, serif; opacity: 0; transition: opacity .7s; }
 .story .note.on { opacity: 1; }
-.story .title { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); text-align: center; font: 400 clamp(3.4rem, 15vw, 9rem)/1 'IM Fell English', Georgia, serif; color: #f1e5cc; text-shadow: 0 0 60px rgb(0 0 0 / .8); animation: story-rise 2.6s cubic-bezier(.2, .6, .2, 1) both; }
+.story .title { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); text-align: center; font: 400 clamp(3.4rem, 15vw, 9rem)/1 'IM Fell English', Georgia, serif; animation: story-rise 2.6s cubic-bezier(.2, .6, .2, 1) both; }
 @keyframes story-rise { from { opacity: 0; } }
 
 .story .place { position: absolute; left: 0; right: 0; top: 24%; text-align: center; font: 400 clamp(2rem, 6vw, 3.6rem)/1 'IM Fell English', Georgia, serif; color: #f1e5cc; text-shadow: 0 0 40px #000, 0 2px 12px rgb(0 0 0 / .8); opacity: 0; }
@@ -31,39 +31,40 @@
 .story.touch .prompt { pointer-events: auto; padding: 14px 22px; }
 
 .story .choices { position: absolute; pointer-events: auto; }
-.story .choices button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; text-align: left; }
-.story .choices.list { right: max(5vw, env(safe-area-inset-right)); bottom: calc(15vh + env(safe-area-inset-bottom)); display: grid; gap: 7px; width: min(42vw, 21rem); }
-.story .list button { display: flex; align-items: center; gap: 13px; min-height: 48px; padding: 7px 16px 7px 9px; font-size: 1.28rem; background: rgb(12 10 12 / .74); border-radius: 7px; transition: background .15s, transform .15s; }
-.story .list button.chosen { background: rgb(94 62 24 / .88); transform: translateX(5px); }
-.story .choices button.picked { background: #ead9b5; color: #1a1408; }
+.story .sides button { cursor: pointer; border: 0; background: none; text-align: left; }
+.story .choices.list { right: max(5vw, env(safe-area-inset-right)); bottom: calc(15vh + env(safe-area-inset-bottom)); display: grid; gap: 12px; width: min(42vw, 23rem); }
+.story .list button { display: flex; align-items: center; gap: 13px; min-height: 48px; padding: 7px 26px 7px 24px; font-size: 1.28rem; font-weight: 500; text-align: left; transition: transform .15s; }
+.story .list button.chosen { transform: translateX(-9px); }
+.story .list button.picked { filter: brightness(1.3); }
 /* On y répond en marchant : les mots laissent passer le doigt, pour courir et regarder. */
 .story .choices.sides { inset: 0; display: flex; justify-content: space-between; pointer-events: none; }
 .story .sides button { width: 44%; padding: 0 5vw; font: 400 clamp(2rem, 6vw, 4rem)/1 'IM Fell English', Georgia, serif; color: rgb(240 231 214 / .55); text-shadow: 0 2px 22px #000, 0 0 4px #000; transition: color .3s, transform .4s; }
 .story .sides button:last-child { text-align: right; }
 .story .sides button.chosen { color: #ffe9bf; transform: scale(1.09); }
 .story .sides button.picked { background: none; color: #fff; }
-.story .choices button:focus-visible { outline: 2px solid #ffcf7a; outline-offset: 2px; }
 .story .sides:has(.picked) button:not(.picked) { color: transparent; text-shadow: none; }
 
-.story .prompt { position: absolute; left: 50%; top: calc(12vh + env(safe-area-inset-top)); transform: translateX(-50%); display: flex; align-items: center; justify-content: center; gap: 12px; width: max-content; max-width: 90vw; padding: 9px 18px 9px 11px; font-size: 1.22rem; background: rgb(12 10 12 / .7); border-radius: 7px; }
+.story .prompt { position: absolute; left: 50%; top: calc(12vh + env(safe-area-inset-top)); transform: translateX(-50%); display: flex; align-items: center; justify-content: center; gap: 12px; width: max-content; max-width: 90vw; min-height: 48px; padding: 7px 32px 7px 24px; font-size: 1.22rem; }
 .story .verdict { position: absolute; left: 50%; top: 30%; transform: translateX(-50%); font: 400 clamp(1.6rem, 4vw, 2.3rem)/1 'IM Fell English', Georgia, serif; opacity: 0; text-shadow: 0 2px 14px #000, 0 0 3px #000; }
 .story .verdict[data-tone='perfect'] { color: #ffd98a; }
 .story .verdict[data-tone='bad'] { color: #e79a86; }
 
-.story .vitals .name { display: block; margin-bottom: 5px; text-shadow: 0 1px 6px #000; }
-.story .gauge { height: 8px; background: rgb(8 7 9 / .72); border-radius: 4px; overflow: hidden; }
+.story .vitals .name { display: block; margin-bottom: 9px; text-shadow: 0 1px 6px #000; }
+/* Un vitrail : la vie perdue, ce sont des carreaux qui s'éteignent. */
+.story .gauge { position: relative; height: 10px; margin: 0 4px; background: var(--pane-out); box-shadow: 0 0 0 1px #090606, 0 0 0 3px #3b383f, 0 0 0 4px #090606, 0 3px 10px #000a; }
+.story .gauge::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#ffffff38, #0000 45%, #0005), var(--lead) 0 0 / 13px 100%; }
 .story .fill { display: block; height: 100%; transform-origin: left; transition: transform .45s cubic-bezier(.2, .7, .3, 1); }
 .story .foe { position: absolute; left: 50%; top: calc(3.4vh + env(safe-area-inset-top)); width: min(70vw, 34rem); transform: translateX(-50%); text-align: center; font: 400 1.35rem/1 'IM Fell English', Georgia, serif; }
-.story .foe .fill { background: #a5232a; }
+.story .foe .fill { background: linear-gradient(90deg, #a8321f, #e2722f 60%, #ffb35a); }
 .story .own { position: absolute; left: calc(26px + env(safe-area-inset-left)); bottom: calc(4vh + env(safe-area-inset-bottom)); width: min(44vw, 15rem); font-size: 1.1rem; }
-.story .own .fill { background: #d9a552; }
+.story .own .fill { background: linear-gradient(90deg, #b98a4b, #f1dcae); }
 
 .story .pads { position: absolute; right: calc(16px + env(safe-area-inset-right)); bottom: calc(18px + env(safe-area-inset-bottom)); display: flex; align-items: flex-end; gap: 10px; pointer-events: auto; touch-action: none; }
-.story .pad { width: 88px; height: 88px; padding: 0; text-align: center; font: 700 1.02rem/1.1 'Alegreya Sans', Georgia, sans-serif; color: #f0e7d6; background: rgb(12 10 12 / .7); border: 2px solid rgb(234 217 181 / .5); border-radius: 50%; }
-.story .pad[data-pad='parry'] { width: 104px; height: 104px; border-color: #e3a94a; }
-.story .pad[data-pad='dodge'] { border-color: #6fb4ea; }
-.story .pad[data-pad='jump'] { border-color: #ef6a3c; }
-.story .pad.wanted { background: rgb(94 62 24 / .9); }
+.story .pad { width: 88px; height: 88px; padding: 0; text-align: center; font: 700 1.02rem/1.1 'Alegreya Sans', Georgia, sans-serif; color: #f0e7d6; text-shadow: 0 1px 2px #000; background: linear-gradient(#0b080966, #0b0809a6), var(--oak) 30% 30% / 420px; border: 3px solid var(--tone); border-radius: 50%; box-shadow: 0 0 0 2px #090606, 0 0 0 5px #37343b, 0 0 0 6px #090606; }
+.story .pad[data-pad='parry'] { --tone: #e3a94a; width: 104px; height: 104px; }
+.story .pad[data-pad='dodge'] { --tone: #6fb4ea; }
+.story .pad[data-pad='jump'] { --tone: #ef6a3c; }
+.story .pad.wanted { color: var(--ink); text-shadow: none; background: radial-gradient(circle at 50% 75%, #fff8, #0000 70%), var(--tone); }
 .story:not(.touch) .pads { display: none; }
 
 @media (max-height: 460px) {
@@ -80,9 +81,8 @@
   .story::before, .story::after, .story .choices button { transition: none; }
 }
 
-.story-pause { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: grid; gap: 12px; width: min(86vw, 20rem); padding: 26px; background: rgb(10 9 11 / .94); border-radius: 10px; color: #f0e7d6; font-family: 'Alegreya Sans', Georgia, sans-serif; }
+.story-pause { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: grid; gap: 16px; width: min(86vw, 21rem); padding: 26px 30px 30px; color: #f0e7d6; font-family: 'Alegreya Sans', Georgia, sans-serif; }
 .story-pause[hidden], .story-meter[hidden] { display: none; }
 .story-pause h2 { margin: 0 0 4px; font: 400 2rem/1 'IM Fell English', Georgia, serif; text-align: center; }
-.story-pause button { min-height: 48px; font: inherit; font-size: 1.12rem; color: inherit; background: rgb(94 62 24 / .5); border: 0; border-radius: 7px; cursor: pointer; }
-.story-pause button:hover, .story-pause button:focus-visible { background: #ead9b5; color: #1a1408; outline: none; }
+.story-pause button { min-height: 48px; font-size: 1.12rem; }
 .story-meter { position: absolute; left: 14px; top: 10px; margin: 0; padding: 4px 10px; font: 500 .95rem/1.4 'Alegreya Sans', Georgia, sans-serif; color: #f0e7d6; background: rgb(10 9 11 / .7); border-radius: 5px; }
