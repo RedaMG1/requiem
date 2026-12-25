@@ -26,6 +26,7 @@ Mise à jour le 25/12/2026.
 - [x] Carte agrandie, sur la branche `map-agrandie` : cinq lieux et six veilleurs de plus, marche et sprint plus rapides
 - [x] Façades et matières de la ville refaites, herbes, lierre, et dix veilleuses à découvrir. Branche `batiments`, qui réunit aussi la carte agrandie et les sons
 - [x] Le prologue refait dans le style de la ville : on marche soi-même, caméra dans le dos, dialogues plus profonds mais provisoires. Branche `prologue-dos`
+- [x] Le Veilleur d'Astra, dans la cathédrale et dans le prologue, avec les gestes et les règles d'avant. Branche `veilleur-astra`
 - [ ] **En cours : l'avis de Reda**, puis entrée dans `main`
 
 `essai-map` garde l'ancien essai de carte, avec la Duelliste.
@@ -37,7 +38,7 @@ Mise à jour le 25/12/2026.
 - **Bug de caméra dans le combat :** elle traverse le Colosse pendant une fraction de seconde quand son tour suit une rupture, et quand il porte le dernier coup. Correction proposée, pas encore acceptée.
 - **Soins :** l'équipe est soignée avant chaque combat. Ou garder les blessures ?
 - **Objets de la ville par Astra :** étals, barques, puits, enseignes, tombes, veilleuse. Le message est prêt. En attendant, des formes simples.
-- **Modèle du Veilleur par Astra :** à déposer dans `ressources\chatgpt\Veilleur`, si Reda en fait un.
+- **Le Veilleur d'Astra :** l'avis de Reda. Il paraît un dixième plus petit que l'ancien. Le grandir oblige à reprendre les distances de ses coups. Son masque montre surtout la bouche : les yeux sont cachés par la capuche.
 - **Vraies images par seconde :** à lire sur le PC et le téléphone de Reda, avec la touche T. Ici, aucune carte graphique ne permet de les mesurer.
 
 ## Ensuite

@@ -70,6 +70,10 @@ export interface ActorDef {
   breath: number;
   /** Le modèle est complet : corps, habits, matières et arme, sous ce nom. Rien d'autre ne l'habille. */
   held?: string;
+  /** Part de cette arme, depuis la main, où commence le tranchant qui laisse une traînée. */
+  edge?: number;
+  /** Elle rougit pour annoncer un coup. */
+  hot?: boolean;
   /** Incline l'arme dans la main, en radians. */
   weaponTilt?: number;
 }
@@ -99,7 +103,7 @@ export function setSurface(meshes: readonly AbstractMesh[], tint: Color3, skin?:
 }
 
 /** Arme déjà dans la main du modèle, la lame vers le haut de `hand`. */
-function heldWeapon(scene: Scene, mesh: AbstractMesh, hand: TransformNode): Weapon {
+function heldWeapon(scene: Scene, mesh: AbstractMesh, hand: TransformNode, { edge = 0.35, hot = false }: ActorDef): Weapon {
   const blade = mesh as Mesh;
   blade.computeWorldMatrix(true);
   hand.computeWorldMatrix(true);
@@ -107,12 +111,20 @@ function heldWeapon(scene: Scene, mesh: AbstractMesh, hand: TransformNode): Weap
   const length = Math.max(...blade.getBoundingInfo().boundingBox.vectors.map(corner => Vector3.TransformCoordinates(corner, toHand).y));
   const node = new TransformNode(`${mesh.name}-weapon`, scene);
   node.parent = hand;
-  // Plus claire que le corps, dont elle partage la matière : il faut suivre la lame dans le noir.
+  // Plus claire que le corps, dont elle partage la matière : il faut suivre la lame dans le noir. Une lame qui chauffe, large comme un homme, se voit déjà.
   const steel = (blade.material as PBRMaterial).clone(`${mesh.name}-steel`);
-  steel.albedoColor = new Color3(1.5, 1.45, 1.4);
-  steel.emissiveColor = new Color3(0.1, 0.09, 0.08);
+  steel.albedoColor = hot ? Color3.White() : new Color3(1.5, 1.45, 1.4);
+  // L'image des fissures, s'il y en a une, ne concerne que le corps : la lame, elle, luit tout entière.
+  steel.emissiveTexture = null;
+  const calm = new Color3(0.1, 0.09, 0.08).scale(hot ? 0.3 : 1);
+  steel.emissiveColor = calm.clone();
   blade.material = steel;
-  return { node, meshes: [blade], blade, base: new Vector3(0, length * 0.35, 0), tip: new Vector3(0, length, 0), heat: () => {} };
+  return {
+    node, meshes: [blade], blade, base: new Vector3(0, length * edge, 0), tip: new Vector3(0, length, 0),
+    heat(color, amount) {
+      if (hot) steel.emissiveColor.set(calm.r + color.r * amount, calm.g + color.g * amount, calm.b + color.b * amount);
+    },
+  };
 }
 
 /** `made` : l'arme fabriquée par le jeu, pour un modèle qui n'a pas la sienne. `gloves` : la matière de ses mains. */
@@ -142,10 +154,10 @@ export async function createActor(scene: Scene, def: ActorDef, made: Weapon | nu
   for (const name of ['upperarm.l', 'upperarm.r']) find(name).scaling.setAll(def.armScale);
   if (gloves) {
     // Les mains reprennent une matière commune : leur couleur est déjà portée par leurs sommets.
-    for (const mesh of body.meshes) if (mesh.getTotalVertices() > 0) mesh.material = gloves;
+    for (const mesh of body.meshes) if (mesh.name === 'arms') mesh.material = gloves;
   } else if (def.tint) setSurface(body.meshes, def.tint);
   dressHuman(body.meshes);
-  const weapon = made ?? heldWeapon(scene, find(def.held!) as AbstractMesh, hand);
+  const weapon = made ?? heldWeapon(scene, find(def.held!) as AbstractMesh, hand, def);
   if (made) {
     made.node.parent = hand;
     made.node.rotation.set(0, Math.PI, def.weaponTilt ?? 0);

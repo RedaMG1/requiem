@@ -23,10 +23,10 @@ TypeScript, Babylon.js 9 pour la 3D, React 19 pour l'interface, Vite, Vitest et 
 
 | Par image | Limite | Aujourd'hui |
 | --- | --- | --- |
-| Dessins, au pire moment | 90 | 84 |
-| Triangles, médiane | 150 000 | 136 000 |
-| Mémoire jetée, médiane | 150 Ko | 82 Ko |
-| Calcul, médiane | 5,9 ms | 1,7 ms |
+| Dessins, au pire moment | 90 | 74 |
+| Triangles, médiane | 150 000 | 129 000 |
+| Mémoire jetée, médiane | 150 Ko | 76 Ko |
+| Calcul, médiane | 5,9 ms | 1,6 ms |
 | Programmes graphiques créés en combat | 0 | 0 |
 
 Les mesures se font avec `scripts/perf`. Elles ne disent pas la fluidité sur un vrai PC : pour ça, touche **T** en jeu.
@@ -39,12 +39,13 @@ Peintes une fois pour toutes par `node scripts/textures.mjs`, à partir de `art/
 | --- | --- | --- |
 | `cloth` | Robes, pèlerines, manches, mailles, capuche, chapeau. Les zones sont dans `src/scene/atlas.ts` | 2 048, relief en 1 024 |
 | `iron` | Armures et armes | 512, se répète |
-| `wax` | Masques, larmes, mains du Veilleur | 512, se répète |
+| `wax` | Masques, mains des veilleurs errants | 512, se répète |
 | `weave` | Trame du tissu vue de près, coupée sur les appareils lents | 256, se répète |
 
 - Un nouveau costume prend une zone de l'image existante, ou réutilise ces matières. **Pas une image par personnage.**
 - L'ombre des plis est calculée une fois, au chargement, et portée par les points du tissu : elle ne coûte rien ensuite.
-- Les avant-bras et les mains viennent du modèle de la Duelliste (`scripts/hands.mjs`), pour tous.
+- Les avant-bras et les mains viennent du modèle de la Duelliste (`scripts/hands.mjs`), sauf pour le Veilleur.
+- **Le Veilleur a ses propres images**, dans `boss.glb` (0,6 Mo) : c'est le modèle d'Astra. Son corps, sa robe et sa couronne tiennent en un dessin, et la carte graphique pose le tissu. Un modèle allégé, invisible, sert aux ombres et aux reflets. Les veilleurs errants gardent l'habit fabriqué par le jeu, et prennent son épée.
 
 ## Matières de la ville
 
@@ -95,7 +96,9 @@ Limites : trois dessins par personnage, 14 000 triangles pour le frère, 10 000 
 - `prologue` : l'aventure. Contient tout `main`, plus `src/prologue`, `src/map` et `src/world`. Entrera dans `main` quand Reda l'aura validée.
 - `map-agrandie` : `prologue`, avec la carte agrandie et neuf veilleurs. À l'essai.
 - `batiments` : `map-agrandie` et `sons` réunies, avec les façades, les matières et les veilleuses. À l'essai.
-- `prologue-dos` : `batiments`, avec le prologue refait dans le style de la ville. À l'essai, la plus à jour.
+- `prologue-dos` : `batiments`, avec le prologue refait dans le style de la ville. À l'essai.
+- `veilleur-astra` : `prologue-dos`, avec le Veilleur d'Astra. À l'essai.
+- `direction-artistique` : les deux réunies, avec la cathédrale, les menus et l'affichage dans le style de la ville. À l'essai, la plus à jour.
 - `essai-map` : le premier essai de carte, avec la Duelliste. Gardé tel quel.
 - `visuels` : l'atelier de GPT-6.3 Astra (modèles et animations). Claude prend ce qui est prêt et l'intègre dans `main`.
 

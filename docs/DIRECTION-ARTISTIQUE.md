@@ -56,10 +56,10 @@ Reda a demandé la liste, pas de tout refaire d'un coup. Ordre conseillé : la c
 - Proportions adultes et élégantes. Le Colosse a une taille, prise dans une ceinture. Chacun a de vrais doigts.
 - **Rien de neuf, rien de lisse.** L'acier est cabossé, rayé, un peu rouillé. La laine et le velours ne brillent pas : seuls les fils de métal accrochent la lumière. La porcelaine a quelques veines, jamais un quadrillage.
 - **L'ombre se niche dans les creux** : plis, dessous de pèlerine, intérieur des manches, orbites. C'est ce qui donne du poids, bien plus que le nombre de détails.
-- Le Veilleur fait plus de deux fois la taille des héros. On doit lever la tête.
+- Le Veilleur fait plus de deux fois la taille des héros. On doit lever la tête. Son modèle est d'Astra : velours noir, masque d'ivoire fendu dans l'ombre de la capuche, onze bougies, une lame percée de trois trous. En colère, l'or passe dans les fissures du masque.
 - Les veilleurs errants (à l'essai) portent une lanterne de fer à la place de la tête. Flamme dorée : calme. Flamme rouge : il l'a vue. **Jamais de cagoule pointue** : elle évoque le Ku Klux Klan.
 
-Limites d'un modèle : 13 000 triangles, 2 matières, textures 1 024, fichier de 1,5 Mo, un seul maillage pour le corps. Mêmes noms d'os que `public/assets/duelist.glb`.
+Limites d'un modèle : 13 000 triangles, 2 matières, textures 1 024, fichier de 1,5 Mo, un seul maillage pour le corps. Mêmes noms d'os que `public/assets/duelist.glb`. Seul le Veilleur, plus grand que l'écran, a une image de 2 048.
 
 ## Caméra
 

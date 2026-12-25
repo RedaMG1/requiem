@@ -16,11 +16,12 @@ import { createActor, type ActorDef, type ActorView } from './actor';
 import { candleSpots, createArena, NAVE, type Mood } from './arena';
 import { createCameraRig, type CameraRig } from './camera';
 import { CANDLE_COUNT, createCandles, createCrown, type CandleField, type Crown } from './candles';
-import { asIs, createCostume, CROWN, wornAlready, type Costume } from './costume';
+import { asIs, createCostume, wornAlready, type Costume } from './costume';
 import { captureSurroundings, createMist, createWetFloor, noiseTexture } from './environment';
 import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 import { createKit, loadSkins } from './materials';
 import { LEVELS } from './quality';
+import { createVeilleur } from './veilleur';
 import { createWeapon } from './weapons';
 
 export type SceneErrorCode = 'webgl' | 'assets';
@@ -97,7 +98,7 @@ export const ACTORS: Record<ActorId, ActorDef> = {
     scale: 1.0, lift: 0.86, reach: 1.75, armScale: 0.72, weaponTilt: -Math.PI / 2,
   },
   boss: {
-    model: 'boss', forged: true, breath: 0.2, idle: 'Garde', position: new Vector3(0, 0, -3.4), facing: 0,
+    model: 'boss', held: 'Lame', edge: 0.55, hot: true, forged: true, breath: 0.2, idle: 'Garde', position: new Vector3(0, 0, -3.4), facing: 0,
     scale: 2.3, lift: 1.35, reach: 2.0, armScale: 0.85,
   },
 };
@@ -172,12 +173,18 @@ export async function createScene(canvas: HTMLCanvasElement, shared?: Engine, le
     const { cloth } = kit;
     /** Matière des avant-bras et des mains. */
     const gloves: Partial<Record<ActorId, PBRMaterial>> = { colossus: kit.iron, mage: kit.leather, boss: kit.satin };
-    const [arena, ...views] = await Promise.all([createArena(scene, rng), ...ids.map(id => createActor(scene, id === 'duelist' ? LEADS[lead] : ACTORS[id], id === 'duelist' ? null : createWeapon(scene, id, kit), gloves[id]))]);
+    const [arena, ...views] = await Promise.all([createArena(scene, rng), ...ids.map(id => createActor(scene, id === 'duelist' ? LEADS[lead] : ACTORS[id], id === 'colossus' || id === 'mage' ? createWeapon(scene, id, kit) : null, gloves[id]))]);
     const actors = Object.fromEntries(ids.map((id, i) => [id, views[i]!])) as Record<ActorId, ActorView>;
 
-    const costumes = Object.fromEntries(ids.map(id => [id, id === 'duelist' ? (lead === 'brother' ? asIs(actors[id]) : wornAlready(scene, actors[id], kit.satin, skins.weave)) : createCostume(scene, id, actors[id], kit)])) as Record<ActorId, Costume>;
+    const watcher = createVeilleur(scene, actors.boss, kit, { wanderer: true });
+    const costumes: Record<ActorId, Costume> = {
+      duelist: lead === 'brother' ? asIs(actors.duelist) : wornAlready(scene, actors.duelist, kit.satin, skins.weave),
+      colossus: createCostume(scene, 'colossus', actors.colossus, kit),
+      mage: createCostume(scene, 'mage', actors.mage, kit),
+      boss: watcher,
+    };
     if (lead === 'brother') for (const { material } of actors.duelist.meshes) if (material instanceof PBRMaterial) [material.directIntensity, material.environmentIntensity] = LIT;
-    const crown = createCrown(scene, actors.boss.head, CROWN, 1.25);
+    const crown = createCrown(scene, watcher.skull, watcher.flames, 1.25);
     const candles = createCandles(scene, candleSpots(CANDLE_COUNT, rng), rng);
     for (const mesh of ids.flatMap(id => costumes[id].silhouette)) arena.shadows.addShadowCaster(mesh, false);
     for (const id of ids) arena.shadows.addShadowCaster(actors[id].weapon.blade, false);

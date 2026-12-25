@@ -91,6 +91,8 @@ Elle emprunte cinq gestes à l'ancien pack (`Hit_A`, `Death_A`, `Lie_StandUp`, `
 
 Ce qu'il subit : `Touche` (0,70 s), `Choc` (0,95 s), `Repousse` (1,70 s, sa lame parée), `Brise` (1,90 s, à genoux sur son épée), `Abattu` (2,80 s, en boucle), `Releve` (1,00 s), `Chute` (2,70 s). Et `Colere` (3,00 s, le masque se fend à 0,90 s).
 
+**Son habit** vient d'Astra : `art/veilleur.glb`. Pour une nouvelle version, remplacer ce fichier, puis `node scripts/veilleur.mjs` et `npm test`. Le script le met debout, allège ses images et donne cinq anneaux à sa robe et cinq à sa cape. Les gestes ne changent pas.
+
 Son branchement est dans `src/scene/bossMoves.ts` : le geste, ses instants, sa distance, et le moment où la caméra suit la lame levée.
 
 ### Le frère et la petite
@@ -122,6 +124,7 @@ Pour le frère, `roughly` (dans `choreography.ts`) retire les pirouettes et réd
 | Arrêts sur image, ralentis, étincelles, sons | `src/scene/spectacle.ts` |
 | La façon dont les gestes s'enchaînent | `src/scene/pose.ts` |
 | La robe : enroulement, chocs, manches | `src/scene/cloth.ts` |
+| La robe et la cape du Veilleur | `src/scene/skirt.ts`, avec les mêmes ressorts |
 
 Pour regarder une attaque précise : `?actor=duelist&ap=6`, `?actor=boss&open=chain`.
 
