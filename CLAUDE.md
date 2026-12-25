@@ -1,0 +1,57 @@
+# Requiem : à lire en premier
+
+Jeu d'aventure au tour par tour, en 3D, dans le navigateur, avec parade, esquive et saut en temps réel. Un vrai jeu, pas une vitrine. Reda décide, Claude conçoit et code.
+
+Cette page suffit pour démarrer. **N'ouvre que le document du sujet**, jamais tous d'un coup.
+
+## Où on en est (25/12/2026)
+
+- **Combat contre le Veilleur** : jouable, sur `main`. Reda a dit de le garder comme ça pour l'instant : on n'y touche pas sans son accord.
+- **Carte et rencontres** : un essai jouable, sur la branche `essai-map` seulement. À valider par Reda avant d'entrer dans `main`.
+- **Histoire** : rien n'est choisi.
+- **En attente** : le détail est dans `docs/FEUILLE-DE-ROUTE.md`.
+
+## Quel document ouvrir
+
+| Sujet | Fichier |
+| --- | --- |
+| Ce qui est fait, décidé, en attente | `docs/FEUILLE-DE-ROUTE.md` |
+| Règles et chiffres du combat | `docs/GAMEPLAY.md` |
+| Carte, veilleurs errants, entrée en combat | `docs/CARTE.md` |
+| Attaques et animations | `docs/ANIMATIONS.md` |
+| Histoire | `docs/HISTOIRE.md` |
+| Ce qui existe, ajouter un ennemi ou un coup | `docs/CONTENU.md` |
+| Lumière, couleurs, silhouettes, caméra | `docs/DIRECTION-ARTISTIQUE.md` |
+| Code, limites de performance, branches | `docs/TECHNIQUE.md` |
+
+`docs/superpowers` est une archive : ne pas la lire.
+
+## Travailler avec Reda
+
+- Réponses courtes et directes, en français, sauf s'il écrit en anglais.
+- Pas de code avant d'avoir le contexte et sa demande claire. Une question sur le jeu n'est pas une demande de code.
+- Texte du jeu et commentaires en français, noms dans le code en anglais.
+- Le jeu doit rester fluide sur la durée : les limites de `docs/TECHNIQUE.md` ne se dépassent pas.
+- Besoin d'un modèle 3D ou d'une animation ? Lui donner un message prêt à coller pour GPT-6.3 Astra, son autre IA.
+- Une version validée part directement sur `main`. Vercel seulement quand il le demande.
+
+## Dépenser peu
+
+1. **Une conversation par sujet.** À la fin, mettre à jour le document concerné et la partie « Où on en est » de cette page, puis proposer d'en ouvrir une nouvelle.
+2. **Pas de vidéo** sans demande : c'est ce qui prend le plus de temps. Quelques images suffisent pour vérifier.
+3. **Chercher avant de lire** : trouver la ligne, puis ouvrir seulement ce passage.
+4. **Confier les tâches bien délimitées à un agent**, avec ce modèle et cet effort :
+
+| Tâche | Modèle | Effort |
+| --- | --- | --- |
+| Chercher dans le code, lancer les tests, mesurer | `haiku` | `low` |
+| Mettre à jour les documents, petite correction | `sonnet` | `medium` |
+| Combat, carte, animations, gros bug | `opus` | `high` |
+
+Reda demande expressément ces modèles et ces efforts. Un agent repart de zéro : lui donner les chemins exacts, ce qu'il doit rendre et comment vérifier. Pas d'agent pour une question ou un changement de quelques lignes. Sur un gros changement, un seul agent de contrôle, pour les bugs et la fluidité.
+
+Le modèle et l'effort de la conversation elle-même, c'est Reda qui les choisit dans l'application.
+
+## Avant de pousser
+
+`npx tsc --noEmit`, `npm test`, puis `npm run e2e` si la page a changé. La suite est dans `docs/TECHNIQUE.md`.

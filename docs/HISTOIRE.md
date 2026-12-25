@@ -16,6 +16,7 @@ Des éléments d'ambiance, choisis pour le premier combat. Tout peut changer.
 - Une cathédrale en ruine, presque noire, éclairée par cent bougies. **Les bougies sont la vie de l'équipe** : elles s'éteignent quand on souffre.
 - **Le Veilleur**, un géant au masque blanc, « qui ne dort jamais ». Des larmes de cire coulent de ses yeux clos. Quand il tombe, le jour se lève enfin derrière la rosace.
 - Trois héros sans nom : la Duelliste, le Colosse, la Mage.
+- À l'essai sur la carte : une ville vide au pied de la cathédrale, et des veilleurs errants à tête de lanterne qui font leur ronde. On ne sait pas encore qui ils sont.
 
 ## Trois pistes
 

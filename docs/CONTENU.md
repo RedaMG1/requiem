@@ -17,9 +17,13 @@ Ce qui existe, ce qui manque, et comment en ajouter.
 | Niveaux | 3 | Histoire, Normal, Maître |
 | Écrans | 5 | Titre, combat, pause, bilan, réglages d'essai |
 
+## À l'essai, sur la branche `essai-map`
+
+Un lieu à explorer, trois veilleurs errants avec 2 ou 3 coups chacun, et trois décors de combat dehors. Voir `CARTE.md`.
+
 ## Ce qu'il faudra pour l'aventure
 
-Rien de cette liste n'est commencé. Elle attend la validation du combat, et beaucoup dépend de l'histoire.
+La carte et les ennemis ordinaires ont un premier essai. Le reste n'est pas commencé, et beaucoup dépend de l'histoire.
 
 | Quoi | Première version | Dépend de |
 | --- | --- | --- |

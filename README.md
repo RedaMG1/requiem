@@ -2,7 +2,7 @@
 
 Jeu d'aventure au tour par tour, en 3D, dans le navigateur. Pendant le tour de l'ennemi, tout se joue en temps réel : parade, esquive, saut.
 
-**État : premier combat jouable, du titre au bilan.** Il attend la validation de Reda avant l'exploration et l'histoire.
+**État : premier combat jouable, du titre au bilan.** Une carte à explorer, avec ses rencontres, est à l'essai sur la branche `essai-map`. L'histoire reste à choisir.
 
 | | Clavier | Manette | Tactile |
 | --- | --- | --- | --- |
@@ -24,11 +24,14 @@ Jeu d'aventure au tour par tour, en 3D, dans le navigateur. Pendant le tour de l
 | --- | --- |
 | [Feuille de route](docs/FEUILLE-DE-ROUTE.md) | Où on en est, ce qui vient, ce qui est décidé |
 | [Gameplay](docs/GAMEPLAY.md) | Toutes les règles et tous les chiffres |
+| [Carte](docs/CARTE.md) | L'essai d'exploration : le lieu, les veilleurs errants, l'entrée en combat |
 | [Animations](docs/ANIMATIONS.md) | Comment une attaque est faite, et comment la changer |
 | [Histoire](docs/HISTOIRE.md) | Ce qui est posé, trois pistes, ce qu'il reste à décider |
 | [Contenu](docs/CONTENU.md) | Ce qui existe, ce qui manque, comment en ajouter |
 | [Direction artistique](docs/DIRECTION-ARTISTIQUE.md) | Lumière, couleurs, personnages, caméra |
 | [Technique](docs/TECHNIQUE.md) | Organisation du code, limites, vérifications |
+
+[CLAUDE.md](CLAUDE.md) est la page que Claude lit en premier : où on en est, quel document ouvrir, comment travailler.
 
 `docs/superpowers` garde les premières conceptions, pour mémoire. En cas de désaccord, les documents ci-dessus l'emportent.
 

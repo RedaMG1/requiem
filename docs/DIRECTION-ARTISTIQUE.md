@@ -30,6 +30,7 @@
 - Visages cachés ou masqués. L'émotion passe par la posture, le regard et la voix.
 - Proportions adultes et élégantes. L'ancien modèle trapu sera remplacé.
 - Le Veilleur fait plus de deux fois la taille des héros. On doit lever la tête.
+- Les veilleurs errants (à l'essai) portent une lanterne de fer à la place de la tête. Flamme dorée : calme. Flamme rouge : il l'a vue. **Jamais de cagoule pointue** : elle évoque le Ku Klux Klan.
 
 Limites d'un modèle : 13 000 triangles, 2 matières, textures 1 024, fichier de 1,5 Mo, un seul maillage pour le corps. Mêmes noms d'os que `public/assets/duelist.glb`.
 

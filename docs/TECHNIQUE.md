@@ -40,6 +40,7 @@ Les mesures se font avec `scripts/perf`. Elles ne disent pas la fluidité sur un
 ## Branches
 
 - `main` : le jeu. Toujours jouable.
+- `essai-map` : l'essai de carte et de rencontres. Contient tout `main`, plus `src/map`. Voir `CARTE.md`.
 - `visuels` : l'atelier de GPT-6.3 Astra (modèles et animations). Claude prend ce qui est prêt et l'intègre dans `main`.
 
 ## Mise en ligne
