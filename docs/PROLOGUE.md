@@ -14,7 +14,9 @@ Le joueur est **le frère**. Sa petite sœur lui apprend à se battre avec un b�
 | 4. Le choix | Au même endroit | Le Veilleur cite la réponse du repas, et la repose |
 | 5. L'aube | Les ruines | La mère vivante, ou sa tombe. Puis le titre |
 
-## Les répliques
+## Les répliques de Reda
+
+Elles restent mot pour mot dans le jeu : un test le vérifie.
 
 ### 1. Le jour
 
@@ -84,6 +86,17 @@ Dans les ruines, il ramasse son bâton.
 - **Mère morte :** une tombe, la bougie posée dessus.
 
 Il part en fredonnant l'air de sa sœur. Sa voix se casse. **REQUIEM**
+
+## Les répliques provisoires
+
+Le 25/12/2026, Reda a demandé des dialogues plus profonds, puis de les mettre dans le jeu : « mets les dialogues, c'est pas grave, de toute façon je vais les retravailler après ». Le texte complet est dans `src/prologue/script.ts`, **le seul fichier à modifier**. Chaque réplique de Reda y porte `// Reda`, le reste est provisoire.
+
+Trois fils : les yeux qu'il ferme quand ça tape, la porte qu'il vérifie, l'air qu'on ne doit pas arrêter au milieu.
+
+**Pas décidé, à confirmer ou à retirer par Reda :**
+
+- Le frère se lève chaque nuit pour vérifier la porte, et ne l'avoue pas.
+- La mère s'inquiète de la bougie éteinte avant même de voir le Veilleur.
 
 ## Ce que le choix change ensuite
 

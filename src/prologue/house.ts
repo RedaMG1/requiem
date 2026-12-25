@@ -213,6 +213,8 @@ export function assemble(scene: Scene, matter: Matter): Homestead {
     if (lantern) {
       // Une seule petite lumière à la fois : la lanterne prend la place de la bougie.
       candle.position.copyFrom(lantern);
+      // Portée, elle éclaire d'un peu plus bas que sa flamme : la main est juste au-dessus, elle deviendrait blanche.
+      candle.position.y -= 0.3 * Math.min(1, Math.max(0, lantern.y - 0.4));
       color(candle.diffuse, FLAME.color);
       candle.intensity = LANTERN * flicker(t);
     } else if (fill > 0) {

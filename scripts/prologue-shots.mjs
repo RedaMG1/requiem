@@ -32,7 +32,8 @@ try {
       window.draw(false);
       while (window.spent < until) {
         window.playAlone(night, new Set(holds.filter(h => window.spent >= h.from && window.spent < h.to).flatMap(h => h.keys)));
-        P.frame((window.at += 1000 / 60)); window.spent += 1 / 60;
+        // Deux fois moins d'images qu'en jeu : assez pour marcher, deux fois plus court à attendre.
+        P.frame((window.at += 1000 / 30)); window.spent += 1 / 30;
         await rest();
       }
       window.draw(true);

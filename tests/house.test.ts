@@ -75,16 +75,23 @@ describe('les places', () => {
 });
 
 describe('les limites', () => {
-  test.each(MOODS)('%s : 45 000 triangles, 34 dessins, 12 matières, 4 lumières', mood => {
+  /** La maison et sa cour d'un côté ; de l'autre, les maisons voisines, bâties avec les modules de la ville. */
+  const own = (name: string) => name.startsWith('house-');
+  test.each(MOODS)('%s : 45 000 triangles et 34 dessins pour la maison, 13 000 et 12 pour les voisines, 4 lumières', mood => {
     enter(mood);
     house.setGrave(mood === 'dawn');
-    const seen = house.meshes.filter(m => m.isEnabled());
-    const triangles = seen.reduce((sum, m) => sum + m.getTotalIndices() / 3, 0);
-    expect(triangles).toBeLessThanOrEqual(45_000);
-    expect(seen.length).toBeLessThanOrEqual(34);
+    for (const [mine, triangles, draws] of [[true, 45_000, 34], [false, 13_000, 12]] as const) {
+      const seen = house.meshes.filter(m => m.isEnabled() && own(m.name) === mine);
+      expect(seen.reduce((sum, m) => sum + m.getTotalIndices() / 3, 0)).toBeLessThanOrEqual(triangles);
+      expect(seen.length).toBeLessThanOrEqual(draws);
+    }
     expect(scene.lights.filter(l => l.isEnabled()).length).toBeLessThanOrEqual(4);
   });
-  test('douze matières', () => expect(new Set(house.meshes.map(m => m.material)).size).toBeLessThanOrEqual(12));
+  test('douze matières pour la maison, cinq de plus pour les voisines', () => {
+    const mine = new Set(house.meshes.filter(m => own(m.name)).map(m => m.material));
+    expect(mine.size).toBeLessThanOrEqual(12);
+    expect(new Set(house.meshes.map(m => m.material)).size).toBeLessThanOrEqual(mine.size + 5);
+  });
 });
 
 describe('les heures', () => {

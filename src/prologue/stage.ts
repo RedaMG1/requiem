@@ -127,6 +127,8 @@ export function createStage(kit: Pick<Stage, 'flow' | 'clock' | 'tempo' | 'ui' |
   let speaking = 0;
   let held = false;
   let awaited: Vector3 | null = null;
+  /** Celui qu'on suit, tant qu'il ouvre la marche. */
+  let guide: Vector3 | null = null;
   const reaches = new Map<string, Reach>();
   for (const id of people) for (const side of ['left', 'right'] as const) {
     reaches.set(`${id}-${side}`, { limb: findLimb(cast[id].root, side === 'left' ? 'l' : 'r'), target: new Vector3(), node: null, amount: 0, from: 0, to: 0, at: 0, ms: 1 });
@@ -179,7 +181,7 @@ export function createStage(kit: Pick<Stage, 'flow' | 'clock' | 'tempo' | 'ui' |
     ...kit,
     pace: 1,
     get awaited() {
-      return awaited;
+      return awaited ?? guide;
     },
     get presses() {
       return presses;
@@ -377,7 +379,9 @@ export function createStage(kit: Pick<Stage, 'flow' | 'clock' | 'tempo' | 'ui' |
     },
     async lead(who, path, options) {
       const walk = stroll.lead(who, path, options);
+      guide = cast[who].root.position;
       await flow.until(() => walk.done);
+      guide = null;
     },
     async sit(who, where, ms = 1000) {
       const mark = marks[where], { root } = cast[who], from = root.position.clone(), start = root.rotation.y;
@@ -521,7 +525,7 @@ export function createStage(kit: Pick<Stage, 'flow' | 'clock' | 'tempo' | 'ui' |
       arms.held = false;
       ui.clear();
       presses = speaking = 0;
-      awaited = null;
+      awaited = guide = null;
       nudged = false;
       stage.pace = 1;
       for (const reach of [...reaches.values(), ...Object.values(backs)]) reach.from = reach.to = 0;

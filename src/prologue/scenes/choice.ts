@@ -126,7 +126,8 @@ export async function choice(stage: Stage): Promise<void> {
   giant.look(spot(brother.eyes));
   brother.look(spot(giant.eyes));
   void stage.turn('brother', facing, 500);
-  const last = stage.orbit(brother, { yaw: facing, far: 2.5, side: 0.95, up: 1.3, ahead: 2.4, lift: 3.7, fov: 0.92 }, 900);
+  // Du côté où ni l'âtre ni la poutre tombée ne cachent le masque.
+  const last = stage.orbit(brother, { yaw: facing, far: 2.5, side: night === 'mother' ? -0.95 : 0.95, up: 1.3, ahead: 2.4, lift: 3.7, fov: 0.92 }, 900);
   await stage.wait(1100);
   await stage.say(verdict(answers.meal, night));
   await stage.wait(400);
@@ -164,13 +165,16 @@ const CHASE: Omit<Orbit, 'yaw'> = { far: 2.6, side: 0.7, up: 2.3, ahead: 2.6, li
 async function saveMother(stage: Stage, arms: Arms, over: Points): Promise<void> {
   const { cast: { brother, sister, mother }, sound, lens, giant, impacts, tempo } = stage;
   const theirs = stage.mark('nightMother');
-  const his = stage.mark('nightBrother');
-  const guard = Vector3.Lerp(theirs.position, his.position, 0.3);
   const away = course(theirs.position, giant.root.position);
+  const guard = theirs.position.add(heading(away).scaleInPlace(1.15));
   const eye: Turning = stage.orbit(brother, { yaw: course(brother.root.position, theirs.position), ...CHASE }, 300);
   await stage.walk('brother', guard, { clip: 'Running_A', speed: 1.35, then: 'Garde' });
   // Il se met entre elle et lui, et la caméra passe derrière eux deux.
-  void eye.to({ yaw: away, far: 2.7, side: 1.75, up: 1.75, lift: 2.8, ahead: 2.6 }, 420);
+  void eye.to({ yaw: away, far: 2.7, side: -1.6, up: 1.75, lift: 2.8, ahead: 2.6 }, 420);
+  // Il la repousse derrière lui.
+  const stood = mother.root.position.clone(), behind = new Vector3(3.1, 0, 2.75);
+  mother.play('Hit_A', { fadeMs: 90 });
+  void stage.over(420, k => Vector3.LerpToRef(stood, behind, 1 - (1 - k) ** 2, mother.root.position)).then(() => mother.play('Idle', { loop: true, fadeMs: 300 }), () => {});
   await stage.turn('brother', away, 200);
   const blade = guard.add(heading(away).scaleInPlace(0.25)).addInPlaceFromFloats(0, 2.55, 0);
   giant.arm(true);
@@ -197,7 +201,7 @@ async function saveMother(stage: Stage, arms: Arms, over: Points): Promise<void>
   const start = sister.root.position.clone();
   sound.play('p-grab');
   const seen = course(brother.root.position, palm);
-  void eye.to({ yaw: seen, far: 2.5, side: 1.6, up: 1.8, ahead: 2.4, lift: 2.5, fov: 0.8 }, 1000);
+  void eye.to({ yaw: seen, far: 2.5, side: -1.5, up: 1.8, ahead: 2.4, lift: 2.5, fov: 0.8 }, 1000);
   void stage.turn('brother', seen, 420);
   await stage.over(620, k => {
     const t = k * k * (3 - 2 * k);
@@ -230,7 +234,7 @@ async function saveSister(stage: Stage, arms: Arms, over: Points): Promise<void>
   // Dans son dos : leur mère est derrière la caméra, et elle y reste.
   const inward = Math.atan2(-to.x, -to.z);
   const eye: Turning = stage.orbit(brother, { yaw: course(brother.root.position, hers.position), ...CHASE }, 300);
-  void eye.to({ yaw: inward, far: 2.2, side: 1.45, up: 2.1, ahead: 1.6, lift: 1.55, fov: 0.8 }, 900);
+  void eye.to({ yaw: inward + 0.7, far: 2.2, side: 0.4, up: 2.1, ahead: 1.6, lift: 1.55, fov: 0.8 }, 900);
   await stage.walk('brother', beside, { clip: 'Running_A', speed: 1.35, then: 'Idle' });
   brother.give(null);
   sister.look(null);
@@ -294,7 +298,7 @@ async function saveSister(stage: Stage, arms: Arms, over: Points): Promise<void>
     stage.reach('brother', 'right', hands, 0);
     stage.reach('sister', 'left', hands, 0);
   };
-  void eye.to({ far: 1.75, side: 1.05, up: 1.75, ahead: 1.5, lift: 2.35, fov: 0.86 }, 700);
+  void eye.to({ yaw: inward + 0.6, far: 2, side: 0.5, up: 1.75, ahead: 1.5, lift: 2.35, fov: 0.86 }, 700);
   await stage.over(420, () => meet(0));
   let waiting = true;
   void flow.until(() => {
@@ -303,7 +307,7 @@ async function saveSister(stage: Stage, arms: Arms, over: Points): Promise<void>
   });
   await stage.talk(CHOICE.held, { gaze: false });
   ui.prompt('act', 'Tenir bon');
-  void eye.to({ far: 1.95, side: 1.35, lift: 2.5 }, 3800);
+  void eye.to({ far: 2.3, lift: 2.5 }, 3800);
   const stop = sound.play('p-slip', { volume: 0.8 });
   const began = flow.now;
   const before = stage.presses;

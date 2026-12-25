@@ -1,22 +1,28 @@
 import { expect, test, type Page } from '@playwright/test';
+import { playAlone } from '../scripts/prologue-alone.mjs';
 import type { Prologue } from '../src/prologue/prologue';
 
-declare const window: Window & { prologue: Prologue; engine: { stopRenderLoop(): void }; at: number; step(ms: number): Promise<void> };
+/** `alone` : pour qui il court la nuit. Rempli, il marche et agit tout seul ; vide, rien ne bouge sans une touche. */
+declare const window: Window & { prologue: Prologue; engine: { stopRenderLoop(): void }; at: number; alone: 'mother' | 'sister' | ''; playAlone(night: string): void; step(ms: number): Promise<void> };
 
 /** Ouvre une scène du prologue, puis fait avancer le jeu nous-mêmes : l'image ne sert à rien ici, et l'ordinateur d'essai est lent. */
-async function open(page: Page, scene: string) {
+async function open(page: Page, scene: string, alone: 'mother' | 'sister' | '' = '') {
   const problems: string[] = [];
   page.on('pageerror', error => problems.push(error.message));
   await page.goto(`/map.html?scene=${scene}`);
   await page.waitForSelector('body[data-ready=prologue]', { timeout: 110_000 });
-  await page.evaluate(() => {
+  await page.evaluate(playAlone);
+  await page.evaluate(who => {
     const { prologue } = window;
+    window.alone = who;
+    if (who) prologue.stage.answers.night = who;
     window.engine.stopRenderLoop();
     prologue.scene.render = () => {};
     window.at = performance.now();
     window.step = async ms => {
       for (const end = window.at + ms; window.at < end; ) {
         window.at += 16.7;
+        if (window.alone) window.playAlone(window.alone);
         prologue.frame(window.at);
         await new Promise<void>(done => {
           const { port1, port2 } = new MessageChannel();
@@ -25,7 +31,7 @@ async function open(page: Page, scene: string) {
         });
       }
     };
-  });
+  }, alone);
   // Au clavier seulement : le bouton est déjà choisi.
   await page.keyboard.press('Enter');
   await expect(page.locator('#veil')).toHaveClass(/clear/);
@@ -42,8 +48,10 @@ async function until(page: Page, ready: () => boolean, patienceMs = 40_000) {
 }
 const playing = (page: Page) => page.evaluate(() => window.prologue.playing);
 
-test('la leçon se joue au clavier : parer, esquiver, sauter', async ({ page }) => {
-  const problems = await open(page, 'day');
+const said = (page: Page) => page.evaluate(() => document.querySelector('.subtitle.on p')?.textContent ?? '');
+
+test('la cour : on rejoint la petite, on pare, on esquive, on saute, puis on la suit jusqu’à la maison', async ({ page }) => {
+  const problems = await open(page, 'day', 'sister');
   const prompt = page.locator('.story .prompt');
   for (const [key, word] of [['KeyF', 'Parer'], ['KeyF', 'Parer'], ['KeyD', 'Esquiver'], ['Space', 'Sauter']] as const) {
     await until(page, () => window.prologue.stage.duel.ring?.open === true);
@@ -54,54 +62,89 @@ test('la leçon se joue au clavier : parer, esquiver, sauter', async ({ page }) 
   }
   await step(page, 500);
   await expect(prompt).toBeHidden();
+  await until(page, () => window.prologue.playing === 'evening', 90_000);
   expect(problems).toEqual([]);
 });
 
+test('au clavier seul, on marche : haut avance, et la caméra reste dans le dos', async ({ page }) => {
+  await open(page, 'day');
+  await step(page, 700);
+  const where = () => page.evaluate(() => {
+    const { stage } = window.prologue, { x, z } = stage.cast.brother.root.position, eye = stage.lens.camera.position;
+    return { x, z, behind: Math.hypot(eye.x - x, eye.z - z), facing: Math.cos(stage.cast.brother.root.rotation.y - Math.atan2(x - eye.x, z - eye.z)) };
+  });
+  const before = await where();
+  await page.keyboard.down('ArrowUp');
+  await step(page, 900);
+  await page.keyboard.up('ArrowUp');
+  const after = await where();
+  expect(Math.hypot(after.x - before.x, after.z - before.z)).toBeGreaterThan(1.5);
+  expect(after.behind).toBeGreaterThan(3);
+  expect(after.facing).toBeGreaterThan(0.8);
+});
+
 test('à table, on répond par un numéro ; Entrée passe une réplique', async ({ page }) => {
-  await open(page, 'evening');
+  await open(page, 'evening', 'sister');
   await until(page, () => document.querySelector('.subtitle.on p')?.textContent === 'Pourquoi tu fais ça tous les soirs ?');
   await step(page, 400);
   await page.keyboard.press('Enter');
   await step(page, 60);
   await expect(page.locator('.story .subtitle')).not.toHaveClass(/on/);
+  // Ici, c'est au clavier de répondre.
+  await page.evaluate(() => { window.alone = ''; });
   await until(page, () => document.querySelector('.choices:not([hidden]) button') !== null);
   await expect(page.getByRole('group', { name: 'Ta réponse' }).getByRole('button')).toHaveCount(4);
   await page.keyboard.press('Digit2');
   await until(page, () => document.querySelector('.subtitle.on p')?.textContent === 'Traître !');
   expect(await page.evaluate(() => window.prologue.stage.answers.meal)).toBe('mother');
+  // Puis il la porte au lit, et la nuit commence.
+  await page.evaluate(() => { window.alone = 'sister'; });
+  await until(page, () => window.prologue.playing === 'night', 90_000);
 });
 
 test('la nuit, l’épée finit par se briser, même sans rien rater', async ({ page }) => {
-  await open(page, 'night');
-  const press = { parry: 'KeyF', dodge: 'KeyD', jump: 'Space', strike: 'KeyF' } as const;
-  for (let i = 0; i < 700 && (await playing(page)) === 'night'; i++) {
-    const { tone, asks } = await page.evaluate(() => ({ tone: window.prologue.stage.duel.ring?.open ? window.prologue.stage.duel.ring.tone : null, asks: /Frapper/.test(document.querySelector('.prompt:not([hidden]) span')?.textContent ?? '') }));
-    if (tone) await page.keyboard.press(press[tone]);
-    else if (asks) await page.keyboard.press('KeyF');
+  await open(page, 'night', 'sister');
+  const press = { parry: 'KeyF', dodge: 'KeyD', jump: 'Space' } as const;
+  for (let i = 0; i < 900 && (await playing(page)) === 'night'; i++) {
+    const tone = await page.evaluate(() => (window.prologue.stage.duel.ring?.open ? window.prologue.stage.duel.ring.tone : null));
+    if (tone && tone !== 'strike') await page.keyboard.press(press[tone]);
     await step(page, 80);
   }
   expect(await playing(page)).toBe('choice');
 });
 
-test('le choix se fait avec les flèches, et le Veilleur compare les deux réponses', async ({ page }) => {
+test('le choix se fait en courant, avec les flèches, et le Veilleur compare les deux réponses', async ({ page }) => {
   await open(page, 'choice');
   await page.evaluate(() => {
     window.prologue.stage.answers.meal = 'mother';
   });
-  await until(page, () => document.querySelector('.choices:not([hidden]) button') !== null);
+  await until(page, () => document.querySelector('.choices.sides:not([hidden]) button') !== null);
   const sister = page.getByRole('button', { name: 'Ta sœur' });
   await expect(sister).not.toHaveClass(/chosen/);
-  // Entrée sans s'être tourné vers personne ne choisit pas à sa place.
-  await page.keyboard.press('Enter');
-  await step(page, 200);
+  // Aucun appui ne choisit à sa place : il faut y aller.
+  for (const key of ['Enter', 'KeyF', 'Space']) await page.keyboard.press(key);
+  await step(page, 300);
   await expect(sister).toBeVisible();
+  await expect(sister).not.toHaveClass(/picked/);
+  await step(page, 700);
   const right = await page.evaluate(() => document.querySelector('.choices button:last-child')!.textContent === 'Ta sœur');
-  await page.keyboard.press(right ? 'ArrowRight' : 'ArrowLeft');
-  await step(page, 50);
-  await expect(sister).toHaveClass(/chosen/);
-  await page.keyboard.press('Enter');
+  await page.keyboard.down('ArrowUp');
+  await page.keyboard.down(right ? 'ArrowRight' : 'ArrowLeft');
+  await until(page, () => document.querySelector('.choices.sides button.chosen')?.textContent === 'Ta sœur');
+  await until(page, () => document.querySelector('.choices.sides button.picked')?.textContent === 'Ta sœur', 15_000);
+  await page.keyboard.up('ArrowUp');
+  await page.keyboard.up(right ? 'ArrowRight' : 'ArrowLeft');
   await until(page, () => /mentais/.test(document.querySelector('.subtitle.on p')?.textContent ?? ''), 60_000);
-  await expect(page.locator('.story .subtitle p')).toHaveText('Tu mentais.');
+  expect(await said(page)).toBe('Tu mentais.');
+});
+
+for (const night of ['mother', 'sister'] as const) test(`l’aube se marche jusqu’au titre, ${night === 'mother' ? 'leur mère vivante' : 'devant la tombe'}`, async ({ page }) => {
+  const problems = await open(page, 'dawn', night);
+  await until(page, () => /Ramène-la|toujours/.test(document.querySelector('.subtitle.on p')?.textContent ?? ''), 60_000);
+  await until(page, () => document.querySelector('.story .title:not([hidden])')?.textContent === 'Requiem', 90_000);
+  // Il est sorti tout seul par le portail, le bâton et la lanterne en main.
+  expect(await page.evaluate(() => window.prologue.stage.cast.brother.root.position.z)).toBeLessThan(-26);
+  expect(problems).toEqual([]);
 });
 
 test('Échap met en pause, et permet de passer une scène, sauf le choix', async ({ page }) => {
