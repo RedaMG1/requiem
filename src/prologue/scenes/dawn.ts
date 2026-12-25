@@ -19,7 +19,7 @@ export async function dawn(stage: Stage): Promise<void> {
   ui.curtain(1, 0);
   sound.loop('p-wind', 0.3, 2200);
   await stage.wait(1400);
-  const music = sound.play('p-dawn', { volume: 0.7 });
+  const music = sound.play('p-dawn', { volume: 0.85 });
   // La maison ouverte, tout entière, et lui au milieu. Au fond, par le mur tombé, la ville.
   const way = heading(Math.atan2(stick.position.x - start.position.x, stick.position.z - start.position.z));
   const right = new Vector3(-way.z, 0, way.x);
@@ -111,7 +111,7 @@ export async function dawn(stage: Stage): Promise<void> {
   ui.curtain(0, 1500);
   void stage.walk('brother', road.position.add(along.scale(17)), { speed: 0.85, along: pathAt });
   await stage.wait(1500);
-  sound.play('p-humBrother', { volume: 0.95 });
+  sound.play('p-humBrother', { volume: 0.38 });
   await stage.wait(8900);
   // Sa voix se casse.
   sound.loop('p-wind', 0, 2200);

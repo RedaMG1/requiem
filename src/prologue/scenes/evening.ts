@@ -15,9 +15,9 @@ export async function evening(stage: Stage): Promise<void> {
   stage.place('sister', 'tableSister', 'Sit_Chair_Idle', { seated: true });
   stage.place('mother', 'window', 'Idle');
   sister.look(spot(mother.eyes));
-  sound.loop('p-hearth', 0.6, 1500);
+  sound.loop('p-hearth', 1, 1500);
   sound.loop('p-crickets', 0.35, 1500);
-  sound.loop('p-evening', 0.5, 2600);
+  sound.loop('p-evening', 0.66, 2600);
   sound.loop('p-table', 0.8, 1500);
   ui.setCinema(true);
   // Par-dessus l'épaule de la petite, vers la fenêtre.
