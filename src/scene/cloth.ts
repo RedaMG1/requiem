@@ -70,7 +70,7 @@ export interface ClothGrid {
 /** Amortissement des ressorts : un peu moins que 1, pour que l'ourlet dépasse puis revienne. */
 const DAMPING = 0.72;
 /** Part de la torsion du buste perdue à l'ourlet, pour une robe longue : les pieds tournent moins que les épaules. */
-const TWIST_LOST = 0.55;
+export const TWIST_LOST = 0.55;
 /** Part d'un choc qui passe dans le balancement des manches, en secondes. */
 const SLEEVE_SHOVE = 0.07;
 const UP: Point = { x: 0, y: 1, z: 0 };
@@ -81,6 +81,31 @@ const between = (from: number, to: number, value: number) => {
   const t = Math.min(1, Math.max(0, (value - from) / (to - from)));
   return t * t * (3 - 2 * t);
 };
+
+/** Un anneau de tissu autour du corps : sa place, sa torsion, et leurs vitesses. */
+export interface Ring { x: number; z: number; vx: number; vz: number; turn: number; spin: number }
+export const newRing = (): Ring => ({ x: 0, z: 0, vx: 0, vz: 0, turn: 0, spin: 0 });
+
+/** Fait avancer un anneau vers son but. `down` : 0 au col, 1 à l'ourlet. Le col suit le corps presque sans retard : seul le bas du tissu traîne. */
+export function stepRing(ring: Ring, goalX: number, goalZ: number, goalTurn: number, down: number, dt: number): void {
+  // Ressort implicite : stable même après une longue image.
+  const speed = 12 + 210 * (1 - Math.min(1, down * 1.15)) ** 2.4;
+  const pullStep = speed * speed * dt;
+  const brake = 1 + 2 * DAMPING * speed * dt + pullStep * dt;
+  ring.vx = (ring.vx + (goalX - ring.x) * pullStep) / brake;
+  ring.vz = (ring.vz + (goalZ - ring.z) * pullStep) / brake;
+  ring.x += ring.vx * dt;
+  ring.z += ring.vz * dt;
+  ring.spin = (ring.spin + (goalTurn - ring.turn) * pullStep) / brake;
+  ring.turn += ring.spin * dt;
+}
+
+/** Angle suivi sans jamais repasser par zéro au bout d'un demi-tour. */
+export function unwind(before: number, turn: number): number {
+  const next = before + Math.atan2(Math.sin(turn - before), Math.cos(turn - before));
+  // Au-delà d'un tour et demi, c'est que le corps s'est retourné : le tissu ne garde pas la mémoire des tours.
+  return Math.abs(next) > Math.PI * 1.5 ? turn : next;
+}
 
 /** Un pli de drap autour du corps, de -1 au creux à 1 sur l'arête : arêtes rondes, creux étroits, et jamais deux pareils. */
 const pleat = (folds: number, phase: number) => (a: number) => {
@@ -142,7 +167,7 @@ export function createClothGrid(robes: readonly RobeShape[], sleeves: readonly S
   const sleeveSin = circle(SLEEVE_SEGMENTS, Math.sin), sleeveCos = circle(SLEEVE_SEGMENTS, Math.cos);
 
   /** Centre et vitesse de chaque anneau : un ressort amorti, plus lent vers l'ourlet. */
-  const rings = robes.map(({ profile }) => profile.map(() => ({ x: 0, z: 0, vx: 0, vz: 0, turn: 0, spin: 0 })));
+  const rings = robes.map(({ profile }) => profile.map(newRing));
   /** Torsion du buste, comptée sans jamais repasser par zéro au bout d'un demi-tour. */
   const torsions = robes.map(() => 0);
   /** Balancement des manches, en retard sur les poignets. */
@@ -186,11 +211,7 @@ export function createClothGrid(robes: readonly RobeShape[], sleeves: readonly S
     const dt = dtMs / 1000;
     let torsion = 0;
     if (cf && cf.x * cf.x + cf.z * cf.z > 0.04) {
-      const turn = Math.atan2(cf.x * right.x + cf.z * right.z, cf.x * front.x + cf.z * front.z);
-      const before = torsions[index]!;
-      torsion = before + Math.atan2(Math.sin(turn - before), Math.cos(turn - before));
-      // Au-delà d'un tour et demi, c'est que le corps s'est retourné : le tissu ne garde pas la mémoire des tours.
-      if (Math.abs(torsion) > Math.PI * 1.5) torsion = turn;
+      torsion = unwind(torsions[index]!, Math.atan2(cf.x * right.x + cf.z * right.z, cf.x * front.x + cf.z * front.z));
     } else torsion = torsions[index]!;
     torsions[index] = torsion;
     let at = first * 3;
@@ -215,20 +236,9 @@ export function createClothGrid(robes: readonly RobeShape[], sleeves: readonly S
       if (r > last) {
         // Même anneau que l'ourlet, déjà calculé.
       } else if (settled) {
-        // Ressort implicite : stable même après une longue image.
-        // Le col suit le corps presque sans retard : seul le bas du tissu traîne.
-        const speed = 12 + 210 * (1 - Math.min(1, down * 1.15)) ** 2.4;
-        const pullStep = speed * speed * dt;
-        const brake = 1 + 2 * DAMPING * speed * dt + pullStep * dt;
-        ring.vx = (ring.vx + (goalX - ring.x) * pullStep) / brake;
-        ring.vz = (ring.vz + (goalZ - ring.z) * pullStep) / brake;
-        ring.x += ring.vx * dt;
-        ring.z += ring.vz * dt;
-        const reach = 0.62 * scale;
         // Le buste tourne, le tissu s'enroule : le haut tout de suite, l'ourlet plus tard, et moins.
-        const goalTurn = torsion * (1 - TWIST_LOST * down);
-        ring.spin = (ring.spin + (goalTurn - ring.turn) * pullStep) / brake;
-        ring.turn += ring.spin * dt;
+        stepRing(ring, goalX, goalZ, torsion * (1 - TWIST_LOST * down), down, dt);
+        const reach = 0.62 * scale;
         ring.x = Math.min(goalX + reach, Math.max(goalX - reach, ring.x));
         ring.z = Math.min(goalZ + reach, Math.max(goalZ - reach, ring.z));
       } else {

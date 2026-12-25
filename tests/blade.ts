@@ -19,11 +19,16 @@ export const fitOf = ({ reach, armScale, lift }: { reach: number; armScale: numb
   scales: { 'upperarm.l': armScale, 'upperarm.r': armScale }, lift,
 });
 
-/** Trajet d'un os, ou d'un point à `reach` de lui. */
-export async function rigPath(model: string, { stretch = {}, scales = {}, lift = 0 }: Fit = {}) {
+/** Un modèle du jeu, tel qu'il est dans son fichier. */
+export async function openModel(model: string) {
   await MeshoptDecoder.ready;
   const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
-  const root = (await io.readBinary(new Uint8Array(readFileSync(`public/assets/${model}.glb`)))).getRoot();
+  return (await io.readBinary(new Uint8Array(readFileSync(`public/assets/${model}.glb`)))).getRoot();
+}
+
+/** Trajet d'un os, ou d'un point à `reach` de lui. */
+export async function rigPath(model: string, { stretch = {}, scales = {}, lift = 0 }: Fit = {}) {
+  const root = await openModel(model);
   return (clip: string, bone: string, reach = 0): Tip[] => {
     const chain: Node[] = [];
     for (let n: Node | null = root.listNodes().find(node => node.getName() === bone)!; n; n = n.getParentNode()) chain.unshift(n);

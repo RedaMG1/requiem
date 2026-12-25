@@ -87,7 +87,7 @@ export function sculptFace(scene: Scene, segments: number, lips = Color3.White()
 }
 
 /** Trait posé sur la surface du visage. `radius` reçoit la progression de 0 à 1. */
-export function traceOnFace(scene: Scene, points: readonly (readonly [number, number])[], radius: (t: number) => number, lift = 0): Mesh {
+function traceOnFace(scene: Scene, points: readonly (readonly [number, number])[], radius: (t: number) => number, lift = 0): Mesh {
   const path = points.map(([x, y]) => new Vector3(x, y, faceDepth(x, y) + lift));
   return CreateTube('trace', { path, tessellation: 7, cap: 3, radiusFunction: i => radius(i / (path.length - 1)) }, scene);
 }
@@ -123,12 +123,4 @@ export function openEyes(scene: Scene): Mesh[] {
       arc(0.21, 0.03, 0.11, t => 0.001 + 0.0055 * Math.sin(Math.PI * t)),
     ];
   });
-}
-
-/** Coulée de cire depuis l'œil, qui finit en goutte. */
-export function waxTear(scene: Scene, x: number, length: number, width: number): Mesh {
-  const top = CENTER.y + 0.05;
-  const drift = x * 0.12;
-  return traceOnFace(scene, steps(18).map(t => [x + drift * Math.sin(t * 2.4), top - length * t] as const),
-    t => width * (t > 0.84 ? Math.max(0.12, 1.5 * Math.sqrt(Math.max(0, 1 - ((t - 0.92) / 0.08) ** 2)), 1 - (t - 0.84) * 6) : 0.5 + 0.5 * t), width * 0.2);
 }

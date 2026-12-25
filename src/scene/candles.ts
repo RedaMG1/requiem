@@ -190,29 +190,18 @@ export interface Crown {
   update(dtMs: number, nowMs: number): void;
 }
 
-/** Petites bougies fixées sur un personnage : elles bougent avec lui. */
+/** Flammes des bougies que porte un personnage, à la mèche de chacune : elles bougent avec lui. La cire est dans son modèle. */
 export function createCrown(scene: Scene, parent: TransformNode, points: readonly Vector3[], size: number): Crown {
-  const wax = CreateCylinder('crownWax', { height: 0.2, diameterTop: 0.07, diameterBottom: 0.09, tessellation: 7 }, scene);
-  wax.material = createWaxMaterial(scene);
-  const matrices = new Float32Array(points.length * 16);
-  points.forEach((p, i) => Matrix.Translation(p.x, p.y + 0.1, p.z).copyToArray(matrices, i * 16));
-  wax.parent = parent;
-  wax.thinInstanceSetBuffer('matrix', matrices, 16, true);
-  wax.alwaysSelectAsActiveMesh = true;
-  wax.isPickable = false;
   const flames = createFlames(scene, points.length, size);
   flames.mesh.parent = parent;
   /** Temps depuis l'extinction. `null` : tout brûle. */
   let dying: number | null = null;
-  const show = () => points.forEach((p, i) => flames.set(i, p.x, p.y + 0.2, p.z, dying === null ? 1 : crownLife(i, points.length, dying)));
+  const show = () => points.forEach((p, i) => flames.set(i, p.x, p.y, p.z, dying === null ? 1 : crownLife(i, points.length, dying)));
   show();
   return {
     flames: flames.mesh,
     restore: flames.restore,
-    setEnabled(on) {
-      wax.setEnabled(on);
-      flames.mesh.setEnabled(on);
-    },
+    setEnabled: on => flames.mesh.setEnabled(on),
     snuff() {
       dying ??= 0;
     },

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
-import { rigPath } from './blade';
+import { openModel, rigPath } from './blade';
 
 interface Gltf {
   nodes: { name?: string; mesh?: number }[];
@@ -16,12 +16,60 @@ function header(name: string): Gltf {
 }
 
 // La compression donne à chaque maillage son propre squelette : des bras séparés se dessinent deux fois.
-test.each(['colossus', 'mage', 'boss'])('%s : les deux bras ne font qu’un seul dessin', name => {
+test.each(['colossus', 'mage'])('%s : les deux bras ne font qu’un seul dessin', name => {
   const { nodes, meshes, skins } = header(name);
   expect(nodes.filter(n => n.mesh !== undefined).map(n => n.name)).toEqual(['arms']);
   expect(meshes).toHaveLength(1);
   expect(meshes[0]!.primitives).toHaveLength(1);
   expect(skins).toHaveLength(1);
+});
+
+describe('le Veilleur d’Astra', async () => {
+  const root = await openModel('boss');
+  const node = (name: string) => root.listNodes().find(n => n.getName() === name)!;
+  const shape = (name: string) => node(name).getMesh()!.listPrimitives()[0]!;
+  const triangles = (name: string) => shape(name).getIndices()!.getCount() / 3;
+
+  test('un corps d’un seul dessin, sa lame, son ombre, et les mains des veilleurs errants', () => {
+    const { nodes, meshes } = header('boss');
+    expect(nodes.filter(n => n.mesh !== undefined).map(n => n.name).sort()).toEqual(['Lame', 'Ombre', 'Veilleur', 'arms']);
+    expect(meshes.every(m => m.primitives.length === 1)).toBe(true);
+  });
+  test('il reste léger : triangles, os, poids du fichier', () => {
+    expect(triangles('Veilleur')).toBeLessThan(11_500);
+    expect(triangles('Lame')).toBeLessThan(1000);
+    expect(triangles('Ombre')).toBeLessThan(1000);
+    // Le corps et son ombre ont les mêmes os : le jeu ne les envoie qu'une fois.
+    expect(node('Ombre').getSkin()).toBe(node('Veilleur').getSkin());
+    expect(node('Veilleur').getSkin()!.listJoints().length).toBeLessThan(32);
+    expect(readFileSync('public/assets/boss.glb').length).toBeLessThan(1000 * 1024);
+  });
+  test('ses gestes sont toujours là, et rien d’Astra n’en apporte d’autres', () => expect(root.listAnimations()).toHaveLength(16));
+  test('onze flammes, et un masque où poser le regard', () => {
+    const { flames, face } = node('head').getExtras() as { flames: number[][]; face: number[] };
+    expect(flames).toHaveLength(11);
+    expect(face).toHaveLength(3);
+    // La couronne est droite : autant de bougies à gauche qu'à droite, la plus haute au milieu.
+    expect(Math.abs(flames.reduce((sum, [x]) => sum + x!, 0) / 11)).toBeLessThan(0.02);
+    expect(Math.max(...flames.map(([, y]) => y!))).toBe(flames[5]![1]);
+  });
+  test.each(['robe', 'cape'])('%s : cinq anneaux jusqu’au sol, et chacun porte du tissu', chain => {
+    const joints = node('Veilleur').getSkin()!.listJoints().map(j => j.getName());
+    const held = shape('Veilleur'), bones = held.getAttribute('JOINTS_0')!, weights = held.getAttribute('WEIGHTS_0')!;
+    /** Le point que chaque os tient le plus fort. */
+    const most = new Map<string, number>();
+    for (let i = 0; i < bones.getCount(); i++) {
+      const four = weights.getElement(i, []);
+      if (Math.abs(four.reduce((a, b) => a + b, 0) - 1) > 0.01) throw new Error(`point ${i} : ${four}`);
+      bones.getElement(i, []).forEach((j, k) => most.set(joints[j]!, Math.max(most.get(joints[j]!) ?? 0, four[k]!)));
+    }
+    const heights = [1, 2, 3, 4, 5].map(i => node(`${chain}.${i}`).getTranslation()[1]!);
+    expect(heights).toEqual([...heights].sort((a, b) => b - a));
+    expect(heights[4]).toBeCloseTo(0, 3);
+    for (const i of [1, 2, 3, 4, 5]) expect(most.get(`${chain}.${i}`)).toBeGreaterThan(0.4);
+    // L'ourlet balance seul : rien d'autre ne le retient.
+    expect(most.get(`${chain}.5`)).toBeGreaterThan(0.95);
+  });
 });
 
 describe('la Duelliste d’Astra', () => {

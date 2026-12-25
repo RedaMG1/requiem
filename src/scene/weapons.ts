@@ -8,7 +8,6 @@ import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
-import type { ActorId } from '../core/types';
 import { Assembly, createMaterial, hoop, rgb, type Kit } from './materials';
 
 export interface Weapon {
@@ -19,7 +18,7 @@ export interface Weapon {
   /** Segment de l'arme qui laisse une traînée, dans son propre repère. */
   readonly base: Vector3;
   readonly tip: Vector3;
-  /** Chauffe la lame, pour annoncer un coup. */
+  /** Chauffe la lame, pour annoncer un coup. Sans effet sur les armes des héros. */
   heat(color: Color3, amount: number): void;
 }
 
@@ -71,18 +70,17 @@ const STEEL = rgb(0.62, 0.6, 0.58);
 const WHETTED = rgb(1, 0.97, 0.92);
 const DARK_STEEL = rgb(0.3, 0.27, 0.25);
 const GOLD = rgb(0.66, 0.42, 0.18);
-const LEATHER = rgb(0.045, 0.024, 0.017);
 
-/** L'arme de chacun. La rapière de la Duelliste, elle, est déjà dans son modèle. */
-export function createWeapon(scene: Scene, id: Exclude<ActorId, 'duelist'>, kit: Kit): Weapon {
+/** L'arme du Colosse et de la Mage. Celles de la Duelliste et du Veilleur sont déjà dans leur modèle. */
+export function createWeapon(scene: Scene, id: 'colossus' | 'mage', kit: Kit): Weapon {
   const node = new TransformNode(`${id}-weapon`, scene);
   const parts = new Assembly();
   const steel = kit.iron.clone(`${id}-steel`);
   // Une lame est polie : elle garde l'usure de l'acier, mais ni ses bosses ni son piqué.
   steel.bumpTexture = null;
   steel.roughness = 0.85;
-  // Garde, poignée et anneaux. Seule la lame du boss chauffe : les autres armes tiennent en un seul dessin.
-  const fittings = id === 'boss' ? kit.iron : steel;
+  // Garde, poignée et anneaux : la même matière que la lame, pour tenir en un seul dessin.
+  const fittings = steel;
   const add = (mesh: Mesh, material: PBRMaterial, color: Color3, place?: (mesh: Mesh) => void) => {
     place?.(mesh);
     parts.add(mesh, material, color, node);
@@ -97,12 +95,6 @@ export function createWeapon(scene: Scene, id: Exclude<ActorId, 'duelist'>, kit:
     mesh.position.y = (from + to) / 2;
     return mesh;
   };
-  const ball = (y: number, radius: number, flat = 1) => {
-    const mesh = CreateSphere('ball', { diameter: radius * 2, segments: 8 }, scene);
-    mesh.position.y = y;
-    mesh.scaling.y = flat;
-    return mesh;
-  };
   const collar = (y: number, radius: number, thickness: number) => {
     const mesh = hoop(scene, radius, thickness, 12, 5);
     mesh.position.y = y;
@@ -114,24 +106,7 @@ export function createWeapon(scene: Scene, id: Exclude<ActorId, 'duelist'>, kit:
   let base = new Vector3(0, 0.6, 0);
   let tip = new Vector3(0, 2, 0);
 
-  if (id === 'boss') {
-    // Lame d'exécution : longue, large, sans pointe.
-    blade([[0.5, -0.13, 0.13, 0.045], [0.62, -0.185, 0.185, 0.05], [2.2, -0.2, 0.2, 0.042], [3.1, -0.235, 0.235, 0.036], [3.36, -0.22, 0.22, 0.03], [3.45, -0.15, 0.15, 0.012]], STEEL);
-    // Gouttière sombre, et trois ajours près du bout.
-    add(facets(scene, [[0.66, -0.045, 0.045, 0.056], [2.5, -0.04, 0.04, 0.047], [2.58, -0.004, 0.004, 0.04]], 0.5, RIM, RIDGE), fittings, rgb(0.08, 0.05, 0.04));
-    for (const y of [2.82, 2.98, 3.14]) {
-      add(CreateCylinder('hole', { height: 0.1, diameter: 0.085, tessellation: 12 }, scene), fittings, rgb(0.004, 0.003, 0.003), m => {
-        m.rotation.x = Math.PI / 2;
-        m.position.y = y;
-      });
-    }
-    add(rod(-0.72, 0.4, 0.05), fittings, LEATHER);
-    for (let i = 0; i < 9; i++) add(collar(-0.62 + i * 0.115, 0.05, 0.02), fittings, rgb(0.11, 0.06, 0.035));
-    add(tube([[-0.46, 0.36, 0], [-0.4, 0.43, 0], [-0.2, 0.45, 0], [0, 0.44, 0], [0.2, 0.45, 0], [0.4, 0.43, 0], [0.46, 0.36, 0]], t => 0.036 + 0.03 * Math.cos((t - 0.5) * Math.PI)), fittings, GOLD);
-    add(ball(-0.8, 0.1, 0.8), fittings, GOLD);
-    base = new Vector3(0, 1.9, 0);
-    tip = new Vector3(0, 3.42, 0);
-  } else if (id === 'colossus') {
+  if (id === 'colossus') {
     // Grande hache : un croissant, une pointe derrière, une autre au sommet.
     add(rod(-0.75, 1.92, 0.032, 0.03), fittings, rgb(0.06, 0.035, 0.022));
     for (const y of [-0.7, -0.1, 0.5, 1.08]) add(collar(y, 0.034, 0.024), fittings, DARK_STEEL);
@@ -175,8 +150,6 @@ export function createWeapon(scene: Scene, id: Exclude<ActorId, 'duelist'>, kit:
     blade: meshes.find(m => m.material === steel)!,
     base,
     tip,
-    heat(color, amount) {
-      steel.emissiveColor.set(color.r * amount, color.g * amount, color.b * amount);
-    },
+    heat: () => {},
   };
 }

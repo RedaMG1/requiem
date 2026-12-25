@@ -12,7 +12,7 @@ import type { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import type { Scene } from '@babylonjs/core/scene';
 import type { ActorView } from './actor';
 import { regionUv, sharedRegion, type Dressed, type Region } from './atlas';
-import { faceLines, openEyes, sculptFace, traceOnFace, waxTear } from './face';
+import { faceLines, openEyes, sculptFace } from './face';
 import { Garment, type BodyBones, type Clothes } from './garment';
 import { addWeave, Assembly, createMaterial, hoop, rgb, shadeMesh, type Kit } from './materials';
 import { fold } from './folds';
@@ -26,7 +26,7 @@ export interface Costume {
   update(dtMs: number, nowMs: number): void;
   /** Un choc : l'étoffe part de ce côté, puis revient. Rien pour un modèle déjà habillé. */
   shove?(x: number, z: number): void;
-  /** Change le Veilleur en veilleur errant : robe noire, et une lanterne de fer à la place de la tête. */
+  /** Change le Veilleur en veilleur errant : robe noire, et une lanterne de fer à la place de la tête. Voir `veilleur.ts`. */
   hood?(on: boolean): void;
 }
 
@@ -118,7 +118,6 @@ export function createCostume(scene: Scene, id: Dressed, bones: Bones, kit: Kit)
   mount.position.y = { colossus: 0.04, mage: 0.06, boss: 0.27 }[id];
 
   const parts = new Assembly();
-  const loose: Mesh[] = [];
   /** Les pièces d'un même os et d'une même matière seront fusionnées à la fin. */
   const add: Add = (mesh, material, color, parent = mount) => {
     pending.push(() => parts.add(mesh, material, color, parent));
@@ -133,8 +132,6 @@ export function createCostume(scene: Scene, id: Dressed, bones: Bones, kit: Kit)
     mesh.scaling.set(...size);
     return mesh;
   };
-
-  let setCracks = (_amount: number) => {};
 
   if (id === 'colossus') {
     dressKnight(scene, add, lathe, sphere, kit, bones.chest);
@@ -175,34 +172,21 @@ export function createCostume(scene: Scene, id: Dressed, bones: Bones, kit: Kit)
     }
     add(sphere(0.8, 5, [0, 0.32, -0.16]), kit.matte, HOLLOW);
     add(sphere(0.1, 8, [0, 0.69, 0.49]), pin, Color3.White());
-  } else {
-    const cracks = createWatcher(scene, add, lathe, kit, mount);
-    loose.push(...cracks.meshes);
-    setCracks = cracks.set;
   }
   for (const run of pending) run();
 
   const solid = parts.build();
-  const hooded = id === 'boss' ? createHood(scene, mount) : null;
-  if (hooded) loose.push(...hooded.meshes);
-  const face = solid.filter(m => m.parent === mount);
-  const headgear = solid.filter(m => m.parent === mount && m.material === { colossus: kit.iron, mage: kit.cloth, boss: kit.cloth }[id]);
+  const lantern = id === 'boss' ? createLantern(scene, mount) : null;
+  if (lantern) garment.mesh.material = lantern.shroud;
+  const headgear = lantern ? lantern.meshes.slice(0, 2) : solid.filter(m => m.parent === mount && m.material === (id === 'mage' ? kit.cloth : kit.iron));
   return {
     shove: (x, z) => garment.shove(x, z),
-    meshes: [garment.mesh, ...solid, ...loose],
-    silhouette: [garment.mesh, ...headgear, ...(hooded ? [hooded.meshes[0], hooded.meshes[1]] : [])],
-    ...(hooded && {
-      hood(on: boolean) {
-        for (const mesh of hooded.meshes) mesh.setEnabled(on);
-        for (const mesh of face) mesh.setEnabled(!on);
-        garment.mesh.material = on ? hooded.shroud : kit.cloth;
-      },
-    }),
-    setCracks: amount => setCracks(amount),
+    meshes: [garment.mesh, ...solid, ...(lantern?.meshes ?? [])],
+    silhouette: [garment.mesh, ...headgear],
+    setCracks: () => {},
     update: (dtMs, nowMs) => {
       garment.update(dtMs, nowMs);
-      const flame = hooded?.meshes[2];
-      if (flame?.isEnabled(false)) flame.scaling.set(1 + 0.06 * Math.sin(nowMs * 0.013), 1.15 + 0.12 * Math.sin(nowMs * 0.0171) + 0.07 * Math.sin(nowMs * 0.041), 1 + 0.06 * Math.sin(nowMs * 0.013));
+      lantern?.meshes[2].scaling.set(1 + 0.06 * Math.sin(nowMs * 0.013), 1.15 + 0.12 * Math.sin(nowMs * 0.0171) + 0.07 * Math.sin(nowMs * 0.041), 1 + 0.06 * Math.sin(nowMs * 0.013));
     },
   };
 }
@@ -298,96 +282,11 @@ export function lanternHead(scene: Scene, iron: PBRMaterial, cloth: PBRMaterial,
   return { meshes };
 }
 
-/** De quoi changer le Veilleur en veilleur errant. */
-function createHood(scene: Scene, mount: TransformNode): { meshes: [Mesh, Mesh, Mesh]; shroud: PBRMaterial } {
+/** Tête d'un veilleur errant au combat, et l'étoffe noire de sa robe. */
+function createLantern(scene: Scene, mount: TransformNode): { meshes: [Mesh, Mesh, Mesh]; shroud: PBRMaterial } {
   const shroud = createMaterial(scene, 'shroud', { color: rgb(0.02, 0.019, 0.024), roughness: 0.82, twoSided: true });
   const iron = createMaterial(scene, 'lantern-iron', { color: rgb(0.16, 0.125, 0.095), roughness: 0.46, metallic: 0.85, twoSided: true });
   const fire = createMaterial(scene, 'lantern-fire', { color: Color3.Black(), emissive: rgb(6.5, 2.3, 0.5) });
   const { meshes } = lanternHead(scene, iron, shroud, fire, mount);
-  for (const mesh of meshes) mesh.setEnabled(false);
   return { meshes, shroud };
 }
-
-/** Visage du Veilleur : yeux clos, larmes de cire, capuche et cercle de fer. */
-function createWatcher(scene: Scene, add: Add, lathe: Lathe, kit: Kit, mount: TransformNode): { meshes: Mesh[]; set(amount: number): void } {
-  add(sculptFace(scene, 34), kit.satin, rgb(0.74, 0.62, 0.5));
-  for (const line of faceLines(scene)) add(line, kit.satin, HOLLOW);
-  for (const side of [-1, 1]) {
-    for (const [dx, length, width] of [[-0.055, 0.36, 0.013], [-0.012, 0.66, 0.018], [0.034, 0.2, 0.011], [0.07, 0.47, 0.014]] as const) {
-      add(waxTear(scene, side * (0.155 + dx), length * (side > 0 ? 1 : 0.86), width), kit.satin, rgb(0.72, 0.47, 0.22));
-    }
-  }
-
-  // Capuche de velours : elle s'ouvre sur le visage, plisse sur les côtés et retombe derrière.
-  const points = [[0.6, -0.56], [0.61, -0.32], [0.63, -0.08], [0.64, 0.16], [0.62, 0.4], [0.57, 0.64], [0.49, 0.85], [0.38, 1.03], [0.24, 1.16], [0.1, 1.24], [0, 1.27]] as const;
-  const region = sharedRegion('hood');
-  for (const grow of [1, 0.955]) {
-    const outside = grow === 1;
-    const shell = lathe(points.map(([x, y]) => [x * grow, y * (outside ? 1 : 0.99)] as const), HOOD_ARC, outside ? 36 : 14);
-    cutFrom(region, shell);
-    const side = (x: number, z: number) => Math.abs(Math.atan2(x, -z)) / Math.PI;
-    shell.rotation.y = Math.PI * (1.5 - HOOD_ARC / 2 + 0.36 - 0.28);
-    shell.bakeCurrentTransformIntoVertices();
-    fold(shell, p => {
-      const round = Math.atan2(p.x, -p.z), low = Math.max(0, 0.75 - p.y);
-      const crease = low * (0.045 * Math.cos(round * 7 + Math.sin(p.y * 4) * 0.5) + 0.03 * Math.cos(round * 13 + 1 + p.y * 2));
-      const swell = 1 + crease;
-      p.x *= swell;
-      p.z = p.z * swell - 0.12 * Math.max(0, -p.z) * Math.max(0, p.y - 0.3);
-    });
-    add(shadeMesh(shell, (x, y, z) => (outside ? 1 - 0.4 * Math.max(0, 0.6 - y) * (0.5 + 0.5 * Math.cos(Math.atan2(x, -z) * 7 + Math.sin(y * 4) * 0.5 + Math.PI)) : 0.12 + 0.3 * Math.max(0, side(x, z) - 0.55))), kit.cloth, Color3.White());
-  }
-
-  const iron = rgb(0.36, 0.27, 0.18);
-  const ring = hoop(scene, CROWN_RADIUS, 0.05, 56);
-  ring.rotation.x = Math.PI / 2;
-  ring.position.set(0, CROWN_Y, CROWN_Z);
-  add(ring, kit.iron, iron);
-  for (let i = 0; i < 12; i++) {
-    const spoke = CreateCylinder('spoke', { height: 0.34, diameterTop: 0.012, diameterBottom: 0.035, tessellation: 5 }, scene);
-    const angle = (i / 12) * Math.PI * 2;
-    spoke.position.set(Math.sin(angle) * (CROWN_RADIUS + 0.14), CROWN_Y + Math.cos(angle) * (CROWN_RADIUS + 0.14), CROWN_Z);
-    spoke.rotation.z = -angle;
-    add(spoke, kit.iron, iron);
-  }
-
-  const ember = createMaterial(scene, 'ember', { color: Color3.Black() });
-  const lines: [number, number][][] = [
-    [[0.04, 0.96], [0.09, 0.82], [0.02, 0.72], [0.1, 0.6], [0.17, 0.51]],
-    [[0.1, 0.6], [0.06, 0.48], [0.1, 0.34], [0.03, 0.22], [0.07, 0.08], [0.02, -0.08]],
-    [[0.17, 0.41], [0.25, 0.3], [0.2, 0.18], [0.24, 0.06]],
-    [[-0.05, 0.86], [0.02, 0.72]],
-  ];
-  const traces = lines.map(line => {
-    // Points intermédiaires, pour que la fissure épouse le relief.
-    const path = line.slice(1).flatMap(([bx, by], i) => {
-      const [ax, ay] = line[i]!;
-      return [0, 0.25, 0.5, 0.75].map(t => [ax + (bx - ax) * t, ay + (by - ay) * t] as const);
-    });
-    return traceOnFace(scene, [...path, line.at(-1)!], t => 0.011 * (1 - t * 0.6), 0.001);
-  });
-  const crack = Mesh.MergeMeshes(traces, true, true)!;
-  crack.name = 'cracks';
-  crack.material = ember;
-  crack.parent = mount;
-  crack.isPickable = false;
-  const set = (amount: number) => {
-    crack.setEnabled(amount > 0.01);
-    ember.emissiveColor.set(6 * amount, 1.7 * amount, 0.35 * amount);
-  };
-  set(0);
-  return { meshes: [crack], set };
-}
-
-/** Part du tour que couvre la capuche : le reste s'ouvre sur le visage. */
-const HOOD_ARC = 0.72;
-
-const CROWN_RADIUS = 1.12;
-const CROWN_Y = 0.5;
-const CROWN_Z = -0.34;
-
-/** Où brûlent les bougies de la couronne, dans le repère de la tête du boss. */
-export const CROWN = Array.from({ length: 11 }, (_, i) => {
-  const angle = ((i - 5) / 5) * 1.95;
-  return new Vector3(Math.sin(angle) * CROWN_RADIUS, CROWN_Y + Math.cos(angle) * CROWN_RADIUS, CROWN_Z);
-});

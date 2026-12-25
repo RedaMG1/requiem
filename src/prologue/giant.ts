@@ -5,11 +5,10 @@ import type { Scene } from '@babylonjs/core/scene';
 import { createActor } from '../scene/actor';
 import { createCrown } from '../scene/candles';
 import type { Torso } from '../scene/choreography';
-import { createCostume, CROWN } from '../scene/costume';
 import { ACTORS } from '../scene/engine';
 import { createKit, loadSkins } from '../scene/materials';
 import type { Edge } from '../scene/trails';
-import { createWeapon } from '../scene/weapons';
+import { createVeilleur } from '../scene/veilleur';
 import { reachFor } from './reach';
 
 /** Le Veilleur, le même qu'en combat, dehors dans la nuit. */
@@ -43,14 +42,12 @@ export interface Giant {
 
 export async function createGiant(scene: Scene): Promise<Giant> {
   const kit = createKit(scene, await loadSkins(scene));
-  // Sous la lune, la porcelaine brillerait plus que la lune elle-même.
-  kit.satin.directIntensity = 0.42;
-  kit.satin.environmentIntensity = 0.5;
-  const weapon = createWeapon(scene, 'boss', kit);
-  const actor = await createActor(scene, ACTORS.boss, weapon, kit.satin);
-  const costume = createCostume(scene, 'boss', actor, kit);
-  const crown = createCrown(scene, actor.head, CROWN, 1.25);
-  const meshes = [...actor.meshes, ...costume.meshes];
+  const actor = await createActor(scene, ACTORS.boss, null, kit.satin);
+  const { weapon, meshes } = actor;
+  const costume = createVeilleur(scene, actor, kit);
+  // Sous la lune, ses mains et son masque brilleraient plus que la lune elle-même.
+  [costume.material.directIntensity, costume.material.environmentIntensity] = [1.05, 1.3];
+  const crown = createCrown(scene, costume.skull, costume.flames, 1.25);
   for (const mesh of meshes) {
     mesh.receiveShadows = true;
     mesh.alwaysSelectAsActiveMesh = true;
@@ -61,8 +58,8 @@ export async function createGiant(scene: Scene): Promise<Giant> {
   let watched: Vector3 | null = null;
   const tip = new Vector3();
   const eyes = new TransformNode('mask', scene);
-  eyes.parent = actor.head;
-  eyes.position.set(0, 0.55, 0.24);
+  eyes.parent = costume.skull;
+  eyes.position.copyFrom(costume.face);
   const nodes = actor.root.getDescendants(false) as TransformNode[];
   const leftHand = nodes.find(n => n.name === 'hand.l')!;
   return {
@@ -101,7 +98,6 @@ export async function createGiant(scene: Scene): Promise<Giant> {
     },
     setEnabled(on) {
       hidden.setEnabled(on);
-      for (const mesh of costume.meshes) mesh.setEnabled(on);
       crown.setEnabled(on);
     },
     update(dtMs, nowMs) {
