@@ -10,6 +10,8 @@ import type { Giant } from './giant';
 import type { Impacts } from './impacts';
 import type { Lens } from './lens';
 import type { Props } from './props';
+import { ROOM } from './house/layout';
+import { groundAt } from './house/yard';
 import { findLimb, reachFor, type Limb } from './reach';
 import { readingMs, type Line, type MealAnswer, type NightChoice } from './script';
 import { heading } from './shots';
@@ -47,7 +49,7 @@ export interface Stage {
   place(who: HumanId, where: MarkId | Mark, clip: string, options?: { seated?: boolean }): void;
   mark(id: MarkId): Mark;
   /** Marche jusqu'à ce point, puis s'arrête dans ce geste. */
-  walk(who: HumanId, to: Vector3, options?: { speed?: number; clip?: string; then?: string; facing?: number }): Promise<void>;
+  walk(who: HumanId, to: Vector3, options?: { speed?: number; clip?: string; then?: string; facing?: number; along?: (z: number) => number }): Promise<void>;
   turn(who: HumanId, to: number | Vector3, ms: number): Promise<void>;
   /** Une réplique, le temps de la lire. Entrée, Espace, un clic ou un toucher passent à la suite. */
   say(line: Line): Promise<void>;
@@ -67,6 +69,9 @@ export interface Stage {
   /** Remet tout au repos entre deux scènes. */
   clear(): void;
 }
+
+/** Hauteur du sol : la pièce est plate, la cour et le chemin ne le sont pas. */
+export const floorAt = (x: number, z: number): number => (z > -ROOM.z - 0.5 ? 0 : groundAt(x, z));
 
 type Reach = { limb: Limb; target: Vector3; node: TransformNode | null; amount: number; from: number; to: number; at: number; ms: number };
 
@@ -91,6 +96,8 @@ export function createStage(kit: Pick<Stage, 'flow' | 'clock' | 'tempo' | 'ui' |
   })) as Record<HumanId, { spine: TransformNode; chest: TransformNode; head: TransformNode; from: number; to: number; at: number; ms: number }>;
   const since = ({ from, to, at, ms }: { from: number; to: number; at: number; ms: number }) => mix(from, to, smoothstep(0, 1, Math.min(1, (flow.now - at) / ms)));
 
+  const marks = Object.fromEntries(Object.entries(house.marks).map(([id, { position, facing }]) => [id, { position: new Vector3(position.x, position.y + floorAt(position.x, position.z), position.z), facing }])) as Record<MarkId, Mark>;
+
   const stage: Stage = {
     ...kit,
     pace: 1,
@@ -99,7 +106,7 @@ export function createStage(kit: Pick<Stage, 'flow' | 'clock' | 'tempo' | 'ui' |
     },
     wait: ms => flow.wait(ms),
     over: (ms, frame) => flow.over(ms, frame),
-    mark: id => house.marks[id],
+    mark: id => marks[id],
     set({ mood, shutters = 0, candle = 0, roof = 0, grave = false, cut = [], people: present, giant: watcher = false }) {
       house.setMood(mood);
       house.tearRoof(roof);
@@ -111,7 +118,7 @@ export function createStage(kit: Pick<Stage, 'flow' | 'clock' | 'tempo' | 'ui' |
       giant.setEnabled(watcher);
     },
     place(who, where, clip, { seated = false } = {}) {
-      const { position, facing } = typeof where === 'string' ? house.marks[where] : where;
+      const { position, facing } = typeof where === 'string' ? marks[where] : where;
       const { root } = cast[who];
       root.position.copyFrom(position);
       if (seated) root.position.y += seatLift(who, house.seat);
@@ -120,7 +127,7 @@ export function createStage(kit: Pick<Stage, 'flow' | 'clock' | 'tempo' | 'ui' |
       cast[who].look(null);
       cast[who].update(0, kit.clock.now);
     },
-    async walk(who, to, { speed = 1, clip = 'Walking_A', then = 'Idle', facing } = {}) {
+    async walk(who, to, { speed = 1, clip = 'Walking_A', then = 'Idle', facing, along } = {}) {
       const { root } = cast[who];
       const pace = (STRIDE[clip] ?? 2.1) * HEIGHT[who] * speed;
       const from = root.position.clone();
@@ -133,8 +140,12 @@ export function createStage(kit: Pick<Stage, 'flow' | 'clock' | 'tempo' | 'ui' |
       await flow.over(ms, k => {
         // Il part et s'arrête sans à-coup.
         const travelled = k * ms < 300 || (1 - k) * ms < 300 ? smoothstep(0, 1, k) * 0.5 + k * 0.5 : k;
+        const { x, z } = root.position;
         Vector3.LerpToRef(from, to, travelled, root.position);
-        root.rotation.y = start + wrap(course - start) * smoothstep(0, 1, Math.min(1, (k * ms) / 320));
+        if (along) root.position.x = along(root.position.z);
+        root.position.y = floorAt(root.position.x, root.position.z);
+        const way = along && k > 0 ? Math.atan2(root.position.x - x, root.position.z - z) : course;
+        root.rotation.y = start + wrap(way - start) * smoothstep(0, 1, Math.min(1, (k * ms) / 320));
       });
       cast[who].play(then, { loop: true, fadeMs: 260 });
       if (facing !== undefined) await stage.turn(who, facing, 380);

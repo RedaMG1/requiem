@@ -38,6 +38,9 @@ export interface Giant {
 
 export async function createGiant(scene: Scene): Promise<Giant> {
   const kit = createKit(scene, await loadSkins(scene));
+  // Sous la lune, la porcelaine brillerait plus que la lune elle-même.
+  kit.satin.directIntensity = 0.42;
+  kit.satin.environmentIntensity = 0.5;
   const weapon = createWeapon(scene, 'boss', kit);
   const actor = await createActor(scene, ACTORS.boss, weapon, kit.satin);
   const costume = createCostume(scene, 'boss', actor, kit);

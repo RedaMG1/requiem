@@ -25,7 +25,7 @@ export async function choice(stage: Stage): Promise<void> {
   brother.give('broken');
   for (const one of [brother, sister, mother]) one.feel('fear', 0);
   const way = heading(back);
-  const near = his.position.subtract(way.scale(2.7));
+  const near = his.position.subtract(way.scale(3.1));
   giant.root.position.copyFrom(near);
   giant.root.rotation.set(0, back, 0);
   giant.play('Idle_Combat', { loop: true, fadeMs: 0 });
@@ -52,7 +52,7 @@ export async function choice(stage: Stage): Promise<void> {
     giant.reach(armOf.sister, over.sister, amount);
   });
   // Du haut du géant : lui de dos, elles deux au fond, et les deux mains au-dessus.
-  const all = { eye: his.position.subtract(way.scale(0.72)).addInPlaceFromFloats(0, 3.35, 0), at: middle.add(new Vector3(0, 1.3, 0)), fov: 1.12 };
+  const all = { eye: his.position.subtract(way.scale(1.5)).addInPlaceFromFloats(0, 2.8, 0), at: middle.add(new Vector3(0, 1.25, 0)), fov: 1.02 };
   // D'abord d'en bas : le géant au-dessus d'elles.
   lens.cut({ eye: middle.add(way.scale(1.8)).addInPlaceFromFloats(0, 0.75, 0), at: near.add(new Vector3(0, 4.3, 0)), fov: 1.05 }, 0.08);
   ui.curtain(0, 300);
