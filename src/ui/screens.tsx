@@ -56,7 +56,7 @@ export function Opening({ name, device }: { name: string; device: Device }) {
 
 export function Title({ game, options, best }: { game: Game; options: Options; best: Best | undefined }) {
   return (
-    <section className="screen title">
+    <section className="screen title" data-menu>
       <h1 className="gilt">Requiem</h1>
       <p>Un gardien qui ne dort jamais. Choisis tes coups sans te presser, puis défends-toi au bon moment.</p>
       <div className="row">
@@ -74,7 +74,7 @@ export function Title({ game, options, best }: { game: Game; options: Options; b
 /** `hosted` : le combat est né sur la carte, et on y retourne. */
 export function Paused({ game, options, training, hosted }: { game: Game; options: Options; training: boolean; hosted: boolean }) {
   return (
-    <section className="screen paused" role="dialog" aria-label="Pause">
+    <section className="screen paused" data-menu role="dialog" aria-label="Pause">
       <h1 className="gilt">Pause</h1>
       <div className="board">
         <div className="row">
@@ -104,7 +104,7 @@ export function Summary({ state, game, result, foe, hosted }: { state: CombatSta
     ['Durée', clockTime(elapsedMs)],
   ];
   return (
-    <section className="screen summary" data-lost={!won || undefined} role="dialog" aria-label={won ? 'Victoire' : 'Défaite'}>
+    <section className="screen summary" data-menu data-lost={!won || undefined} role="dialog" aria-label={won ? 'Victoire' : 'Défaite'}>
       <h1 className="gilt">{won ? 'Victoire' : 'Défaite'}</h1>
       <div className="board">
         <p>{won ? foe.farewell : `Les bougies sont éteintes. Il lui restait ${state.boss.hp} PV.`}</p>

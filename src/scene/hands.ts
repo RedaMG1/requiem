@@ -76,7 +76,8 @@ export class Hand {
     if (roll) this.palm.rotationQuaternion!.multiplyInPlace(Quaternion.RotationYawPitchRollToRef(roll, 0, 0, fold));
   }
 
-  private close(dtMs: number): void {
+  /** Rapproche les doigts de leur prise. */
+  close(dtMs: number): void {
     const near = 1 - Math.exp(-dtMs / CLOSE_MS), { bend, mirror } = this, goal = this.grips[this.goal];
     let far = 0;
     for (let i = 0; i < COUNT; i++) {

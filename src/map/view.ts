@@ -17,7 +17,7 @@ export function createView(canvas: HTMLCanvasElement, touch: boolean) {
   const listeners = new Set<(on: boolean) => void>(), listening = new AbortController(), { signal } = listening;
   try { sensitivity = clamp(Number(localStorage.getItem('requiem-souris')) || 1, 0.3, 2.5); } catch { /* pas de mémoire ici : réglage de base */ }
   const add = (dx: number, dy: number) => { toYaw -= dx; toPitch = clamp(toPitch + dy, PITCH.low, PITCH.high); still = 0; };
-  const enter = (next: typeof mode) => { if (next === mode) return; mode = next; canvas.style.cursor = next === 'free' ? 'none' : ''; for (const tell of listeners) tell(next !== 'none'); };
+  const enter = (next: typeof mode) => { if (next === mode) return; mode = next; for (const tell of listeners) tell(next !== 'none'); };
   const free = () => { if (mode === 'none' && document.pointerLockElement !== canvas) enter('free'); };
 
   document.addEventListener('pointerlockchange', () => enter(document.pointerLockElement === canvas ? 'locked' : 'none'), { signal });
@@ -58,7 +58,7 @@ export function createView(canvas: HTMLCanvasElement, touch: boolean) {
     release() {
       asked++;
       if (mode === 'none') return;
-      mode = 'none'; canvas.style.cursor = '';
+      mode = 'none';
       if (document.pointerLockElement === canvas) document.exitPointerLock();
     },
     dispose() { this.release(); listeners.clear(); listening.abort(); },

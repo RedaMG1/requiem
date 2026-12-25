@@ -55,17 +55,31 @@ test('au clavier : choisir, valider, et lire pourquoi un ordre est impossible', 
   await expect.poll(() => bossHp(page), { timeout: 30_000 }).toBe('1960');
 });
 
-test('à la souris : cliquer sur l’attaque suffit', async ({ page }) => {
+test('pas de souris en combat : le curseur est caché et ne touche rien ; il revient en pause', async ({ page }) => {
+  const cursor = (selector: string) => page.locator(selector).first().evaluate(node => getComputedStyle(node).cursor);
   await open(page, 'seed=1');
+  expect(await cursor('.screen button')).toBe('pointer');
   await begin(page);
-  await page.getByRole('button', { name: /Taille/ }).click();
-  await expect.poll(() => bossHp(page), { timeout: 30_000 }).toBe('1960');
+  await expect(page.locator('.menu')).toBeVisible();
+  for (const selector of ['canvas', '.menu button', 'body']) expect(await cursor(selector)).toBe('none');
+  // Passer la souris sur une action ne la choisit pas, cliquer ne la lance pas.
+  const second = page.locator('.menu button').nth(1);
+  await second.hover();
+  await second.click();
+  await expect(page.locator('.menu button').first()).toHaveAttribute('data-selected');
+  expect(await page.evaluate(() => (window as any).requiem.session().combat.state.status)).toBe('hero');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog', { name: 'Pause' })).toBeVisible();
+  expect(await cursor('canvas')).not.toBe('none');
+  expect(await cursor('.paused button')).toBe('pointer');
+  await page.getByRole('button', { name: 'Reprendre' }).click();
+  expect(await cursor('canvas')).toBe('none');
 });
 
 test('Échap met en pause : le combat n’avance plus, puis reprend', async ({ page }) => {
   await open(page, 'seed=1');
   await begin(page);
-  await page.getByRole('button', { name: /Taille/ }).click();
+  await page.keyboard.press('Enter');
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog', { name: 'Pause' })).toBeVisible();
   const before = await elapsed(page);
@@ -85,7 +99,7 @@ test('quitter la fenêtre met en pause', async ({ page }) => {
 test('les boutons à l’écran défendent comme les touches', async ({ page }) => {
   await open(page, 'seed=7');
   await begin(page);
-  await page.getByRole('button', { name: /Taille/ }).click();
+  await page.keyboard.press('Enter');
   const parry = page.getByRole('group', { name: 'Défenses' }).getByRole('button', { name: /Parade/ });
   await expect(parry).toBeVisible({ timeout: 30_000 });
   await page.evaluate(() => {
@@ -220,7 +234,7 @@ test('entraînement : choisir un coup, puis revenir au titre et lancer un vrai c
   await expect(panel.getByRole('button', { name: 'Taillade' })).toHaveAttribute('aria-pressed', 'true');
   await page.keyboard.press('ArrowDown');
   await expect(panel.getByRole('button', { name: 'Enchaînement' })).toHaveAttribute('aria-pressed', 'true');
-  await panel.getByRole('button', { name: 'Onde' }).click();
+  for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowDown');
   await expect(page.locator('.attack')).toContainText('Onde', { timeout: 30_000 });
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Arrêter l’entraînement' }).click();

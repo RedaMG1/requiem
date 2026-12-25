@@ -28,6 +28,7 @@ import { createStages } from './stage';
 import { canStrike, createWatcher, farthest, isAmbush, stepWatcher } from './watcher';
 import { Chase } from './chase';
 import { SPEED } from './gait';
+import { Handover } from './handover';
 import { createLamp, FLAME, flicker } from './lamp';
 import { NIGHTLIGHTS, REACH, tally } from './nightlights';
 import { createSway } from './sway';
@@ -90,7 +91,7 @@ export async function createMap(engine, { touch, sharp, tell, ended }) {
   const lamp = await createLamp(scene, lampIron, plainMaterial(scene, 'lampfire', [0, 0, 0], 1, 0, [3.4, 1.45, 0.42]));
 
   hero.update(0, null);
-  const walker = new Walker(hero.root, { ground: groundAt, slide: body => slide(body, 0.62, state.gate) }), { pos, vx, vz, face, lean, bank, ahead, height, pace, gait } = walker, sway = createSway(hero.meshes.find(m => m.name === 'Corps') ?? hero.meshes[0]);
+  const walker = new Walker(hero.root, { ground: groundAt, slide: body => slide(body, 0.62, state.gate) }), { pos, vx, vz, face, lean, bank, ahead, height, pace, gait } = walker, sway = createSway(hero.meshes.find(m => m.name === 'Corps') ?? hero.meshes[0]), handover = new Handover(hero.root);
 
   // --- Les veilleurs errants ---
   const foes = FOES.map(({ path, home, safe }) => Object.assign(createWatcher(path), { home, safe, area: areaAt(...path[0]), shade: false, look: createWanderer(scene, world.materials), gone: 0, heat: 0, bow: 0 }));
@@ -200,7 +201,7 @@ export async function createMap(engine, { touch, sharp, tell, ended }) {
     lights.spots.forEach((q, i) => { if (q.find === k) lights.light(i); }); sound.candle(); sound.flame(); punch = 0.35; wake(k, 0.001);
     const lit = state.nightlights.filter(Boolean).length; say(tally(lit), lit === NIGHTLIGHTS.length ? 7 : 4.5); if (lit === NIGHTLIGHTS.length) sound.bell();
   }
-  const enterCine = next => { mode = 'cine'; cine = { t: 0, slow: 1, ...next }; showOffer(null); $('spot').hidden = true; spotted = null; drive.clear(); };
+  const enterCine = next => { mode = 'cine'; if (next.kind !== 'door') handover.keep(); cine = { t: 0, slow: 1, ...next }; showOffer(null); $('spot').hidden = true; spotted = null; drive.clear(); };
 
   /** Elle bondit et frappe. Le coup porté, l'image se fend et le combat commence. */
   function strike(f) {
@@ -291,7 +292,7 @@ export async function createMap(engine, { touch, sharp, tell, ended }) {
     hero.right = moved > 2.6 ? 'run' : 'soft';
     hero.update(dt * 1000, null);
     // Pendant un geste, c'est l'animation qui tient le corps, pas la marche.
-    if (!gesture) walker.stride(dt, moved);
+    if (gesture) handover.ease(dt); else walker.stride(dt, moved);
     sway.update(dt, vx.value, vz.value, gait.phase, moved);
     // La lanterne pend de sa main, avec un léger balancement.
     lamp.hang(hand, walker, moved); lantern.position.copyFrom(lamp.glow); lantern.intensity = FLAME.power * flicker(time);

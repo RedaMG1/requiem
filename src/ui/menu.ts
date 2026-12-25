@@ -25,7 +25,7 @@ export interface MenuView {
 export interface Menu {
   view(): MenuView | null;
   handle(action: 'up' | 'down' | 'confirm' | 'back'): void;
-  /** Sélectionne et valide, pour la souris. */
+  /** Sélectionne et valide, au doigt. */
   choose(index: number): void;
   hover(index: number): void;
   /** Touche directe : sélectionne et valide sans parcourir le menu. */

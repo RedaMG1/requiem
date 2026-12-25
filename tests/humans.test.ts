@@ -56,6 +56,14 @@ describe.each(IDS)('%s', id => {
     const names = docs[id].getRoot().listNodes().map(n => n.getName());
     for (const bone of BONES) expect(names).toContain(bone);
   });
+  test('la tête ne tient qu’à la tête et au buste : un bout de doigt y restait collé, et flottait près de la main', () => {
+    if (id !== 'brother') return; // Sa mère et sa sœur seront refaites avec le prologue.
+    const node = docs[id].getRoot().listNodes().find(n => n.getName() === 'Tête')!, joints = node.getSkin()!.listJoints().map(j => j.getName());
+    const [which, weights] = [primitive('Tête').getAttribute('JOINTS_0')!, primitive('Tête').getAttribute('WEIGHTS_0')!];
+    const held = new Set<string>();
+    for (let i = 0; i < which.getCount(); i++) which.getElement(i, []).forEach((j, k) => weights.getElement(i, [])[k]! > 0 && held.add(joints[j]!));
+    expect([...held].filter(name => /lowerarm|wrist|hand|finger/.test(name))).toEqual([]);
+  });
   test('tous ses gestes, et rien d’autre', () => expect(docs[id].getRoot().listAnimations().map(a => a.getName()).sort()).toEqual([...clips].sort()));
   test('légère : triangles, images, fichier', () => {
     const count = docs[id].getRoot().listMeshes().reduce((sum, m) => sum + m.listPrimitives()[0]!.getIndices()!.getCount() / 3, 0);

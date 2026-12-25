@@ -26,6 +26,9 @@
   --hoop: 0 0 0 1px #090606, 0 0 0 4px #37343b, 0 0 0 5px #090606;
 }
 
+/* Pas de souris dans le jeu : le curseur ne se montre que devant un menu, c'est-à-dire ce qui porte `data-menu`. Un nouveau menu n'a rien d'autre à faire. */
+:root:not(:has([data-menu]:not([hidden], .clear))), :root:not(:has([data-menu]:not([hidden], .clear))) * { cursor: none !important; }
+
 button { min-height: 44px; font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
 
 /* Une poutre, tenue à chaque bout par une ferrure et son clou. */

@@ -62,9 +62,9 @@
     <div id="cut"></div>
     <canvas id="plan" width="352" height="380"></canvas>
     <div id="tools" hidden><button id="planBtn" class="beam" type="button" aria-pressed="false">Plan</button><button id="soundBtn" class="beam" type="button" aria-pressed="true">Son</button></div>
-    <div id="rest" class="board" role="dialog" aria-label="Pause" hidden><h2 class="fell gilt">Pause</h2><label for="speed">Vitesse de la souris</label><input id="speed" type="range" min="0.3" max="2.5" step="0.05" /><button id="back" class="beam lit" type="button">Reprendre</button></div>
+    <div id="rest" class="board" data-menu role="dialog" aria-label="Pause" hidden><h2 class="fell gilt">Pause</h2><label for="speed">Vitesse de la souris</label><input id="speed" type="range" min="0.3" max="2.5" step="0.05" /><button id="back" class="beam lit" type="button">Reprendre</button></div>
     <div id="story"></div>
-    <div id="veil" class="wall"><h1 class="fell gilt">Requiem</h1><p id="hint" aria-live="polite">Chargement…</p><button id="go" class="beam lit" type="button" hidden>Entrer</button><button id="other" class="beam" type="button" hidden>Passer</button></div>
+    <div id="veil" class="wall" data-menu><h1 class="fell gilt">Requiem</h1><p id="hint" aria-live="polite">Chargement…</p><button id="go" class="beam lit" type="button" hidden>Entrer</button><button id="other" class="beam" type="button" hidden>Passer</button></div>
     <script type="module" src="/src/aventure.ts"></script>
   </body>
 </html>

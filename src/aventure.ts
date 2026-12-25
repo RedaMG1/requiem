@@ -7,6 +7,7 @@ import { Engine } from '@babylonjs/core/Engines/engine';
 import { Effect } from '@babylonjs/core/Materials/effect';
 import { MeshoptCompression } from '@babylonjs/core/Meshes/Compression/meshoptCompression';
 import '@babylonjs/loaders/glTF/2.0';
+import { quietMouse } from './input/mouse';
 import { createMap } from './map/main';
 import { createPrologue, type SceneId } from './prologue/prologue';
 import { createSaves } from './saves';
@@ -29,6 +30,7 @@ let part: Part | null = null;
 
 const touch = matchMedia('(pointer: coarse)').matches;
 document.body.classList.toggle('touch', touch);
+quietMouse(window);
 const saves = createSaves(localStorageOrNothing());
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const options = () => saves.options(reduced);

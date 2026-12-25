@@ -39,9 +39,9 @@ describe('le Veilleur d’Astra', async () => {
     expect(triangles('Veilleur')).toBeLessThan(11_500);
     expect(triangles('Lame')).toBeLessThan(1000);
     expect(triangles('Ombre')).toBeLessThan(1000);
-    // Le corps et son ombre ont les mêmes os : le jeu ne les envoie qu'une fois.
+    // Le corps et son ombre ont les mêmes os : le jeu ne les envoie qu'une fois. Trente sont ses phalanges.
     expect(node('Ombre').getSkin()).toBe(node('Veilleur').getSkin());
-    expect(node('Veilleur').getSkin()!.listJoints().length).toBeLessThan(32);
+    expect(node('Veilleur').getSkin()!.listJoints().length).toBeLessThan(56);
     expect(readFileSync('public/assets/boss.glb').length).toBeLessThan(1000 * 1024);
   });
   test('ses gestes sont toujours là, et rien d’Astra n’en apporte d’autres', () => expect(root.listAnimations()).toHaveLength(16));

@@ -103,7 +103,7 @@ export function Keys() {
   );
 }
 
-/** Mêmes touches pendant le combat, utilisables aussi au doigt ou à la souris. */
+/** Mêmes touches pendant le combat, utilisables aussi au doigt. */
 export function DefenseButtons({ game, answers, device }: { game: Game; answers: readonly DefenseKind[]; device: Device }) {
   return (
     <div className="defenses" role="group" aria-label="Défenses">

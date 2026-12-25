@@ -64,9 +64,9 @@ export function App() {
     <main data-status={status.kind}>
       <canvas key={attempt} ref={canvas} aria-label="Scène du combat" />
       {status.kind === 'ready' && <Interface game={status.game} />}
-      {status.kind === 'loading' && <p className="veil wall">Les bougies s’allument…</p>}
+      {status.kind === 'loading' && <p className="veil wall" data-menu>Les bougies s’allument…</p>}
       {status.kind === 'error' && (
-        <div className="veil wall" role="alert">
+        <div className="veil wall" role="alert" data-menu>
           <h1 className="gilt">{status.message}</h1>
           <p>Vérifie ta connexion et que l’accélération graphique est activée, puis réessaie.</p>
           <button type="button" className="beam lit" onClick={() => setAttempt(n => n + 1)}>Réessayer</button>

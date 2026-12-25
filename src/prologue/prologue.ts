@@ -302,6 +302,7 @@ function createPause(place: HTMLElement, on: { resume(): void; skip(): void; sou
   box.className = 'story-pause board';
   box.setAttribute('role', 'dialog');
   box.setAttribute('aria-label', 'Pause');
+  box.dataset.menu = '';
   box.hidden = true;
   const title = document.createElement('h2');
   title.textContent = 'Pause';
