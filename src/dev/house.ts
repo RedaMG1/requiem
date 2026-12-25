@@ -27,10 +27,10 @@ createPipeline(scene);
 const skin = createMaterial(scene, 'silhouette', { color: rgb(0.34, 0.28, 0.24), roughness: 0.85 }), white = createMaterial(scene, 'mask', { color: rgb(0.75, 0.72, 0.68), roughness: 0.5 });
 skin.maxSimultaneousLights = white.maxSimultaneousLights = 4;
 const person = (tall: number, seated = false) => {
-  const legs = seated ? 0.65 : tall * 0.5, body = CreateCapsule('body', { height: tall * 0.62, radius: tall * 0.1, tessellation: 14 }, scene), head = CreateSphere('head', { diameter: tall * 0.13, segments: 10 }, scene);
-  body.position.y = legs + tall * 0.18;
+  const legs = seated ? 0.65 : tall * 0.5, body = CreateCapsule('body', { height: tall * 0.44, radius: tall * 0.095, tessellation: 14 }, scene), head = CreateSphere('head', { diameter: tall * 0.13, segments: 10 }, scene);
+  body.position.y = legs + tall * 0.15;
   head.scaling.y = 1.25;
-  head.position.y = legs + tall * (seated ? 0.44 : 0.42) + (seated ? 0 : tall * 0.005);
+  head.position.y = legs + tall * 0.42;
   const parts = [body, head];
   for (const s of [-1, 1]) {
     const leg = CreateCapsule('leg', { height: tall * 0.52, radius: tall * 0.045, tessellation: 10 }, scene);
@@ -68,13 +68,16 @@ export interface Shot {
   shutters?: number;
   tear?: number;
   grave?: boolean;
+  /** Souffle la bougie juste avant la photo. */
+  snuff?: boolean;
   /** Temps qui passe avant la photo. */
   settle?: number;
   now?: number;
 }
-const set = ({ mood, from, to, fov = 0.75, cut = [], people = [], candle, shutters, tear, grave = false, settle = 0, now = 5000 }: Shot) => {
+const set = ({ mood, from, to, fov = 0.75, cut = [], people = [], candle, shutters, tear, grave = false, settle = 0, now = 5000, snuff = false }: Shot) => {
   house.setMood(mood);
   if (candle !== undefined) house.setCandle(candle);
+  if (snuff) house.setCandle(0);
   if (shutters !== undefined) house.setShutters(shutters);
   if (tear !== undefined) house.tearRoof(tear);
   house.setGrave(grave);

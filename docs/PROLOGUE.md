@@ -91,6 +91,23 @@ Les deux coûtent. S'il a choisi sa mère, elle vit, mais la petite sait qu'il n
 
 La violence se devine, elle ne se montre pas : ni sang, ni coup visible sur la mère ou sur la petite.
 
+## Le décor
+
+`createHouse(scene)`, dans `src/prologue/house.ts`. Un seul lieu, quatre heures. L'appeler après `createPipeline`, avec une caméra active.
+
+- **Places :** dans `src/prologue/house/layout.ts`. `bed` : debout à côté du lit. `stick` : là où le bâton est posé. `grave` : debout devant la tombe.
+- **Le soir commence volets ouverts, bougie éteinte :** c'est l'histoire qui ferme et qui allume.
+- **Tout ce qui bouge** partage un squelette, un os par morceau. Les trajets sont dans `tear.ts`.
+- **Lumière et couleurs de chaque heure :** `moods.ts`. Quatre lumières, toujours les mêmes : changer d'heure ne prépare aucun programme.
+- **Matières :** `node scripts/textures.mjs house`, à partir de `art/paint/house.ts`.
+- **Voir et mesurer :** `src/dev/house.html` avec `npx vite`, `node scripts/house-shots.mjs`, `node scripts/perf/house.mjs`.
+
+| Par image, sans les ombres | Limite | Aujourd'hui |
+| --- | --- | --- |
+| Triangles | 45 000 | 44 400 |
+| Dessins | 34 | 24 |
+| Matières | 12 | 10 |
+
 ## Reste à trouver
 
 - Pourquoi le Veilleur emporte la petite au lieu de la tuer.

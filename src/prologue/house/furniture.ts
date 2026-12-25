@@ -1,7 +1,7 @@
 import { prop, type Prop } from './atlas';
 import { BED, BENCH, CANDLE, CHEST, createMarks, HEARTH, SEAT, TABLE } from './layout';
 import { bone } from './pieces';
-import { type P2, type P3, Shape, within, wobble } from './shape';
+import { type P2, type P3, Shape, smooth, within, wobble } from './shape';
 import { buildRacks, buildTies, RACKS } from './timber';
 
 /** Tourne un point autour d'une place, comme le ferait un personnage qui s'y tient. */
@@ -25,7 +25,7 @@ export function buildFurniture(): Shape {
 
   // Trois sièges de paysan, aucun pareil.
   for (const [id, piece, back] of [['tableBrother', 'chairBrother', 0.92], ['tableSister', 'chairSister', 0.62], ['tableMother', 'chairMother', 0.98]] as const) {
-    const { position, facing: turn } = marks[id], at = facing(position.x, position.z, turn), who = bone(piece), w = 0.29, look = { rough: 0.006, tint: shape.random(0.75, 0.98), bone: who };
+    const { position, facing: turn } = marks[id], at = facing(position.x, position.z, turn), who = bone(piece), w = 0.29, look = { rough: 0.006, parts: 1, tint: shape.random(0.75, 0.98), bone: who };
     for (let i = 0; i < 3; i++) shape.beam(at(-w, SEAT - 0.035, -0.2 + i * 0.2), at(w, SEAT - 0.035, -0.2 + i * 0.2), 0.19, 0.07, { ...look, up: [0, 1, 0], chamfer: 0.2 });
     for (const [lx, lz] of [[-w + 0.05, 0.24], [w - 0.05, 0.24]] as const) shape.beam(at(lx * 1.12, 0, lz + 0.03), at(lx, SEAT - 0.06, lz), 0.075, 0.075, { ...look, parts: 1 });
     for (const lx of [-w + 0.05, w - 0.05]) shape.beam(at(lx * 1.12, 0, -0.3), at(lx, SEAT + back, -0.36 - back * 0.1), 0.075, 0.075, look);
@@ -78,21 +78,26 @@ export function buildShelves(shape: Shape, side: 'west' | 'south'): void {
 }
 
 /** Une bougie pendue par la mèche, ou debout. `y` : le pied. */
-export function candle(shape: Shape, [x, y, z]: P3, height: number, radius: number, who = 0, hung = false, tint: P3 | number = 1): void {
+export function candle(shape: Shape, [x, y, z]: P3, height: number, radius: number, who = 0, hung = false, tint: P3 | number = 1, sides = 5, lit = false): void {
   const lean = hung ? 0.02 : 0, look = { bone: who, tint };
+  if (sides > 6) {
+    // De près : la cire a fondu en cuvette et coulé d'un côté.
+    shape.lathe([x, y, z], [[radius * 1.5, 0], [radius * 1.12, height * 0.05], [radius * 1.02, height * 0.3], [radius * 1.05, height * 0.62], [radius * 0.96, height * 0.9], [radius * 0.99, height * 0.985], [radius * 0.8, height], [radius * 0.3, height - 0.018], [0.007, height - 0.015], [0.005, height + 0.045]], sides, v => ({ bone: who, tint: lit ? 1 - 0.78 * smooth(0.55, 0.85, v) : tint }), prop('wax'), { wild: 0.16 });
+    return;
+  }
   shape.lathe([x + wobble(x * 9, y, z * 9) * lean, y, z], hung
-    ? [[0, -0.02], [radius * 0.8, 0.015], [radius, height * 0.18], [radius * 0.72, height * 0.94], [0.007, height + 0.01], [0.005, height + 0.13]]
-    : [[radius * 1.16, 0], [radius, height * 0.35], [radius * 0.94, height * 0.97], [0.01, height - 0.01], [0.006, height + 0.07]], hung ? 5 : 6, look, prop('wax'), { wild: 0.1 });
+    ? [[0, -0.02], [radius * 0.95, 0.03], [radius * 0.74, height * 0.96], [0.008, height], [0.006, height + 0.12]]
+    : [[radius * 1.16, 0], [radius, height * 0.35], [radius * 0.94, height * 0.98], [0.007, height + 0.005], [0.005, height + 0.07]], 5, look, prop('wax'), { wild: 0.1 });
 }
 
 /** Coussin, pain, sac : un volume mou, plus plat dessous. */
 function loaf(shape: Shape, [x, y, z]: P3, [w, h, d]: P3, turn: number, skin: Prop, who = 0, tint: P3 | number = 1): void {
-  const region = prop(skin), c = Math.cos(turn), s = Math.sin(turn);
-  shape.patch(12, 6, (u, v) => {
-    const a = -u * Math.PI * 2, b = (v - 0.5) * Math.PI, k = Math.cos(b) ** 0.7, f = 1 + wobble(Math.cos(a) * 1.5 + x, b * 1.4, Math.sin(a) * 1.5 + z) * 0.1;
+  const small = Math.max(w, d) < 0.2, region = prop(skin), c = Math.cos(turn), s = Math.sin(turn);
+  shape.patch(small ? 8 : 14, small ? 3 : 7, (u, v) => {
+    const a = -u * Math.PI * 2, b = (v - 0.5) * Math.PI, k = Math.cos(b) ** 0.7, f = 1 + wobble(Math.cos(a) * k * 1.5 + x, b * 1.4, Math.sin(a) * k * 1.5 + z) * 0.1;
     const lx = Math.cos(a) * k * w * 0.5 * f, lz = Math.sin(a) * k * d * 0.5 * f, ly = Math.sin(b) * h * (b < 0 ? 0.35 : 0.65) * f;
     return [x + lx * c + lz * s, y + h * 0.35 + ly, z - lx * s + lz * c];
-  }, (u, v) => within(region, Math.abs(u * 2 - 1), v), { bone: who, tint });
+  }, (u, v) => { const a = -u * Math.PI * 2, k = Math.cos((v - 0.5) * Math.PI) ** 0.7 * 0.5; return within(region, 0.5 + Math.cos(a) * k, 0.5 + Math.sin(a) * k); }, (_, v) => ({ bone: who, tint: typeof tint === 'number' ? tint * (0.55 + 0.45 * Math.min(1, v * 2.4)) : tint }));
 }
 
 const PLATE: readonly P2[] = [[0, 0], [0.13, 0], [0.2, 0.035], [0.235, 0.055], [0.23, 0.062], [0.18, 0.035], [0.1, 0.018], [0, 0.018]];
@@ -104,18 +109,18 @@ const POT: readonly P2[] = [[0, 0], [0.2, 0.02], [0.33, 0.13], [0.36, 0.28], [0.
 export function buildProps(): Shape {
   const shape = new Shape(51), table = bone('table'), plates = bone('plates'), top = TABLE.top;
   for (const [x, z] of [[-0.72, -0.62], [0.7, -0.68], [0.0, -1.0]] as const) {
-    shape.lathe([x, top, z], PLATE, 14, { bone: plates }, prop('pottery'), { wild: 0.02 });
+    shape.lathe([x, top, z], PLATE, 16, { bone: plates }, prop('pottery'), { wild: 0.02 });
     loaf(shape, [x + 0.03, top + 0.02, z + 0.02], [0.17, 0.06, 0.12], x * 3, 'crumb', plates);
   }
   loaf(shape, [-0.3, top, -0.34], [0.44, 0.2, 0.25], 0.5, 'crust', plates);
   loaf(shape, [-0.02, top, -0.24], [0.12, 0.045, 0.15], 1.1, 'crumb', plates);
-  shape.lathe([0.52, top, -0.28], BOWL, 12, { bone: plates }, prop('pottery'), { wild: 0.02 });
+  shape.lathe([0.52, top, -0.28], BOWL, 16, { bone: plates }, prop('pottery'), { wild: 0.02 });
   shape.lathe([0.78, top, -0.98], [[0, 0], [0.06, 0], [0.068, 0.15], [0.06, 0.155], [0.05, 0.03], [0, 0.03]], 9, { bone: plates }, prop('pottery'));
   shape.lathe([-0.62, top, -0.98], [[0, 0], [0.06, 0], [0.068, 0.15], [0.06, 0.155], [0.05, 0.03], [0, 0.03]], 9, { bone: plates }, prop('pottery'));
   // La bougie de la table, dans sa coupelle d'étain, des coulures au pied.
   shape.lathe([CANDLE.x, top, CANDLE.z], [[0, 0], [0.12, 0], [0.16, 0.03], [0.155, 0.036], [0.1, 0.015], [0, 0.015]], 12, { bone: table }, prop('iron'));
-  candle(shape, [CANDLE.x, top + 0.012, CANDLE.z], CANDLE.y - top - 0.05, 0.05, table);
-  for (let i = 0; i < 5; i++) { const a = i * 1.3 + 0.4; loaf(shape, [CANDLE.x + Math.cos(a) * 0.055, top + 0.01, CANDLE.z + Math.sin(a) * 0.055], [0.05, 0.05 + (i % 3) * 0.05, 0.05], a, 'wax', table); }
+  candle(shape, [CANDLE.x, top + 0.012, CANDLE.z], CANDLE.y - top - 0.05, 0.037, table, false, 1, 11, true);
+  for (let i = 0; i < 5; i++) { const a = i * 1.3 + 0.4; loaf(shape, [CANDLE.x + Math.cos(a) * 0.045, top + 0.01, CANDLE.z + Math.sin(a) * 0.045], [0.034, 0.05 + (i % 3) * 0.06, 0.034], a, 'wax', table); }
 
   hangCandles(shape, 'racksWest');
 
@@ -124,7 +129,7 @@ export function buildProps(): Shape {
   loaf(shape, [bed.x, bed.top - 0.27, bed.z], [bed.halfX * 2 - 0.04, 0.26, bed.halfZ * 2 - 0.08], 0, 'linen', 0, 0.8);
   loaf(shape, [bed.x + 0.02, bed.top - 0.06, bed.z + bed.halfZ - 0.34], [0.74, 0.2, 0.42], 0.08, 'linen');
   const wool = prop('blanket');
-  shape.patch(14, 14, (u, v) => {
+  shape.patch(14, 12, (u, v) => {
     const across = (u - 0.38) * 1.75, z = bed.z - bed.halfZ + 0.1 + v * 1.55, over = Math.max(0, across - bed.halfX + 0.03), side = Math.max(0, -across - bed.halfX + 0.06);
     const fold = wobble(u * 5, v * 6, 2) * 0.035 + Math.sin(v * 21 + u * 3) * 0.014 * (1 + over * 4), x = bed.x + Math.max(-bed.halfX + 0.04, Math.min(across, bed.halfX - 0.03)) + (over > 0 ? 0.05 + fold * 1.4 : 0);
     return [x, bed.top + 0.03 + (1 - (across / bed.halfX) ** 2 * 0.3) * 0.05 - over * 0.98 - side * 0.5 + (over > 0 ? 0 : fold) + wobble(u * 3, 1, 1) * 0.03 * v, z + over * wobble(u, v * 7, 4) * 0.12];
@@ -151,7 +156,7 @@ export function buildProps(): Shape {
 function hangCandles(shape: Shape, wanted: string): void {
   for (const { from, to, piece } of RACKS) {
     if (piece !== wanted) continue;
-    const n = 9;
+    const n = piece === 'racksSouth' ? 7 : 9;
     for (let i = 0; i < n; i++) {
       if (shape.random() < 0.08) continue;
       const t = (i + 0.5) / n, h = shape.random(0.4, 0.52), p: P3 = [from[0] + (to[0] - from[0]) * t, from[1] - h - 0.12, from[2] + (to[2] - from[2]) * t];
@@ -164,7 +169,7 @@ function hangCandles(shape: Shape, wanted: string): void {
 export function buildWares(side: 'west' | 'south'): Shape {
   const shape = new Shape(side === 'west' ? 52 : 53);
   const jars = side === 'west' ? [[-4.45, 1.99, -2.4, 1], [-4.44, 1.99, -1.95, 0.8], [-4.45, 1.99, -0.75, 1.1], [-4.45, 2.54, -2.2, 0.85], [-4.45, 2.54, -1.0, 0.95]] as const : [[-1.9, 1.89, 3.38, 1], [-1.4, 1.89, 3.36, 0.8], [1.35, 1.89, 3.38, 1.05], [-0.9, 2.46, 3.38, 0.9], [0.8, 2.46, 3.37, 1]] as const;
-  for (const [x, y, z, k] of jars) shape.lathe([x, y, z], JAR.map(([r, h]): P2 => [r * k, h * k]), 10, { tint: shape.random(0.7, 1.05) }, prop('pottery'), { wild: 0.03 });
+  for (const [x, y, z, k] of jars) shape.lathe([x, y, z], JAR.map(([r, h]): P2 => [r * k, h * k]), 8, { tint: shape.random(0.7, 1.05) }, prop('pottery'), { wild: 0.03 });
   const bundles = side === 'west' ? [[-4.45, 1.99, -1.45, 7], [-4.45, 2.54, -1.6, 6]] as const : [[-0.5, 1.89, 3.36, 8], [0.55, 1.89, 3.36, 6], [-1.7, 2.46, 3.36, 7]] as const;
   for (const [x, y, z, n] of bundles) for (let i = 0; i < n; i++) { const along = (i - n / 2) * 0.085, off = shape.random(-0.07, 0.07); candle(shape, side === 'south' ? [x + along, y, z + off] : [x + off, y, z + along], shape.random(0.2, 0.36), 0.036); }
   if (side === 'south') hangCandles(shape, 'racksSouth');

@@ -35,7 +35,7 @@ void main() {
 }`;
 
 export function createSky(scene: Scene, noise: Texture): { mesh: Mesh; material: ShaderMaterial } {
-  const mesh = CreateSphere('house-sky', { diameter: 2, segments: 12, sideOrientation: Mesh.BACKSIDE }, scene);
+  const mesh = CreateSphere('house-sky', { diameter: 2, segments: 9, sideOrientation: Mesh.BACKSIDE }, scene);
   const material = new ShaderMaterial('house-sky', scene, { vertexSource: VERTEX, fragmentSource: FRAGMENT }, {
     attributes: ['position'], uniforms: ['viewProjection', 'eye', 'time', 'top', 'low', 'aim', 'halo', 'lit', 'dark', 'disc', 'cloud'], samplers: ['noise'],
   });

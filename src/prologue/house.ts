@@ -10,12 +10,11 @@ import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { TargetCamera } from '@babylonjs/core/Cameras/targetCamera';
 import { Scene } from '@babylonjs/core/scene';
-import { createFlames } from '../scene/candles';
 import { captureSurroundings, noiseTexture } from '../scene/environment';
 import { createAir } from './house/air';
 import { buildFar, createFarMaterial } from './house/far';
 import { buildFurniture, buildProps, buildShelves, buildWares } from './house/furniture';
-import { BED, BENCH, CANDLE, CHEST, createMarks, HEARTH, SEAT, TABLE } from './house/layout';
+import { BED, BENCH, CANDLE, CHEST, createMarks, HEARTH, SEAT, TABLE, WINDOW } from './house/layout';
 import { loadMatter, type Matter } from './house/matter';
 import { HOURS, type Hour } from './house/moods';
 import { buildRafters, buildThatch } from './house/roof';
@@ -33,6 +32,10 @@ export const MOODS = ['day', 'evening', 'night', 'dawn'] as const satisfies read
 const STAR_DISTANCE = 200, STAR_CONE = 2.86;
 const SMOKE_MS = 4500, DUST_MS = 14_000, SHADOW_SIZE = 1024;
 const VISIBLE = 0x0fffffff;
+const WARM: P3 = [1, 0.55, 0.22], MOON_TINT: P3 = [0.55, 0.7, 1], MOONLIT: P3 = [1.4, 5.2, -0.4];
+const DUSK_TINT: P3 = [0.3, 0.45, 1], DUSK: P3 = [WINDOW.x, 2.15, -3.1];
+/** Après la bougie, l'œil s'habitue. */
+const FILL_MS = 1600;
 
 /** La maison, plus ce que les essais et les mesures regardent. */
 export interface Homestead extends House {
@@ -68,12 +71,11 @@ export function assemble(scene: Scene, matter: Matter): Homestead {
   const ground = put(buildGround(), 'ground', matter.ground, { skinned: false });
   const yardWood = put(buildYardWood(), 'yard-wood', matter.wood), yardProps = put(buildYardProps(), 'yard-props', matter.props);
   const foliage = put(buildFoliage(), 'foliage', matter.foliage, { skinned: false, wind: true });
-  const { shape: mound } = buildGrave(), grave = put(mound, 'grave', matter.props);
+  const tomb = buildGrave(), grave = [put(tomb.shape, 'grave', matter.props), put(tomb.mound, 'grave-mound', matter.ground, { skinned: false })];
   const farMaterial = createFarMaterial(scene), far = put(buildFar(), 'far', farMaterial, { skinned: false });
   far.alwaysSelectAsActiveMesh = true;
   const sky = createSky(scene, noise), air = createAir(scene, noise);
-  const flames = createFlames(scene, 4, 0.34);
-  meshes.push(sky.mesh, air.mesh, flames.mesh);
+  meshes.push(sky.mesh, air.mesh);
   for (const mesh of [far, floor, ground]) mesh.receiveShadows = mesh !== far;
 
   // --- Quatre lumières, toujours les mêmes : changer d'heure ne prépare aucun nouveau programme ---
@@ -81,13 +83,12 @@ export function assemble(scene: Scene, matter: Matter): Homestead {
   ambient.specular = Color3.Black();
   const star = new SpotLight('house-star', new Vector3(0, 50, 0), new Vector3(0, -1, 0.01), STAR_CONE, 1, scene);
   const candle = new PointLight('house-candle', new Vector3(CANDLE.x, CANDLE.y + 0.14, CANDLE.z), scene);
-  candle.diffuse = new Color3(1, 0.55, 0.22);
-  const hearth = new PointLight('house-hearth', new Vector3(HEARTH.x - 0.05, 0.62, HEARTH.z), scene);
+  const hearth = new PointLight('house-hearth', new Vector3(HEARTH.x - 0.3, 0.7, HEARTH.z), scene);
   hearth.diffuse = new Color3(1, 0.36, 0.1);
   for (const lamp of [candle, hearth]) lamp.range = 18;
   const shadows = new ShadowGenerator(SHADOW_SIZE, star);
   shadows.usePercentageCloserFiltering = true;
-  const casters = [...SIDES.flatMap(side => sides[side]), ...sides.roof, furniture, props, yardWood, yardProps, foliage, grave];
+  const casters = [...SIDES.flatMap(side => sides[side]), ...sides.roof, furniture, props, yardWood, yardProps, foliage, ...grave];
   for (const mesh of casters) shadows.addShadowCaster(mesh, false);
 
   scene.fogMode = Scene.FOGMODE_EXP2;
@@ -95,8 +96,8 @@ export function assemble(scene: Scene, matter: Matter): Homestead {
   const surroundings = new Map<Mood, BaseTexture>();
   const eye = new Vector3(), right = new Vector3(), up = new Vector3(), toStar = new Vector3(), glow = new Vector3();
   const color = (into: Color3, [r, g, b]: P3) => into.set(r, g, b);
-  const uniform = { sunlit: new Vector3(), fogged: new Vector3(), wick: new Vector3(CANDLE.x, CANDLE.y + 0.05, CANDLE.z) };
-  let mood: Mood = 'day', hour: Hour = HOURS.day, flame = 0, smoke = 0, dust = 0, buried = false;
+  const uniform = { sunlit: new Vector3(), fogged: new Vector3(), wick: new Vector3(CANDLE.x, CANDLE.y - 0.02, CANDLE.z) };
+  let mood: Mood = 'day', hour: Hour = HOURS.day, flame = 0, smoke = 0, dust = 0, fill = 1;
 
   /** Le jour qui entre par le toit ouvert. */
   const open = () => smooth(0.3, 0.75, wreckage.progress);
@@ -108,9 +109,9 @@ export function assemble(scene: Scene, matter: Matter): Homestead {
   };
   const settle = () => {
     // La nuit, la pièce est noire tant que le toit tient.
-    const light = mood === 'evening' ? 0.3 + 0.7 * flame : mood === 'night' ? Math.max(0.3 + 0.7 * open(), 0.75 * flame) : 1;
+    const light = mood === 'evening' ? 0.5 + 0.5 * flame : mood === 'night' ? Math.max(0.45 + 0.55 * open(), 0.75 * flame) : 1;
     scene.environmentIntensity = hour.surroundings.force * light;
-    ambient.intensity = hour.ambient.force * (mood === 'night' ? 0.45 + 0.55 * open() : 1);
+    ambient.intensity = hour.ambient.force * (mood === 'night' ? 0.6 + 0.4 * open() : 1);
   };
   const setMood = (next: Mood) => {
     mood = next;
@@ -121,10 +122,12 @@ export function assemble(scene: Scene, matter: Matter): Homestead {
     wreckage.swing(ruined ? 0.35 : 0);
     furniture.setEnabled(indoors);
     props.setEnabled(indoors);
-    buried = false;
-    grave.setEnabled(false);
+    // Le soir, le séchoir de la cour ne se voit pas depuis la pièce.
+    yardProps.setEnabled(next !== 'evening');
+    for (const mesh of grave) mesh.setEnabled(false);
     for (const side of [...SIDES, 'roof'] as const) for (const mesh of sides[side]) mesh.layerMask = VISIBLE;
     flame = smoke = 0;
+    fill = 1;
     dust = ruined ? 0.12 : 0;
 
     const { aim, color: tone, force, target, reach, darkness } = hour.star;
@@ -165,7 +168,7 @@ export function assemble(scene: Scene, matter: Matter): Homestead {
     sky.material.setVector3('aim', where);
     sky.material.setArray4('disc', [...s.disc]);
     sky.material.setArray4('cloud', [...s.cloud]);
-    farMaterial.setVector3('sunDir', where);
+    farMaterial.setVector3('sunDir', f.aim ? new Vector3(...f.aim).normalize() : where);
     for (const name of ['sun', 'sky', 'bounce', 'haze', 'hazeSun'] as const) v3(farMaterial, name, f[name]);
     farMaterial.setArray4('veil', [...f.veil]);
     farMaterial.setArray2('glow', [...f.glow]);
@@ -187,8 +190,19 @@ export function assemble(scene: Scene, matter: Matter): Homestead {
     }
     const waver = 0.9 + 0.06 * Math.sin(t * 7.3) + 0.03 * Math.sin(t * 17.1 + 1) + 0.03 * Math.sin(t * 2.1 + 2), coals = 0.88 + 0.08 * Math.sin(t * 3.1) + 0.05 * Math.sin(t * 8.7);
     const burning = flame * waver;
-    candle.intensity = 13 * burning;
-    candle.position.x = CANDLE.x + Math.sin(t * 5.1) * 0.012 * flame;
+    fill = flame < 0.02 ? Math.min(1, fill + dtMs / FILL_MS) : 0;
+    if (fill > 0) {
+      // La bougie éteinte, sa lumière sert d'appoint : la lune renvoyée par les murs à la chaux, sans quoi
+      // le masque du Veilleur resterait noir ; ou, le soir, le bleu du dehors tant que les volets sont ouverts.
+      const night = mood === 'night', [x, y, z] = night ? MOONLIT : DUSK;
+      candle.position.set(x, y, z);
+      color(candle.diffuse, night ? MOON_TINT : DUSK_TINT);
+      candle.intensity = fill * (night ? 26 * open() : mood === 'evening' ? 7 * (1 - wreckage.closed) : 0);
+    } else {
+      candle.position.set(CANDLE.x + Math.sin(t * 5.1) * 0.012 * flame, CANDLE.y + 0.24, CANDLE.z);
+      color(candle.diffuse, WARM);
+      candle.intensity = 15 * burning;
+    }
     hearth.intensity = hour.hearth * coals * (mood === 'night' ? 1 - 0.8 * open() : 1);
     if (hour.star.reach === 0) star.intensity = hour.star.force * burning;
     settle();
@@ -214,14 +228,10 @@ export function assemble(scene: Scene, matter: Matter): Homestead {
     m.setArray4('amount', airAmount);
     m.setArray4('more', airMore);
 
-    flames.set(0, CANDLE.x, CANDLE.y, CANDLE.z, flame * 0.85);
-    const lick = hour.hearth > 3 ? 1 : 0;
-    flames.set(1, HEARTH.x + 0.3, 0.27, HEARTH.z + 0.05, lick * (0.7 + 0.3 * coals));
-    flames.set(2, HEARTH.x + 0.42, 0.25, HEARTH.z - 0.2, lick * (0.4 + 0.4 * waver));
-    flames.set(3, HEARTH.x + 0.4, 0.25, HEARTH.z + 0.26, lick * 0.45 * waver);
-    flames.update(nowMs);
+    airFires[0] = flame; airFires[1] = hour.hearth > 3 ? 1 : 0;
+    m.setArray2('fires', airFires);
   };
-  const airAmount = [0, 0, 0, 0], airMore = [0, 0, 0, 0];
+  const airAmount = [0, 0, 0, 0], airMore = [0, 0, 0, 0], airFires = [0, 0];
 
   setMood('day');
   return {
@@ -237,8 +247,7 @@ export function assemble(scene: Scene, matter: Matter): Homestead {
       settle();
     },
     setGrave(on) {
-      buried = on;
-      grave.setEnabled(buried);
+      for (const mesh of grave) mesh.setEnabled(on);
     },
     setCut(hidden) {
       // Un pan caché garde son ombre : sinon le soleil entrerait par là où la caméra regarde.
@@ -253,7 +262,7 @@ export function assemble(scene: Scene, matter: Matter): Homestead {
 
 /** Photographie le lieu à chaque heure : les matières en tirent leurs reflets et leur lumière diffuse. */
 async function photograph(scene: Scene, house: Homestead): Promise<void> {
-  const seen = house.meshes.filter(m => !/air|flames|grave/.test(m.name));
+  const seen = house.meshes.filter(m => !/air|grave/.test(m.name));
   for (const mood of MOODS) {
     house.setMood(mood);
     if (mood === 'evening') house.setCandle(1);
