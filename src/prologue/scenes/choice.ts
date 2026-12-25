@@ -52,7 +52,7 @@ export async function choice(stage: Stage): Promise<void> {
     giant.reach(armOf.sister, over.sister, amount);
   });
   // Du haut du géant : lui de dos, elles deux au fond, et les deux mains au-dessus.
-  const all = { eye: his.position.subtract(way.scale(1.75)).addInPlaceFromFloats(0, 3.05, 0), at: middle.add(new Vector3(0, 1.35, 0)), fov: 1.0 };
+  const all = { eye: his.position.subtract(way.scale(0.72)).addInPlaceFromFloats(0, 3.35, 0), at: middle.add(new Vector3(0, 1.3, 0)), fov: 1.12 };
   // D'abord d'en bas : le géant au-dessus d'elles.
   lens.cut({ eye: middle.add(way.scale(1.8)).addInPlaceFromFloats(0, 0.75, 0), at: near.add(new Vector3(0, 4.3, 0)), fov: 1.05 }, 0.08);
   ui.curtain(0, 300);
@@ -80,7 +80,7 @@ export async function choice(stage: Stage): Promise<void> {
   lens.cut(portrait(brother, { yaw: 0.25, far: 1.4, fov: 0.5 }), 0.03);
   await stage.say(again);
   lens.cut(all);
-  lens.glide({ eye: all.eye.add(way.scale(0.45)), at: all.at, fov: 0.98 }, 9000);
+  lens.glide({ eye: all.eye.add(way.scale(0.3)), at: all.at, fov: 0.98 }, 9000);
   const order: readonly NightChoice[] = motherLeft ? ['mother', 'sister'] : ['sister', 'mother'];
   const eyes = { mother: spot(mother.eyes), sister: spot(sister.eyes) };
   const night = await stage.ask(order.map(id => ({ id, label: NIGHT.choices[id] })), 'sides', 'Qui sauves-tu ?', leaning => {
@@ -88,7 +88,7 @@ export async function choice(stage: Stage): Promise<void> {
     if (!toward) return;
     // Il se tourne vers elle, et la main au-dessus de l'autre descend.
     brother.look(eyes[toward]);
-    lens.glide({ eye: all.eye.add(way.scale(0.45)), at: Vector3.Lerp(all.at, eyes[toward], 0.34), fov: 0.92 }, 900);
+    lens.glide({ eye: all.eye.add(way.scale(0.3)), at: Vector3.Lerp(all.at, eyes[toward], 0.34), fov: 0.92 }, 900);
     sound.play('move', { volume: 0.6, rate: 0.7 });
   });
   answers.night = night;
@@ -207,8 +207,8 @@ async function saveSister(stage: Stage, arms: Arms, over: Points): Promise<void>
   stage.reach('sister', 'left', spot(brother.chest), 360);
   stage.reach('sister', 'right', spot(brother.chest).addInPlaceFromFloats(0, -0.3, 0), 360);
   const side = new Vector3(-to.z, 0, to.x);
-  const clear = Vector3.Dot(theirs.position.subtract(hers.position), side) > 0 ? -1 : 1;
-  // Leur mère est hors du cadre, et elle y reste.
+  // On se met de son côté à elle : leur mère est dans notre dos, hors du cadre, et elle y reste.
+  const clear = Vector3.Dot(theirs.position.subtract(hers.position), side) > 0 ? 1 : -1;
   lens.cut({ eye: eyes.add(side.scale(1.75 * clear)).addInPlace(to.scale(0.25)).addInPlaceFromFloats(0, 0.28, 0), at: eyes.add(to.scale(0.22)).addInPlaceFromFloats(0, 0.16, 0), fov: 0.62 }, 0.05);
   await stage.wait(1500);
   const from = over.mother.clone();
@@ -251,7 +251,7 @@ async function saveSister(stage: Stage, arms: Arms, over: Points): Promise<void>
     stage.reach('sister', 'left', hands, 0);
   };
   await stage.over(420, () => meet(0));
-  lens.cut(portrait(sister, { yaw: 0.35 * clear, far: 1.75, fov: 0.6, up: -0.1 }), 0.03);
+  lens.cut(shoulder(brother, sister, { side: 0.5 * clear, back: 0.62, up: 0.08, fov: 0.7 }), 0.03);
   let waiting = true;
   void flow.until(() => {
     if (waiting) meet(0);
@@ -290,7 +290,7 @@ async function saveSister(stage: Stage, arms: Arms, over: Points): Promise<void>
 /** Contre lui, à hauteur de poitrine : là où il l'emporte. */
 function lifted(stage: Stage): Vector3 {
   const { root } = stage.giant;
-  const at = ahead({ position: root.position, facing: root.rotation.y }, 1.25, 0.3);
-  at.y = 2.5;
+  const at = ahead({ position: root.position, facing: root.rotation.y }, 1.95, 0.25);
+  at.y = 2.35;
   return at;
 }

@@ -5,6 +5,7 @@ import { WAVE_TRAVEL_MS } from '../../scene/clipSync';
 import { SLAM } from '../../scene/director';
 import type { Assault, Corner, Fighter } from '../duel';
 import { portrait, spot } from '../shots';
+import { layDown } from './evening';
 import { ahead, type Stage } from '../stage';
 
 const CLASH = ['parry'] as const;
@@ -33,21 +34,19 @@ export async function night(stage: Stage): Promise<void> {
   stage.set({ mood: 'evening', shutters: 1, candle: 0.75, people: ['brother', 'sister', 'mother'] });
   // Il s'est endormi à table, en veillant.
   stage.place('brother', 'tableBrother', 'Sit_Chair_Idle', { seated: true });
-  stage.place('sister', 'bed', 'Lie_Idle');
-  stage.place('mother', 'nightMother', 'Idle');
+  layDown(stage);
   mother.setEnabled(false);
-  sister.sleep(true);
   brother.sleep(true);
   const table = Vector3.Center(stage.mark('tableBrother').position, stage.mark('tableSister').position);
   const face = spot(brother.eyes);
-  brother.look(new Vector3(table.x, face.y - 1, table.z));
+  doze(stage);
   const flame = new Vector3(table.x, 1.35, table.z);
 
   sound.loop('p-hearth', 0.16, 900);
   sound.loop('p-crickets', 0.5, 900);
   ui.setCinema(true);
   const side = new Vector3(face.z - flame.z, 0, flame.x - face.x).normalize();
-  lens.cut({ eye: flame.add(side.scale(1.5)).addInPlace(flame.subtract(face).scale(0.35)).addInPlaceFromFloats(0, 0.28, 0), at: Vector3.Lerp(flame, face, 0.42), fov: 0.66 }, 0.06);
+  lens.cut({ eye: flame.add(side.scale(1.3)).addInPlace(flame.subtract(face).scale(0.2)).addInPlaceFromFloats(0, 0.34, 0), at: Vector3.Lerp(flame, face, 0.5).addInPlaceFromFloats(0, -0.05, 0), fov: 0.62 }, 0.06);
   ui.curtain(0, 1300);
   await stage.wait(3000);
   sound.play('snuff', { volume: 0.8 });
@@ -68,15 +67,19 @@ export async function night(stage: Stage): Promise<void> {
   stage.place('sister', 'nightSister', 'Idle');
   stage.place('mother', 'nightMother', 'Idle');
   brother.sleep(true);
+  doze(stage);
   sister.sleep(false);
   for (const one of [sister, mother]) one.feel('fear', 0);
-  lens.cut(portrait(brother, { yaw: 0.5, far: 1.45, fov: 0.52 }), 0.05);
+  brother.update(0, 0);
+  lens.cut({ eye: face.add(side.scale(1.35)).addInPlace(flame.subtract(face).scale(0.45)).addInPlaceFromFloats(0, 0.05, 0), at: face.add(new Vector3(0, -0.2, 0)), fov: 0.62 }, 0.05);
   ui.curtain(0, 260);
   await stage.wait(500);
   sound.play('p-step', { volume: 0.62 });
   lens.shake(0.32);
   dust(stage, 3);
   brother.sleep(false);
+  stage.slump('brother', 0, 380);
+  for (const hand of ['left', 'right'] as const) stage.reach('brother', hand, null, 420);
   brother.feel('fear', 260);
   await stage.wait(420);
   brother.look(spot(brother.eyes).add(new Vector3(0, 4, 0)).addInPlace(ahead({ position: Vector3.Zero(), facing: brother.root.rotation.y }, 2.4)));
@@ -130,7 +133,7 @@ async function fight(stage: Stage): Promise<void> {
   const right = new Vector3(-way.z, 0, way.x);
   /** Bas, derrière lui : la silhouette entière du Veilleur, et assez de lui pour lire ses gestes. */
   const wide = { eye: home.position.subtract(way.scale(4.1)).addInPlace(right.scale(1.5)).addInPlaceFromFloats(0, 2.1, 0), at: home.position.add(way.scale(3.4)).addInPlaceFromFloats(0, 2.75, 0), fov: 0.95 };
-  const close = { eye: post.position.subtract(way.scale(6.2)).addInPlace(right.scale(-3.1)).addInPlaceFromFloats(0, 1.25, 0), at: post.position.subtract(way.scale(1.8)).addInPlaceFromFloats(0, 2.7, 0), fov: 0.98 };
+  const close = { eye: home.position.add(way.scale(0.7)).addInPlace(right.scale(3.3)).addInPlaceFromFloats(0, 1.35, 0), at: post.position.subtract(way.scale(2.7)).addInPlaceFromFloats(0, 2.15, 0), fov: 1.0 };
 
   brother.give('sword');
   brother.play('Garde', { loop: true, fadeMs: 260 });
@@ -205,7 +208,8 @@ async function fight(stage: Stage): Promise<void> {
   tempo.slowMo(0.16, 850);
   lens.shake(0.8);
   lens.punch(1);
-  lens.cut({ eye: guard.add(way.scale(1.6)).addInPlace(right.scale(1.25)).addInPlaceFromFloats(0, -0.15, 0), at: guard.add(new Vector3(0, -0.12, 0)), fov: 0.72 });
+  // De côté : son visage, la lame qui part en deux, et le bras du géant qui descend.
+  lens.cut({ eye: guard.add(way.scale(0.35)).addInPlace(right.scale(2.5)).addInPlaceFromFloats(0, -0.2, 0), at: guard.add(new Vector3(0, -0.05, 0)), fov: 0.8 });
   await stage.wait(420);
   duel.stop();
   its.fighter.play('Idle_Combat', { loop: true, fadeMs: 700 });
@@ -223,6 +227,17 @@ async function fight(stage: Stage): Promise<void> {
   brother.look(spot(brother.rightHand).add(new Vector3(0, 0.3, 0)));
   lens.cut(portrait(brother, { yaw: 0.45, far: 1.7, fov: 0.56, low: 0.1 }), 0.05);
   await stage.wait(2100);
+}
+
+/** Il s'est endormi sur la table, en veillant. */
+function doze(stage: Stage): void {
+  const seat = stage.mark('tableBrother');
+  stage.slump('brother', 0.9, 0);
+  for (const [side, left] of [['left', -0.12], ['right', 0.16]] as const) {
+    const hand = ahead(seat, 0.74, left);
+    hand.y = 1.18;
+    stage.reach('brother', side, hand, 0);
+  }
 }
 
 /** Il court, porte deux entailles, et recule d'un bond. */

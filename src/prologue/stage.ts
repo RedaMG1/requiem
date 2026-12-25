@@ -2,6 +2,7 @@ import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Clock } from '../input/clock';
 import { mix, smoothstep, wrap } from '../map/smooth';
+import { twistBone } from '../scene/pose';
 import type { Tempo } from '../scene/tempo';
 import type { Corner, Duel, Fighter } from './duel';
 import type { Flow } from './flow';
@@ -55,6 +56,8 @@ export interface Stage {
   act(text: string): Promise<void>;
   /** Tend le bras de quelqu'un vers un point, ou vers quelqu'un. `null` : le relâche. */
   reach(who: HumanId, side: 'left' | 'right', target: Vector3 | TransformNode | null, ms?: number): void;
+  /** Laisse tomber le buste et la tête en avant, de 0 à 1 : la fatigue, le chagrin, le sommeil. */
+  slump(who: HumanId, amount: number, ms?: number): void;
   corner(who: HumanId, home: Vector3, idle: string): Corner;
   /** Le joueur vient d'appuyer pour avancer ou pour agir. */
   nudge(): void;
@@ -81,6 +84,12 @@ export function createStage(kit: Pick<Stage, 'flow' | 'clock' | 'tempo' | 'ui' |
     reaches.set(`${id}-${side}`, { limb: findLimb(cast[id].root, side === 'left' ? 'l' : 'r'), target: new Vector3(), node: null, amount: 0, from: 0, to: 0, at: 0, ms: 1 });
   }
   const direction = new Vector3();
+  const backs = Object.fromEntries(people.map(id => {
+    const nodes = cast[id].root.getDescendants(false) as TransformNode[];
+    const [spine, chest, head] = ['spine', 'chest', 'head'].map(name => nodes.find(n => n.name === name)!);
+    return [id, { spine: spine!, chest: chest!, head: head!, from: 0, to: 0, at: 0, ms: 1 }];
+  })) as Record<HumanId, { spine: TransformNode; chest: TransformNode; head: TransformNode; from: number; to: number; at: number; ms: number }>;
+  const since = ({ from, to, at, ms }: { from: number; to: number; at: number; ms: number }) => mix(from, to, smoothstep(0, 1, Math.min(1, (flow.now - at) / ms)));
 
   const stage: Stage = {
     ...kit,
@@ -190,6 +199,11 @@ export function createStage(kit: Pick<Stage, 'flow' | 'clock' | 'tempo' | 'ui' |
       reach.ms = Math.max(1, ms);
       if (ms <= 0) reach.amount = reach.to;
     },
+    slump(who, amount, ms = 900) {
+      const back = backs[who];
+      Object.assign(back, { from: since(back), to: amount, at: flow.now, ms: Math.max(1, ms) });
+      if (ms <= 0) back.from = amount;
+    },
     corner(who, home, idle) {
       const human = cast[who];
       const fighter: Fighter = {
@@ -211,9 +225,16 @@ export function createStage(kit: Pick<Stage, 'flow' | 'clock' | 'tempo' | 'ui' |
       for (const id of people) {
         if (!cast[id].root.isEnabled()) continue;
         cast[id].update(dt, nowMs);
+        const back = backs[id];
+        const heavy = since(back);
+        if (heavy > 0) {
+          twistBone(back.spine, 0, heavy * 0.42);
+          twistBone(back.chest, 0, heavy * 0.38);
+          twistBone(back.head, 0, heavy * 0.34);
+        }
         for (const side of ['left', 'right'] as const) {
           const reach = reaches.get(`${id}-${side}`)!;
-          reach.amount = mix(reach.from, reach.to, smoothstep(0, 1, Math.min(1, (flow.now - reach.at) / reach.ms)));
+          reach.amount = since(reach);
           if (reach.amount <= 0) continue;
           if (reach.node) reach.target.copyFrom(reach.node.getAbsolutePosition());
           reachFor(reach.limb, reach.target, reach.amount);
@@ -230,7 +251,7 @@ export function createStage(kit: Pick<Stage, 'flow' | 'clock' | 'tempo' | 'ui' |
       presses = 0;
       nudged = false;
       stage.pace = 1;
-      for (const reach of reaches.values()) reach.amount = reach.from = reach.to = 0;
+      for (const reach of [...reaches.values(), ...Object.values(backs)]) reach.from = reach.to = 0;
       for (const id of people) {
         const human = cast[id];
         human.talk(false);

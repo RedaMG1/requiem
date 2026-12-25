@@ -54,7 +54,7 @@ export async function createGiant(scene: Scene): Promise<Giant> {
   const tip = new Vector3();
   const eyes = new TransformNode('mask', scene);
   eyes.parent = actor.head;
-  eyes.position.set(0, 0.36, 0.24);
+  eyes.position.set(0, 0.55, 0.24);
   const nodes = actor.root.getDescendants(false) as TransformNode[];
   const leftHand = nodes.find(n => n.name === 'hand.l')!;
   return {

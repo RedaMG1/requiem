@@ -11,6 +11,8 @@
 
 .story .curtain { position: absolute; inset: 0; background: #050507; opacity: 1; }
 
+/* Sous les mots, l'image s'assombrit un peu : ils se lisent sur une chemise claire comme dans la nuit. */
+.story .subtitle::before { content: ''; position: absolute; z-index: -1; inset: -34px -14% -60px; background: radial-gradient(closest-side, rgb(5 5 7 / .62), rgb(5 5 7 / .34) 55%, transparent); }
 .story .subtitle { position: absolute; left: 50%; bottom: calc(11vh + env(safe-area-inset-bottom)); width: min(90vw, 44rem); transform: translateX(-50%); text-align: center; text-shadow: 0 1px 3px #000, 0 0 16px rgb(0 0 0 / .85); opacity: 0; transition: opacity .22s; }
 .story .subtitle.on { opacity: 1; }
 .story .subtitle b { display: block; margin-bottom: 3px; font-size: .92rem; font-weight: 500; color: #e3bd7c; }
