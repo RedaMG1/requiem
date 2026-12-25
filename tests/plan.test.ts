@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'vitest';
-import { room, slide, TREE, type Body } from '../src/map/plan';
+import { TREE } from '../src/map/plan';
+import { room, slide } from '../src/world/field';
+import type { Body } from '../src/world/ground';
 
 const RADIUS = 0.62;
 /** Marche tout droit vers un point pendant `seconds`, et rend le corps. */

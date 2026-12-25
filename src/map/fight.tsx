@@ -33,7 +33,7 @@ export interface Fight {
 }
 
 /** Prépare le combat pendant le chargement de la carte, sur le même moteur, pour qu'il n'y ait plus rien à attendre ensuite. */
-export async function createFight(canvas: HTMLCanvasElement, engine: Engine, place: HTMLElement, stagesFor: (scene: Scene) => Stage[], onLeave: Host['leave']): Promise<Fight> {
+export async function createFight(canvas: HTMLCanvasElement, engine: Engine, place: HTMLElement, stagesFor: (scene: Scene) => Promise<{ stages: Stage[]; rehearsed: () => void }>, onLeave: Host['leave']): Promise<Fight> {
   const root = createRoot(place);
   const game = await createGame(canvas, {
     engine,
@@ -44,7 +44,7 @@ export async function createFight(canvas: HTMLCanvasElement, engine: Engine, pla
     },
   });
   const { rig } = game;
-  const stages = stagesFor(rig.scene);
+  const { stages, rehearsed } = await stagesFor(rig.scene);
   // Une image de chaque décor, avec son adversaire : les programmes sont prêts avant le premier combat.
   for (const stage of [...stages, null]) {
     rig.setStage(stage);
@@ -54,6 +54,7 @@ export async function createFight(canvas: HTMLCanvasElement, engine: Engine, pla
     await rig.scene.whenReadyAsync();
     rig.render();
   }
+  rehearsed();
   const begin = (encounter: Encounter, stage: Stage | null) => {
     rig.setStage(stage);
     rig.setOpponent(encounter.foe !== WATCHER);
