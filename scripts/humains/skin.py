@@ -10,9 +10,9 @@ from geo import bleed, mix, noise, smoothstep
 from strands import strand
 
 LOOK = {
-    'brother': dict(base=(0.735, 0.565, 0.465), red=(0.70, 0.40, 0.34), brow=(0.095, 0.075, 0.07), brow_full=1.0, lips=(0.60, 0.385, 0.345), iris=(0.20, 0.14, 0.095), stubble=0.55, freckles=0.05, age=0.12, dark_eyes=0.55, pores=1.0, hair=(0.07, 0.06, 0.06)),
-    'sister': dict(base=(0.80, 0.635, 0.535), red=(0.80, 0.45, 0.38), brow=(0.13, 0.095, 0.08), brow_full=0.72, lips=(0.70, 0.42, 0.385), iris=(0.24, 0.155, 0.09), stubble=0.0, freckles=1.0, age=0.0, dark_eyes=0.22, pores=0.45, hair=(0.075, 0.06, 0.055)),
-    'mother': dict(base=(0.735, 0.575, 0.485), red=(0.71, 0.42, 0.365), brow=(0.17, 0.14, 0.13), brow_full=0.6, lips=(0.60, 0.40, 0.365), iris=(0.22, 0.19, 0.15), stubble=0.0, freckles=0.12, age=1.0, dark_eyes=0.7, pores=0.9, hair=(0.16, 0.145, 0.14)),
+    'brother': dict(base=(0.600, 0.452, 0.372), red=(0.585, 0.318, 0.268), brow=(0.095, 0.075, 0.07), brow_full=1.0, lips=(0.490, 0.300, 0.265), iris=(0.20, 0.14, 0.095), stubble=0.55, freckles=0.05, age=0.12, dark_eyes=0.55, pores=1.0, hair=(0.07, 0.06, 0.06)),
+    'sister': dict(base=(0.640, 0.498, 0.418), red=(0.650, 0.348, 0.292), brow=(0.13, 0.095, 0.08), brow_full=0.72, lips=(0.565, 0.325, 0.290), iris=(0.24, 0.155, 0.09), stubble=0.0, freckles=1.0, age=0.0, dark_eyes=0.22, pores=0.45, hair=(0.075, 0.06, 0.055)),
+    'mother': dict(base=(0.600, 0.462, 0.388), red=(0.590, 0.335, 0.288), brow=(0.17, 0.14, 0.13), brow_full=0.6, lips=(0.485, 0.310, 0.280), iris=(0.22, 0.19, 0.15), stubble=0.0, freckles=0.12, age=1.0, dark_eyes=0.7, pores=0.9, hair=(0.16, 0.145, 0.14)),
 }
 
 
@@ -98,9 +98,9 @@ def paint_face(body, q, n, raw, inside, mpfb, hairline, rng):
             smoothstep(m.chin[1] + 1.2 * k, m.chin[1] - 0.4 * k, y) * smoothstep(m.chin[1] - 5.0 * k, m.chin[1] - 1.5 * k, y) * smoothstep(0.5, 2.5, z + 4) * 0.7])
         beard = np.clip(beard, 0, 1) * (1 - lips) * (0.75 + 0.5 * noise(q * 0.9, 77, 2))
         color = mix(color, base * (0.60, 0.63, 0.68), np.clip(beard, 0, 1) * 0.42 * look['stubble'] / 0.55)
-        dots = noise(q * 13.0, 51, 1)
-        hair = smoothstep(0.38, 0.75, dots) * np.clip(beard * 1.3 - 0.15, 0, 1)
-        color = mix(color, np.array([0.13, 0.11, 0.105]), hair * 0.62 * look['stubble'] / 0.55)
+        dots = noise(q * 17.0, 51, 1)
+        hair = smoothstep(0.42, 0.85, dots) * np.clip(beard * 1.3 - 0.15, 0, 1)
+        color = mix(color, np.array([0.13, 0.11, 0.105]), hair * 0.42 * look['stubble'] / 0.55)
         height += hair * 0.006
     # Lèvres : bord doux, plis verticaux, un peu plus lisses.
     ys = (y - m.mouth[1]) / k
@@ -118,7 +118,8 @@ def paint_face(body, q, n, raw, inside, mpfb, hairline, rng):
     color = mix(color, color * (0.95, 0.80, 0.78), ears * 0.4)
     # Cuir chevelu : déjà sombre sous les cheveux, avec un bord de petits poils.
     under_hair = hairline(q)
-    edge = smoothstep(-0.55, 0.55, under_hair + noise(q * 2.6, 91, 3) * 0.55)
+    thread = noise(np.stack([x * 5.0, y * 0.9, z * 1.4], -1), 91, 2)
+    edge = smoothstep(-0.7, 0.9, under_hair + thread * 0.9)
     color = mix(color, np.array(look['hair']) * 1.25, np.clip(edge, 0, 1) * 0.93)
     rough = mix(rough, 0.8, edge)
     # Le cou reçoit moins de sang et plus d'ombre.
