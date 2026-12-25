@@ -14,7 +14,7 @@ import { captureSurroundings, noiseTexture } from '../scene/environment';
 import { createAir } from './house/air';
 import { buildFar, createFarMaterial } from './house/far';
 import { buildFurniture, buildProps, buildShelves, buildWares } from './house/furniture';
-import { BED, BENCH, CANDLE, CHEST, createMarks, HEARTH, SEAT, TABLE, WINDOW } from './house/layout';
+import { BED, BENCH, CANDLE, CHEST, createMarks, HEARTH, SEAT, SPILL, TABLE, WINDOW } from './house/layout';
 import { loadMatter, type Matter } from './house/matter';
 import { HOURS, type Hour } from './house/moods';
 import { buildRafters, buildThatch } from './house/roof';
@@ -33,7 +33,9 @@ const STAR_DISTANCE = 200, STAR_CONE = 2.86;
 const SMOKE_MS = 4500, DUST_MS = 14_000, SHADOW_SIZE = 1024;
 const VISIBLE = 0x0fffffff;
 const WARM: P3 = [1, 0.55, 0.22], MOON_TINT: P3 = [0.55, 0.7, 1], MOONLIT: P3 = [1.4, 5.2, -0.4];
-const DUSK_TINT: P3 = [0.3, 0.45, 1], DUSK: P3 = [WINDOW.x, 2.15, -3.1];
+const DUSK_TINT: P3 = [0.3, 0.47, 1], DUSK: P3 = [WINDOW.x + 0.1, 2.2, -2.9];
+/** Le feu renversé, un peu devant ses flammes : il éclaire par en dessous et de côté. */
+const EMBERS: P3 = [SPILL.x - 0.42, 0.85, SPILL.z - 0.3], BLAZE = 24;
 /** Après la bougie, l'œil s'habitue. */
 const FILL_MS = 1600;
 
@@ -109,7 +111,7 @@ export function assemble(scene: Scene, matter: Matter): Homestead {
   };
   const settle = () => {
     // La nuit, la pièce est noire tant que le toit tient.
-    const light = mood === 'evening' ? 0.5 + 0.5 * flame : mood === 'night' ? Math.max(0.45 + 0.55 * open(), 0.75 * flame) : 1;
+    const light = mood === 'evening' ? 0.92 + 0.08 * flame : mood === 'night' ? Math.max(0.45 + 0.55 * open(), 0.75 * flame) : 1;
     scene.environmentIntensity = hour.surroundings.force * light;
     ambient.intensity = hour.ambient.force * (mood === 'night' ? 0.6 + 0.4 * open() : 1);
   };
@@ -197,13 +199,16 @@ export function assemble(scene: Scene, matter: Matter): Homestead {
       const night = mood === 'night', [x, y, z] = night ? MOONLIT : DUSK;
       candle.position.set(x, y, z);
       color(candle.diffuse, night ? MOON_TINT : DUSK_TINT);
-      candle.intensity = fill * (night ? 26 * open() : mood === 'evening' ? 7 * (1 - wreckage.closed) : 0);
+      candle.intensity = fill * (night ? 8 * open() : mood === 'evening' ? 17 * (1 - wreckage.closed) : 0);
     } else {
       candle.position.set(CANDLE.x + Math.sin(t * 5.1) * 0.012 * flame, CANDLE.y + 0.24, CANDLE.z);
       color(candle.diffuse, WARM);
       candle.intensity = 15 * burning;
     }
-    hearth.intensity = hour.hearth * coals * (mood === 'night' ? 1 - 0.8 * open() : 1);
+    // Le toit parti, l'âtre s'est renversé : la chaleur monte du sol pendant que la lune découpe les silhouettes.
+    const spilled = mood === 'night' ? smooth(0.48, 0.8, wreckage.progress) : 0;
+    hearth.position.set(HEARTH.x - 0.3 + (EMBERS[0] - HEARTH.x + 0.3) * spilled, 0.7 + (EMBERS[1] - 0.7) * spilled, HEARTH.z + (EMBERS[2] - HEARTH.z) * spilled);
+    hearth.intensity = (hour.hearth + (BLAZE - hour.hearth) * spilled) * (coals - 0.1 * spilled * Math.sin(t * 6.3) * Math.sin(t * 2.7));
     if (hour.star.reach === 0) star.intensity = hour.star.force * burning;
     settle();
     smoke = Math.max(0, smoke - dtMs);
@@ -224,14 +229,14 @@ export function assemble(scene: Scene, matter: Matter): Homestead {
     glow.set(0.9, 0.42, 0.14).scaleInPlace(burning * 0.5);
     m.setVector3('candleGlow', glow);
     airAmount[0] = amount[0]; airAmount[1] = amount[1]; airAmount[2] = dust; airAmount[3] = amount[3];
-    airMore[0] = smoke / SMOKE_MS; airMore[1] = wreckage.progress > 0.1 ? 1 : 0; airMore[2] = more[2] * coals; airMore[3] = more[3];
+    airMore[0] = smoke / SMOKE_MS; airMore[1] = wreckage.progress > 0.1 ? 1 : 0; airMore[2] = more[2] * coals * (1 - 0.7 * spilled); airMore[3] = more[3];
     m.setArray4('amount', airAmount);
     m.setArray4('more', airMore);
 
-    airFires[0] = flame; airFires[1] = hour.hearth > 3 ? 1 : 0;
-    m.setArray2('fires', airFires);
+    airFires[0] = flame; airFires[1] = hour.hearth > 10 ? 1 : 0; airFires[2] = spilled;
+    m.setArray3('fires', airFires);
   };
-  const airAmount = [0, 0, 0, 0], airMore = [0, 0, 0, 0], airFires = [0, 0];
+  const airAmount = [0, 0, 0, 0], airMore = [0, 0, 0, 0], airFires = [0, 0, 0];
 
   setMood('day');
   return {

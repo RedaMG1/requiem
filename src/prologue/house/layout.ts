@@ -31,6 +31,8 @@ export const SEAT = 0.65;
 /** Bougie de la table : pied de la flamme. */
 export const CANDLE = new Vector3(0.16, 1.56, -0.62);
 export const HEARTH = { x: 3.82, z: 0.35, half: 1.15 } as const;
+/** La nuit, l'âtre se renverse là : des braises et un feu bas, au pied du mur est. */
+export const SPILL = { x: 3.62, z: 1.72, radius: 0.42 } as const;
 /** Lit d'enfant : centre, demi-tailles, hauteur du matelas. La tête est au sud. */
 export const BED = { x: -4.05, z: 2.15, halfX: 0.58, halfZ: 1.12, top: 0.72 } as const;
 export const CHEST = { x: 0.55, z: 3.2, halfX: 0.78, halfZ: 0.36, top: 0.86 } as const;
@@ -95,6 +97,7 @@ export const FOOTPRINTS: readonly Footprint[] = [
   { name: 'établi', x: BENCH.x, z: BENCH.z, halfX: BENCH.halfX, halfZ: BENCH.halfZ, when: 'always' },
   { name: 'table', x: TABLE.x, z: TABLE.z, halfX: TABLE.halfX, halfZ: TABLE.halfZ, when: 'before' },
   { name: 'table renversée', x: WRECK.x, z: WRECK.z, halfX: 0.75, halfZ: 1.1, when: 'after' },
+  { name: 'feu renversé', x: SPILL.x, z: SPILL.z, halfX: SPILL.radius, halfZ: SPILL.radius, when: 'after' },
   { name: 'pommier', x: TREE.x, z: TREE.z, halfX: 0.5, halfZ: 0.5, when: 'always' },
   { name: 'billot', x: BLOCK.x, z: BLOCK.z, halfX: 0.55, halfZ: 0.55, when: 'always' },
   { name: 'séchoir', x: DRYING.x, z: DRYING.z, halfX: 1.6, halfZ: 0.6, when: 'always' },

@@ -82,13 +82,17 @@ function rockStep(shape: Shape): void {
 }
 
 /** Les fermes, au-dessus des têtes, et les râteliers à bougies pendus entre elles. */
-export function buildTies(shape: Shape): void {
+export function buildTies(shape: Shape, side?: 'south'): void {
   const y = EAVE + 0.06, end = ROOM.z + 0.25, look = { rough: 0.03, tint: 0.85 };
   const [west, middle, east] = TIES;
+  // Ces deux-là portent sur le mur sud une fois la nuit passée : elles se cachent avec lui.
+  if (side === 'south') {
+    shape.beam([east, y, -end], [east, y, end], 0.26, 0.3, { ...look, parts: 5, bone: bone('tieEast') });
+    shape.beam([middle, y, 0.7], [middle, y, end], 0.26, 0.3, { ...look, parts: 3, bone: bone('tieMiddleSouth') });
+    return;
+  }
   shape.beam([west, y, -end], [west, y, end], 0.26, 0.3, { ...look, parts: 5, bone: bone('tieWest') });
-  shape.beam([east, y, -end], [east, y, end], 0.26, 0.3, { ...look, parts: 5, bone: bone('tieEast') });
   shape.beam([middle, y, -end], [middle, y, 0.7], 0.26, 0.3, { ...look, parts: 3, bone: bone('tieMiddleNorth') });
-  shape.beam([middle, y, 0.7], [middle, y, end], 0.26, 0.3, { ...look, parts: 3, bone: bone('tieMiddleSouth') });
   for (const [x, piece] of [[west, 'roofNHigh1'], [middle, 'roofNHigh2'], [east, 'roofNHigh3']] as const) {
     shape.beam([x, y + 0.1, 0], [x, RIDGE - 0.2, 0], 0.2, 0.2, { ...look, bone: bone(piece) });
     for (const s of [-1, 1]) shape.beam([x, y + 0.9, 0], [x, roofAt(1.7) - 0.25, s * 1.7], 0.14, 0.14, { ...look, parts: 1, bone: bone(piece) });

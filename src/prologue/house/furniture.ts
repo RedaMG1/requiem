@@ -1,5 +1,5 @@
 import { prop, type Prop } from './atlas';
-import { BED, BENCH, CANDLE, CHEST, createMarks, HEARTH, SEAT, TABLE } from './layout';
+import { BED, BENCH, CANDLE, CHEST, createMarks, HEARTH, SEAT, SPILL, TABLE } from './layout';
 import { bone } from './pieces';
 import { type P2, type P3, Shape, smooth, within, wobble } from './shape';
 import { buildRacks, buildTies, RACKS } from './timber';
@@ -59,6 +59,8 @@ export function buildFurniture(): Shape {
     const x = HEARTH.x + dx, z = HEARTH.z + dz, l = 0.42;
     shape.beam([x - Math.sin(a) * l * 0.6, 0.17 + r, z - Math.cos(a) * l], [x + Math.sin(a) * l * 0.6, 0.2 + r, z + Math.cos(a) * l], r * 2, r * 2, { rough: 0.03, chamfer: 0.55, tint: 0.16 });
   }
+  // Les bûches qui ont roulé hors de l'âtre.
+  for (const [dx, dz, a, r] of [[-0.02, 0.05, 0.9, 0.1], [0.12, -0.12, -0.5, 0.085], [-0.2, 0.2, 2.2, 0.075], [-0.3, -0.42, 0.2, 0.07]] as const) shape.beam([SPILL.x + dx - Math.sin(a) * 0.36, 0.06 + r, SPILL.z + dz - Math.cos(a) * 0.36], [SPILL.x + dx + Math.sin(a) * 0.36, 0.1 + r, SPILL.z + dz + Math.cos(a) * 0.36], r * 2, r * 2, { rough: 0.02, chamfer: 0.4, tint: 0.2, bone: bone('spill') });
   return shape;
 }
 
@@ -74,6 +76,7 @@ export function buildShelves(shape: Shape, side: 'west' | 'south'): void {
     shape.beam([-2.4, y, 3.38], [1.9, y, 3.38], 0.34, 0.07, { rough: 0.012, parts: 4, tint: 0.8 });
     for (const x of [-2.1, -0.2, 1.6]) shape.beam([x, y - 0.3, 3.52], [x, y - 0.04, 3.28], 0.06, 0.06, { rough: 0, parts: 1, tint: 0.7 });
   }
+  buildTies(shape, 'south');
   buildRacks(shape, 'racksSouth');
 }
 
@@ -149,6 +152,7 @@ export function buildProps(): Shape {
   shape.tube(Array.from({ length: 9 }, (_, i): P3 => { const a = (i / 8) * Math.PI; return [hx, 1.04 + Math.sin(a) * 0.36, hz + Math.cos(a) * 0.3]; }), () => 0.014, 5, { region: prop('iron') });
   // Cendres, et un seau près de l'âtre.
   loaf(shape, [HEARTH.x + 0.36, 0.06, HEARTH.z], [0.75, 0.13, 1.2], 0, 'coal');
+  loaf(shape, [SPILL.x, 0.0, SPILL.z], [SPILL.radius * 2, 0.14, SPILL.radius * 2.2], 0.4, 'coal', bone('spill'));
   return shape;
 }
 
