@@ -10,6 +10,7 @@ import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { TargetCamera } from '@babylonjs/core/Cameras/targetCamera';
 import { Scene } from '@babylonjs/core/scene';
+import { FLAME, flicker } from '../map/lamp';
 import { captureSurroundings, noiseTexture } from '../scene/environment';
 import { createAir } from './house/air';
 import { buildCourt } from './house/court';
@@ -43,6 +44,8 @@ const EMBERS: P3 = [SPILL.x - 0.62, 0.95, SPILL.z - 0.45], BLAZE = 37;
 const GLOW: P3 = [0.42, 0.21, 0.09];
 /** Après la bougie, l'œil s'habitue. */
 const FILL_MS = 1600;
+/** La lanterne du frère, à l'exposition du prologue. */
+const LANTERN = FLAME.power * 1.1;
 
 /** La maison, plus ce que les essais et les mesures regardent. */
 export interface Homestead extends House {
@@ -107,6 +110,7 @@ export function assemble(scene: Scene, matter: Matter): Homestead {
   const eye = new Vector3(), right = new Vector3(), up = new Vector3(), toStar = new Vector3(), glow = new Vector3();
   const color = (into: Color3, tone: P3) => into.set(tone[0], tone[1], tone[2]);
   const uniform = { sunlit: new Vector3(), fogged: new Vector3(), wick: new Vector3(CANDLE.x, CANDLE.y - 0.02, CANDLE.z) };
+  let lantern: Vector3 | null = null;
   let mood: Mood = 'day', hour: Hour = HOURS.day, flame = 0, smoke = 0, dust = 0, fill = 1;
 
   /** Le jour qui entre par le toit ouvert. */
@@ -204,7 +208,12 @@ export function assemble(scene: Scene, matter: Matter): Homestead {
     const waver = 0.9 + 0.06 * Math.sin(t * 7.3) + 0.03 * Math.sin(t * 17.1 + 1) + 0.03 * Math.sin(t * 2.1 + 2), coals = 0.88 + 0.08 * Math.sin(t * 3.1) + 0.05 * Math.sin(t * 8.7);
     const burning = flame * waver;
     fill = flame < 0.02 ? Math.min(1, fill + dtMs / FILL_MS) : 0;
-    if (fill > 0) {
+    if (lantern) {
+      // Une seule petite lumière à la fois : la lanterne prend la place de la bougie.
+      candle.position.copyFrom(lantern);
+      color(candle.diffuse, FLAME.color);
+      candle.intensity = LANTERN * flicker(t);
+    } else if (fill > 0) {
       // La bougie éteinte, sa lumière sert d'appoint : la lune renvoyée par les murs à la chaux, sans quoi
       // le masque du Veilleur resterait noir ; ou, le soir, le bleu du dehors tant que les volets sont ouverts.
       const night = mood === 'night', from = night ? SLITS : DUSK, torn = night ? open() : 0;
@@ -223,7 +232,9 @@ export function assemble(scene: Scene, matter: Matter): Homestead {
     // Des braises qui couvent sont plus rouges que des flammes.
     if (mood === 'night') hearth.diffuse.set(1, 0.24 + 0.16 * spilled, 0.06 + 0.06 * spilled);
     else hearth.diffuse.set(1, 0.36, 0.1);
-    hearth.position.set(HEARTH.x - 0.3 + (EMBERS[0] - HEARTH.x + 0.3) * spilled, 0.7 + (EMBERS[1] - 0.7) * spilled, HEARTH.z + (EMBERS[2] - HEARTH.z) * spilled);
+    // Dehors, cette lumière est celle de la fenêtre : elle tombe sur les pavés.
+    if (mood === 'day') { hearth.diffuse.set(1, 0.52, 0.2); hearth.position.set(WINDOW.x, 1.9, -5.1); }
+    else hearth.position.set(HEARTH.x - 0.3 + (EMBERS[0] - HEARTH.x + 0.3) * spilled, 0.7 + (EMBERS[1] - 0.7) * spilled, HEARTH.z + (EMBERS[2] - HEARTH.z) * spilled);
     hearth.intensity = (hour.hearth + (BLAZE - hour.hearth) * spilled) * (coals - 0.1 * spilled * Math.sin(t * 6.3) * Math.sin(t * 2.7));
     if (hour.star.reach === 0) star.intensity = hour.star.force * burning;
     settle();
@@ -263,6 +274,9 @@ export function assemble(scene: Scene, matter: Matter): Homestead {
     },
     setShutters: closed => wreckage.shut(closed),
     setCandle: setFlame,
+    setLantern(at) {
+      lantern = at;
+    },
     tearRoof(progress) {
       wreckage.pose(progress);
       if (progress > 0.12) setFlame(0);

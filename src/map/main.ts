@@ -33,6 +33,7 @@ import { NIGHTLIGHTS, REACH, tally } from './nightlights';
 import { createSway } from './sway';
 import { mix, smoothstep, turnDamp, wrap } from './smooth';
 import { createSound } from './sound';
+import { createDrive } from './drive';
 import { createView } from './view';
 import { loadTown, plainMaterial } from './stone';
 import { Walker } from './walker';
@@ -117,25 +118,8 @@ export async function createMap(engine, { touch, sharp, tell, ended }) {
   setQuality(quality.level);
 
   // --- Commandes ---
-  const keys = new Set(), stick = { id: null, x: 0, y: 0 };
-  const view = createView(canvas, touch);
-  const KEYS = { KeyW: 'u', ArrowUp: 'u', KeyS: 'd', ArrowDown: 'd', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r', ShiftLeft: 'run', ShiftRight: 'run' };
-  addEventListener('keydown', e => { const k = KEYS[e.code]; if (k) { keys.add(k); e.preventDefault(); } if (mode !== 'map') return; if (e.code === 'KeyM' && !e.repeat) togglePlan(); if ((e.code === 'KeyF' || e.code === 'KeyE') && !e.repeat) act(); });
-  addEventListener('keyup', e => { const k = KEYS[e.code]; if (k) keys.delete(k); });
-  const knob = $('stick').firstElementChild;
-  const letGo = () => { stick.id = null; stick.x = stick.y = 0; knob.style.transform = ''; $('stick').style.cssText = ''; };
-  addEventListener('blur', () => { keys.clear(); letGo(); });
-  const drag = e => { let x = (e.clientX - stick.ox) / 52, y = (e.clientY - stick.oy) / 52; const n = Math.hypot(x, y); if (n > 1) { x /= n; y /= n; } stick.x = x; stick.y = y; knob.style.transform = `translate(${x * 39}px,${y * 39}px)`; };
-  canvas.addEventListener('pointerdown', e => {
-    if (mode !== 'map') return;
-    // Souris capturée : le clic gauche agit, comme dans tous les jeux d'action.
-    if (e.pointerType === 'mouse') { if (e.button === 0 && view.mode !== 'none') act(); return; }
-    canvas.setPointerCapture(e.pointerId);
-    if (e.clientX < innerWidth * 0.5 && stick.id === null) { stick.id = e.pointerId; stick.ox = e.clientX; stick.oy = e.clientY; $('stick').style.cssText = `left:${e.clientX - 62}px;top:${e.clientY - 62}px;bottom:auto`; }
-    else view.grab(e);
-  });
-  canvas.addEventListener('pointermove', e => { if (e.pointerId === stick.id) drag(e); else view.drag(e); });
-  for (const name of ['pointerup', 'pointercancel']) canvas.addEventListener(name, e => { if (e.pointerId === stick.id) letGo(); view.drop(e); });
+  const view = createView(canvas, touch), drive = createDrive(canvas, $('stick'), view, { active: () => mode === 'map', click: () => act() }), { keys } = drive;
+  addEventListener('keydown', e => { if (mode !== 'map' || e.repeat) return; if (e.code === 'KeyM') togglePlan(); if (e.code === 'KeyF' || e.code === 'KeyE') act(); });
 
   // --- Ce que le joueur lit ---
   let sayUntil = 0, placeUntil = 0, shownPlace = '', time = 0;
@@ -213,7 +197,7 @@ export async function createMap(engine, { touch, sharp, tell, ended }) {
     lights.spots.forEach((q, i) => { if (q.find === k) lights.light(i); }); sound.candle(); sound.flame(); punch = 0.35; wake(k, 0.001);
     const lit = state.nightlights.filter(Boolean).length; say(tally(lit), lit === NIGHTLIGHTS.length ? 7 : 4.5); if (lit === NIGHTLIGHTS.length) sound.bell();
   }
-  const enterCine = next => { mode = 'cine'; cine = { t: 0, slow: 1, ...next }; showOffer(null); $('spot').hidden = true; spotted = null; keys.clear(); letGo(); };
+  const enterCine = next => { mode = 'cine'; cine = { t: 0, slow: 1, ...next }; showOffer(null); $('spot').hidden = true; spotted = null; drive.clear(); };
 
   /** Elle bondit et frappe. Le coup porté, l'image se fend et le combat commence. */
   function strike(f) {
@@ -294,15 +278,12 @@ export async function createMap(engine, { touch, sharp, tell, ended }) {
     if (playing) { intro = Math.min(1, intro + dt / 6.5); if (intro > 0.15 && intro - dt / 6.5 <= 0.15) announce('La jetée'); if (time > bellAt) { sound.bell(); bellAt = time + 26 + Math.random() * 14; } }
     held = Math.max(0, held - dt); punch = Math.max(0, punch - dt * 1.6);
     // Déplacement, dans le repère de la caméra.
-    let mx = stick.x + (keys.has('r') ? 1 : 0) - (keys.has('l') ? 1 : 0), my = -stick.y + (keys.has('u') ? 1 : 0) - (keys.has('d') ? 1 : 0), run = keys.has('run');
-    const pad = navigator.getGamepads?.()[0];
-    if (pad) { const dead = v => (Math.abs(v) > 0.16 ? (v - Math.sign(v) * 0.16) / 0.84 : 0); mx += dead(pad.axes[0]); my -= dead(pad.axes[1]); view.spin(dead(pad.axes[2] ?? 0) * dt * 2.7, dead(pad.axes[3] ?? 0) * dt * 1.7); run ||= pad.buttons[7]?.pressed || pad.buttons[10]?.pressed; }
+    const going = drive.read(dt); let { amount, run } = going;
     view.update(dt);
     const yaw = view.yaw;
-    let amount = Math.min(1, Math.hypot(mx, my)); if (amount < 0.1 || !playing || state.ended || held > 0) amount = 0; if (cine) amount = cine.kind === 'door' && pos.z > DOOR.stop ? 1 : 0;
-    if (stick.id !== null && amount > 0.9) run = true;
+    if (!playing || state.ended || held > 0) amount = 0; if (cine) amount = cine.kind === 'door' && pos.z > DOOR.stop ? 1 : 0;
     if (cine) run = false;
-    const want = amount === 0 ? 0 : cine ? SPEED.stroll : run ? SPEED.sprint : SPEED.jog * Math.max(0.35, amount), course = amount === 0 ? face.value : cine ? Math.atan2(-pos.x, DOOR.stop - 0.6 - pos.z) : yaw + Math.PI - Math.atan2(mx, my);
+    const want = amount === 0 ? 0 : cine ? SPEED.stroll : run ? SPEED.sprint : SPEED.jog * Math.max(0.35, amount), course = amount === 0 ? face.value : cine ? Math.atan2(-pos.x, DOOR.stop - 0.6 - pos.z) : yaw + Math.PI - Math.atan2(going.x, going.y);
     const moved = walker.move(dt, { course, want, run, yaw }), gesture = cine && cine.kind !== 'door';
     hero.update(dt * 1000, null);
     // Pendant un geste, c'est l'animation qui tient le corps, pas la marche.

@@ -44,8 +44,8 @@ export function buildGround(): Shape {
 export function buildPaving(): Shape {
   const shape = new Shape(68), west = -7.2, east = YARD.x + 0.5, north = -26, south = -4;
   shape.patch(38, 40, (u, v) => {
-    const x = lerp(west, east, u), z = lerp(south, north, v), sunk = 1 - smooth(0.2, 0.62, pavedAt(x, z));
-    return [x, groundAt(x, z) + 0.035 + wobble(x * 0.8, 5, z * 0.8) * 0.018 - sunk * 0.3, z];
+    const x = lerp(west, east, u), z = lerp(south, north, v);
+    return [x, paveAt(x, z), z];
   }, (_, __, [x, , z]) => [x / 5.5, z / 5.5], (_, __, [x, , z]) => {
     // Plus sombre au pied des murs, et des plaques de mousse là où personne ne marche.
     const wall = Math.min(1, Math.min(YARD.x + 0.3 - Math.abs(x), z - YARD.north, -ROOM.z - WALL.base - z + 0.1) / 1.1), worn = 0.93 + wobble(x * 0.45, 8, z * 0.45) * 0.14, moss = clamp(wobble(x * 0.6, 10, z * 0.6) * 1.4 - 0.35) * smooth(1.2, 3, Math.abs(x - pathAt(z)));
@@ -54,6 +54,11 @@ export function buildPaving(): Shape {
   });
   return shape;
 }
+
+/** Dessus des pavés : ils bougent à peine, et leurs bords s'enfoncent. */
+const paveAt = (x: number, z: number) => groundAt(x, z) + 0.035 + wobble(x * 0.8, 5, z * 0.8) * 0.018 - (1 - smooth(0.2, 0.62, pavedAt(x, z))) * 0.3;
+/** Là où se posent les pieds, dehors. */
+export const courtAt = (x: number, z: number): number => Math.max(groundAt(x, z), paveAt(x, z));
 
 /** Le sol de la pièce : des dalles usées, plus sombres sous les meubles et contre les murs. */
 export function buildFloor(blobs: readonly { x: number; z: number; halfX: number; halfZ: number; dark: number }[]): Shape {

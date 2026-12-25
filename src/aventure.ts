@@ -83,7 +83,7 @@ async function run() {
 
 async function tellPrologue(engine: Engine, from: SceneId | null) {
   hint.textContent = 'La maison s’éveille…';
-  const prologue = await createPrologue(canvas, engine, $('story'), options);
+  const prologue = await createPrologue(canvas, engine, $('story'), $('stick'), options);
   if (import.meta.env.MODE === 'test') Object.assign(window, { prologue, engine });
   document.body.dataset.ready = 'prologue';
   const pick = await choose(touch ? 'Mets le son. Touche les boutons pour te défendre.' : 'Mets le son. F pour parer, D pour esquiver, Espace pour sauter.', 'Commencer', saves.story() || from ? undefined : 'Passer le prologue');

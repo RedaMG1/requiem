@@ -26,6 +26,10 @@
 .story .title { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); text-align: center; font: 400 clamp(3.4rem, 15vw, 9rem)/1 'IM Fell English', Georgia, serif; color: #f1e5cc; text-shadow: 0 0 60px rgb(0 0 0 / .8); animation: story-rise 2.6s cubic-bezier(.2, .6, .2, 1) both; }
 @keyframes story-rise { from { opacity: 0; } }
 
+.story .place { position: absolute; left: 0; right: 0; top: 24%; text-align: center; font: 400 clamp(2rem, 6vw, 3.6rem)/1 'IM Fell English', Georgia, serif; color: #f1e5cc; text-shadow: 0 0 40px #000, 0 2px 12px rgb(0 0 0 / .8); opacity: 0; }
+.story .goal { position: absolute; left: calc(26px + env(safe-area-inset-left)); top: calc(22px + env(safe-area-inset-top)); max-width: 60vw; font-size: 1.12rem; color: rgb(240 231 214 / .86); text-shadow: 0 1px 3px #000, 0 0 12px #000; }
+.story.touch .prompt { pointer-events: auto; padding: 14px 22px; }
+
 .story .choices { position: absolute; pointer-events: auto; }
 .story .choices button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; text-align: left; }
 .story .choices.list { right: max(5vw, env(safe-area-inset-right)); bottom: calc(15vh + env(safe-area-inset-bottom)); display: grid; gap: 7px; width: min(42vw, 21rem); }

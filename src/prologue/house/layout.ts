@@ -56,6 +56,7 @@ const NORTH = Math.PI, SOUTH = 0, EAST = Math.PI / 2, WEST = -Math.PI / 2;
 
 export function createMarks(): Record<MarkId, Mark> {
   return {
+    door: mark(DOOR.x, -5.3, SOUTH),
     lessonBrother: mark(0.35, -9.9, NORTH + 0.1),
     lessonSister: mark(0.05, -12.88, 0.1),
     tableBrother: mark(-1.52, -0.65, EAST),

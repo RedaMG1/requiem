@@ -20,7 +20,7 @@ export interface Mark {
 
 export type MarkId =
   // Jour, dans la cour
-  | 'lessonBrother' | 'lessonSister'
+  | 'lessonBrother' | 'lessonSister' | 'door'
   // Soir, à table : assis
   | 'tableBrother' | 'tableSister' | 'tableMother' | 'window' | 'bed'
   // Nuit : debout, dans la pièce ouverte vers la cour
@@ -38,6 +38,8 @@ export interface House {
   setShutters(closed: number): void;
   /** Bougie de la table : 0 éteinte, 1 pleine flamme. */
   setCandle(flame: number): void;
+  /** Une lanterne éclaire là. `null` : éteinte. Le point est relu à chaque image. */
+  setLantern(at: Vector3 | null): void;
   /** Le toit : 0 en place, 1 arraché et parti. Les valeurs entre les deux se jouent image par image. */
   tearRoof(progress: number): void;
   /** À l'aube, une tombe avec la bougie posée dessus. */

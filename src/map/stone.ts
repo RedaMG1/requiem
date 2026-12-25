@@ -27,7 +27,7 @@ export async function loadTown(scene) {
   return { matter: town, wakers: [] };
 }
 
-export function plainMaterial(scene, name, color, rough = 0.9, metal = 0, emissive) {
+export function plainMaterial(scene, name, color, rough = 0.9, metal = 0, emissive?: readonly number[]) {
   const m = new PBRMaterial(name, scene);
   m.albedoColor = new Color3(...color);
   m.roughness = rough;

@@ -30,7 +30,7 @@ const enter = (mood: Mood) => {
   house.update(16, 1000);
 };
 
-const MARKS: readonly MarkId[] = ['lessonBrother', 'lessonSister', 'tableBrother', 'tableSister', 'tableMother', 'window', 'bed', 'nightBrother', 'nightSister', 'nightMother', 'nightWatcher', 'dawnBrother', 'dawnMother', 'grave', 'stick', 'road'];
+const MARKS: readonly MarkId[] = ['lessonBrother', 'lessonSister', 'door', 'tableBrother', 'tableSister', 'tableMother', 'window', 'bed', 'nightBrother', 'nightSister', 'nightMother', 'nightWatcher', 'dawnBrother', 'dawnMother', 'grave', 'stick', 'road'];
 const SEATED: readonly MarkId[] = ['tableBrother', 'tableSister', 'tableMother'];
 const { marks } = house;
 const apart = (a: MarkId, b: MarkId) => Vector3.Distance(marks[a].position, marks[b].position);

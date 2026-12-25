@@ -60,3 +60,14 @@ export function profile(a: Seen, b: Seen, { far = 3.2, side = 1, up = 0.1, fov =
 }
 
 export const frameOf = (eye: readonly [number, number, number], at: readonly [number, number, number], fov: number): Frame => ({ eye: new Vector3(...eye), at: new Vector3(...at), fov });
+
+/** Dans le dos de `near`, à hauteur d'épaule, vers ce qu'il regarde. Lui reste entier dans l'image, sa lanterne avec. `side` : 1 à sa droite. */
+export function behind(near: Seen, far: Seen | Vector3, { back = 3.1, side = 0.95, up = -0.1, fov = 0.82, lift = -0.25 } = {}): Frame {
+  const from = spot(near.eyes);
+  const at = far instanceof Vector3 ? far.clone() : spot(far.eyes);
+  const way = at.subtract(from);
+  way.y = 0;
+  way.normalize();
+  const eye = from.subtract(way.scale(back)).addInPlaceFromFloats(-way.z * side, up, way.x * side);
+  return { eye, at: Vector3.Lerp(at, from, 0.25).addInPlaceFromFloats(0, lift, 0), fov };
+}

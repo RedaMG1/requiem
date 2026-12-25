@@ -90,7 +90,7 @@ export function buildCourt(scene: Scene, matter: Matter): Court {
   growth.verge(b, front - 0.35, -4.6, front - 0.35, YARD.north + 0.6, 14);
   growth.verge(b, 5.6, -4.45, front - 0.6, -4.45, 9);
   growth.verge(b, 4.4, YARD.north + 0.5, front - 0.6, YARD.north + 0.5, 10);
-  growth.washing(b, [corner - 0.2, 3.5, -4.3], [front - 0.1, 4.9, -10.8], 4, sackcloth);
+  growth.washing(b, [corner + 0.1, 3.35, -4.42], [front - 0.1, 3.7, -4.42], 4, sackcloth);
 
   // --- La façade de la famille ---
   const f = new Builder(scene, 'facade'), face = -(ROOM.z + WALL.base);

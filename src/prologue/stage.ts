@@ -1,6 +1,7 @@
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Clock } from '../input/clock';
+import type { Lamp } from '../map/lamp';
 import { mix, smoothstep, wrap } from '../map/smooth';
 import { twistBone } from '../scene/pose';
 import type { Tempo } from '../scene/tempo';
@@ -12,10 +13,11 @@ import type { Lens } from './lens';
 import type { Props } from './props';
 import type { Streaks } from './streaks';
 import { ROOM } from './house/layout';
-import { groundAt } from './house/yard';
+import { pavedAt } from './house/yard';
 import { findLimb, reachFor, type Limb } from './reach';
 import { readingMs, type Line, type MealAnswer, type NightChoice } from './script';
 import { heading, spot } from './shots';
+import { floorAt, type Area, type Stroll } from './stroll';
 import type { Sounds } from './sound';
 import type { House, Human, HumanId, Mark, MarkId, Mood, Side } from './types';
 import type { Option, Ui } from './ui';
@@ -41,6 +43,8 @@ export interface Stage {
   readonly props: Props;
   readonly streaks: Streaks;
   readonly answers: Answers;
+  readonly stroll: Stroll;
+  readonly lamp: Lamp;
   /** Vitesse des corps et du décor. L'histoire, elle, garde son rythme. */
   pace: number;
 
@@ -58,6 +62,16 @@ export interface Stage {
   ask<T extends string>(options: readonly Option<T>[], where: 'list' | 'sides', title: string, lean?: (toward: number) => void): Promise<T>;
   /** Attend que le joueur agisse. */
   act(text: string): Promise<void>;
+  /** Rend le frère au joueur : il marche lui-même, la caméra dans le dos. */
+  free(area: Area, options?: { ms?: number; yaw?: number; pitch?: number; far?: number }): void;
+  /** L'histoire reprend la main. */
+  take(): void;
+  /** Attend que le joueur soit là. Avec un texte, qu'il soit là et qu'il agisse. */
+  arrive(where: Vector3, radius: number, text?: string): Promise<void>;
+  /** Quelqu'un ouvre la marche, et attend quand on traîne. */
+  lead(who: HumanId, path: readonly Vector3[], options?: { speed?: number; gap?: number }): Promise<void>;
+  /** La lanterne : dans sa main gauche, posée quelque part, ou nulle part. */
+  lantern(where: 'hand' | Vector3 | null): void;
   /** Tend le bras de quelqu'un vers un point, ou vers quelqu'un. `null` : le relâche. */
   reach(who: HumanId, side: 'left' | 'right', target: Vector3 | TransformNode | null, ms?: number): void;
   /** Laisse tomber le buste et la tête en avant, de 0 à 1 : la fatigue, le chagrin, le sommeil. */
@@ -69,13 +83,12 @@ export interface Stage {
   nudge(): void;
   /** Nombre d'appuis reçus depuis le début de la scène. */
   readonly presses: number;
+  /** Où le joueur est attendu en ce moment. */
+  readonly awaited: Vector3 | null;
   update(dtMs: number, nowMs: number): void;
   /** Remet tout au repos entre deux scènes. */
   clear(): void;
 }
-
-/** Hauteur du sol : la pièce est plate, la cour et le chemin ne le sont pas. */
-export const floorAt = (x: number, z: number): number => (z > -ROOM.z - 0.5 ? 0 : groundAt(x, z));
 
 type Reach = { limb: Limb; target: Vector3; node: TransformNode | null; amount: number; from: number; to: number; at: number; ms: number };
 
@@ -89,11 +102,15 @@ const STONES = ['p-stone1', 'p-stone2', 'p-stone3'] as const;
 const EARTHS = ['p-earth1', 'p-earth2', 'p-earth3'] as const;
 const CLOTHS = ['p-cloth1', 'p-cloth2', 'p-cloth3'] as const;
 
-export function createStage(kit: Pick<Stage, 'flow' | 'clock' | 'tempo' | 'ui' | 'lens' | 'sound' | 'duel' | 'impacts' | 'house' | 'cast' | 'giant' | 'props' | 'streaks' | 'answers'>): Stage {
-  const { flow, ui, sound, house, cast, giant } = kit;
+export function createStage(kit: Pick<Stage, 'flow' | 'clock' | 'tempo' | 'ui' | 'lens' | 'sound' | 'duel' | 'impacts' | 'house' | 'cast' | 'giant' | 'props' | 'streaks' | 'answers' | 'stroll' | 'lamp'>): Stage {
+  const { flow, ui, sound, house, cast, giant, stroll, lamp } = kit;
   const people = Object.keys(cast) as HumanId[];
   let presses = 0;
   let nudged = false;
+  /** Répliques en cours : l'invite attend qu'elles soient dites. */
+  let speaking = 0;
+  let held = false;
+  let awaited: Vector3 | null = null;
   const reaches = new Map<string, Reach>();
   for (const id of people) for (const side of ['left', 'right'] as const) {
     reaches.set(`${id}-${side}`, { limb: findLimb(cast[id].root, side === 'left' ? 'l' : 'r'), target: new Vector3(), node: null, amount: 0, from: 0, to: 0, at: 0, ms: 1 });
@@ -103,9 +120,10 @@ export function createStage(kit: Pick<Stage, 'flow' | 'clock' | 'tempo' | 'ui' |
   /** Un pas, sur la pierre de la maison ou la terre de la cour. */
   const tread = (who: HumanId, heavy: number) => {
     const { x, z } = cast[who].root.position;
-    const [near, far] = [z > -ROOM.z - 0.3, Vector3.Distance(cast[who].root.position, kit.lens.camera.position)];
+    const [near, far] = [z > -ROOM.z - 0.3 || pavedAt(x, z) > 0.5, Vector3.Distance(cast[who].root.position, kit.lens.camera.position)];
     sound.play((near ? STONES : EARTHS)[steps++ % 3]!, { volume: TREAD[who] * heavy * Math.min(1, 4.5 / Math.max(1, far)), rate: 0.94 + 0.05 * (steps % 4), pan: Math.max(-0.7, Math.min(0.7, (x - kit.lens.camera.position.x) * 0.12)) });
   };
+  stroll.onStep = (who, speed) => tread(who, speed > 3.5 ? 1.5 : 1);
   const backs = Object.fromEntries(people.map(id => {
     const nodes = cast[id].root.getDescendants(false) as TransformNode[];
     const [hips, spine, chest, head] = ['hips', 'spine', 'chest', 'head'].map(name => nodes.find(n => n.name === name)!);
@@ -118,6 +136,9 @@ export function createStage(kit: Pick<Stage, 'flow' | 'clock' | 'tempo' | 'ui' |
   const stage: Stage = {
     ...kit,
     pace: 1,
+    get awaited() {
+      return awaited;
+    },
     get presses() {
       return presses;
     },
@@ -191,6 +212,7 @@ export function createStage(kit: Pick<Stage, 'flow' | 'clock' | 'tempo' | 'ui' |
     },
     async say(line) {
       const speaker = line.who === 'watcher' ? null : cast[line.who];
+      speaking++;
       ui.line(line);
       speaker?.talk(true);
       if (!speaker) sound.play('p-whisper', { volume: 0.7, rate: 0.94 });
@@ -206,6 +228,7 @@ export function createStage(kit: Pick<Stage, 'flow' | 'clock' | 'tempo' | 'ui' |
       });
       speaker?.talk(false);
       ui.line(null);
+      speaking--;
       nudged = false;
       await flow.wait(170);
     },
@@ -227,6 +250,44 @@ export function createStage(kit: Pick<Stage, 'flow' | 'clock' | 'tempo' | 'ui' |
       await flow.until(() => nudged);
       nudged = false;
       ui.prompt(null);
+    },
+    free: (area, options) => stroll.start(area, options),
+    take() {
+      stroll.stop();
+      ui.goal(null);
+    },
+    async arrive(where, radius, text) {
+      const { position } = cast.brother.root;
+      const near = () => Math.hypot(position.x - where.x, position.z - where.z) < radius;
+      awaited = where;
+      if (text === undefined) {
+        await flow.until(near);
+        awaited = null;
+        return;
+      }
+      let shown = false;
+      await flow.until(() => {
+        const here = near() && speaking === 0;
+        if (here !== shown) {
+          shown = here;
+          nudged = false;
+          ui.prompt(here ? 'act' : null, text);
+        }
+        return here && nudged;
+      });
+      awaited = null;
+      nudged = false;
+      ui.prompt(null);
+    },
+    async lead(who, path, options) {
+      const walk = stroll.lead(who, path, options);
+      await flow.until(() => walk.done);
+    },
+    lantern(where) {
+      held = where === 'hand';
+      lamp.root.setEnabled(where !== null);
+      house.setLantern(where === null ? null : lamp.glow);
+      if (where instanceof Vector3) lamp.stand(where.x, where.y, where.z, 0.4);
     },
     reach(who, side, target, ms = 420) {
       const reach = reaches.get(`${who}-${side}`)!;
@@ -269,6 +330,7 @@ export function createStage(kit: Pick<Stage, 'flow' | 'clock' | 'tempo' | 'ui' |
     },
     update(dtMs, nowMs) {
       const dt = dtMs * stage.pace;
+      stroll.move(dt * 0.001, true);
       for (const id of people) {
         if (!cast[id].root.isEnabled()) continue;
         cast[id].update(dt, nowMs);
@@ -287,6 +349,13 @@ export function createStage(kit: Pick<Stage, 'flow' | 'clock' | 'tempo' | 'ui' |
           reachFor(reach.limb, reach.target, reach.amount);
         }
       }
+      stroll.stride(dt * 0.001);
+      if (held) {
+        const walker = stroll.walkers.brother;
+        // Quand l'histoire le dirige, la marche ne sait pas où il regarde.
+        if (!stroll.free) walker.face.value = cast.brother.root.rotation.y;
+        lamp.hang(cast.brother.leftHand, walker, stroll.free ? walker.pace.value : 0);
+      }
       giant.update(dt, nowMs);
       house.update(dt, nowMs);
     },
@@ -295,8 +364,11 @@ export function createStage(kit: Pick<Stage, 'flow' | 'clock' | 'tempo' | 'ui' |
       kit.tempo.reset();
       kit.props.clear();
       kit.streaks.clear();
+      stroll.clear();
+      stage.lantern(null);
       ui.clear();
-      presses = 0;
+      presses = speaking = 0;
+      awaited = null;
       nudged = false;
       stage.pace = 1;
       for (const reach of [...reaches.values(), ...Object.values(backs)]) reach.from = reach.to = 0;

@@ -5,6 +5,10 @@ import type { DefenseKind } from '../core/types';
 import { DIFFICULTIES } from '../data/difficulty';
 import { createClock } from '../input/clock';
 import { createInput, type TimedAction } from '../input/input';
+import { createDrive } from '../map/drive';
+import { createLamp } from '../map/lamp';
+import { plainMaterial } from '../map/stone';
+import { createView } from '../map/view';
 import type { Options } from '../saves';
 import { createPipeline } from '../scene/engine';
 import { createQuality, LEVELS, startLevel } from '../scene/quality';
@@ -27,6 +31,7 @@ import { evening } from './scenes/evening';
 import { night } from './scenes/night';
 import { createSounds } from './sound';
 import { createStage, type Answers, type Stage } from './stage';
+import { createStroll } from './stroll';
 import type { HumanId, Mood } from './types';
 import { createUi } from './ui';
 
@@ -46,13 +51,15 @@ export interface Prologue {
   resize(): void;
   readonly scene: Scene;
   readonly stage: Stage;
+  /** Le regard du joueur. */
+  readonly view: ReturnType<typeof createView>;
   readonly playing: SceneId | null;
   readonly paused: boolean;
   dispose(): void;
 }
 
 /** Prépare tout le prologue d'avance : une fois lancé, plus rien ne se charge. */
-export async function createPrologue(canvas: HTMLCanvasElement, engine: Engine, place: HTMLElement, options: () => Options): Promise<Prologue> {
+export async function createPrologue(canvas: HTMLCanvasElement, engine: Engine, place: HTMLElement, pad: HTMLElement, options: () => Options): Promise<Prologue> {
   const scene = new Scene(engine);
   scene.useRightHandedSystem = true;
   scene.skipPointerMovePicking = true;
@@ -90,7 +97,16 @@ export async function createPrologue(canvas: HTMLCanvasElement, engine: Engine, 
   // Pendant la leçon, on a toujours le cercle et du temps : c'est là qu'on apprend. La nuit, le niveau choisi.
   const rules = (): Rules => (teaching ? DIFFICULTIES.story : DIFFICULTIES[options().difficulty]);
   const duel = createDuel({ clock, tempo, ring, lens, sound, ui, impacts, rules });
-  const stage = createStage({ flow, clock, tempo, ui, lens, sound, duel, impacts, house, cast, giant, props, streaks, answers });
+  // La même main qu'en ville : souris pour regarder, ZQSD ou flèches pour marcher, deux pouces sur un écran.
+  const view = createView(canvas, touch);
+  const drive = createDrive(canvas, pad, view, { active: () => stroll.free && !paused });
+  const stroll = createStroll({ cast, house, lens, view, drive });
+  const [iron, fire] = [plainMaterial(scene, 'lamp-iron', [0.09, 0.085, 0.09], 0.45, 0.8), plainMaterial(scene, 'lamp-fire', [0, 0, 0], 1, 0, [3.3, 1.2, 0.3])];
+  iron.maxSimultaneousLights = fire.maxSimultaneousLights = 4;
+  // La flamme est à un doigt du fer : sans cela, elle le blanchirait.
+  iron.directIntensity = 0.1;
+  const lamp = createLamp(scene, iron, fire);
+  const stage = createStage({ flow, clock, tempo, ui, lens, sound, duel, impacts, house, cast, giant, props, streaks, answers, stroll, lamp });
 
   const menu = createPause(place, {
     resume: () => pause(false),
@@ -110,8 +126,11 @@ export async function createPrologue(canvas: HTMLCanvasElement, engine: Engine, 
     // On ne passe pas la question : c'est tout le prologue.
     menu.show(on, playing !== 'choice');
     sound.sleep(on);
-    if (on) clock.pause();
-    else {
+    if (on) {
+      clock.pause();
+      drive.clear();
+    } else {
+      void view.capture();
       seen = performance.now();
       clock.resume(seen);
       quality.settle();
@@ -121,6 +140,14 @@ export async function createPrologue(canvas: HTMLCanvasElement, engine: Engine, 
   const input = createInput(window, { surface: canvas, device: touch ? 'touch' : 'keyboard', menus: () => paused || playing === null });
   const queued: TimedAction[] = [];
   ui.onPad = (action, realMs) => queued.push({ action, realMs });
+  // Échap rend la souris : le jeu s'arrête avec elle.
+  view.onChange(on => {
+    if (!on && !touch) queued.push({ action: 'suspend', realMs: performance.now() });
+  });
+  const click = () => {
+    if (playing !== null && !paused && !touch && !ui.asking) void view.capture();
+  };
+  canvas.addEventListener('click', click);
   const handle = ({ action, realMs }: TimedAction) => {
     if (action === 'pause') return pause(!paused);
     if (action === 'suspend') return pause(true);
@@ -128,7 +155,9 @@ export async function createPrologue(canvas: HTMLCanvasElement, engine: Engine, 
     if (paused || playing === null) return;
     if (ui.handle(action)) return;
     if (DEFENSES.includes(action) && duel.press(action as DefenseKind, clock.toGame(realMs))) return;
-    if (action === 'confirm' || action === 'jump' || action === 'parry' || action === 'tap') stage.nudge();
+    // Au doigt, on touche l'écran pour marcher et pour regarder : seul le bouton agit.
+    if (action === 'tap' && stroll.free && touch) return;
+    if (action === 'confirm' || action === 'jump' || action === 'parry' || action === 'tap' || (action === 'skill' && stroll.free)) stage.nudge();
   };
 
   // Qualité : elle s'adapte toute seule, hors des coups à défendre.
@@ -158,6 +187,7 @@ export async function createPrologue(canvas: HTMLCanvasElement, engine: Engine, 
     for (const action of input.drain()) handle(action);
     for (const action of queued.splice(0)) handle(action);
     ui.setDevice(input.device);
+    document.body.classList.toggle('strolling', stroll.free && !paused);
     if (paused) return;
     tempo.update(realNow);
     update(clock.tick(realNow), real);
@@ -176,6 +206,7 @@ export async function createPrologue(canvas: HTMLCanvasElement, engine: Engine, 
     props.stick(stage.mark('stick'));
     props.candle(mother.leftHand);
     props.shard(position.add(new Vector3(0, 2, 0)));
+    stage.lantern(position);
     impacts.rehearse();
     for (const who of ['brother', 'sister', 'watcher'] as const) streaks.start(who, 60);
     ring.show({ size: 2, open: true, either: true, blocked: false, tone: 'parry' }, [position], false, 'keyboard');
@@ -193,14 +224,17 @@ export async function createPrologue(canvas: HTMLCanvasElement, engine: Engine, 
   await sound.ready;
 
   return {
-    scene, stage,
+    scene, stage, view,
     get playing() {
       return playing;
     },
     get paused() {
       return paused;
     },
-    unlock: () => sound.unlock(),
+    unlock() {
+      sound.unlock();
+      void view.capture();
+    },
     async play(from = 'day', last = 'dawn') {
       seen = performance.now();
       quality.settle();
@@ -228,6 +262,10 @@ export async function createPrologue(canvas: HTMLCanvasElement, engine: Engine, 
     resize: () => quality.settle(),
     dispose() {
       input.dispose();
+      canvas.removeEventListener('click', click);
+      drive.dispose();
+      view.dispose();
+      document.body.classList.remove('strolling');
       flow.stop();
       sound.dispose();
       menu.dispose();
