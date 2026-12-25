@@ -26,7 +26,10 @@ export function createSway(mesh) {
   const cloth = new Float32Array(count); let low = Infinity, high = -Infinity;
   const own = i => { let sum = 0; for (let k = 0; k < 4; k++) if (j[i * 4 + k] === hips) sum += w[i * 4 + k]; return sum; };
   for (let i = 0; i < count; i++) if (own(i) > 0.9) { low = Math.min(low, p[i * 3 + 1]); high = Math.max(high, p[i * 3 + 1]); }
-  for (let i = 0; i < count; i++) if (own(i) > 0.9) cloth[i] = Math.max(0, (high - p[i * 3 + 1]) / (high - low) * 1.12 - 0.12);
+  // Le frère porte sa souplesse dans le rouge de ses points ; sinon elle se déduit de la hauteur.
+  const red = mesh.name === 'Corps' ? mesh.getVerticesData('color') : null;
+  if (red) for (let i = 0; i < count; i++) cloth[i] = red[i * (red.length / count)];
+  else for (let i = 0; i < count; i++) if (own(i) > 0.9) cloth[i] = Math.max(0, (high - p[i * 3 + 1]) / (high - low) * 1.12 - 0.12);
   mesh.setVerticesData('cloth', cloth, false, 1);
   const plugin = new SwayPlugin(mesh.material), x = { value: 0, speed: 0 }, z = { value: 0, speed: 0 };
   let time = 0;

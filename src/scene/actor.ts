@@ -8,6 +8,7 @@ import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
 import { readFile } from '../files';
+import { dressHuman } from './flesh';
 import type { ArmBones } from './garment';
 import { easeGaze, gazeTo } from './gaze';
 import { bakeClips, ClipPlayer, lookWith, Pose, twistBone } from './pose';
@@ -141,6 +142,7 @@ export async function createActor(scene: Scene, def: ActorDef, made: Weapon | nu
     // Les mains reprennent une matière commune : leur couleur est déjà portée par leurs sommets.
     for (const mesh of body.meshes) if (mesh.getTotalVertices() > 0) mesh.material = gloves;
   } else if (def.tint) setSurface(body.meshes, def.tint);
+  dressHuman(body.meshes);
   const weapon = made ?? heldWeapon(scene, find(def.held!) as AbstractMesh, hand);
   if (made) {
     made.node.parent = hand;
@@ -151,7 +153,10 @@ export async function createActor(scene: Scene, def: ActorDef, made: Weapon | nu
     body.meshes.splice(body.meshes.indexOf(other), 1);
     other.dispose();
   }
-  const flesh = body.meshes.filter(m => m.getTotalVertices() > 0 && m !== weapon.blade);
+  // Un modèle peut tenir plusieurs objets : seul celui de ce rôle se montre.
+  const spare = body.meshes.filter(m => def.held && m !== weapon.blade && m.parent === hand);
+  for (const mesh of spare) mesh.setEnabled(false);
+  const flesh = body.meshes.filter(m => m.getTotalVertices() > 0 && m !== weapon.blade && !spare.includes(m));
   const armOf = (side: 'l' | 'r'): ArmBones => ({ shoulder: find(`upperarm.${side}`), elbow: find(`lowerarm.${side}`), wrist: find(`wrist.${side}`) });
 
   const spine = find('spine');

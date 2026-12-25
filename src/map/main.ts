@@ -85,11 +85,8 @@ export async function createMap(engine, { touch, sharp, tell, ended }) {
   const bulb = CreateSphere('bulb', { diameter: 0.2, segments: 8 }, scene); bulb.position.y = -0.4; bulb.scaling.y = 1.4; bulb.material = fire; lampParts.push(bulb);
   for (const m of lampParts) { m.parent = lampRoot; m.isPickable = false; }
 
-  // Au repos, l'ancien geste écarte trop les bras : on les ramène le long du corps.
-  const arms = [['upperarm.l', 1], ['upperarm.r', -1]].map(([name, s]) => [hero.root.getDescendants(false).find(n => n.name === name), Quaternion.RotationAxis(new Vector3(0, 0, 1), s * -0.36)]);
-  const settleArms = () => { for (const [bone, q] of arms) q.multiplyToRef(bone.rotationQuaternion, bone.rotationQuaternion); };
-  hero.update(0, null); settleArms();
-  const gait = new Gait(hero.root), sway = createSway(hero.meshes[0]);
+  hero.update(0, null);
+  const gait = new Gait(hero.root), sway = createSway(hero.meshes.find(m => m.name === 'Corps') ?? hero.meshes[0]);
 
   // --- Les veilleurs errants ---
   const foes = FOES.map(({ path }) => Object.assign(createWatcher(path), { look: createWanderer(scene, world.materials), gone: 0, heat: 0, bow: 0 }));
@@ -314,7 +311,7 @@ export async function createMap(engine, { touch, sharp, tell, ended }) {
     smoothDamp(ahead, amount > 0 ? clamp(wrap(course - face.value) * 0.8, -0.8, 0.8) : clamp(wrap(yaw + Math.PI - face.value) * 0.35, -0.5, 0.5), 0.16, dt);
     hero.root.position.copyFrom(pos); hero.root.rotation.y = face.value; hero.update(dt * 1000, null);
     // Pendant un geste, c'est l'animation qui tient le corps, pas la marche.
-    if (!gesture) { settleArms(); gait.update(dt, moved, lean.value, bank.value, ahead.value, floorAt); if (gait.landed) sound.step(moved > 4); }
+    if (!gesture) { gait.update(dt, moved, lean.value, bank.value, ahead.value, floorAt); if (gait.landed) sound.step(moved > 4); }
     sway.update(dt, vx.value, vz.value, gait.phase, moved);
     // La lanterne pend de sa main, avec un léger balancement.
     hand.computeWorldMatrix(true); lampRoot.position.copyFrom(hand.getAbsolutePosition()); lampRoot.position.x += c * 0.1; lampRoot.position.z -= s * 0.1;

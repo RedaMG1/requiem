@@ -80,7 +80,9 @@ class Grid:
         else:
             du = np.gradient(p, axis=1)
         dv = np.gradient(p, axis=0)
-        n = unit(np.cross(du, dv))
+        # Là où des tours se touchent, la pente n'est plus définie : elle vient alors des voisins.
+        raw = np.cross(du, dv)
+        n = unit(raw + ndimage.gaussian_filter1d(raw, 1.2, axis=0, mode='nearest') * 0.15)
         centre = p.mean(axis=1, keepdims=True)
         return n if ((p - centre) * n).sum() > 0 else -n
 

@@ -28,7 +28,7 @@ const CALM = { Walking_A: 0.52, Running_A: 0.8 };
 /** La figurine se tient genoux pliés, même au repos : part du redressement. */
 const STAND = { Idle: 0.8, Interact: 0.6, Use_Item: 0.7, Cheer: 0.5, Block: 0.4, Blocking: 0.4, Walking_A: 0.25 };
 /** Qualité de chaque image : une pente mal compressée se voit tout de suite en lumière rasante. */
-const QUALITY = { color: 88, normal: 88, orm: 80 };
+const QUALITY = { color: 93, normal: 94, orm: 86 };
 
 const [raw, pack, ...only] = process.argv.slice(2);
 await Promise.all([MeshoptDecoder.ready, MeshoptEncoder.ready]);

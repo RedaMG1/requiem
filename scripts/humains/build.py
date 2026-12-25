@@ -555,7 +555,7 @@ def write(body, out, head, moves, cloth, hair, held, pictures, save_pictures):
     g.doc['skins'].append(dict(joints=[index[n] for n in ORDER], skeleton=index['root'], inverseBindMatrices=g.accessor(matrices)))
 
     def primitive(m, mat, color=None, targets=None, skinned=True):
-        attributes = dict(POSITION=g.accessor(m['v'].astype(np.float32), bounds=True), NORMAL=g.accessor(unit(m['n']).astype(np.float32)), TEXCOORD_0=g.accessor(m['uv'].astype(np.float32)))
+        attributes = dict(POSITION=g.accessor(m['v'].astype(np.float32), bounds=True), NORMAL=g.accessor(unit(m['n']).astype(np.float32)), TEXCOORD_0=g.accessor(np.clip(m['uv'], 0, 1).astype(np.float32)))
         if skinned:
             joints, weights = four(m['w'])
             attributes['JOINTS_0'], attributes['WEIGHTS_0'] = g.accessor(joints), g.accessor(weights, True)
