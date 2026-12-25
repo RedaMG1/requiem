@@ -36,6 +36,8 @@ import { ZONES, zoneAt } from './zones';
 export const BUDGET_MS = 2;
 /** Portée des ombres, avec de la marge pour ce qui est haut et pour un soleil bas. */
 const SHADE = 27;
+/** De loin, une touffe d'herbe ou une bougie fait moins d'un point à l'écran : on ne la dessine plus. En mètres. */
+const reachOf = (id: ZoneId, part: PartData) => (id === 'minster' || id === 'town' ? Infinity : part.name.includes('grass') || part.name.includes('reeds') ? 82 : part.matter === 'props' ? 60 : Infinity);
 /** Pièces qu'on découvre à la fois : la première fois qu'on dessine un morceau, la carte graphique s'y prépare. */
 const REVEAL = 2;
 
@@ -131,19 +133,18 @@ export async function createWorld(scene: Scene, noise: Texture, start: { x: numb
   const forge = createForge((id, data) => { if (streamer.phase(id) === 'asked') streamer.deliver(id, steps(id, data)); }, () => new ForgeWorker());
 
   const visible = (id: ZoneId) => id === here || ZONES[here].shows.includes(id);
+  const away = ({ low, high }: PartData, x: number, z: number) => Math.hypot(Math.max(low[0] - x, x - high[0], 0), Math.max(low[2] - z, z - high[2], 0));
   /** Où l'on était quand on a choisi ce qui fait de l'ombre. */
   const shaded = { x: start.x, z: start.z };
   /** L'image des ombres ne couvre qu'une vingtaine de mètres : au-delà, un morceau n'a rien à y faire. */
-  const shade = (x: number, z: number) => {
-    shaded.x = x;
-    shaded.z = z;
+  const shade = ({ x, z }: { x: number; z: number }) => {
     const cast = lights?.shadows.getShadowMap()?.renderList;
     if (!cast) return;
     const next: AbstractMesh[] = [...lights!.casters];
     for (const { mesh } of leaves) if (mesh.isEnabled(false)) next.push(mesh);
     for (const [id, zone] of zones) {
       if (id !== here && !ZONES[here].casts.includes(id)) continue;
-      for (const { mesh, part: { casts, low, high } } of zone.pieces) if (casts && mesh.isEnabled(false) && Math.hypot(Math.max(low[0] - x, x - high[0], 0), Math.max(low[2] - z, z - high[2], 0)) < SHADE) next.push(mesh);
+      for (const { mesh, part } of zone.pieces) if (part.casts && mesh.isEnabled(false) && away(part, x, z) < SHADE) next.push(mesh);
     }
     swap(cast, next);
   };
@@ -157,7 +158,7 @@ export async function createWorld(scene: Scene, noise: Texture, start: { x: numb
       let more = 0;
       zone.pieces.forEach(({ mesh, part }, i) => {
         // On découvre une zone par petits bouts, la première fois.
-        const seen = on && (i < zone.shown || more++ < REVEAL);
+        const seen = on && (i < zone.shown || more++ < REVEAL) && away(part, shaded.x, shaded.z) < reachOf(id, part);
         if (mesh.isEnabled(false) !== seen) mesh.setEnabled(seen);
         if (seen && mirror && REFLECTED.includes(id) && MASSES.includes(part.matter)) reflected.push(mesh);
       });
@@ -168,7 +169,7 @@ export async function createWorld(scene: Scene, noise: Texture, start: { x: numb
     const near = visible('minster'), gate = here === 'square' || here === 'forecourt' || here === 'graveyard';
     rose.setEnabled(near && zones.get('minster')?.ready === true);
     for (const { mesh } of leaves) mesh.setEnabled(gate);
-    shade(shaded.x, shaded.z);
+    shade(shaded);
     swap(lake.reflected, reflected);
     lake.mirror(mirror);
     const { birds, leaves: falling } = ZONES[here].ambience;
@@ -250,9 +251,17 @@ export async function createWorld(scene: Scene, noise: Texture, start: { x: numb
         mesh.alwaysSelectAsActiveMesh = true;
         samples.push(mesh);
       }
+      if (on && samples.length === MATTERS.length * 2) {
+        // Une pièce étirée : la lanterne d'un veilleur en porte, et son ombre a un programme à part.
+        const stretched = samples[0]!.clone('sample-stretched', null);
+        stretched.unfreezeWorldMatrix();
+        stretched.scaling.set(1, 2, 1);
+        samples.push(stretched);
+      }
       for (const m of samples) m.setEnabled(on);
       const cast = lights?.shadows.getShadowMap()?.renderList;
-      if (on) { cast?.push(...samples); lake.reflected.push(...samples); } else stale = true;
+      // Le reflet aussi, même si l'on part d'un endroit où l'eau n'en a pas.
+      if (on) { cast?.push(...samples); lake.reflected.push(...samples); lake.mirror(true); } else stale = true;
     },
     /** À chaque image, avant de dessiner. */
     update(x: number, z: number, eye: Vector3, dt: number, time: number, now: number): void {
@@ -260,8 +269,9 @@ export async function createWorld(scene: Scene, noise: Texture, start: { x: numb
       if (next !== here) enter(next, now);
       const spent = forge.work(BUDGET_MS);
       if (spent === 0) streamer.update(now, BUDGET_MS);
+      // Tous les quatre mètres, on refait le tour de ce qui se voit et de ce qui fait de l'ombre.
+      if (Math.abs(x - shaded.x) + Math.abs(z - shaded.z) > 4) { shaded.x = x; shaded.z = z; stale = true; }
       if (stale) arrange();
-      if (Math.abs(x - shaded.x) + Math.abs(z - shaded.z) > 4) shade(x, z);
       // L'heure suit le chemin, en douceur : revenir sur ses pas ramène le jour, sans à-coup.
       const goal = z > 47 ? progressAt(z) : 1;
       progress = progress < 0 ? goal : progress + (goal - progress) * Math.min(1, dt * 1.4);

@@ -3,7 +3,7 @@ import { ShaderMaterial } from '@babylonjs/core/Materials/shaderMaterial';
 import { MirrorTexture } from '@babylonjs/core/Materials/Textures/mirrorTexture';
 import type { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import { Plane } from '@babylonjs/core/Maths/math.plane';
-import { Vector2 } from '@babylonjs/core/Maths/math.vector';
+import { Vector2, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import { CreateGround } from '@babylonjs/core/Meshes/Builders/groundBuilder';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
@@ -72,7 +72,10 @@ export function createLake(scene: Scene, noise: Texture, simple = false): Lake {
       const pass = engine.currentRenderPassId, { clipPlane } = scene;
       engine.currentRenderPassId = mirror.renderPassId;
       scene.clipPlane = mirror.mirrorPlane;
+      // Dans un miroir, la gauche et la droite s'échangent : les matières ont un programme pour ça.
+      (scene as unknown as { _mirroredCameraPosition: Vector3 | null })._mirroredCameraPosition = Vector3.Zero();
       ready();
+      (scene as unknown as { _mirroredCameraPosition: Vector3 | null })._mirroredCameraPosition = null;
       scene.clipPlane = clipPlane;
       engine.currentRenderPassId = pass;
     },
