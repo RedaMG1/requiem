@@ -148,7 +148,7 @@ export async function createMap(engine, { touch, sharp, tell, ended }) {
   let sayUntil = 0, placeUntil = 0, shownPlace = '', time = 0;
   const say = (text, s = 4) => { $('say').textContent = text; $('say').style.opacity = 1; sayUntil = time + s; };
   const announce = name => { if (!name || name === shownPlace) return; shownPlace = name; $('place').textContent = name; $('place').style.opacity = 1; placeUntil = time + 2.6; };
-  const sound = createSound({ musical: false }); // La musique est celle du combat, en sourdine : elle monte sans coupure quand il commence.
+  const sound = createSound(); // Il choisit aussi la musique, jouée par le combat.
 
   // --- Le plan de dev : la même carte, vue de dessus ---
   const plan = $('plan'), pen = plan.getContext('2d'), scale = 2.35, PX = x => 176 + x * scale, PZ = z => 254 + z * scale;
@@ -256,14 +256,14 @@ export async function createMap(engine, { touch, sharp, tell, ended }) {
       c.struck = true; punch = 1; c.slow = 0.22;
       $('flash').classList.toggle('gold', c.kind === 'strike'); f.heat = 2.4;
       if (c.kind === 'strike') { f.bow = -0.7; fight.play('slash'); fight.play('strike', { volume: 0.9 }); } else { hero.play('Hit_A', { fadeMs: 40 }); fight.play('hit'); }
-      sound.clash();
+      sound.clash(c.kind === 'caught');
     }
     if (c.t >= c.end && !c.over) { c.over = true; scene.render(); void cut.play(canvas, c.color, () => startFight(() => fight.wanderer(foes.indexOf(f), c.opening))); }
   };
 
   /** Le combat prend l'écran, les touches et la musique. */
   async function startFight(begin) {
-    mode = 'fight'; document.exitPointerLock?.(); document.body.classList.add('fighting'); $('place').style.opacity = $('say').style.opacity = $('flash').style.opacity = 0; begin();
+    mode = 'fight'; sound.battle(cine.kind === 'door'); document.exitPointerLock?.(); document.body.classList.add('fighting'); $('place').style.opacity = $('say').style.opacity = $('flash').style.opacity = 0; begin();
   }
   /** Le combat rend l'écran. */
   async function backToMap(outcome) {
@@ -292,6 +292,8 @@ export async function createMap(engine, { touch, sharp, tell, ended }) {
   }
   
   const AWAY = { x: 0, z: 90, pace: 0 }, seesThrough = (x0, z0, x1, z1) => sightline(x0, z0, x1, z1, state.gate);
+  /** Ce que la carte donne à entendre, une fois par image. */
+  const hearing = { x: 0, z: 0, yaw: 0, pace: 0, landed: false, area: 'jetty', foes };
   const update = real => {
     if (cine) playCine(real);
     if (mode === 'fight') return;
@@ -323,7 +325,7 @@ export async function createMap(engine, { touch, sharp, tell, ended }) {
     smoothDamp(ahead, amount > 0 ? clamp(wrap(course - face.value) * 0.8, -0.8, 0.8) : clamp(wrap(yaw + Math.PI - face.value) * 0.35, -0.5, 0.5), 0.16, dt);
     hero.root.position.copyFrom(pos); hero.root.rotation.y = face.value; hero.update(dt * 1000, null);
     // Pendant un geste, c'est l'animation qui tient le corps, pas la marche.
-    if (!gesture) { gait.update(dt, moved, lean.value, bank.value, ahead.value, floorAt); if (gait.landed) sound.step(moved > 5); }
+    if (!gesture) gait.update(dt, moved, lean.value, bank.value, ahead.value, floorAt);
     sway.update(dt, vx.value, vz.value, gait.phase, moved);
     // La lanterne pend de sa main, avec un léger balancement.
     hand.computeWorldMatrix(true); lampRoot.position.copyFrom(hand.getAbsolutePosition()); lampRoot.position.x += c * 0.1; lampRoot.position.z -= s * 0.1;
@@ -364,6 +366,7 @@ export async function createMap(engine, { touch, sharp, tell, ended }) {
       root.position.set(f.x + Math.sin(f.a) * step, groundAt(f.x, f.z) + 0.06 + 0.07 * Math.sin(time * 1.7 + i * 2) + (f.mood === 'alert' ? 0.16 * Math.sin(Math.PI * Math.min(1, f.since / 0.3)) : 0), f.z + Math.cos(f.a) * step);
       root.rotation.set((f.mood === 'chase' ? 0.17 : 0.03) + reel, f.a, 0.02 * Math.sin(time * 1.3));
     });
+    if (playing && !gesture) { hearing.x = pos.x; hearing.z = pos.z; hearing.yaw = yaw; hearing.pace = moved; hearing.landed = gait.landed; hearing.area = areaAt(pos.x, pos.z); sound.update(dt, hearing); }
     showOffer(possible());
     $('flash').style.opacity = punch * 0.8;
 
@@ -435,6 +438,7 @@ export async function createMap(engine, { touch, sharp, tell, ended }) {
   scene.render(); await scene.whenReadyAsync(); scene.render(); for (const m of later) m.setEnabled(false);
   tell('Les veilleurs s’éveillent…');
   fight = await createFight(canvas, engine, $('fight'), inside => createStages(inside, world.stuff), outcome => void backToMap(outcome));
+  sound.conduct(fight.game.score);
   setQuality(quality.level);
   let last = performance.now(), paused = false;
   const frame = now => {

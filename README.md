@@ -58,7 +58,7 @@ Node 22.22, 24.15 ou plus récent.
 | `npm run build:share` | La même en un seul paquet, dans `dist-share/` |
 | `node scripts/assets.mjs` | Retélécharge et reprépare les modèles 3D |
 | `node scripts/textures.mjs` | Repeint les matières des personnages |
-| `node scripts/make-sounds.mjs` | Refabrique tous les sons et la musique (ffmpeg requis) |
+| `node scripts/make-sounds.mjs` | Refabrique les sons du combat et la musique du Veilleur (ffmpeg requis). De même : `make-prologue-sounds`, `make-map-sounds`, `make-themes` |
 
 Pour essayer une situation précise en développement, dans l'adresse : `?open=pierce,sweep` (premiers coups du boss), `?ap=6&actor=mage&marks=3`, `?enraged`, `?rupture=98`, `?bossHp=100`, `?bot=average&speed=4`, `?level=4` (qualité la plus légère).
 

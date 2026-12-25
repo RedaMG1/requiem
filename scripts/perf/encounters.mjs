@@ -8,6 +8,7 @@ const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH 
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 page.on('pageerror', e => console.log('ERREUR', e.message));
 await page.goto(`${base}/map.html?carte`); await page.waitForSelector('body[data-ready=yes]', { timeout: 150_000 });
+await page.click('#go'); // entrer comme un joueur : le son compte aussi
 const result = await page.evaluate(async times => {
   const m = window.map, R = window.requiem, gl = m.engine._gl, tally = { draws: 0, tris: 0, shaders: 0 };
   m.engine.stopRenderLoop(); m.begin(); m.peace();

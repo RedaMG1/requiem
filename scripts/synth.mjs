@@ -84,14 +84,14 @@ export function voice(out, at, seconds, midi, volume, { rise = 0.7, fall = 0.9, 
   }
 }
 /** Cordes graves frottées. */
-export function string(out, at, seconds, midi, volume, { rise = 0.08, fall = 0.25 } = {}) {
+export function string(out, at, seconds, midi, volume, { rise = 0.08, fall = 0.25, bright = 0.09 } = {}) {
   const f = hz(midi);
   let y = 0;
   const phases = [0, 1, 2].map(() => random());
   add(out, at, seconds, t => {
     let s = 0;
     [-0.003, 0, 0.0034].forEach((d, i) => { const p = (f * (1 + d) * t + phases[i]) % 1; s += p * 2 - 1; });
-    y += 0.09 * (s / 3 - y);
+    y += bright * (s / 3 - y);
     return y * volume * Math.min(1, t / rise) * Math.min(1, (seconds - t) / fall);
   });
 }
@@ -139,9 +139,161 @@ export function save(name, channels, { peak = 0.89, fade = 0.02, quality = 4 } =
   const run = spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'f32le', '-ar', RATE, '-ac', channels.length, '-i', 'pipe:0', '-fflags', '+bitexact', '-flags:a', '+bitexact', '-c:a', 'libvorbis', '-q:a', quality, `${OUT}/${name}.ogg`], { input: Buffer.from(pcm.buffer) });
   if (run.status !== 0) throw new Error(`ffmpeg : ${run.stderr}`);
 }
-/** Son court : `draw` remplit un canal, puis passage dans la nef. */
-export function sound(name, seconds, draw, { mix = 0.22, time = 1.6, peak = 0.8 } = {}) {
+/** Son court : `draw` remplit un canal, puis passage dans la nef. `spot` : un seul canal, pour un son que le jeu place à gauche ou à droite. */
+export function sound(name, seconds, draw, { mix = 0.22, time = 1.6, peak = 0.8, spot = false } = {}) {
   const out = buffer(seconds);
   draw(out);
-  save(name, reverb(out, { mix, time }), { peak });
+  const [left, right] = reverb(out, { mix, time });
+  save(name, spot ? [left.map((v, i) => (v + right[i]) / 2)] : [left, right], { peak });
+}
+
+/** Une recette par nom. Chaque son part du même tirage : on peut en refaire un seul sans changer les autres. */
+export const recipes = prefix => {
+  const wanted = process.argv.slice(2);
+  return (name, draw) => {
+    if (wanted.length > 0 && !wanted.includes(name)) return;
+    redraw([...name].reduce((sum, c) => (Math.imul(sum, 31) + c.charCodeAt(0)) >>> 0, 7));
+    draw(`${prefix}${name}`);
+  };
+};
+
+// --- Instruments et boucles ---
+
+/**
+ * Une voix qui fredonne, bouche fermée : un son rond, presque sans aigus, qui glisse d'une note à l'autre.
+ * `size` : longueur de la gorge, 1 pour un adulte. `events` : [hauteur, durée en s, force].
+ */
+export function hum(out, at, events, { size = 1, volume = 0.7, vibrato = 0.004, breath = 0.03, glide = 0.055, shake = 0 } = {}) {
+  let start = at;
+  const notes = events.map(([midi, seconds, force = 1]) => { const note = { from: start, to: start + seconds, midi, force }; start += seconds; return note; });
+  const total = start - at;
+  const lines = [[250, 95, 1], [560, 120, 0.2], [980, 160, 0.13], [2250, 320, 0.045]].map(([c, w, g]) => [c / size, w / size, g]);
+  const wander = Array.from({ length: 5 }, (_, i) => [0.7 + i * 1.13 + random(), random() * TAU]);
+  let phase = 0, pitch = notes[0].midi, level = 0, low = 0, band = 0;
+  add(out, at, total, t => {
+    const now = at + t;
+    const note = notes.find(n => now < n.to) ?? notes.at(-1);
+    const since = now - note.from, left = note.to - now;
+    const silent = note.force === 0;
+    pitch += (note.midi - pitch) * (1 - Math.exp(-1 / (RATE * glide * 0.5)));
+    const drift = wander.reduce((s, [f, p]) => s + Math.sin(TAU * f * t + p), 0) * 0.0011;
+    const wave = vibrato * Math.sin(TAU * 5.3 * t) * attack(Math.max(0, since - 0.18), 0.3);
+    const f0 = hz(pitch) * (1 + drift + wave + shake * noise() * 0.02);
+    phase += (TAU * f0) / RATE;
+    // Chaque note repart d'un petit coup de lèvres.
+    const want = silent ? 0 : note.force * (0.35 + 0.65 * Math.min(1, since / 0.07)) * Math.min(1, left / 0.05 + 0.45);
+    level += (want - level) * 0.0012;
+    let s = 0;
+    for (let n = 1; n <= 9; n++) {
+      const f = n * f0;
+      if (f > 4200) break;
+      let shape = 0.012;
+      for (const [c, w, g] of lines) shape += g * Math.exp(-(((f - c) / (w * 1.9)) ** 2));
+      s += Math.sin(phase * n) * shape / n ** 0.35;
+    }
+    const filter = 0.09;
+    low += filter * band;
+    band += filter * (noise() - low - band * 0.6);
+    return (s * 0.8 + band * breath * 6) * level * volume;
+  });
+  return total;
+}
+/** Corde de guitare pincée : une boucle de bruit qui s'adoucit à chaque tour. */
+export function pluck(out, at, midi, volume, { ring = 0.9965, soft = 0.45, seconds = 3.2 } = {}) {
+  const period = RATE / hz(midi);
+  const size = Math.floor(period - 0.5);
+  const tune = period - 0.5 - size;
+  const line = new Float32Array(size + 2);
+  let y = 0;
+  for (let i = 0; i < size; i++) line[i] = y += soft * (noise() - y);
+  // Pincée au quart de la corde : certaines harmoniques manquent, comme sous un doigt.
+  const pinch = Math.floor(size * 0.23);
+  const plucked = line.map((v, i) => v - line[(i + pinch) % size]);
+  let head = 0, before = 0, body = 0, body2 = 0;
+  add(out, at, seconds, (t, p) => {
+    const a = plucked[head], b = plucked[(head + 1) % size];
+    const now = a * (1 - tune) + b * tune;
+    plucked[head] = (now + before) * 0.5 * ring;
+    before = now;
+    head = (head + 1) % size;
+    // La caisse : un peu de grave rond autour de 100 et 200 Hz.
+    body += 0.014 * (now - body);
+    body2 += 0.05 * (now - body2);
+    return (now * 0.7 + body * 1.9 + body2 * 0.8) * volume * Math.min(1, (1 - p) * 8);
+  });
+}
+/** Une boucle rendue deux fois : on garde la seconde, qui contient déjà la fin de la première. */
+export function cycle(name, seconds, draw, { peak = 0.7, mix = 0.3, time = 1.8, quality = 3 } = {}) {
+  const length = Math.round(seconds * RATE) / RATE;
+  const out = buffer(length * 2 + 0.01);
+  const drawn = drawFrom();
+  for (const pass of [0, 1]) {
+    redraw(drawn);
+    draw(out, pass * length);
+  }
+  const start = Math.round(length * RATE);
+  save(name, reverb(out, { mix, time }).map(c => c.slice(start, start + Math.round(length * RATE))), { peak, fade: 0, quality });
+}
+/** Bruit continu, dont la couleur bouge lentement et retombe sur ses pieds : `f(p)` rend [fréquence, volume]. */
+export function wash(out, at, seconds, f, q = 0.8) {
+  const grains = Math.ceil(seconds / 0.5);
+  // Des vagues qui se chevauchent : la fin de la boucle rejoint son début sans couture.
+  for (let i = 0; i < grains; i++) {
+    const [freq, volume] = f((i + 0.5) / grains);
+    whoosh(out, at + i * 0.5, 1, freq * (0.9 + random() * 0.2), freq * (0.9 + random() * 0.2), volume, q, p => Math.sin(Math.PI * p) ** 2);
+  }
+}
+
+/** Piano feutré : des cordes doublées qui s'éteignent en deux temps, et un marteau qu'on entend à peine. */
+export function piano(out, at, midi, volume, seconds = 4) {
+  const f = hz(midi), long = 1.5 * 2 ** ((60 - midi) / 26);
+  for (let n = 1; n <= 9 && n * f < 5200; n++) {
+    const pitch = n * f * Math.sqrt(1 + 0.0005 * n * n), level = (n === 1 ? 0.8 : 1) * Math.exp(-0.62 * (n - 1)), time = long / (0.55 + 0.45 * n);
+    for (const detune of [-0.0007, 0.0006]) {
+      const phase = random() * TAU, turn = TAU * pitch * (1 + detune);
+      add(out, at, Math.min(seconds, time * 6), (t, p) => Math.sin(turn * t + phase) * level * volume * 0.5 * (0.72 * decay(t, time * 0.45) + 0.28 * decay(t, time * 1.7)) * attack(t, 0.005) * Math.min(1, (1 - p) * 10));
+    }
+  }
+  thump(out, at, 150, 90, 0.05, volume * 0.22);
+  crunch(out, at, 0.022, 1100, volume * 0.14);
+}
+/** Une mélodie tenue par un seul souffle ou un seul archet : elle glisse d'une note à l'autre. `notes` : [hauteur, durée en s, force], hauteur nulle pour un silence. */
+function line(out, at, notes, tone, { vibrato, glide, rise, breath }) {
+  let start = 0;
+  const spans = notes.map(([midi, seconds, force = 1]) => { const span = { from: start, to: start + seconds, midi, force: midi === null ? 0 : force }; start += seconds; return span; });
+  let k = 0, pitch = spans.find(s => s.midi !== null).midi, level = 0, phase = 0, low = 0, band = 0;
+  add(out, at, start + 0.4, t => {
+    while (k < spans.length - 1 && t >= spans[k].to) k++;
+    const { from, to, midi, force } = spans[k], since = t - from;
+    if (midi !== null) pitch += (midi - pitch) * (level < 0.02 ? 1 : 1 - Math.exp(-1 / (RATE * glide)));
+    const want = t > to ? 0 : force * (0.72 + 0.28 * Math.sin(Math.PI * Math.min(1, since / (to - from))));
+    level += (want - level) * (1 - Math.exp(-1 / (RATE * (want > level ? rise : 0.09))));
+    const f = hz(pitch) * (1 + vibrato * Math.sin(TAU * 5.1 * t) * Math.min(1, since / 0.7));
+    phase += (TAU * f) / RATE;
+    const cut = 2 * Math.sin((Math.PI * Math.min(5000, f * 2)) / RATE);
+    low += cut * band;
+    band += cut * (noise() - low - band * 0.7);
+    return (tone(phase, f, level) + band * breath) * level;
+  });
+}
+/** Viole : des harmoniques pesées par la caisse, plus claires quand l'archet appuie. */
+export function viol(out, at, notes, volume, { vibrato = 0.0045 } = {}) {
+  const body = f => 0.35 + Math.exp(-(((f - 300) / 130) ** 2)) + 0.8 * Math.exp(-(((f - 520) / 170) ** 2)) + 0.55 * Math.exp(-(((f - 1250) / 420) ** 2)) + 0.3 * Math.exp(-(((f - 2600) / 700) ** 2));
+  line(out, at, notes, (phase, f, level) => {
+    let s = 0;
+    for (let n = 1; n <= 12 && n * f < 6000; n++) s += (Math.sin(phase * n) * body(n * f)) / n ** (1.5 - 0.45 * level);
+    return s * volume * 0.5;
+  }, { vibrato, glide: 0.028, rise: 0.11, breath: 0.012 * volume });
+}
+/** Flûte de bois : presque une onde pure, et beaucoup d'air. */
+export function flute(out, at, notes, volume) {
+  line(out, at, notes, (phase, _, level) => (Math.sin(phase) + 0.26 * level * Math.sin(2 * phase) + 0.1 * Math.sin(3 * phase)) * volume * 0.6, { vibrato: 0.005, glide: 0.018, rise: 0.07, breath: 0.09 * volume });
+}
+/** Clochette de verre, comme une boîte à musique. */
+export const chime = (out, at, midi, volume) => strike(out, at, [[hz(midi), 0.8, 0.75], [hz(midi) * 2.76, 0.22, 0.22], [hz(midi) * 5.4, 0.1, 0.08]], volume);
+/** Grand tambour de peau. */
+export function drum(out, at, volume, size = 1) {
+  thump(out, at, 122 / size, 50 / size, 0.46 * size, volume);
+  thump(out, at, 205 / size, 96 / size, 0.09, volume * 0.45);
+  crunch(out, at, 0.05, 1000 / size, volume * 0.5);
 }

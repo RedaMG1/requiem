@@ -1,5 +1,5 @@
 // Fabrique tous les sons et la musique du jeu, par synthèse. Aucun fichier externe, aucune licence.
-// Usage : node scripts/make-sounds.mjs   (ffmpeg doit être installé). Les sons du prologue ont leur recette : make-prologue-sounds.mjs
+// Usage : node scripts/make-sounds.mjs   (ffmpeg doit être installé). Les autres ont leur recette : make-prologue-sounds.mjs, make-map-sounds.mjs, et make-themes.mjs pour la musique
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, statSync } from 'node:fs';
 import { add, bell, buffer, crunch, drawFrom, OUT, random, RATE, redraw, reverb, save, sound, strike, string, TAU, thump, voice, whoosh } from './synth.mjs';
@@ -165,6 +165,30 @@ sound('broken', 3, o => {
   bell(o, 0.05, 45, 0.4);
   thump(o, 0.62, 110, 32, 0.7, 1.1);
 }, { mix: 0.45, time: 3.2, peak: 0.95 });
+
+// --- Plusieurs versions des coups qu'on entend le plus. La première est l'originale, plus haut ; les autres gardent le geste et changent la matière ---
+// Les annonces du boss n'ont qu'une version : c'est à elles qu'on reconnaît le coup.
+for (const [i, k] of [[2, 0.94], [3, 1.07]]) {
+  redraw(4100 + i);
+  sound(`parry-${i}`, 1.5, o => {
+    strike(o, 0, [[1870 * k, 0.8, 0.15], [2954 / k, 1, 0.2], [4127 * k, 0.8, 0.2], [5390, 0.5, 0.13], [7210 * k, 0.35, 0.08], [9480 / k, 0.2, 0.05]], 0.5);
+    crunch(o, 0, 0.05, 9000 * k, 1.1);
+    thump(o, 0, 320 * k, 120, 0.12, 0.5);
+    // Les lames se séparent : un second contact, à peine.
+    strike(o, 0.045 + 0.02 * i, [[2480 * k, 0.4, 0.06], [3920 * k, 0.4, 0.05]], 0.2);
+  }, { mix: 0.34, time: 2.2, peak: 0.9 });
+  sound(`dodge-${i}`, 0.6, o => { whoosh(o, 0, 0.34 + 0.02 * i, 480 * k, 2500 * k, 0.9, 1.2); whoosh(o, 0.06, 0.38, 250 * k, 720, 0.5); crunch(o, 0.24, 0.05, 1500, 0.2); }, { peak: 0.5 });
+  sound(`jump-${i}`, 0.7, o => { whoosh(o, 0, 0.42, 320 * k, 1500 * k, 0.8, 1.1); crunch(o, 0, 0.08, 900 * k, 0.7); }, { peak: 0.5 });
+  sound(`hit-${i}`, 0.9, o => { thump(o, 0, 170 * k, 42, 0.42, 1.1); crunch(o, 0, 0.16, 1800 / k, 1.4); crunch(o, 0.05, 0.07, 3400, 0.4); strike(o, 0.005, [[410 * k, 0.3, 0.05], [655 / k, 0.2, 0.04]], 0.6); }, { mix: 0.2, peak: 0.92 });
+  sound(`swing-${i}`, 0.5, o => { whoosh(o, 0, 0.28 + 0.015 * i, 360 * k, 2200 * k, 1, 1.5); whoosh(o, 0.05, 0.16, 3200 * k, 4600, 0.16, 2.4); }, { mix: 0.14, peak: 0.55 });
+  sound(`swingHeavy-${i}`, 0.7, o => { whoosh(o, 0, 0.42, 160 * k, 1100 * k, 1, 1.4); whoosh(o, 0.05, 0.4, 700 / k, 2600 * k, 0.3, 1.4); }, { mix: 0.16, peak: 0.66 });
+  // La lame mord : tantôt l'étoffe, tantôt le fer de la lanterne.
+  sound(`slash-${i}`, 0.9, o => { crunch(o, 0, 0.09, 5200 * k, 1.2); strike(o, 0, [[1420 * k, 0.5, 0.07], [2660 / k, 0.5, 0.08], [3970 * k, 0.3, 0.05]], i === 2 ? 0.3 : 0.6); if (i === 2) whoosh(o, 0.02, 0.2, 2600, 1200, 0.7, 0.8, p => (1 - p) ** 1.5); thump(o, 0, 210 * k, 80, 0.16, 0.8); }, { peak: 0.75 });
+  sound(`stab-${i}`, 1.1, o => { [0, 0.06 + 0.01 * i].forEach(t => { crunch(o, t, 0.07, 6500 * k, 1.1); strike(o, t, [[1980 * k, 0.6, 0.12], [3260 / k, 0.6, 0.13], [5010 * k, 0.4, 0.08]], 0.5); }); thump(o, 0.07, 240 * k, 60, 0.28, 1); }, { mix: 0.3, peak: 0.86 });
+  sound(`cleave-${i}`, 1.1, o => { thump(o, 0, 160 * k, 48, 0.4, 1.1); crunch(o, 0, 0.16, 2600 / k, 1.4); strike(o, 0, [[720 * k, 0.4, 0.1], [1190 / k, 0.4, 0.1]], 0.5); for (let n = 0; n < 4; n++) crunch(o, 0.05 + random() * 0.15, 0.03, 2000 + random() * 2000, 0.3); }, { peak: 0.86 });
+  sound(`spark-${i}`, 0.9, o => { crunch(o, 0, 0.12, 3600 * k, 1); thump(o, 0, 330 * k, 90, 0.18, 0.7); shimmer(o, 0.01, 6 + i, 2600 * k, 900 * k, 0.018, 0.35); for (let n = 0; n < 5; n++) crunch(o, 0.08 + random() * 0.25, 0.012, 5000, 0.4 * random()); }, { mix: 0.3, peak: 0.7 });
+  sound(`cast-${i}`, 1, o => { shimmer(o, 0, 12, 620 * k, 2300 * k, 0.024 + 0.002 * i, 0.4); whoosh(o, 0, 0.42, 300, 1900 * k, 0.4, 2, p => p ** 1.6); }, { mix: 0.34, peak: 0.5 });
+}
 
 const total = spawnSync('sh', ['-c', `du -ck ${OUT}/*.ogg | tail -1 | cut -f1`]).stdout.toString().trim();
 console.log(`Sons prêts : ${total} Ko, boucle de ${LENGTH.toFixed(1)} s (${(statSync(`${OUT}/music0.ogg`).size / 1024).toFixed(0)} Ko par couche)`);

@@ -71,6 +71,9 @@ const STRIKE_SOUND: Record<HeroId, { attack: SoundId; skill: SoundId; ultimate: 
   mage: { attack: 'spark', skill: 'shatter', ultimate: 'requiem' },
 };
 
+/** Part de vie sous laquelle la musique monte. Le Veilleur, lui, l'a déjà fait monter en se mettant en colère. */
+const FALTERS = 0.45;
+
 /** Lumières, chocs, ralentis et sons du combat. Ne change jamais l'état du combat. */
 export function createSpectacle({ combat, effects, audio, tempo, camera, haptics, lead, reduced }: Setup): Spectacle {
   const body = lead === 'brother' ? { ...BODY, duelist: BROTHER } : BODY;
@@ -255,6 +258,8 @@ export function createSpectacle({ combat, effects, audio, tempo, camera, haptics
         if (strong || event.timed) shake(0.5);
         if (strong || event.timed) pulse(strong ? 0.7 : 0.4, strong ? 90 : 40);
         if (event.timed && !reduced()) camera.punch(0.7);
+        // Un veilleur errant ne se met pas en colère, mais la musique sent qu'il faiblit.
+        if (combat.state.boss.hp <= combat.state.boss.maxHp * FALTERS) audio.music(2);
         if (combat.state.boss.hp === 0) slowMo(0.25, 1500);
         return;
       }

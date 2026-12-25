@@ -2,8 +2,9 @@ import { describe, expect, test, vi } from 'vitest';
 import type { Effects } from '../src/scene/effects';
 import { createSpectacle } from '../src/scene/spectacle';
 import type { Audio } from '../src/audio/audio';
-import type { CombatStart } from '../src/core/combat';
+import { createCombat, type CombatStart } from '../src/core/combat';
 import { BOSS_ATTACKS, type BossAttackId } from '../src/data/boss';
+import { WANDERERS } from '../src/data/foes';
 import { bossTurn, defend, play, setup } from './helpers';
 
 function watch(run: ReturnType<typeof setup>, reduced = false) {
@@ -12,7 +13,7 @@ function watch(run: ReturnType<typeof setup>, reduced = false) {
     charge: vi.fn(), wave: vi.fn(), setMarks: vi.fn(), trail: vi.fn(), quake: vi.fn(), heat: vi.fn(), clash: vi.fn(), requiem: vi.fn(), aura: vi.fn(), rehearse: vi.fn(),
     ring: { show: vi.fn(), update: vi.fn(), clear: vi.fn() }, update: vi.fn(), clear: vi.fn(),
   } satisfies Effects;
-  const audio = { ready: Promise.resolve(), unlock: vi.fn(), play: vi.fn(), foley: vi.fn(), music: vi.fn(), muffle: vi.fn(), setMuted: vi.fn(), muted: false, sleep: vi.fn(), dispose: vi.fn() } satisfies Audio;
+  const audio = { ready: Promise.resolve(), unlock: vi.fn(), play: vi.fn(), foley: vi.fn(), music: vi.fn(), theme: vi.fn(), keep: vi.fn(), ground: vi.fn(), muffle: vi.fn(), setMuted: vi.fn(), muted: false, sleep: vi.fn(), dispose: vi.fn() } satisfies Audio;
   const tempo = { hitStop: vi.fn(), slowMo: vi.fn(), focus: vi.fn(), update: vi.fn(), reset: vi.fn() };
   const camera = { shake: vi.fn(), punch: vi.fn(), dim: vi.fn() };
   const haptics = { pulse: vi.fn() };
@@ -233,4 +234,17 @@ describe('petits sons des corps', () => {
     defend(run.combat, []);
     expect(small(run).filter(s => s === 'wince')).toHaveLength(1);
   });
+});
+
+test('un veilleur errant qui faiblit fait monter la musique, et sa chute la fait taire', () => {
+  const wounded = (bossHp: number) => {
+    const combat = createCombat({ seed: 1, foe: WANDERERS[0], start: { actor: 'duelist', bossHp } });
+    combat.advance(0);
+    const run = watch({ combat, events: [] });
+    play(run.combat, { type: 'attack' });
+    return run.audio.music.mock.calls.map(c => c[0]);
+  };
+  expect(wounded(WANDERERS[0].maxHp)).toEqual([1]);
+  expect(wounded(WANDERERS[0].maxHp * 0.46)).toContain(2);
+  expect(wounded(1).at(-1)).toBe(0);
 });
