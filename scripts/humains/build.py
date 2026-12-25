@@ -24,8 +24,8 @@ from skin import LOOK, draw_brows, mask_file, paint_eye, paint_face, paint_teeth
 from strands import strand
 from wardrobe import dress
 
-HEAD_BUDGET = {'brother': 3300, 'sister': 2900, 'mother': 3000}
-HAND_BUDGET = {'brother': 640, 'sister': 460, 'mother': 460}
+HEAD_BUDGET = {'brother': 3200, 'sister': 2560, 'mother': 2620}
+HAND_BUDGET = {'brother': 520, 'sister': 380, 'mother': 380}
 SIZE = 1024
 
 
@@ -153,7 +153,8 @@ def lash_strips(body, head, moves, look):
             uv = np.concatenate([np.stack([x0 + 0.004 + (w - 0.008) * t, np.full(m, y0 + h * (0.04 + 0.92 * f))], 1) for f in (0, 0.5, 1)])
             i = np.arange(m - 1)
             tris = np.concatenate([np.stack([i + r * m, i + 1 + r * m, i + 1 + (r + 1) * m], 1) for r in (0, 1)] + [np.stack([i + r * m, i + 1 + (r + 1) * m, i + (r + 1) * m], 1) for r in (0, 1)])
-            tris = np.concatenate([tris, tris[:, ::-1]])
+            if upper:
+                tris = np.concatenate([tris, tris[:, ::-1]])
             moved = {}
             for name in moves:
                 d = np.tile(head.moves0[name][local][pick], (3, 1))
@@ -309,6 +310,8 @@ def grid_piece(p):
     t = triangles(g.outward_quads())
     area = np.linalg.norm(np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]]), axis=1)
     t = t[area > 1e-10]
+    if p.get('hidden') is not None:
+        t = t[~p['hidden'][t].all(axis=1)]
     return {**p, 'v': v, 'n': n, 'uv': uv, 'tris': t, 'fine': (v, n, uv, t, None)}
 
 
@@ -526,7 +529,7 @@ def write(body, out, head, moves, cloth, hair, held, pictures, save_pictures):
         g.doc['materials'].append(m)
         return len(g.doc['materials']) - 1
     skin = material('Tête', 'head_color', 'head_normal', 'head_orm', alphaMode='MASK', alphaCutoff=0.4)
-    fabric = material('Corps', 'body_color', 'body_normal', 'body_orm')
+    fabric = material('Corps', 'body_color', 'body_normal', 'body_orm', doubleSided=True)
     locks = material('Cheveux', 'hair_color', alphaMode='MASK', alphaCutoff=0.42, doubleSided=True)
     # --- Os ---
     rig = g.node(name='Rig', children=[])

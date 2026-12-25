@@ -112,8 +112,8 @@ function sampler(clip) {
   return { seconds, at };
 }
 
-/** `flesh` et `laid` se règlent pour un corps d'une autre taille, `slim` pour un corps moins large que la figurine. Recopie les gestes `names` de `from` dans `to` : les rotations telles quelles, et le bassin à la hauteur qui pose le corps au sol. */
-export function retarget(from, to, names, { flesh = FLESH, laid = LAID, slim = null } = {}) {
+/** `flesh` et `laid` se règlent pour un corps d'une autre taille, `slim` pour un corps moins large que la figurine, `calm` pour des pas moins outrés : la part du geste gardée. Recopie les gestes `names` de `from` dans `to` : les rotations telles quelles, et le bassin à la hauteur qui pose le corps au sol. */
+export function retarget(from, to, names, { flesh = FLESH, laid = LAID, slim = null, calm = {} } = {}) {
   const [old, body] = [from.getRoot(), to.getRoot()];
   const buffer = body.listBuffers()[0];
   const bones = body.listSkins()[0].listJoints().filter(n => !HELPER.test(n.getName()) && named(old, n.getName()));
@@ -122,12 +122,14 @@ export function retarget(from, to, names, { flesh = FLESH, laid = LAID, slim = n
   const legs = named(body, 'hips').getTranslation()[1] / named(old, 'hips').getTranslation()[1];
   for (const name of names) {
     const { seconds, at } = sampler(old.listAnimations().find(a => a.getName() === name));
+    const still = calm[name] && sampler(old.listAnimations().find(a => a.getName() === 'Idle')).at;
     const frames = Math.round(seconds * RATE) + 1;
     const times = Float32Array.from({ length: frames }, (_, f) => Math.min(f / RATE, seconds));
     const turns = new Map(bones.map(n => [n, new Float32Array(frames * 4)]));
     const hips = new Float32Array(frames * 3);
     times.forEach((t, f) => {
       const pose = new Map(bones.map(n => [n, Quaternion.FromArray(at(`${n.getName()}.rotation`, t, named(old, n.getName()).getRotation()))]));
+      if (still) for (const [n, q] of pose) pose.set(n, Quaternion.Slerp(Quaternion.FromArray(still(`${n.getName()}.rotation`, 0, named(old, n.getName()).getRotation())), q, calm[name]));
       if (slim) settle(body, pose, slim);
       const [x, , z] = at('hips.translation', t, named(old, 'hips').getTranslation());
       const root = new Vector3(x * legs, 0, z * legs);

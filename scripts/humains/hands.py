@@ -44,6 +44,9 @@ def pose_hand(base, v, side, kind):
             turns = [first, toward(bones[1], inward, second), toward(bones[2], inward, third)]
         else:
             a, b, c, spread = (FIST if kind == 'fist' else SOFT)[finger]
+            # Au repos MakeHuman écarte les doigts : on les ramène côte à côte.
+            aside = np.degrees(np.arctan2(bones[0] @ across, bones[0] @ along))
+            spread = spread - aside * (0.8 if kind == 'fist' else 0.62)
             turns = [toward(along, across, spread) @ toward(along, -back, a), toward(along, -back, b), toward(along, -back, c)]
         total = np.eye(4)
         placed = [heads[0]]

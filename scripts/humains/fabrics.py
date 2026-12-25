@@ -116,7 +116,7 @@ def edge_dark(s, d, reach=1.2, k=0.45):
 
 
 def vest(s):
-    s.weave((0.150, 0.146, 0.156), 0.75, 0.24, 0.55, 0.035)
+    s.weave((0.217, 0.212, 0.226), 0.75, 0.24, 0.55, 0.035)
     s.worn(0.55, 0.10, (1.7, 1.62, 1.5))
     for d in (s.x - 1.5, s.wide - s.x - 1.5):
         s.seam(d, s.y, (0.20, 0.18, 0.16), 0.8)
@@ -131,25 +131,25 @@ def vest(s):
 
 
 def shirt(s):
-    s.weave((0.150, 0.178, 0.240), 0.55, 0.16, 0.4, 0.02)
+    s.weave((0.203, 0.240, 0.324), 0.55, 0.16, 0.4, 0.02)
     s.worn(0.35, 0.13, (1.4, 1.35, 1.25))
     s.dirt(smoothstep(0.78, 0.95, s.V), 0.3, (0.05, 0.05, 0.055))
 
 
 def wraps(s):
-    s.weave((0.185, 0.170, 0.158), 0.6, 0.3, 0.7, 0.035)
+    s.weave((0.250, 0.230, 0.213), 0.6, 0.3, 0.7, 0.035)
     s.worn(0.6, 0.2, (1.5, 1.42, 1.3))
     s.dirt(smoothstep(0.75, 1.05, s.V), 0.35)
 
 
 def pants(s):
-    s.weave((0.128, 0.130, 0.146), 0.6, 0.18, 0.45, 0.025)
+    s.weave((0.179, 0.182, 0.204), 0.6, 0.18, 0.45, 0.025)
     s.worn(0.45, 0.09, (1.5, 1.45, 1.35))
     s.dirt(smoothstep(0.72, 1.0, s.V), 0.45, (0.10, 0.085, 0.07))
 
 
 def leather_apron(s):
-    s.leather((0.265, 0.160, 0.095))
+    s.leather((0.318, 0.192, 0.114))
     edge = np.minimum(np.minimum(s.x, s.wide - s.x), s.tall * 0.95 - s.y)
     s.color = mix(s.color, np.array([0.075, 0.045, 0.028]), np.exp(-(np.clip(edge, 0, 9) / 1.1) ** 1.5) * 0.6)
     s.dirt(smoothstep(0.1, 0.75, s.n(0.07, 41, 4)), 0.55, (0.055, 0.035, 0.024))
@@ -158,12 +158,12 @@ def leather_apron(s):
 
 
 def belt(s):
-    s.leather((0.225, 0.130, 0.078))
+    s.leather((0.270, 0.156, 0.094))
     s.seam((s.V - 0.5) * s.tall, s.x, (0.28, 0.20, 0.13), 0.9, depth=0.05)
     edge_dark(s, np.minimum(s.y, s.tall - s.y), 0.9, 0.5)
 
 
-def boot(s, color=(0.195, 0.135, 0.098), laces=True, wrap_top=0.0):
+def boot(s, color=(0.244, 0.169, 0.122), laces=True, wrap_top=0.0):
     s.leather(color)
     front = np.abs(wrapped(s.U - 0.5)) * s.wide
     if laces:
@@ -247,7 +247,7 @@ def stocking(s):
     s.worn(0.4, 0.2, (1.5, 1.45, 1.4))
 
 
-GREEN = (0.125, 0.178, 0.150)
+GREEN = (0.156, 0.222, 0.188)
 
 
 def sweater(s, hem=True):
@@ -284,7 +284,7 @@ def knit(s):
 
 
 def long_skirt(s):
-    s.weave((0.110, 0.158, 0.136), 0.75, 0.20, 0.5, 0.03)
+    s.weave((0.138, 0.198, 0.170), 0.75, 0.20, 0.5, 0.03)
     s.worn(0.35, 0.06, (1.45, 1.38, 1.32))
     s.dirt(smoothstep(0.80, 1.0, s.V), 0.55, (0.085, 0.072, 0.056))
     s.seam((s.V - 0.94) * s.tall, s.x, None)

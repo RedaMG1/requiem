@@ -35,7 +35,7 @@ interface View {
   blink?: number;
   /** Décalage de ce qu'il regarde, vu de lui, en unités. `null` : droit devant. */
   look?: [number, number, number] | null;
-  light?: 'mood' | 'flat';
+  light?: 'mood' | 'flat' | 'cold';
 }
 
 const canvas = document.querySelector('canvas')!;
@@ -67,12 +67,13 @@ shadows.usePercentageCloserFiltering = true;
 shadows.bias = 0.002;
 shadows.normalBias = 0.01;
 
-function setLight(kind: 'mood' | 'flat'): void {
+function setLight(kind: NonNullable<View['light']>): void {
   const flat = kind === 'flat';
-  warm.intensity = flat ? 3 : 15;
-  fill.intensity = flat ? 26 : 9;
+  warm.intensity = flat ? 3 : 22;
+  fill.intensity = flat ? 42 : 16;
   cold.intensity = flat ? 1.2 : 5.5;
   sky.intensity = flat ? 1.6 : 0.55;
+  if (kind === 'cold') warm.intensity = fill.intensity = sky.intensity = 0;
 }
 
 const floor = CreateGround('floor', { width: 30, height: 30 }, scene);
