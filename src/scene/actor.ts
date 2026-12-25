@@ -11,7 +11,7 @@ import { readFile } from '../files';
 import { dressHuman } from './flesh';
 import type { ArmBones } from './garment';
 import { easeGaze, gazeTo } from './gaze';
-import { createHands, type Grip } from './hands';
+import { createHands, type Grip, type Whose } from './hands';
 import { bakeClips, ClipPlayer, lookWith, Pose, twistBone } from './pose';
 import type { Weapon } from './weapons';
 
@@ -67,6 +67,8 @@ export interface ActorDef {
   lift: number;
   /** Ses gestes sont forgés à ses mesures (`scripts/gestes`) : ils disent eux-mêmes jusqu'où il plie ou tombe. */
   forged?: boolean;
+  /** Forme de ses mains, si elles ont des doigts. */
+  hands?: Whose;
   /** Allonge les bras. */
   reach: number;
   /** Épaisseur des bras et des mains. */
@@ -90,8 +92,8 @@ const UPRIGHT = 0.6;
 const CROUCH_DEPTH = 0.62;
 /** Du milieu de l'autre main à la poignée, en unités du modèle : en deçà, la main se ferme dessus. */
 const HANDLE = 0.13;
-/** La poignée, sous la main droite. */
-const HANDLE_LENGTH = 0.34;
+/** Où la main gauche peut prendre la poignée : loin sous la main droite, ou juste au-dessus. Plus haut, c'est la lame. */
+const HANDLE_ENDS = [-0.6, 0.34] as const;
 /** Retard des épaules sur les reins dans une torsion. */
 const FOLLOW_MS = 38;
 
@@ -182,7 +184,7 @@ export async function createActor(scene: Scene, def: ActorDef, made: Weapon | nu
   const spine = find('spine');
   const { bones, clips } = bakeClips(body.animationGroups);
   const player = new ClipPlayer(clips, new Pose(bones));
-  const hands = createHands(body.transformNodes);
+  const hands = createHands(body.transformNodes, def.hands);
   const otherHand = find('handslot.l');
   const toHandle = new Matrix();
   const reached = new Vector3();
@@ -190,8 +192,8 @@ export async function createActor(scene: Scene, def: ActorDef, made: Weapon | nu
   const touched = (): Grip => {
     hand.getWorldMatrix().invertToRef(toHandle);
     const { x, y, z } = Vector3.TransformCoordinatesToRef(otherHand.getAbsolutePosition(), toHandle, reached);
-    if (Math.hypot(x, z) > HANDLE || y < -HANDLE_LENGTH || y > weapon.tip.y) return 'run';
-    return y < HANDLE_LENGTH ? 'fist' : 'flat';
+    if (Math.hypot(x, z) > HANDLE || y < HANDLE_ENDS[0] || y > weapon.tip.y) return 'run';
+    return y < HANDLE_ENDS[1] ? 'fist' : 'flat';
   };
   /** Torsion et cambrure du haut du buste : elles suivent celles du bas avec un temps de retard. */
   let followTwist = 0;

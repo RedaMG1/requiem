@@ -2,10 +2,11 @@
 // Le squelette et les gestes du jeu ne bougent pas : seul l'habit change. À rejouer après chaque nouvelle version du modèle :
 //   node scripts/veilleur.mjs && npm test
 //
-// Trois choses séparent le modèle livré du jeu :
+// Quatre choses séparent le modèle livré du jeu :
 //   1. Il est posé voûté, dans la garde du mannequin. Les gestes, eux, sont écrits pour un buste droit : on le rattache à un squelette droit.
 //   2. Sa robe et sa cape suivent le bassin d'un bloc. On leur donne des anneaux, du bassin au sol, que le jeu balance (`src/scene/skirt.ts`).
-//   3. Ses images pèsent 2,3 Mo.
+//   3. Ses mains ne tiennent pas l'épée : la gauche reste ouverte, la droite a le pouce à l'envers. On leur donne des doigts (`scripts/veilleur-mains.mjs`).
+//   4. Ses images pèsent 2,3 Mo.
 import { readFileSync, statSync, writeFileSync } from 'node:fs';
 import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector.js';
 import { EXTMeshoptCompression, EXTTextureWebP } from '@gltf-transform/extensions';
@@ -13,6 +14,7 @@ import { prune } from '@gltf-transform/functions';
 import { MeshoptEncoder } from 'meshoptimizer';
 import sharp from 'sharp';
 import { reader } from './gestes/greffe.mjs';
+import { hands } from './veilleur-mains.mjs';
 
 const SOURCE = 'art/veilleur.glb';
 const OUT = 'public/assets/boss.glb';
@@ -122,7 +124,7 @@ export async function dress(io, doc) {
   const root = doc.getRoot();
   const named = new Map(root.listNodes().map(n => [n.getName(), n]));
   // Une version précédente de l'habit s'en va d'abord.
-  for (const [name, node] of named) if (/^(Veilleur|Ombre|Lame|(robe|cape)\.\d)$/.test(name)) {
+  for (const [name, node] of named) if (/^(Veilleur|Ombre|Lame|(robe|cape)\.\d|finger\d-\d\.[lr])$/.test(name)) {
     node.getSkin()?.dispose();
     node.getMesh()?.dispose();
     node.dispose();
@@ -136,7 +138,7 @@ export async function dress(io, doc) {
     const [shoulder, elbow, wrist] = ['upperarm', 'lowerarm', 'wrist'].map(bone => worldOf(from.get(bone + side)).getTranslation());
     return [side, { elbow, along: elbow.subtract(shoulder).normalize().add(wrist.subtract(elbow).normalize()).normalize() }];
   }));
-  const body = join(read(from.get('Veilleur'), joints, arms), read(from.get('Couronne'), joints, arms));
+  const dressed = join(read(from.get('Veilleur'), joints, arms), read(from.get('Couronne'), joints, arms));
   const shade = read(from.get('Ombre'), joints, arms);
 
   const bound = new Map(['upperarm', 'lowerarm', 'wrist', 'hand'].flatMap(bone => ['l', 'r'].map(side => `${bone}.${side}`)).map(name => [name, worldOf(from.get(name))]));
@@ -148,6 +150,16 @@ export async function dress(io, doc) {
     const ring = doc.createNode(name).setTranslation([0, y, ringZ(y)]);
     rig.addChild(ring);
     named.set(name, ring);
+  }
+
+  const { bones: phalanges, ...body } = hands(dressed, bound);
+  for (const { name, parent, local } of phalanges) {
+    const scale = new Vector3(), turn = new Quaternion(), move = new Vector3();
+    local.decompose(scale, turn, move);
+    const node = doc.createNode(name).setTranslation(move.asArray()).setRotation(turn.asArray());
+    named.get(parent).addChild(node);
+    named.set(name, node);
+    bound.set(name, local.multiply(bound.get(parent)));
   }
 
   // Les deux maillages partagent un squelette et une même échelle d'entiers : ses os ne se calculent qu'une fois.

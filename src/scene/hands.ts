@@ -8,17 +8,29 @@ export type Grip = 'soft' | 'run' | 'fist' | 'hook' | 'flat';
 type Finger = readonly [number, number, number];
 /** Le pouce se tourne aussi à sa racine, pour passer devant les autres doigts : écart, puis tour. Donnés pour la main droite. */
 type Thumb = readonly [number, number, number, number, number];
-/** Du pouce au petit doigt. */
-const GRIPS: Record<Grip, readonly [Thumb, Finger, Finger, Finger, Finger]> = {
-  soft: [[0, 0, 0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]],
+/** Du pouce au petit doigt. À la fin, un tour de la main entière sur le bras, donné pour la droite. */
+type Grips = Record<Grip, readonly [Thumb, Finger, Finger, Finger, Finger, number?]>;
+const OPEN: readonly [Thumb, Finger, Finger, Finger, Finger] = [[0, 0, 0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]];
+/** Les mains du Veilleur sont modelées autrement, et son manche est épais comme un bras : ses prises sont à lui. */
+const WATCHER: Grips = {
+  soft: [...OPEN, -40],
+  run: [[6, 4, 4, 0, 0], [8, 10, 8], [9, 12, 8], [10, 13, 9], [12, 14, 10], -40],
+  fist: [[39, 0, 0, 0, 0], [56, 14, 22], [58, 28, 20], [57, 21, 22], [56, 18, 24]],
+  hook: OPEN, flat: OPEN,
+};
+const HUMAN: Grips = {
+  soft: OPEN,
   run: [[10, 14, 16, -4, -14], [20, 34, 16], [20, 34, 16], [18, 34, 16], [16, 34, 16]],
   fist: [[24, 29, 27, -10, -44], [46, 70, 34], [44, 67, 34], [42, 64, 32], [41, 60, 32]],
   hook: [[18, 24, 24, -8, -34], [26, 66, 40], [24, 66, 40], [22, 64, 38], [20, 62, 36]],
   flat: [[-8, -6, -4, 0, 0], [-16, -18, -8], [-20, -22, -10], [-24, -24, -11], [-27, -25, -11]],
 };
-const ANGLES = Object.fromEntries(Object.entries(GRIPS).map(([grip, fingers]) => [grip, new Float32Array(fingers.flat())])) as Record<Grip, Float32Array>;
-/** Où commence chaque doigt dans la liste des angles. */
-const FIRST = [0, 5, 8, 11, 14], COUNT = 17;
+/** Où commence chaque doigt dans la liste des angles, puis le tour de la main. */
+const FIRST = [0, 5, 8, 11, 14], ROLL = 17, COUNT = 18;
+const list = (grips: Grips) => Object.fromEntries(Object.entries(grips).map(([grip, fingers]) => [grip, new Float32Array([...fingers.flat() as number[], 0].slice(0, COUNT))])) as Record<Grip, Float32Array>;
+/** À qui sont ces mains. */
+const ANGLES = { human: list(HUMAN), watcher: list(WATCHER) };
+export type Whose = keyof typeof ANGLES;
 /** Une main se ferme en un dixième de seconde. */
 const CLOSE_MS = 55;
 const RAD = Math.PI / 180;
@@ -34,9 +46,12 @@ export class Hand {
   private goal: Grip = 'soft';
   private moving = false;
   private readonly mirror: number;
+  private readonly palm: TransformNode;
 
-  constructor(find: (name: string) => TransformNode, side: 'l' | 'r') {
+  constructor(find: (name: string) => TransformNode, side: 'l' | 'r', private readonly grips = ANGLES.human) {
+    this.palm = find(`hand.${side}`);
     this.mirror = side === 'r' ? RAD : -RAD;
+    this.bend.set(grips.soft);
     for (let finger = 0; finger < 5; finger++) for (let part = 0; part < 3; part++) {
       const node = find(`finger${finger + 1}-${part + 1}.${side}`);
       node.rotationQuaternion ??= Quaternion.FromEulerVector(node.rotation);
@@ -54,9 +69,15 @@ export class Hand {
     this.moving = true;
   }
 
+  /** À appeler après les gestes : ils réécrivent la main à chaque image. */
   update(dtMs: number): void {
-    if (!this.moving) return;
-    const near = 1 - Math.exp(-dtMs / CLOSE_MS), { bend, mirror } = this, goal = ANGLES[this.goal];
+    if (this.moving) this.close(dtMs);
+    const roll = this.bend[ROLL]! * this.mirror;
+    if (roll) this.palm.rotationQuaternion!.multiplyInPlace(Quaternion.RotationYawPitchRollToRef(roll, 0, 0, fold));
+  }
+
+  private close(dtMs: number): void {
+    const near = 1 - Math.exp(-dtMs / CLOSE_MS), { bend, mirror } = this, goal = this.grips[this.goal];
     let far = 0;
     for (let i = 0; i < COUNT; i++) {
       const left = goal[i]! - bend[i]!;
@@ -77,9 +98,9 @@ export class Hand {
 export interface Hands { left: Hand; right: Hand }
 
 /** Les deux mains d'un corps, ou `null` si son modèle n'a pas d'os aux doigts. */
-export function createHands(nodes: readonly TransformNode[]): Hands | null {
+export function createHands(nodes: readonly TransformNode[], whose: Whose = 'human'): Hands | null {
   const named = new Map(nodes.map(node => [node.name, node]));
   if (!named.has('finger1-1.l')) return null;
   const find = (name: string) => named.get(name)!;
-  return { left: new Hand(find, 'l'), right: new Hand(find, 'r') };
+  return { left: new Hand(find, 'l', ANGLES[whose]), right: new Hand(find, 'r', ANGLES[whose]) };
 }
