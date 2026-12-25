@@ -43,7 +43,7 @@ export interface Mood {
 
 const { dawn } = HOURS;
 export const DAWN: Mood = {
-  aim: dawn.star.aim, star: dawn.star.color.map(c => c * dawn.star.force), shade: [dawn.star.darkness],
+  aim: dawn.star.aim, star: dawn.star.color.map(c => c * dawn.star.force), shade: [0.06],
   above: dawn.ambient.sky.map(c => c * dawn.ambient.force), below: dawn.ambient.ground.map(c => c * dawn.ambient.force), glint: [0.92, 0.72, 0.7],
   fog: [0.52, 0.375, 0.345, 0.0046], ...pick(dawn.sky), glow: dawn.star.aim,
   farAim: dawn.far.aim!, farSun: dawn.far.sun, farSky: dawn.far.sky, farBounce: dawn.far.bounce, farHaze: dawn.far.haze, farHazeSun: dawn.far.hazeSun, veil: [0.00135, 0.0022, 6, 0.09], lamps: dawn.far.glow,
@@ -55,7 +55,7 @@ function pick({ top, low, halo, lit, dark, disc, cloud }: (typeof HOURS)['dawn']
 
 /** Le matin s'est voilé : plus de soleil franc, une lumière égale. */
 const VEILED: Mood = {
-  aim: [0.62, 0.62, -0.42], star: [4.6, 4.1, 3.7], shade: [0.3],
+  aim: [0.62, 0.62, -0.42], star: [4.6, 4.1, 3.7], shade: [0.06],
   above: [0.62, 0.66, 0.74], below: [0.3, 0.27, 0.22], glint: [0.78, 0.8, 0.86],
   fog: [0.47, 0.47, 0.5, 0.0044], top: [0.3, 0.36, 0.46], low: [0.78, 0.76, 0.76], halo: [0.75, 0.66, 0.58], lit: [1.05, 0.98, 0.94], dark: [0.42, 0.43, 0.48], disc: [2, 0.1, 0, 0], cloud: [0.34, 0.34, 0.95, 0.85],
   glow: [0.62, 0.62, -0.42], farAim: [0.62, 0.62, 0.42], farSun: [2.5, 2.3, 2.1], farSky: [0.62, 0.66, 0.74], farBounce: [0.24, 0.22, 0.19], farHaze: [0.62, 0.62, 0.65], farHazeSun: [0.74, 0.7, 0.68], veil: [0.0014, 0.0018, 2, 0.1], lamps: [0.1, 0.5],

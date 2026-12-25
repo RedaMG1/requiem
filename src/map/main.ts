@@ -115,7 +115,7 @@ export async function createMap(engine, { touch, sharp, tell, ended, from = 'orc
   // --- Les veilleurs errants ---
   const foes = FOES.map(({ path, zone }) => Object.assign(createWatcher(path), { zone, look: createWanderer(scene), gone: 0, heat: 0, bow: 0 }));
 
-  const shadows = new ShadowGenerator(1024, moon, false, camera, true); shadows.usePercentageCloserFiltering = true; shadows.bias = 0.004; shadows.normalBias = 0.03; shadows.darkness = 0.25;
+  const shadows = new ShadowGenerator(1024, moon, false, camera, true); shadows.usePercentageCloserFiltering = true; shadows.bias = 0.0008; shadows.normalBias = 0.02; shadows.darkness = 0.25;
   const pipeline = createPipeline(scene);
   scene.environmentIntensity = 0.8;
   await world.photograph(new Vector3(0, 30, 150)).catch(e => console.warn('reflets', e));
