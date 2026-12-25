@@ -15,7 +15,7 @@ import type { Props } from './props';
 import type { Streaks } from './streaks';
 import { ROOM } from './house/layout';
 import { pavedAt } from './house/yard';
-import { findLimb, reachFor, type Limb } from './reach';
+import { findLimb, reachFor, type Limb } from '../scene/reach';
 import { readingMs, type Line, type MealAnswer, type NightChoice } from './script';
 import { heading, spot } from './shots';
 import { floorAt, type Area, type Freedom, type Stroll } from './stroll';

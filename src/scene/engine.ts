@@ -93,7 +93,7 @@ export const ACTORS: Record<ActorId, ActorDef> = {
   },
   colossus: {
     model: 'colossus', breath: 0.7, idle: '2H_Melee_Idle', position: new Vector3(3.5, 0, 4.5), facing: Math.PI + 0.28,
-    scale: 1.26, lift: 0.78, reach: 1.6, armScale: 0.86,
+    scale: 1.26, lift: 0.78, reach: 1.6, armScale: 0.86, twoHands: true,
   },
   mage: {
     model: 'mage', breath: 0.45, idle: 'Idle', position: new Vector3(-3, 0, 5.1), facing: Math.PI - 0.24,

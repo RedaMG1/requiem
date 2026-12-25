@@ -3,7 +3,7 @@ import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { Scene } from '@babylonjs/core/scene';
 import { describe, expect, it } from 'vitest';
-import { findLimb, reachFor } from '../src/prologue/reach';
+import { findLimb, holdShaft, reachFor } from '../src/scene/reach';
 
 const body = () => {
   const scene = new Scene(new NullEngine());
@@ -50,5 +50,41 @@ describe('un bras qui se tend', () => {
     const before = limb.shoulder.rotationQuaternion!.clone();
     reachFor(limb, new Vector3(9, 9, 9), 0);
     expect(limb.shoulder.rotationQuaternion!.equals(before)).toBe(true);
+  });
+
+  describe('l’autre main sur la hampe', () => {
+    const armed = (away: number) => {
+      const { root, limb } = body();
+      const slot = new TransformNode('handslot.l', root.getScene());
+      slot.parent = limb.wrist;
+      slot.position.y = 0.08;
+      slot.computeWorldMatrix(true);
+      // La hampe, à peu près droite, passe à côté de la main.
+      const shaft = new TransformNode('handslot.r', root.getScene());
+      shaft.position.copyFrom(slot.getAbsolutePosition()).addInPlaceFromFloats(away, -0.4, 0);
+      shaft.rotationQuaternion = Quaternion.RotationAxis(new Vector3(0, 0, 1), 0.2);
+      const gap = () => {
+        for (const node of [limb.shoulder, limb.elbow, limb.wrist, slot, shaft]) node.computeWorldMatrix(true);
+        const at = Vector3.TransformCoordinates(slot.getAbsolutePosition(), shaft.getWorldMatrix().clone().invert());
+        return Math.hypot(at.x, at.z);
+      };
+      return { limb, slot, shaft, gap };
+    };
+
+    it('tout près, elle s’y pose', () => {
+      const { limb, slot, shaft, gap } = armed(0.25);
+      const before = gap();
+      expect(holdShaft(limb, slot, shaft)).toBe(1);
+      expect(before).toBeGreaterThan(0.15);
+      // Le poignet garde son angle : il reste un peu de jeu, moins que l'épaisseur d'une paume.
+      expect(gap()).toBeLessThan(0.06);
+    });
+
+    it('occupée ailleurs, elle y reste', () => {
+      const { limb, slot, shaft, gap } = armed(1.2);
+      const before = gap();
+      expect(holdShaft(limb, slot, shaft)).toBe(0);
+      expect(gap()).toBeCloseTo(before, 6);
+    });
   });
 });

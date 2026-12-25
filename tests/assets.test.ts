@@ -32,7 +32,7 @@ describe('le Veilleur d’Astra', async () => {
 
   test('un corps d’un seul dessin, sa lame, son ombre, et les mains des veilleurs errants', () => {
     const { nodes, meshes } = header('boss');
-    expect(nodes.filter(n => n.mesh !== undefined).map(n => n.name).sort()).toEqual(['Lame', 'Ombre', 'Veilleur', 'arms']);
+    expect(nodes.filter(n => n.mesh !== undefined).map(n => n.name).sort()).toEqual(['Lame', 'Mains', 'Ombre', 'Veilleur']);
     expect(meshes.every(m => m.primitives.length === 1)).toBe(true);
   });
   test('il reste léger : triangles, os, poids du fichier', () => {

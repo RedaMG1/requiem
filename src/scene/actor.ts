@@ -12,6 +12,7 @@ import { dressHuman } from './flesh';
 import type { ArmBones } from './garment';
 import { easeGaze, gazeTo } from './gaze';
 import { createHands, type Grip, type Whose } from './hands';
+import { findLimb, holdShaft } from './reach';
 import { bakeClips, ClipPlayer, lookWith, Pose, twistBone } from './pose';
 import type { Weapon } from './weapons';
 
@@ -67,6 +68,8 @@ export interface ActorDef {
   lift: number;
   /** Ses gestes sont forgés à ses mesures (`scripts/gestes`) : ils disent eux-mêmes jusqu'où il plie ou tombe. */
   forged?: boolean;
+  /** Son arme se tient à deux mains : la gauche va chercher la hampe. */
+  twoHands?: boolean;
   /** Forme de ses mains, si elles ont des doigts. */
   hands?: Whose;
   /** Allonge les bras. */
@@ -186,6 +189,7 @@ export async function createActor(scene: Scene, def: ActorDef, made: Weapon | nu
   const player = new ClipPlayer(clips, new Pose(bones));
   const hands = createHands(body.transformNodes, def.hands);
   const otherHand = find('handslot.l');
+  const helper = def.twoHands ? findLimb(root, 'l') : null;
   const toHandle = new Matrix();
   const reached = new Vector3();
   /** Ce que touche l'autre main : la poignée, le plat de la lame, ou rien. On le lit sur l'image d'avant, sans rien recalculer. */
@@ -246,6 +250,7 @@ export async function createActor(scene: Scene, def: ActorDef, made: Weapon | nu
       const standing = Math.min(1, Math.max(0, (chest.getAbsolutePosition().y / root.scaling.y - posture.position.y - LYING) / (UPRIGHT - LYING)));
       posture.position.y = def.lift * standing * Math.min(1, height / UPRIGHT) * (1 - view.crouch * CROUCH_DEPTH);
       }
+      if (helper) holdShaft(helper, otherHand, hand);
       if (watched) {
         skull.computeWorldMatrix(true).invertToRef(toHead);
         Vector3.TransformCoordinatesToRef(watched, toHead, seen);

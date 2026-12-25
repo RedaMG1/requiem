@@ -107,6 +107,8 @@ function settle(body: ActorView, costume?: Costume): void {
 function sheet({ who, speeds = [0], phases = [0], clip = 'Garde', times = [0], views = [0, 90, 180], shot = 'full', pitch = 4, tile = [230, 300] }: Sheet): string {
   const body = cast[who], [w, h] = tile;
   for (const one of Object.values(cast)) one.root.setEnabled(one === body);
+  // Les habits ne sont pas accrochés au corps : chacun garde les siens.
+  for (const [name, costume] of Object.entries(dressed)) if (name !== 'boss' && name !== 'wanderer') for (const mesh of costume.meshes) mesh.setEnabled(name === who);
   lamp.root.setEnabled(who === 'town');
   engine.setSize(w, h);
   const cells: { label: string; pose: () => void }[] = who === 'town'

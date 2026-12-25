@@ -124,7 +124,7 @@ export async function dress(io, doc) {
   const root = doc.getRoot();
   const named = new Map(root.listNodes().map(n => [n.getName(), n]));
   // Une version précédente de l'habit s'en va d'abord.
-  for (const [name, node] of named) if (/^(Veilleur|Ombre|Lame|(robe|cape)\.\d|finger\d-\d\.[lr])$/.test(name)) {
+  for (const [name, node] of named) if (/^(Veilleur|Ombre|Lame|Mains|arms|(robe|cape)\.\d|finger\d-\d\.[lr])$/.test(name)) {
     node.getSkin()?.dispose();
     node.getMesh()?.dispose();
     node.dispose();
@@ -162,7 +162,19 @@ export async function dress(io, doc) {
     bound.set(name, local.multiply(bound.get(parent)));
   }
 
-  // Les deux maillages partagent un squelette et une même échelle d'entiers : ses os ne se calculent qu'une fois.
+  // Les veilleurs errants se battent sous une autre cape : ils ne gardent de lui que les avant-bras et les mains.
+  // La manche s'arrête sous le pli du coude : plus haut, elle percerait leur cape.
+  const mine = body.points.map(({ bones }) => !bones.some(([bone, w]) => w > 0.04 && !/^(lowerarm|wrist|hand|finger)/.test(bone))), bare = { points: [], indices: [] }, kept = new Map();
+  for (let t = 0; t < body.indices.length; t += 3) {
+    const tri = body.indices.slice(t, t + 3);
+    if (!tri.every(i => mine[i])) continue;
+    for (const i of tri) {
+      if (!kept.has(i)) { kept.set(i, bare.points.length); bare.points.push(body.points[i]); }
+      bare.indices.push(kept.get(i));
+    }
+  }
+
+  // Ces maillages partagent un squelette et une même échelle d'entiers : ses os ne se calculent qu'une fois.
   const all = [...body.points, ...shade.points].map(({ p }) => p);
   const low = [0, 1, 2].map(k => Math.min(...all.map(p => p.asArray()[k]))), high = [0, 1, 2].map(k => Math.max(...all.map(p => p.asArray()[k])));
   const middle = low.map((x, k) => (x + high[k]) / 2), half = Math.max(...high.map((x, k) => (x - low[k]) / 2));
@@ -215,7 +227,7 @@ export async function dress(io, doc) {
     }
     return doc.createNode(name).setMesh(doc.createMesh(name).addPrimitive(prim));
   };
-  for (const [name, shape] of [['Veilleur', body], ['Ombre', shade]]) rig.addChild(build(name, shape, middle, half, true).setSkin(skin));
+  for (const [name, shape] of [['Veilleur', body], ['Ombre', shade], ['Mains', bare]]) rig.addChild(build(name, shape, middle, half, true).setSkin(skin));
 
   // L'épée reste une pièce à part, tenue par la main : le jeu la chauffe, et suit son tranchant.
   const sword = read(from.get('Lame'), joints, arms), toHand = Matrix.Invert(worldOf(from.get('handslot.r')));
@@ -230,7 +242,7 @@ export async function dress(io, doc) {
   const onHead = p => p.subtract(TRUNK.head).scale(1 / HEAD_SCALE).asArray().map(x => Number(x.toFixed(4)));
   named.get('head').setExtras({ flames: WICKS.map(onHead), face: onHead(FACE) });
   await doc.transform(prune({ keepAttributes: true, keepLeaves: true }));
-  return { triangles: [body, sword, shade].map(({ indices }) => indices.length / 3), bones: used.length };
+  return { triangles: [body, sword, shade, bare].map(({ indices }) => indices.length / 3), bones: used.length };
 }
 
 if (process.argv[1]?.endsWith('veilleur.mjs')) {
@@ -240,6 +252,6 @@ if (process.argv[1]?.endsWith('veilleur.mjs')) {
   const { triangles, bones } = await dress(io, doc);
   doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });
   writeFileSync(OUT, await io.writeBinary(doc));
-  console.log(`Veilleur : ${triangles[0]} triangles, sa lame ${triangles[1]}, son ombre ${triangles[2]}, ${bones} os, ${(before / 1024).toFixed(0)} → ${(statSync(OUT).size / 1024).toFixed(0)} Ko`);
+  console.log(`Veilleur : ${triangles[0]} triangles, sa lame ${triangles[1]}, son ombre ${triangles[2]}, ses mains seules ${triangles[3]}, ${bones} os, ${(before / 1024).toFixed(0)} → ${(statSync(OUT).size / 1024).toFixed(0)} Ko`);
   for (const t of doc.getRoot().listTextures()) console.log(`  ${t.getName()} : ${(t.getImage().length / 1024).toFixed(0)} Ko`);
 }

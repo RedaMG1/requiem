@@ -9,7 +9,7 @@ import { ACTORS } from '../scene/engine';
 import { createKit, loadSkins } from '../scene/materials';
 import type { Edge } from '../scene/trails';
 import { createVeilleur } from '../scene/veilleur';
-import { reachFor } from './reach';
+import { reachFor } from '../scene/reach';
 
 /** Le Veilleur, le même qu'en combat, dehors dans la nuit. */
 export interface Giant {

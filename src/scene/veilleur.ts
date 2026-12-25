@@ -26,14 +26,14 @@ export interface Veilleur extends Costume {
   readonly material: PBRMaterial;
 }
 
-/** `wanderer` : prépare aussi l'habit des veilleurs errants, qui se battent avec le même corps et les mêmes gestes. */
+/** `wanderer` : prépare aussi l'habit des veilleurs errants, qui se battent avec les mêmes bras et les mêmes gestes. */
 export function createVeilleur(scene: Scene, actor: ActorView, kit: Kit, { wanderer = false } = {}): Veilleur {
   const part = (name: string) => {
     const mesh = actor.meshes.find(m => m.name === name);
     if (!mesh) throw new Error(`Veilleur : maillage « ${name} » absent`);
     return mesh as Mesh;
   };
-  const body = part('Veilleur'), shade = part('Ombre'), arms = part('arms');
+  const body = part('Veilleur'), shade = part('Ombre'), hands = part('Mains');
   const skull = actor.head.parent as TransformNode;
   const marks = (skull.metadata as { gltf: { extras: { flames: number[][]; face: number[] } } }).gltf.extras;
 
@@ -43,6 +43,10 @@ export function createVeilleur(scene: Scene, actor: ActorView, kit: Kit, { wande
   material.metallicF0Factor = 0.3;
   [material.directIntensity, material.environmentIntensity] = LIT;
   material.enableSpecularAntiAliasing = true;
+  // Sans son velours autour, ses mains pâles prendraient toute la lumière : elles brilleraient dans la nuit.
+  const pale = material.clone('Mains');
+  [pale.directIntensity, pale.environmentIntensity] = [0.8, 0.9];
+  hands.material = pale;
   // Le corps allégé ne sert qu'aux ombres et aux reflets.
   shade.layerMask = UNSEEN;
 
@@ -55,7 +59,7 @@ export function createVeilleur(scene: Scene, actor: ActorView, kit: Kit, { wande
   const wear = (on: boolean) => {
     hooded = on && other !== null;
     for (const mesh of [body, shade]) mesh.setEnabled(!hooded);
-    for (const mesh of [arms, ...(other?.meshes ?? [])]) mesh.setEnabled(hooded);
+    for (const mesh of [hands, ...(other?.meshes ?? [])]) mesh.setEnabled(hooded);
   };
   wear(false);
   return {

@@ -1,4 +1,4 @@
-import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 
 /** Un bras : l'épaule, le coude et le poignet, chacun accroché au précédent. */
@@ -61,6 +61,32 @@ export function reachFor({ shoulder, elbow, wrist }: Limb, target: Vector3, amou
   w.subtractToRef(e, had).normalize();
   way.scaleToRef(d, want).addInPlace(s).subtractInPlace(e).normalize();
   swing(elbow, amount);
+}
+
+/** Rayon où l'autre main cherche la hampe, dans le repère de la main qui la tient : dedans elle s'y pose, dehors elle est à autre chose. */
+const NEAR = 0.45, FAR = 0.65;
+const toShaft = new Matrix(), spot = new Vector3(), palm = new Vector3();
+
+/**
+ * Pose l'autre main sur la hampe. Les gestes viennent d'un corps aux bras plus courts : une fois les bras allongés, la main passait à côté.
+ * `slot` : le creux de cette main. `shaft` : la main qui porte l'arme, dont la hampe suit l'axe y. Rend la part du chemin faite, de 0 à 1.
+ */
+export function holdShaft(limb: Limb, slot: TransformNode, shaft: TransformNode): number {
+  const chain: TransformNode[] = [];
+  for (const end of [shaft, slot]) for (let node: TransformNode | null = end, from = chain.length; node; node = node.parent as TransformNode | null) if (!chain.includes(node)) chain.splice(from, 0, node);
+  for (const node of chain) node.computeWorldMatrix(true);
+  const grip = shaft.getWorldMatrix();
+  grip.invertToRef(toShaft);
+  palm.copyFrom(slot.getAbsolutePosition());
+  Vector3.TransformCoordinatesToRef(palm, toShaft, spot);
+  const amount = Math.min(1, Math.max(0, (FAR - Math.hypot(spot.x, spot.z)) / (FAR - NEAR)));
+  if (amount === 0) return 0;
+  spot.x = spot.z = 0;
+  Vector3.TransformCoordinatesToRef(spot, grip, spot);
+  // Le poignet se déplace d'autant que le creux de la main.
+  spot.subtractInPlace(palm).addInPlace(limb.wrist.getAbsolutePosition());
+  reachFor(limb, spot, amount);
+  return amount;
 }
 
 export function findLimb(root: TransformNode, side: 'l' | 'r'): Limb {
