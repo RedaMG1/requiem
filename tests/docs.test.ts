@@ -6,6 +6,7 @@ import { BOSS, BOSS_ATTACKS, PIERCE_DRAIN } from '../src/data/boss';
 import { DIFFICULTIES, DIFFICULTY_IDS } from '../src/data/difficulty';
 import { HEROES } from '../src/data/heroes';
 import { tuning } from '../src/data/tuning';
+import { SHORTCUTS } from '../src/input/input';
 
 const read = (name: string) => readFileSync(`docs/${name}.md`, 'utf8');
 const gameplay = read('GAMEPLAY');
@@ -41,6 +42,11 @@ describe('docs/GAMEPLAY.md dit la même chose que le code', () => {
     const [, , damage, impacts] = row(gameplay, name);
     expect(impacts).toBe(`${hits.map(h => french(h.at / 1000)).join(' · ')} s`);
     for (const value of new Set(hits.map(h => h.damage))) expect(damage).toContain(String(value));
+  });
+  test.each([['Attaque', 'attack'], ['Compétence', 'skill'], ['Ultime', 'ultimate'], ['Soin', 'heal'], ['Rempart (Colosse)', 'guard'], ['Relever', 'revive']] as const)('touche : %s', (label, shortcut) => {
+    const section = gameplay.slice(gameplay.indexOf('### Touches à son tour'));
+    const { code, pad } = SHORTCUTS[shortcut];
+    expect(row(section, label).slice(2)).toEqual([code.replace('Key', ''), pad]);
   });
   test('Rupture', () => {
     const { rupture } = tuning;

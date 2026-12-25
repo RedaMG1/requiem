@@ -19,6 +19,23 @@ Trois promesses à tenir partout dans le jeu :
 - **Boss :** il attaque, on se défend.
 - **PA (points d'action) :** de 0 à 9 par héros. Ils paient les compétences et les ultimes.
 
+### Touches à son tour
+
+Une touche lance l'action tout de suite, sans souris ni menu à parcourir. Elle est écrite à côté de l'action, avec la lettre du clavier du joueur.
+
+| Action | AZERTY | QWERTY | Manette |
+| --- | --- | --- | --- |
+| Attaque | F | F | RB |
+| Compétence | E | E | X |
+| Ultime | A | Q | RT |
+| Soin | Z | W | Y |
+| Rempart (Colosse) | R | R | LB |
+| Relever | C | C | LT |
+
+- **Soigner ou relever qui ?** A, Z, E (Q, W, E en QWERTY) pour le premier, deuxième ou troisième allié. F valide celui qui est choisi, Retour arrière annule.
+- Flèches et Entrée, souris et doigt marchent aussi.
+- Une défense ou une frappe juste en retard ne lance rien : F, Espace, Entrée et le clic ne comptent pas pendant les 300 premières ms du tour, sauf si le joueur a déjà bougé dans le menu.
+
 ## Se défendre
 
 | Réponse | Touche | Contre quoi | Ce qu'on gagne |

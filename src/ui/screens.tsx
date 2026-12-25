@@ -66,7 +66,7 @@ export function Title({ game, options, best }: { game: Game; options: Options; b
       <Difficulty game={game} options={options} best={best} />
       <Keys />
       <Settings game={game} options={options} />
-      <footer>Flèches et Entrée pour les menus. Pendant tes attaques, appuie aussi quand le cercle se ferme. Une manette marche : RB parade, B esquive, A saut.</footer>
+      <footer>À ton tour, chaque action a sa touche, écrite à côté. Pendant tes attaques, appuie aussi quand le cercle se ferme.<br />Une manette marche : RB parade, B esquive, A saut.</footer>
     </section>
   );
 }

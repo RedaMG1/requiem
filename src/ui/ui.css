@@ -59,6 +59,9 @@ kbd { display: inline-grid; place-content: center; min-width: 1.9em; height: 1.9
 .menu { position: absolute; left: 3vw; bottom: 5vh; width: min(30vw, 330px); pointer-events: auto; }
 .menu h2 { font-size: 2em; margin-bottom: .3em; }
 .menu button { display: flex; justify-content: space-between; align-items: baseline; width: 100%; min-height: 0; padding: .42em .7em; font-size: 1.12em; font-weight: 500; color: var(--bone); background: none; border-radius: 0; text-align: left; text-shadow: var(--shade); }
+.menu button span { flex: 1; }
+.menu kbd { min-width: 1.7em; height: 1.7em; margin-right: .6em; padding: 0 .35em; font-size: .78em; align-self: center; }
+.menu button[aria-disabled=true] kbd { opacity: .45; }
 .menu small { color: var(--dim); font-size: .85em; }
 .menu button[data-selected] { font-weight: 700; color: #1b110b; background: linear-gradient(90deg, var(--bone) 55%, #eadfcb00); text-shadow: none; }
 .menu button[data-selected] small { color: var(--bone); text-shadow: var(--shade); }
@@ -181,7 +184,7 @@ dd { font-size: 1.9em; font-weight: 700; line-height: 1.1; font-variant-numeric:
   .defenses { left: 3vw; right: 3vw; bottom: 4vh; translate: none; justify-content: space-between; z-index: 2; }
   .defenses button { flex: 1; justify-content: center; min-height: 64px; font-size: 1.35em; background: #0b0809b0; border: 1px solid #eadfcb80; }
   .defenses button:active { background: var(--bone); color: #1b110b; text-shadow: none; }
-  .defenses kbd, .keys kbd, .title footer, .training > p { display: none; }
+  .defenses kbd, .keys kbd, .menu kbd, .title footer, .training > p { display: none; }
   .menu button { min-height: 44px; align-items: center; }
   .hud:is([data-status=boss], [data-status=acting]) .team { bottom: calc(4vh + 80px); }
   .attack { bottom: calc(4vh + 84px); max-width: 40vw; }
