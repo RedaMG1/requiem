@@ -35,8 +35,8 @@ export function buildHorizon(): Shape {
   // --- Le relief ---
   const cx = 0, cz = 110;
   const field = (x: number, z: number): { tint: P3 } => {
-    const plot = wobble(Math.floor(x / 27 + wobble(x * 0.02, 1, z * 0.02) * 1.4) * 3.7 + 0.5, 1.5, Math.floor(z / 36 + wobble(x * 0.02, 5, z * 0.02)) * 2.9 + 0.5), wood = smooth(-0.05, 0.4, wobble(x * 0.017, 8, z * 0.017)) * smooth(90, 210, Math.hypot(x, z - 180));
-    const near = 1 - smooth(70, 190, Math.abs(x)), fade = Math.max(0.5 * smooth(60, 190, Math.abs(x)), near * 0.75), raw: P3 = plot > 0.25 ? [0.21, 0.165, 0.09] : plot > -0.15 ? [0.135, 0.145, 0.065] : [0.12, 0.1, 0.06], field: P3 = [lerp(raw[0], 0.145, fade), lerp(raw[1], 0.14, fade), lerp(raw[2], 0.07, fade)], k = (0.9 + wobble(x * 0.1, 2, z * 0.1) * 0.2) * (1 + near * 0.75);
+    const plot = wobble(Math.floor(x / 27 + wobble(x * 0.02, 1, z * 0.02) * 1.4) * 3.7 + 0.5, 1.5, Math.floor(z / 36 + wobble(x * 0.02, 5, z * 0.02)) * 2.9 + 0.5), near = 1 - smooth(70, 190, Math.abs(x)), wood = smooth(-0.05, 0.4, wobble(x * 0.017, 8, z * 0.017)) * smooth(90, 210, Math.hypot(x, z - 180)) * (z > 40 ? 1 - near * 0.85 : 1);
+    const fade = Math.max(0.5 * smooth(60, 190, Math.abs(x)), near * 0.75), raw: P3 = plot > 0.25 ? [0.21, 0.165, 0.09] : plot > -0.15 ? [0.135, 0.145, 0.065] : [0.12, 0.1, 0.06], field: P3 = [lerp(raw[0], 0.145, fade), lerp(raw[1], 0.14, fade), lerp(raw[2], 0.07, fade)], k = (0.9 + wobble(x * 0.1, 2, z * 0.1) * 0.2) * (1 + near * 0.75);
     return { tint: [lerp(field[0], 0.045, wood) * k, lerp(field[1], 0.05, wood) * k, lerp(field[2], 0.024, wood) * k] };
   };
   const spin = (u: number, v: number): readonly [number, number] => { const a = u * Math.PI * 2, r = 6 + v ** 1.55 * 640; return [cx + Math.sin(a) * r, cz + Math.cos(a) * r]; };

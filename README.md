@@ -25,7 +25,8 @@ Jeu d'aventure au tour par tour, en 3D, dans le navigateur. Pendant le tour de l
 | --- | --- |
 | [Feuille de route](docs/FEUILLE-DE-ROUTE.md) | Où on en est, ce qui vient, ce qui est décidé |
 | [Gameplay](docs/GAMEPLAY.md) | Toutes les règles et tous les chiffres |
-| [Carte](docs/CARTE.md) | L'essai d'exploration : le lieu, les veilleurs errants, l'entrée en combat |
+| [Carte](docs/CARTE.md) | L'essai d'exploration : la vallée, la ville, les veilleurs errants, l'entrée en combat |
+| [Zones](docs/ZONES.md) | Comment une grande carte tient dans un navigateur, et comment ajouter un lieu |
 | [Animations](docs/ANIMATIONS.md) | Comment une attaque est faite, et comment la changer |
 | [Histoire](docs/HISTOIRE.md) | Ce qui est posé, trois pistes, ce qu'il reste à décider |
 | [Contenu](docs/CONTENU.md) | Ce qui existe, ce qui manque, comment en ajouter |

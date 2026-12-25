@@ -193,10 +193,10 @@ export function* hollow(kit: Kit): Generator<void, void> {
   for (const [x, z, r] of [[-16, 212, 1.7], [-22, 206, 1.9], [13.5, 207, 1.6], [19, 203, 1.8], [-9, 178, 1.5], [36, 170, 1.8], [-7, 150, 1.7], [-10, 142, 1.9], [31, 130, 1.7], [-12, 131, 1.6]] as const) bush(kit, '', x, z, landAt, r, r, 0.62, 17);
   yield;
   // Des arbres nus sur les pentes : la saison avance avec le jour.
-  for (const [x, z, k] of [[-20, 168, 1.1], [42, 188, 1.2], [44, 160, 1], [-24, 140, 1.15], [40, 128, 1.1]] as const) { tree(kit, '', [x, landAt(x, z), z], { trunk: 2.9 * k, girth: 0.3 * k, leaves: 0.55, leafSize: 0.75, autumn: 0.95, tint: 0.55 }); yield; }
+  for (const [x, z, k] of [[-20, 168, 1.1], [42, 188, 1.2], [44, 160, 1], [-24, 140, 1.15], [40, 128, 1.1]] as const) { tree(kit, '', [x, landAt(x, z), z], { trunk: 3.3 * k, girth: 0.32 * k, leaves: 1.3, leafSize: 0.85, autumn: 0.95, tint: 0.55, depth: 2 }); yield; }
   pebbles(kit, 220, 130, 130);
   const inside = (x: number, z: number) => HAMLET.some(h => Math.hypot(x - h.x, z - h.z) < 5.8) || (Math.abs(onBridge(x, z).side) < 2.2 && Math.abs(onBridge(x, z).along) < 6) || Math.abs(z - brookZ(x)) < 1.7;
-  yield* meadow(kit, 222, 128, 4600, inside);
+  yield* meadow(kit, 222, 128, 4300, inside);
   mist(kit, [[-24, 191, 0.3, 8], [-9, 190, 0.2, 6], [22, 188, 0.3, 7], [38, 188, 0.4, 8], [-30, 170, 0.8, 8], [46, 150, 0.8, 9], [-6, 168, 0.6, 5], [-18, 134, 0.7, 7], [30, 160, 0.5, 5], [6, 202, 0.5, 5], [36, 118, 0.7, 8]]);
 }
 
@@ -311,7 +311,7 @@ export function* shore(kit: Kit): Generator<void, void> {
   dryWall(kit, [[-19.5, 122], [-22.5, 110], [-21, 98]], landAt, 0.85, 0.55);
   pebbles(kit, 128, 52, 110);
   yield;
-  yield* meadow(kit, 128, 52, 3900, (x, z) => Math.hypot(x + 9.2, z - 55.5) < 1.9);
+  yield* meadow(kit, 128, 52, 3600, (x, z) => Math.hypot(x + 9.2, z - 55.5) < 1.9);
   mist(kit, [[-16, 60, 0.4, 8], [14, 58, 0.4, 8], [-30, 74, 0.6, 9], [26, 78, 0.7, 9], [-3, 49, 0.2, 6], [30, 50, 0.3, 9], [-34, 52, 0.3, 9], [-18, 104, 0.6, 7], [18, 112, 0.7, 7]]);
 }
 
