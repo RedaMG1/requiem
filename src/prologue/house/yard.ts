@@ -43,7 +43,7 @@ export function buildGround(): Shape {
 /** Les pavés de la ville. Leurs bords s'enfoncent dans la terre : pas de découpe nette. */
 export function buildPaving(): Shape {
   const shape = new Shape(68), west = -7.2, east = YARD.x + 0.5, north = -26, south = -4;
-  shape.patch(38, 40, (u, v) => {
+  shape.patch(30, 28, (u, v) => {
     const x = lerp(west, east, u), z = lerp(south, north, v);
     return [x, paveAt(x, z), z];
   }, (_, __, [x, , z]) => [x / 5.5, z / 5.5], (_, __, [x, , z]) => {

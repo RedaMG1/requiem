@@ -25,6 +25,7 @@ try {
     window.draw = on => { for (const name in real) gl[name] = on ? real[name] : () => {}; };
     window.at = performance.now(); window.spent = 0;
     document.getElementById('veil').style.display = 'none';
+    P.stage.answers.night = night;
     void P.play(scene, scene);
     const rest = () => new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = r; c.port2.postMessage(0); });
     /** Avance jusqu'à cet instant, puis dessine. */
@@ -32,7 +33,8 @@ try {
       window.draw(false);
       while (window.spent < until) {
         window.playAlone(night, new Set(holds.filter(h => window.spent >= h.from && window.spent < h.to).flatMap(h => h.keys)));
-        P.frame((window.at += 1000 / 60)); window.spent += 1 / 60;
+        // Deux fois moins d'images qu'en jeu : assez pour marcher, deux fois plus court à attendre.
+        P.frame((window.at += 1000 / 30)); window.spent += 1 / 30;
         await rest();
       }
       window.draw(true);

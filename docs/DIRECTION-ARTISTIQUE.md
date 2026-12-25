@@ -12,6 +12,31 @@
 4. **La silhouette avant le détail.** On reconnaît chacun en ombre, de loin.
 5. **Tout ce qui brille veut dire quelque chose.** Pas d'étincelle pour décorer.
 
+## Une seule direction artistique, dans tout le jeu
+
+Demande de Reda, 25/12/2026 : « je veux tout le jeu dans la même DA ». La référence est **la ville repeinte**. Tout ce qu'on ajoute ou refait la suit.
+
+- **Pierre** irrégulière et chaude, **colombages** sombres, plâtre usé, toits d'ardoise.
+- **Vitraux d'ambre** aux fenêtres, **pavés mouillés** qui renvoient la lumière.
+- **Ciel de nuit froid**, brume bleue au loin. Même « le jour » est un soir : pas de plein soleil.
+- **La lanterne** du héros est la lumière chaude qu'on promène. Le reste de l'image reste sombre.
+- **La caméra reste dans le dos**, basse, même en intérieur et pendant les dialogues. Pas de gros plan sur un visage. Les émotions passent par la voix, la posture, la lumière.
+- **Personne ne flotte** : une ombre courte sous chaque pied (`src/prologue/footing.ts`).
+
+Les matières sont partagées : partir de `src/map/stone.ts`, `houses.ts`, `trim.ts` et `lamp.ts`, ne pas en peindre d'autres pour la même chose.
+
+| Où | Dans ce style ? | Ce qui manque |
+| --- | --- | --- |
+| La ville, et les combats dans ses rues | Oui | Des objets provisoires, demandés à Astra |
+| Le prologue | Oui, sur `prologue-dos` | L'avis de Reda |
+| La cathédrale, combat du Veilleur | Pas encore | Colonnes et murs lisses, presque noirs : ni pierre irrégulière, ni sol mouillé, ni ambre. Les règles du combat ne changent pas, seulement le décor |
+| Menus : titre, écran de départ, pause, bilan | Pas encore | Texte sur fond noir ou voilé, boutons clairs et plats. Rien de la ville : ni pierre, ni bois, ni lanterne |
+| Affichage pendant un combat | Pas encore | Barres et liste d'actions à plat. Il dit encore « Duelliste » quand c'est le frère qui se bat |
+| Le Colosse, la Mage | Pas encore | Costumes de cérémonie, armure lisse. À côté du frère, ils semblent venir d'un autre jeu. Nouveaux modèles à demander à Astra |
+| Le Veilleur, les veilleurs errants | À décider | Velours, or et cire. C'est voulu : ils sont l'étrange dans ce monde. À confirmer par Reda |
+
+Reda a demandé la liste, pas de tout refaire d'un coup. Ordre conseillé : la cathédrale, puis les menus et l'affichage, puis les personnages.
+
 ## Couleurs qui ont un sens
 
 | Couleur | Sens |
@@ -38,6 +63,7 @@ Limites d'un modèle : 13 000 triangles, 2 matières, textures 1 024, fichier de
 
 ## Caméra
 
+- **Marcher, parler :** dans le dos du héros, un peu basse. Elle reste dans la pièce, et un mur qui la gêne s'efface. Voir `PROLOGUE.md`.
 - **Choisir :** derrière le héros, posée, un peu basse.
 - **Se défendre :** basse, le geste du boss en entier. Elle ne coupe jamais pendant un coup à parer.
 - **Frapper :** elle court avec le héros, puis coupe sur le coup fort.

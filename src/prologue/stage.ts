@@ -4,9 +4,10 @@ import type { Clock } from '../input/clock';
 import type { Lamp } from '../map/lamp';
 import { mix, smoothstep, wrap } from '../map/smooth';
 import { twistBone } from '../scene/pose';
+import type { createView } from '../map/view';
 import type { Tempo } from '../scene/tempo';
 import type { Corner, Duel, Fighter } from './duel';
-import type { Flow } from './flow';
+import { Interrupted, type Flow } from './flow';
 import type { Giant } from './giant';
 import type { Impacts } from './impacts';
 import type { Lens } from './lens';
@@ -22,6 +23,7 @@ import type { Sounds } from './sound';
 import type { House, Human, HumanId, Mark, MarkId, Mood } from './types';
 import type { Option, Ui } from './ui';
 
+type View = ReturnType<typeof createView>;
 export interface Answers {
   meal: MealAnswer;
   night: NightChoice;
@@ -45,6 +47,9 @@ export interface Stage {
   readonly answers: Answers;
   readonly stroll: Stroll;
   readonly lamp: Lamp;
+  readonly view: View;
+  /** Écran plus haut que large : on recule, et on vise l'essentiel. */
+  readonly narrow: boolean;
   /** Vitesse des corps et du décor. L'histoire, elle, garde son rythme. */
   pace: number;
 
@@ -118,7 +123,7 @@ const STONES = ['p-stone1', 'p-stone2', 'p-stone3'] as const;
 const EARTHS = ['p-earth1', 'p-earth2', 'p-earth3'] as const;
 const CLOTHS = ['p-cloth1', 'p-cloth2', 'p-cloth3'] as const;
 
-export function createStage(kit: Pick<Stage, 'flow' | 'clock' | 'tempo' | 'ui' | 'lens' | 'sound' | 'duel' | 'impacts' | 'house' | 'cast' | 'giant' | 'props' | 'streaks' | 'answers' | 'stroll' | 'lamp'>): Stage {
+export function createStage(kit: Pick<Stage, 'flow' | 'clock' | 'tempo' | 'ui' | 'lens' | 'sound' | 'duel' | 'impacts' | 'house' | 'cast' | 'giant' | 'props' | 'streaks' | 'answers' | 'stroll' | 'lamp' | 'view'>): Stage {
   const { flow, ui, sound, house, cast, giant, stroll, lamp } = kit;
   const people = Object.keys(cast) as HumanId[];
   let presses = 0;
@@ -127,6 +132,8 @@ export function createStage(kit: Pick<Stage, 'flow' | 'clock' | 'tempo' | 'ui' |
   let speaking = 0;
   let held = false;
   let awaited: Vector3 | null = null;
+  /** Celui qu'on suit, tant qu'il ouvre la marche. */
+  let guide: Vector3 | null = null;
   const reaches = new Map<string, Reach>();
   for (const id of people) for (const side of ['left', 'right'] as const) {
     reaches.set(`${id}-${side}`, { limb: findLimb(cast[id].root, side === 'left' ? 'l' : 'r'), target: new Vector3(), node: null, amount: 0, from: 0, to: 0, at: 0, ms: 1 });
@@ -178,8 +185,11 @@ export function createStage(kit: Pick<Stage, 'flow' | 'clock' | 'tempo' | 'ui' |
   const stage: Stage = {
     ...kit,
     pace: 1,
+    get narrow() {
+      return kit.lens.camera.getEngine().getScreenAspectRatio() < 1;
+    },
     get awaited() {
-      return awaited;
+      return awaited ?? guide;
     },
     get presses() {
       return presses;
@@ -292,7 +302,10 @@ export function createStage(kit: Pick<Stage, 'flow' | 'clock' | 'tempo' | 'ui' |
     },
     async ask(options, title) {
       const question = ui.ask(options, 'list', title);
+      // La souris redevient un curseur, le temps de répondre.
+      kit.view.release();
       await flow.until(() => question.picked !== null);
+      void kit.view.capture();
       sound.play('confirm', { volume: 0.7 });
       await flow.wait(520);
       ui.answered();
@@ -377,7 +390,9 @@ export function createStage(kit: Pick<Stage, 'flow' | 'clock' | 'tempo' | 'ui' |
     },
     async lead(who, path, options) {
       const walk = stroll.lead(who, path, options);
+      guide = cast[who].root.position;
       await flow.until(() => walk.done);
+      guide = null;
     },
     async sit(who, where, ms = 1000) {
       const mark = marks[where], { root } = cast[who], from = root.position.clone(), start = root.rotation.y;
@@ -481,7 +496,7 @@ export function createStage(kit: Pick<Stage, 'flow' | 'clock' | 'tempo' | 'ui' |
     },
     update(dtMs, nowMs) {
       const dt = dtMs * stage.pace;
-      stroll.move(dt * 0.001, true);
+      stroll.move(dt * 0.001, dtMs * 0.001);
       for (const id of people) {
         if (!cast[id].root.isEnabled()) continue;
         cast[id].update(dt, nowMs);
@@ -521,7 +536,7 @@ export function createStage(kit: Pick<Stage, 'flow' | 'clock' | 'tempo' | 'ui' |
       arms.held = false;
       ui.clear();
       presses = speaking = 0;
-      awaited = null;
+      awaited = guide = null;
       nudged = false;
       stage.pace = 1;
       for (const reach of [...reaches.values(), ...Object.values(backs)]) reach.from = reach.to = 0;
@@ -541,7 +556,20 @@ export function createStage(kit: Pick<Stage, 'flow' | 'clock' | 'tempo' | 'ui' |
       giant.bend(0, 0, { twist: 0, arch: 0 });
     },
   };
+  // Un geste lancé sans l'attendre ne doit pas laisser d'erreur derrière lui quand on passe la scène.
+  for (const name of ['walk', 'turn', 'say', 'talk', 'lead', 'sit', 'rise', 'lift', 'lay'] as const) {
+    const act = stage[name] as (...given: unknown[]) => Promise<void>;
+    Object.assign(stage, { [name]: (...given: unknown[]) => forgive(act(...given)) });
+  }
   return stage;
+}
+
+/** Passer la scène n'est pas une erreur. Le reste en est une, et doit se voir. */
+export function forgive<T>(going: Promise<T>): Promise<T> {
+  going.catch((error: unknown) => {
+    if (!(error instanceof Interrupted)) throw error;
+  });
+  return going;
 }
 
 /** Du siège au milieu du bassin, assis, pour quelqu'un de 2,6 unités. */

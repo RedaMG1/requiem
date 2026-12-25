@@ -36,7 +36,7 @@ const SMOKE_MS = 4500, DUST_MS = 14_000, SHADOW_SIZE = 1024;
 const VISIBLE = 0x0fffffff;
 const WARM: P3 = [1, 0.55, 0.22], MOON_TINT: P3 = [0.55, 0.7, 1], MOONLIT: P3 = [1.4, 5.2, -0.4];
 /** La lune par les fentes des volets, tant que le toit tient. */
-const SLITS: P3 = [WINDOW.x + 0.3, 2.2, -2.6];
+const SLITS: P3 = [0.9, 2.35, -1.5];
 const DUSK_TINT: P3 = [0.3, 0.47, 1], DUSK: P3 = [WINDOW.x, 2.3, -4.35];
 /** Le feu renversé, un peu devant ses flammes : il éclaire par en dessous et de côté. */
 const EMBERS: P3 = [SPILL.x - 0.62, 0.95, SPILL.z - 0.45], BLAZE = 37;
@@ -111,6 +111,8 @@ export function assemble(scene: Scene, matter: Matter): Homestead {
   const color = (into: Color3, tone: P3) => into.set(tone[0], tone[1], tone[2]);
   const uniform = { sunlit: new Vector3(), fogged: new Vector3(), wick: new Vector3(CANDLE.x, CANDLE.y - 0.02, CANDLE.z) };
   let lantern: Vector3 | null = null;
+  /** La mèche prend en moins d'une seconde. */
+  let kindled = 0;
   let mood: Mood = 'day', hour: Hour = HOURS.day, flame = 0, smoke = 0, dust = 0, fill = 1;
 
   /** Le jour qui entre par le toit ouvert. */
@@ -213,15 +215,18 @@ export function assemble(scene: Scene, matter: Matter): Homestead {
     if (lantern) {
       // Une seule petite lumière à la fois : la lanterne prend la place de la bougie.
       candle.position.copyFrom(lantern);
+      // Portée, elle éclaire d'un peu plus bas que sa flamme : la main est juste au-dessus, elle deviendrait blanche.
+      candle.position.y -= 0.3 * Math.min(1, Math.max(0, lantern.y - 0.4));
       color(candle.diffuse, FLAME.color);
-      candle.intensity = LANTERN * flicker(t);
+      kindled = Math.min(1, kindled + dtMs / 800);
+      candle.intensity = LANTERN * kindled * flicker(t);
     } else if (fill > 0) {
       // La bougie éteinte, sa lumière sert d'appoint : la lune renvoyée par les murs à la chaux, sans quoi
       // le masque du Veilleur resterait noir ; ou, le soir, le bleu du dehors tant que les volets sont ouverts.
       const night = mood === 'night', from = night ? SLITS : DUSK, torn = night ? open() : 0;
       candle.position.set(from[0] + (MOONLIT[0] - from[0]) * torn, from[1] + (MOONLIT[1] - from[1]) * torn, from[2] + (MOONLIT[2] - from[2]) * torn);
       color(candle.diffuse, night ? MOON_TINT : DUSK_TINT);
-      candle.intensity = fill * (night ? 9 + 11 * torn : mood === 'evening' ? 17 * (1 - wreckage.closed) : 0);
+      candle.intensity = fill * (night ? 11 + 9 * torn : mood === 'evening' ? 17 * (1 - wreckage.closed) : 0);
     } else {
       candle.position.set(CANDLE.x + Math.sin(t * 5.1) * 0.012 * flame, CANDLE.y + 0.24, CANDLE.z);
       color(candle.diffuse, WARM);
@@ -277,6 +282,7 @@ export function assemble(scene: Scene, matter: Matter): Homestead {
     setShutters: closed => wreckage.shut(closed),
     setCandle: setFlame,
     setLantern(at) {
+      if (!at || !lantern) kindled = 0;
       lantern = at;
     },
     tearRoof(progress) {

@@ -36,7 +36,8 @@
 .story .list button { display: flex; align-items: center; gap: 13px; min-height: 48px; padding: 7px 16px 7px 9px; font-size: 1.28rem; background: rgb(12 10 12 / .74); border-radius: 7px; transition: background .15s, transform .15s; }
 .story .list button.chosen { background: rgb(94 62 24 / .88); transform: translateX(5px); }
 .story .choices button.picked { background: #ead9b5; color: #1a1408; }
-.story .choices.sides { inset: 0; display: flex; justify-content: space-between; }
+/* On y répond en marchant : les mots laissent passer le doigt, pour courir et regarder. */
+.story .choices.sides { inset: 0; display: flex; justify-content: space-between; pointer-events: none; }
 .story .sides button { width: 44%; padding: 0 5vw; font: 400 clamp(2rem, 6vw, 4rem)/1 'IM Fell English', Georgia, serif; color: rgb(240 231 214 / .55); text-shadow: 0 2px 22px #000, 0 0 4px #000; transition: color .3s, transform .4s; }
 .story .sides button:last-child { text-align: right; }
 .story .sides button.chosen { color: #ffe9bf; transform: scale(1.09); }

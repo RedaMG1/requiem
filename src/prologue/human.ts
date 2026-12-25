@@ -140,7 +140,6 @@ export async function createHuman(scene: Scene, id: HumanId): Promise<Human> {
     let tight = 0, open = 0;
     for (const part of face) {
       part.value = part.from + ((part.name === feeling ? 1 : 0) - part.from) * t;
-      part.shape.influence = part.value;
       tight += part.value * LIDS[part.name];
       open += part.value * MOUTH[part.name];
     }
@@ -176,7 +175,8 @@ export async function createHuman(scene: Scene, id: HumanId): Promise<Human> {
     mouth = ease(mouth, goal, dtMs, speaking ? TALK.onMs : TALK.offMs);
     talkShape.influence = mouth * (1 - open);
     corners = ease(corners, speaking ? pull : 0, dtMs, TALK.offMs);
-    face[0]!.shape.influence = clamp(face[0]!.value + corners, -0.1, 1);
+    // Une seule écriture par image : passer par zéro ferait refaire toute la matière du visage à chaque fois.
+    for (const part of face) part.shape.influence = part === face[0] ? clamp(part.value + corners, -0.1, 1) : part.value;
   }
 
   const human: Human = {

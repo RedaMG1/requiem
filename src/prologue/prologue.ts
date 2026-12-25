@@ -1,5 +1,6 @@
 import type { Engine } from '@babylonjs/core/Engines/engine';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
+import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { Scene } from '@babylonjs/core/scene';
 import type { DefenseKind } from '../core/types';
 import { DIFFICULTIES } from '../data/difficulty';
@@ -16,6 +17,7 @@ import { createTempo } from '../scene/tempo';
 import { createTimingRing } from '../scene/timingRing';
 import { createDuel } from './duel';
 import type { Rules } from './exchange';
+import { createFooting, type Pad } from './footing';
 import { createFlow, Interrupted } from './flow';
 import { createGiant } from './giant';
 import { createHouse } from './house';
@@ -74,6 +76,7 @@ export async function createPrologue(canvas: HTMLCanvasElement, engine: Engine, 
     createHouse(scene), createGiant(scene), createHuman(scene, 'brother'), createHuman(scene, 'sister'), createHuman(scene, 'mother'),
   ]);
   const cast = { brother, sister, mother };
+  const everyone = Object.keys(cast) as HumanId[];
   const props = createProps(scene);
   for (const { meshes } of Object.values(cast)) {
     for (const mesh of meshes) {
@@ -83,6 +86,16 @@ export async function createPrologue(canvas: HTMLCanvasElement, engine: Engine, 
     house.cast(meshes);
   }
   house.cast(giant.casters);
+  const footing = createFooting(scene, everyone.flatMap((id): Pad[] => {
+    const nodes = cast[id].root.getDescendants(false) as TransformNode[], bone = (name: string) => nodes.find(n => n.name === name)!;
+    // Une robe cache les pieds : c'est elle qui assombrit le sol.
+    const wide = id === 'brother' ? 0.62 : id === 'mother' ? 0.85 : 0.55;
+    return [
+      { node: bone('toes.l'), reach: 0.25, rest: 0.05, dark: 0.86 }, { node: bone('toes.r'), reach: 0.25, rest: 0.05, dark: 0.86 },
+      { node: bone('foot.l'), reach: 0.23, rest: 0.2, dark: 0.8 }, { node: bone('foot.r'), reach: 0.23, rest: 0.2, dark: 0.8 },
+      { node: cast[id].root, reach: wide, rest: 0.02, dark: 0.6 },
+    ];
+  }));
   const impacts = createImpacts(scene);
   const streaks = createStreaks(scene, { brother: brother.edge, sister: sister.edge, watcher: giant.edge });
   const ring = createTimingRing(scene);
@@ -106,7 +119,7 @@ export async function createPrologue(canvas: HTMLCanvasElement, engine: Engine, 
   // La flamme est à un doigt du fer : sans cela, elle le blanchirait.
   iron.directIntensity = 0.1;
   const lamp = await createLamp(scene, iron, fire);
-  const stage = createStage({ flow, clock, tempo, ui, lens, sound, duel, impacts, house, cast, giant, props, streaks, answers, stroll, lamp });
+  const stage = createStage({ flow, clock, tempo, ui, lens, sound, duel, impacts, house, cast, giant, props, streaks, answers, stroll, lamp, view });
 
   const menu = createPause(place, {
     resume: () => pause(false),
@@ -129,6 +142,8 @@ export async function createPrologue(canvas: HTMLCanvasElement, engine: Engine, 
     if (on) {
       clock.pause();
       drive.clear();
+      // Le menu se clique : la souris revient, même si la pause vient de la manette.
+      view.release();
     } else {
       void view.capture();
       seen = performance.now();
@@ -177,6 +192,7 @@ export async function createPrologue(canvas: HTMLCanvasElement, engine: Engine, 
     duel.frame(dtMs, input.device);
     stage.update(dtMs, clock.now);
     props.update(dtMs * stage.pace);
+    footing.update();
     streaks.update(dtMs);
     lens.update(dtMs, realMs);
     house.setCut(wallsBefore(lens.camera.position));
@@ -198,7 +214,6 @@ export async function createPrologue(canvas: HTMLCanvasElement, engine: Engine, 
   };
 
   // Chaque lumière, chaque corps et chaque effet passe une fois devant la carte graphique, derrière le rideau.
-  const everyone = Object.keys(cast) as HumanId[];
   for (const mood of ['day', 'evening', 'night', 'dawn'] satisfies Mood[]) {
     stage.set({ mood, roof: mood === 'night' ? 0.5 : mood === 'dawn' ? 1 : 0, candle: 1, grave: mood === 'dawn', people: everyone, giant: true });
     const { position } = stage.mark('nightBrother');
@@ -250,7 +265,8 @@ export async function createPrologue(canvas: HTMLCanvasElement, engine: Engine, 
           if (!(error instanceof Interrupted)) throw error;
           ui.curtain(1, 250);
           sound.silence(250);
-          await flow.wait(300);
+          // Passée deux fois de suite : on enchaîne, sans rien casser.
+          await flow.wait(300).catch(() => {});
         }
       }
       playing = null;

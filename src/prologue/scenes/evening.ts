@@ -2,7 +2,7 @@ import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { BED } from '../house/layout';
 import { EVENING, MEAL, MEAL_ORDER } from '../script';
 import { frameOf, spot } from '../shots';
-import { ahead, type Stage } from '../stage';
+import { ahead, forgive, type Stage } from '../stage';
 
 /** Assis, vu de derrière son épaule : la petite en face, leur mère à gauche, la bougie entre eux. */
 const TABLE_VIEW = frameOf([-3.35, 2.2, 0.72], [0.55, 1.42, -0.95], 0.8);
@@ -10,6 +10,8 @@ const TABLE_VIEW = frameOf([-3.35, 2.2, 0.72], [0.55, 1.42, -0.95], 0.8);
 const ASK_VIEW = frameOf([-2.95, 2.12, 0.62], [0.9, 1.42, -0.3], 0.72);
 /** Au bord du lit : lui de dos, la petite qui dort, leur mère au pied. */
 const BED_VIEW = frameOf([-0.75, 2.35, 2.75], [-3.75, 1.25, 1.0], 0.82);
+/** Téléphone debout : de plus loin, et vers l'oreiller. */
+const BED_NARROW = frameOf([0.9, 2.55, 1.35], [-3.6, 1.05, 1.95], 0.8);
 
 /** La maison, le soir. On y marche, on s'assied, on répond à sa question, et on la porte au lit. */
 export async function evening(stage: Stage): Promise<void> {
@@ -31,7 +33,7 @@ export async function evening(stage: Stage): Promise<void> {
   ui.goal('Va t’asseoir à table');
 
   // Leur mère ferme les volets, allume la bougie et s'assied, pendant qu'il traverse la pièce.
-  const settled = settleDown(stage);
+  const settled = forgive(settleDown(stage));
   const chair = stage.mark('tableBrother');
   await stage.arrive(ahead(chair, -0.75), 1.25, 'T’asseoir');
   stage.take();
@@ -106,12 +108,12 @@ export async function evening(stage: Stage): Promise<void> {
   mother.look(null);
   // Leur mère les suit jusqu'au pied du lit.
   const beside = stage.mark('bed');
-  void stage.lead('mother', [new Vector3(1.2, 0, 1.4), new Vector3(-1.4, 0, 0.75), new Vector3(-2.95, 0, 0.35)], { speed: 1.35, gap: 20 }).then(() => stage.turn('mother', beside.position, 400), () => {});
+  void stage.lead('mother', [new Vector3(1.2, 0, 1.4), new Vector3(-1.4, 0, 0.75), new Vector3(-2.95, 0, 0.35)], { speed: 1.35, gap: 20 }).then(() => stage.turn('mother', beside.position, 400)).catch(() => {});
   // Elle parle sans ouvrir les yeux.
   await stage.talk(EVENING.carried, { gaze: false });
   await stage.arrive(beside.position, 1.3, 'La coucher');
   stage.take();
-  lens.glide(BED_VIEW, 1500);
+  lens.glide(stage.narrow ? BED_NARROW : BED_VIEW, 1500);
   await stage.walk('brother', beside.position, { speed: 0.7, facing: beside.facing });
   await stage.lay(pillow(), TILT);
   sound.play('p-sigh', { volume: 0.7 });

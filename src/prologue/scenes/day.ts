@@ -53,10 +53,10 @@ export async function day(stage: Stage): Promise<void> {
   sister.look(brother.eyes.getAbsolutePosition());
   const practice = practise(stage);
   await stage.arrive(hers.position, 4.6, 'Te mettre en garde');
-  await practice.stop();
 
-  // Il pose sa lanterne, et prend son bâton.
+  // Il pose sa lanterne, et prend son bâton. Elle finit son geste pendant ce temps.
   stage.take();
+  const rested = practice.stop();
   stage.lantern(ahead(guard, 0.5, 1.2));
   sound.play('p-pick', { volume: 0.5 });
   brother.give('stick');
@@ -64,6 +64,7 @@ export async function day(stage: Stage): Promise<void> {
   lens.glide(duelFrame(guard.position, hers.position, stage), 1100);
   await stage.walk('brother', guard.position, { then: 'Garde' });
   await stage.turn('brother', hers.position, 220);
+  await rested;
   sound.play('p-stick1', { volume: 0.7 });
   const his = stage.corner('brother', guard.position, 'Garde');
   const her = stage.corner('sister', hers.position, 'Attente');

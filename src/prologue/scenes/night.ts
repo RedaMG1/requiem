@@ -90,7 +90,8 @@ export async function night(stage: Stage): Promise<void> {
   ui.goal('Va jusqu’à la porte');
   const door = { position: new Vector3(DOOR.x, 0, -ROOM.z + 0.62), facing: Math.PI };
   sister.sleep(false);
-  await Promise.all([stage.talk(NIGHT.awake), stage.arrive(door.position, 1.15, 'Vérifier la porte')]);
+  await stage.talk(NIGHT.awake);
+  await stage.arrive(door.position, 1.15, 'Vérifier la porte');
   stage.take();
   const eye = stage.orbit(brother, { yaw: door.facing - 0.35, far: 2.1, side: 0.75, up: 2.05, ahead: 1.6, lift: 1.7, fov: 0.86 }, 800);
   await stage.walk('brother', door.position, { speed: 0.6, facing: door.facing });
