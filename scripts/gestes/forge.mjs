@@ -236,7 +236,7 @@ export function forge(body, { name, seconds, poses: written, over, lead = 1, gri
     const elbow = shoulder.add(along.scale(near)).add(bend.scale(Math.sqrt(Math.max(0, upper * upper - near * near))));
     const end = shoulder.add(along.scale(span));
     return {
-      up: elbow.subtract(shoulder).normalize(), end, forearm: end.subtract(elbow).normalize(), bend,
+      end, forearm: end.subtract(elbow).normalize(), bend,
       upper: frame(elbow.subtract(shoulder), bend).multiply(upperRest), lower: frame(end.subtract(elbow), bend).multiply(lowerRest),
     };
   };
@@ -399,7 +399,6 @@ export function forge(body, { name, seconds, poses: written, over, lead = 1, gri
   const times = Float32Array.from({ length: frames }, (_, f) => (f === frames - 1 ? seconds : f / RATE));
   const tracks = new Map();
   const hipsTrack = [];
-  const twists = [0, 0];
   const path = [];
   const track = (bone, q) => {
     if (!tracks.has(bone)) tracks.set(bone, []);
@@ -434,7 +433,6 @@ export function forge(body, { name, seconds, poses: written, over, lead = 1, gri
       turns.set(`lowerarm.${s}`, inverse(solved.upper).multiply(lower));
       turns.set(`wrist.${s}`, inverse(lower).multiply(hand));
       turns.set(`hand.${s}`, Quaternion.Identity());
-      twists[i] = twist;
       if (cocked > 65) say(`poignet ${s} cassé, degrés`, t, cocked);
       if (Math.abs(twist) / RAD > 110) say(`avant-bras ${s} tordu, degrés`, t, Math.abs(twist) / RAD);
     };
@@ -514,7 +512,7 @@ export function forge(body, { name, seconds, poses: written, over, lead = 1, gri
     for (const [bone, q] of turns) if (!/IK|control|^root$|^eye/.test(bone) && (body.legs && feet[0].length || !/leg|foot|toes/.test(bone))) track(bone, q);
     hipsTrack.push(hips.x, hips.y - body.lift, hips.z);
     const final = body.solve(turns, hips);
-    path.push({ t, dbg: { ...main[f], shoulder: placed.get("upperarm.r").p, line: main[f].solved.end.subtract(placed.get("upperarm.r").p) }, dbgL: other[f] && { ...other[f], line: other[f].solved.end.subtract(placed.get("upperarm.l").p) }, dbg2: Vector3.Distance(placed.get("upperarm.l").p, left?.solved.end ?? Vector3.Zero()), grip: final.get('handslot.r').p, dir: turned(Vector3.Up(), final.get('handslot.r').q), chest: final.get('chest').p, hips: hips.clone(), pose });
+    path.push({ t, grip: final.get('handslot.r').p, dir: turned(Vector3.Up(), final.get('handslot.r').q), chest: final.get('chest').p, hips: hips.clone(), pose });
   });
   for (const [what, { t, amount }] of warn) console.log(`  ${name} : ${what} ${amount.toFixed(2)} à ${t.toFixed(2)} s`);
   return { name, seconds, times, tracks, hips: Float32Array.from(hipsTrack), path };

@@ -1,7 +1,7 @@
 // Forge les gestes d'un corps et les greffe dans son fichier, sans toucher à ses maillages ni à ses images.
 // À rejouer après chaque nouvelle version d'un modèle : node scripts/gestes/greffe.mjs [boss brother sister]
 import { readFileSync, statSync, writeFileSync } from 'node:fs';
-import { Accessor, Logger, NodeIO } from '@gltf-transform/core';
+import { Logger, NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS, EXTMeshoptCompression } from '@gltf-transform/extensions';
 import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
 import { Body, forge } from './forge.mjs';
@@ -26,8 +26,7 @@ function drop(clip) {
   clip.dispose();
 }
 
-export function graft(doc, moves, { drops = [], hipsAxis } = {}) {
-  void hipsAxis;
+export function graft(doc, moves, { drops = [] } = {}) {
   const root = doc.getRoot();
   const buffer = root.listBuffers()[0];
   const names = new Set([...drops, ...moves.map(m => m.name)]);
@@ -49,7 +48,6 @@ export function graft(doc, moves, { drops = [], hipsAxis } = {}) {
     add('hips', 'translation', 'VEC3', hips, false);
     for (const [bone, turns] of tracks) add(bone, 'rotation', 'VEC4', pack(turns), true);
   }
-  void Accessor;
 }
 
 if (process.argv[1]?.endsWith('greffe.mjs')) {

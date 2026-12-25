@@ -1,6 +1,6 @@
 // Photographie les gestes dans le vrai jeu, à des instants choisis, sans jouer les images entre deux.
 // Usage : node scripts/gestes/enjeu.mjs <dossier> '<{"nom": {...}}>' [port]
-//   combat   : {"page": "index.html?actor=boss&open=chain", "times": [ms de combat], "press": [["parry", ms]], "command": "attack"}
+//   combat   : {"page": "index.html?actor=boss&open=chain", "times": [ms de combat], "press": [["parry", ms]], "command": "attack", "ap": 6}
 //   prologue : {"page": "map.html?scene=night", "times": [...]}. Les instants se comptent en temps du jeu depuis le début de la scène ; `act` : appuis pour avancer.
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -20,7 +20,7 @@ try {
     page.on('pageerror', error => console.error('erreur :', error.message));
     await page.goto(`http://localhost:${server.config.server.port}/${view.page}`);
     let shots;
-    if (view.page.startsWith('map')) {
+    if (view.page.includes('scene=')) {
       await page.waitForFunction(() => document.body.dataset.ready === 'prologue', null, { timeout: 280_000 });
       await page.evaluate(() => { globalThis.engine.stopRenderLoop(); document.querySelector('#go')?.click(); });
       await page.waitForTimeout(300);
@@ -54,32 +54,43 @@ try {
         return all;
       }, view);
     } else {
-      await page.waitForSelector('main[data-status=ready]', { timeout: 280_000 });
-      shots = await page.evaluate(async ({ times, press = [], command }) => {
+      // Les combats de la carte, avec le frère : `map.html?carte`.
+      const hosted = view.page.startsWith('map');
+      if (hosted) await page.waitForFunction(() => globalThis.map && globalThis.requiem, null, { timeout: 280_000 });
+      else await page.waitForSelector('main[data-status=ready]', { timeout: 280_000 });
+      shots = await page.evaluate(async ({ times, press = [], command, page: address, ap }) => {
         const { requiem } = globalThis;
         const { rig } = requiem;
         rig.engine.stopRenderLoop();
         const render = rig.render.bind(rig);
         rig.render = () => {};
-        requiem.start();
+        if (address.startsWith('map')) globalThis.map.fight.watcher();
+        else requiem.start();
         const canvas = rig.engine.getRenderingCanvas();
         const all = [];
         let real = performance.now() + 50;
         const presses = press.map(([kind, at]) => ({ kind, at }));
         const combat = () => requiem.session().combat;
-        let ordered = false;
+        // Avec un ordre à donner, les instants se comptent depuis cet ordre, au premier tour de celui qui tient la première place.
+        let ordered = !command, base = 0;
         for (const time of times) {
-          for (let guard = 0; combat().now < time && guard < 20000; guard++) {
+          for (let guard = 0; (!ordered || combat().now < base + time) && guard < 20000; guard++) {
             real += 16;
             for (const p of presses) if (!p.done && combat().now >= p.at) { p.done = true; combat().press(p.kind, combat().now); }
-            if (command && !ordered && combat().state.status === 'hero') ordered = combat().command({ type: command });
+            if (!ordered && combat().state.status === 'hero') {
+              const { state } = combat();
+              if (ap) for (const hero of Object.values(state.heroes)) hero.ap = ap;
+              const mine = state.actor === undefined || state.actor === 'duelist';
+              ordered = combat().command({ type: mine ? command : 'attack' }) && mine;
+              base = combat().now;
+            }
             requiem.frame(real);
           }
           render();
           const copy = document.createElement('canvas');
           [copy.width, copy.height] = [canvas.width, canvas.height];
           copy.getContext('2d').drawImage(canvas, 0, 0);
-          all.push([`${Math.round(combat().now)} ${rig.actors.boss.clip}`, copy.toDataURL('image/jpeg', 0.9)]);
+          all.push([`${Math.round(combat().now - base)} ${rig.actors.boss.clip} / ${rig.actors.duelist.clip}`, copy.toDataURL('image/jpeg', 0.9)]);
         }
         return all;
       }, view);
