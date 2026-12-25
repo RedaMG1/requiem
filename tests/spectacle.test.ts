@@ -12,7 +12,7 @@ function watch(run: ReturnType<typeof setup>, reduced = false) {
     charge: vi.fn(), wave: vi.fn(), setMarks: vi.fn(), trail: vi.fn(), quake: vi.fn(), heat: vi.fn(), clash: vi.fn(), requiem: vi.fn(), aura: vi.fn(), rehearse: vi.fn(),
     ring: { show: vi.fn(), update: vi.fn(), clear: vi.fn() }, update: vi.fn(), clear: vi.fn(),
   } satisfies Effects;
-  const audio = { ready: Promise.resolve(), unlock: vi.fn(), play: vi.fn(), foley: vi.fn(), music: vi.fn(), presence: vi.fn(), muffle: vi.fn(), setMuted: vi.fn(), muted: false, sleep: vi.fn(), dispose: vi.fn() } satisfies Audio;
+  const audio = { ready: Promise.resolve(), unlock: vi.fn(), play: vi.fn(), foley: vi.fn(), music: vi.fn(), muffle: vi.fn(), setMuted: vi.fn(), muted: false, sleep: vi.fn(), dispose: vi.fn() } satisfies Audio;
   const tempo = { hitStop: vi.fn(), slowMo: vi.fn(), focus: vi.fn(), update: vi.fn(), reset: vi.fn() };
   const camera = { shake: vi.fn(), punch: vi.fn(), dim: vi.fn() };
   const haptics = { pulse: vi.fn() };

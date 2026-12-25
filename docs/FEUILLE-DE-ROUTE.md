@@ -21,7 +21,7 @@ Mise à jour le 25/12/2026.
 - [x] Le frère devient le héros de la carte et des combats
 - [x] Attaques refaites : le Veilleur, le frère et la petite. Voir `ANIMATIONS.md`
 - [x] Petits sons du prologue et des combats
-- [x] La carte découpée en zones, chargées en marchant. Voir `CARTE.md`
+- [x] La première carte, après le prologue. Voir `CARTE.md`
 - [ ] **En cours : l'avis de Reda**, puis entrée dans `main`
 
 `essai-map` garde l'ancien essai de carte, avec la Duelliste.
@@ -61,7 +61,8 @@ Mise à jour le 25/12/2026.
 | 24/12 | Le combat reste comme ça pour l'instant. On passe à la carte et à l'exploration |
 | 24/12 | La vue du joueur d'abord. Le plan vu de dessus reste un outil de développement |
 | 25/12 | Reda écrit le prologue. Le joueur est le frère, et le jeu commence là |
-| 25/12 | Carte en zones, fluide dans le navigateur. Attaques plus fluides, plus réalistes, plus belles. Des petits sons partout |
+| 25/12 | Retour à la première carte. La carte en zones est mise de côté, sur la branche `prologue-zones` |
+| 25/12 | Attaques plus fluides, plus réalistes, plus belles. Des petits sons partout |
 | 25/12 | Une conversation par sujet, des agents plus légers pour les petites tâches, pas de vidéo sans demande |
 
 ## Questions ouvertes

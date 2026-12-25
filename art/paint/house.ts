@@ -3,11 +3,11 @@ import { createRng } from '../../src/core/rng';
 import { blur, cells, clamp, fractal, ridge, step } from './noise';
 import { colorImage, createPicture, normalImage, type Picture, surfaceImage } from './picture';
 
-export type Rgb = readonly [number, number, number];
-export const mix = (a: Rgb, b: Rgb, t: number): Rgb => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-export const dim = (c: Rgb, k: number): Rgb => [c[0] * k, c[1] * k, c[2] * k];
+type Rgb = readonly [number, number, number];
+const mix = (a: Rgb, b: Rgb, t: number): Rgb => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+const dim = (c: Rgb, k: number): Rgb => [c[0] * k, c[1] * k, c[2] * k];
 
-export function set(p: Picture, i: number, [r, g, b]: Rgb, lift: number, rough: number, metal = 0): void {
+function set(p: Picture, i: number, [r, g, b]: Rgb, lift: number, rough: number, metal = 0): void {
   p.red[i] = clamp(r);
   p.green[i] = clamp(g);
   p.blue[i] = clamp(b);
@@ -16,14 +16,14 @@ export function set(p: Picture, i: number, [r, g, b]: Rgb, lift: number, rough: 
   p.metal[i] = metal;
 }
 
-export function fill(width: number, height: number, point: (x: number, y: number, i: number, p: Picture) => void): Picture {
+function fill(width: number, height: number, point: (x: number, y: number, i: number, p: Picture) => void): Picture {
   const p = createPicture(width, height);
   for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) point((x + 0.5) / width, (y + 0.5) / height, y * width + x, p);
   return p;
 }
 
 /** Les creux reçoivent moins de lumière : on compare chaque point à la hauteur moyenne autour de lui. */
-export function hollow(p: Picture, radius: number, strength: number, dirt = 0.5): Picture {
+function hollow(p: Picture, radius: number, strength: number, dirt = 0.5): Picture {
   const around = blur(p.lift, p.width, p.height, radius);
   for (let i = 0; i < p.lift.length; i++) {
     const low = clamp((around[i]! - p.lift[i]!) * strength);

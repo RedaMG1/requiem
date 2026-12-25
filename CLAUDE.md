@@ -7,7 +7,8 @@ Cette page suffit pour démarrer. **N'ouvre que le document du sujet**, jamais t
 ## Où on en est (25/12/2026)
 
 - **Combat contre le Veilleur** : jouable, sur `main`. Reda a dit de le garder comme ça : on n'y touche pas sans son accord.
-- **L'aventure** : sur la branche `prologue`. Le prologue écrit par Reda, puis la carte en zones et les combats, avec le frère pour héros et des attaques refaites. À valider par Reda avant d'entrer dans `main`.
+- **L'aventure** : sur la branche `prologue`. Le prologue écrit par Reda, puis la première carte et les combats, avec le frère pour héros et des attaques refaites. À valider par Reda avant d'entrer dans `main`.
+- **Carte en zones** (vallée, ville refaite) : Reda a préféré revenir à la première carte, le 25/12. Elle est mise de côté sur la branche `prologue-zones`. Ne pas la reprendre sans sa demande.
 - **Histoire** : le prologue est écrit. La suite ne l'est pas : ne rien inventer, poser les questions de `docs/HISTOIRE.md`.
 - **En attente** : le détail est dans `docs/FEUILLE-DE-ROUTE.md`.
 
@@ -23,7 +24,6 @@ Cette page suffit pour démarrer. **N'ouvre que le document du sujet**, jamais t
 | Histoire | `docs/HISTOIRE.md` |
 | Ce qui existe, ajouter un ennemi ou un coup | `docs/CONTENU.md` |
 | Lumière, couleurs, silhouettes, caméra | `docs/DIRECTION-ARTISTIQUE.md` |
-| Comment les zones se chargent, leurs limites | `docs/ZONES.md` |
 | Code, limites de performance, branches | `docs/TECHNIQUE.md` |
 
 `docs/superpowers` est une archive : ne pas la lire.

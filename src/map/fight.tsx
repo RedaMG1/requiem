@@ -28,14 +28,12 @@ export interface Fight {
   setSound(on: boolean): void;
   /** Un bruit du combat, joué sur la carte. */
   play: Audio['play'];
-  /** Part de musique qu'on entend sur la carte. */
-  presence: Audio['presence'];
   readonly foe: Foe;
   readonly game: Game;
 }
 
 /** Prépare le combat pendant le chargement de la carte, sur le même moteur, pour qu'il n'y ait plus rien à attendre ensuite. */
-export async function createFight(canvas: HTMLCanvasElement, engine: Engine, place: HTMLElement, stagesFor: (scene: Scene) => Promise<{ stages: Stage[]; rehearsed: () => void }>, onLeave: Host['leave']): Promise<Fight> {
+export async function createFight(canvas: HTMLCanvasElement, engine: Engine, place: HTMLElement, stagesFor: (scene: Scene) => Stage[], onLeave: Host['leave']): Promise<Fight> {
   const root = createRoot(place);
   const game = await createGame(canvas, {
     engine,
@@ -46,7 +44,7 @@ export async function createFight(canvas: HTMLCanvasElement, engine: Engine, pla
     },
   });
   const { rig } = game;
-  const { stages, rehearsed } = await stagesFor(rig.scene);
+  const stages = stagesFor(rig.scene);
   // Une image de chaque décor, avec son adversaire : les programmes sont prêts avant le premier combat.
   for (const stage of [...stages, null]) {
     rig.setStage(stage);
@@ -56,7 +54,6 @@ export async function createFight(canvas: HTMLCanvasElement, engine: Engine, pla
     await rig.scene.whenReadyAsync();
     rig.render();
   }
-  rehearsed();
   const begin = (encounter: Encounter, stage: Stage | null) => {
     rig.setStage(stage);
     rig.setOpponent(encounter.foe !== WATCHER);
@@ -74,7 +71,6 @@ export async function createFight(canvas: HTMLCanvasElement, engine: Engine, pla
     frame: game.frame,
     sleep: game.sleep,
     play: game.play,
-    presence: game.presence,
     game,
     setSound(on) {
       if (game.view().options.sound !== on) game.toggle('sound');

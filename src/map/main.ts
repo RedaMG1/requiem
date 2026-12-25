@@ -5,14 +5,12 @@ import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight';
 import { PointLight } from '@babylonjs/core/Lights/pointLight';
 import { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator';
 import '@babylonjs/core/Lights/Shadows/shadowGeneratorSceneComponent';
-import { Color3 } from '@babylonjs/core/Maths/math.color';
-import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
+import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { Viewport } from '@babylonjs/core/Maths/math.viewport';
 import { WANDERERS } from '../data/foes';
-import { CreatePlane } from '@babylonjs/core/Meshes/Builders/planeBuilder';
 import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder';
 import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder';
-import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import '@babylonjs/core/Rendering/depthRendererSceneComponent';
 import { Scene } from '@babylonjs/core/scene';
@@ -22,111 +20,106 @@ import { createActor } from '../scene/actor';
 import { createShafts } from '../scene/arena';
 import { frameFov } from '../scene/camera';
 import { createPipeline, LEADS } from '../scene/engine';
-import { noiseTexture } from '../scene/environment';
+import { captureSurroundings, noiseTexture } from '../scene/environment';
 import { createQuality, LEVELS, startLevel } from '../scene/quality';
-import { createHaze } from './nature';
+import { createHaze, createLights, createSky, createWater, HAZE, WATER_Y } from './nature';
 import { createCut } from './cut';
 import { createFight } from './fight';
-import { ALTARS, FOES, GATE_Z, HOMES, NAMES } from './plan';
+import { ALTARS, FOES, GARDEN, GATE_Z, groundAt, HOMES, PLACE, sightline, slide, TREE, walkable, ZONES } from './plan';
 import { createStages } from './stage';
 import { canStrike, createWatcher, isAmbush, stepWatcher } from './watcher';
 import { Gait } from './gait';
 import { createSway } from './sway';
 import { mix, smoothDamp, smoothstep, turnDamp, wrap } from './smooth';
-import { createSoundscape } from '../world/ambience';
-import { isNear, open, sightline, slide } from '../world/field';
-import { GATE, wayX } from '../world/land';
-import { APART } from '../world/solid';
-import { squeeze } from '../world/squeeze';
-import { ZONE_IDS } from '../world/types';
-import { createWorld } from '../world/world';
-import { footingAt, groundAt, MUSIC, ZONES } from '../world/zones';
+import { createSound } from './sound';
 import { createView } from './view';
 import { plainMaterial } from './stone';
-import { createWanderer } from './wanderer';
+import { createWanderer, createWorld } from './world';
 
 const $ = id => document.getElementById(id);
 const canvas = $('view');
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
-/** Une scène qui dort rend les grandes images de sa chaîne d'image. Elles reviennent toutes seules à son réveil. */
-const rest = scene => { for (const camera of scene.cameras) for (const p of camera._postProcesses) if (p) { p._disposeTextures(); p.markTextureDirty(); } };
-/** Deux exemplaires du même modèle : le second lit les images du premier. */
-const twin = (from, to) => {
-  const images = root => new Map(root.getChildMeshes().flatMap(m => m.material?.getActiveTextures() ?? []).map(t => [`${t.name} ${t.getSize().width}`, t]));
-  const kept = images(from);
-  for (const mesh of to.getChildMeshes()) for (const t of mesh.material?.getActiveTextures() ?? []) {
-    const source = kept.get(`${t.name} ${t.getSize().width}`)?.getInternalTexture(), old = t.getInternalTexture();
-    if (!t.name || !source || !old || source === old || source.isCube !== old.isCube) continue;
-    source.incrementReferences(); t._texture = source; old.dispose();
-  }
-};
-
-/** Où l'on commence dans chaque zone, et vers où l'on regarde. */
-const STARTS = {
-  orchard: [GATE.x, GATE.z - 2.4, Math.PI], hollow: [2.5, 205, Math.PI + 0.5], shore: [-6.5, 114, Math.PI - 0.4], jetty: [0, 44, Math.PI], alley: [-4, -2, Math.PI], square: [0, -34.5, Math.PI],
-  cloister: [-24.5, -44, -Math.PI / 2], graveyard: [24.5, -44, Math.PI / 2], forecourt: [0, -68, Math.PI],
-};
-
-/** Prépare le lieu et ses combats sur le moteur de la page. `tell` : ce qui se charge en ce moment. `ended` : le Veilleur est tombé. `from` : la zone de départ. */
-export async function createMap(engine, { touch, sharp, tell, ended, from = 'orchard' }) {
-  const [startX, startZ, startA] = STARTS[from] ?? STARTS.orchard, START = { x: startX, z: startZ, a: startA };
+/** Prépare le lieu et ses combats sur le moteur de la page. `tell` : ce qui se charge en ce moment. `ended` : le Veilleur est tombé. */
+export async function createMap(engine, { touch, sharp, tell, ended }) {
   const scene = new Scene(engine);
   scene.useRightHandedSystem = true; scene.skipPointerMovePicking = true;
-  scene.fogMode = Scene.FOGMODE_EXP2;
+  scene.clearColor = new Color4(...HAZE, 1); scene.fogMode = Scene.FOGMODE_EXP2; scene.fogDensity = 0.0062; scene.fogColor = new Color3(...HAZE);
   const camera = new TargetCamera('camera', new Vector3(0, 9, 62), scene); camera.minZ = 0.15; camera.maxZ = 800;
 
   // --- Lumières : la rosace, froide ; les flammes, chaudes ---
-  const ambient = new HemisphericLight('ambient', new Vector3(0, 1, 0), scene); ambient.specular = Color3.Black();
-  // L'astre du moment : le soleil de l'aube, puis la lune. Sa couleur et sa place viennent de l'heure (`world/moods.ts`).
-  const moon = new DirectionalLight('moon', new Vector3(0.16, -0.5, 1).normalize(), scene); moon.autoUpdateExtends = false; moon.autoCalcShadowZBounds = false; moon.excludeWithLayerMask = APART;
+  const ambient = new HemisphericLight('ambient', new Vector3(0, 1, 0), scene); ambient.diffuse = new Color3(0.34, 0.42, 0.58); ambient.groundColor = new Color3(0.1, 0.085, 0.09); ambient.specular = Color3.Black(); ambient.intensity = 0.95;
+  const moon = new DirectionalLight('moon', new Vector3(0.16, -0.5, 1).normalize(), scene); moon.diffuse = new Color3(0.52, 0.7, 0.95); moon.intensity = 2.3; moon.autoUpdateExtends = false; moon.autoCalcShadowZBounds = false;
   Object.assign(moon, { orthoLeft: -20, orthoRight: 20, orthoTop: 20, orthoBottom: -20, shadowMinZ: 1, shadowMaxZ: 90 });
   const lantern = new PointLight('lantern', new Vector3(), scene); lantern.diffuse = new Color3(1, 0.55, 0.24); lantern.range = 17;
   const glows = [0, 1, 2].map(i => { const l = new PointLight(`glow${i}`, new Vector3(0, -50, 0), scene); l.diffuse = new Color3(1, 0.47, 0.17); l.range = 13; l.intensity = 0; return l; });
 
+  const world = createWorld(scene);
   // La façade est à contre-jour : une lueur froide et rasante en dessine la pierre, et le feu du parvis la réchauffe par en bas.
-  const relief = new DirectionalLight('relief', new Vector3(0.75, -0.42, -0.5).normalize(), scene); relief.diffuse = new Color3(0.4, 0.55, 0.8); relief.intensity = 1.5; relief.includeOnlyWithLayerMask = APART;
-  scene.activeCamera = camera;
-  const noise = noiseTexture(scene), world = await createWorld(scene, noise, START), { wicks } = world;
+  const relief = new DirectionalLight('relief', new Vector3(0.75, -0.42, -0.5).normalize(), scene); relief.diffuse = new Color3(0.4, 0.55, 0.8); relief.intensity = 1.5; relief.includedOnlyMeshes = world.minster;
+  moon.excludedMeshes = world.minster;
+  const noise = noiseTexture(scene);
+  const sky = createSky(scene, noise);
+
+  // Bougies qui flottent sur l'eau, par petits groupes.
+  const rng = createRng(77), drift = [];
+  for (let i = 0; i < 150; i++) { const s = rng.next() < 0.5 ? -1 : 1, far = rng.next() ** 1.7; drift.push({ x: s * (4.6 + far * 46), y: WATER_Y + 0.03, z: 12 + rng.next() * 62, lit: true, size: 0.75 + rng.next() * 0.5 }); if (Math.abs(drift.at(-1).x) < 13.4 && drift.at(-1).z < 15.5) drift.pop(); }
+  const floating = createLights(scene, drift, 'sea');
+  const lights = createLights(scene, world.candles, 'path');
+  const altars = createLights(scene, ALTARS.map(({ x, z }) => ({ x, y: 1.75, z, lit: false, size: 3.2, pool: 0.02 })), 'altar');
+  const water = createWater(scene, noise, [sky.dome, floating.flame, lights.flame, ...world.meshes.filter(m => /^(quay|alley|town|cathedral|rose)/.test(m.name))]);
   const haze = createHaze(scene, noise);
   // Rais de la rosace, jusque sur la place.
   const shine = createShafts(scene, createRng(12)), beams = scene.getMeshByName('shafts');
   beams.unfreezeWorldMatrix(); beams.scaling.set(1.35, 3.25, 2.57); beams.position.set(0, 0, -50); beams.computeWorldMatrix(true); beams.freezeWorldMatrix(); beams.alwaysSelectAsActiveMesh = true;
-  // La lumière qui s'élargit quand il pousse les portes.
-  const portal = CreatePlane('portal', { width: 1, height: 4.3 }, scene); portal.position.set(0, 11.15, -98.02); portal.material = plainMaterial(scene, 'portal', [0, 0, 0], 1, 0, [3.4, 2.1, 1.05]); portal.material.backFaceCulling = false; portal.isPickable = false; portal.alwaysSelectAsActiveMesh = true; portal.setEnabled(false);
 
   // --- Le personnage ---
-  const hero = await createActor(scene, { ...LEADS.brother, idle: 'Idle', position: new Vector3(START.x, 0, START.z) }, null);
+  const hero = await createActor(scene, { ...LEADS.brother, idle: 'Idle', position: new Vector3(0, 0, 44) }, null);
   for (const m of hero.weapon.meshes) m.setEnabled(false);
   for (const m of hero.meshes) { m.receiveShadows = true; m.alwaysSelectAsActiveMesh = true; }
   const hand = hero.root.getDescendants(false).find(n => n.name === 'handslot.l');
   const lampRoot = new TransformNode('lamp', scene);
-  const iron = plainMaterial(scene, 'ironwork', [0.09, 0.085, 0.09], 0.45, 0.8), fire = plainMaterial(scene, 'lampfire', [0, 0, 0], 1, 0, [3.4, 1.45, 0.42]);
+  const iron = world.materials.iron, fire = plainMaterial(scene, 'lampfire', [0, 0, 0], 1, 0, [3.4, 1.45, 0.42]);
   const lampParts = [[0.34, 0.34, 0.05, 0], [0.3, 0.12, 0.12, 0.42], [0.05, 0.05, 0.2, 0.52]].map(([b, t, h, y]) => { const m = CreateCylinder('lp', { height: h, diameterBottom: b, diameterTop: t, tessellation: 8 }, scene); m.position.y = y - 0.62; m.material = iron; return m; });
   for (let i = 0; i < 4; i++) { const m = CreateCylinder('lb', { height: 0.4, diameter: 0.03, tessellation: 5 }, scene); const a = i * Math.PI / 2 + 0.78; m.position.set(Math.cos(a) * 0.14, -0.4, Math.sin(a) * 0.14); m.material = iron; lampParts.push(m); }
   const bulb = CreateSphere('bulb', { diameter: 0.2, segments: 8 }, scene); bulb.position.y = -0.4; bulb.scaling.y = 1.4; bulb.material = fire; lampParts.push(bulb);
-  // La cage en un seul dessin, la flamme dans un autre.
-  { const cage = Mesh.MergeMeshes(lampParts.filter(m => m !== bulb), true, true); cage.name = 'lampcage'; lampParts.length = 0; lampParts.push(cage, bulb); }
   for (const m of lampParts) { m.parent = lampRoot; m.isPickable = false; }
 
   hero.update(0, null);
   const gait = new Gait(hero.root), sway = createSway(hero.meshes.find(m => m.name === 'Corps') ?? hero.meshes[0]);
 
   // --- Les veilleurs errants ---
-  const foes = FOES.map(({ path, zone }) => Object.assign(createWatcher(path), { zone, look: createWanderer(scene), gone: 0, heat: 0, bow: 0 }));
+  const foes = FOES.map(({ path }) => Object.assign(createWatcher(path), { look: createWanderer(scene, world.materials), gone: 0, heat: 0, bow: 0 }));
 
-  const shadows = new ShadowGenerator(1024, moon, false, camera, true); shadows.usePercentageCloserFiltering = true; shadows.bias = 0.004; shadows.normalBias = 0.03; shadows.darkness = 0.25;
+  const shadows = new ShadowGenerator(1024, moon); shadows.usePercentageCloserFiltering = true; shadows.bias = 0.004; shadows.normalBias = 0.03; shadows.darkness = 0.25;
+  for (const m of [...world.casters, ...hero.meshes.slice(0, -1), ...foes.flatMap(f => f.look.parts)]) shadows.addShadowCaster(m, false);
+
+  scene.activeCamera = camera;
   const pipeline = createPipeline(scene);
+  pipeline.imageProcessing.exposure = 1.95; pipeline.imageProcessing.vignetteWeight = 2.6;
+  await captureSurroundings(scene, [sky.dome, ...world.meshes]).catch(e => console.warn('reflets', e));
   scene.environmentIntensity = 0.8;
-  await world.photograph(new Vector3(0, 30, 150)).catch(e => console.warn('reflets', e));
-  world.light({ ambient, star: moon, shadows, pipeline, casters: [...hero.meshes.filter(m => !hero.weapon.meshes.includes(m)), ...foes.flatMap(f => f.look.parts)] });
-  tell('Le chemin se dessine…');
-  world.settle(START.x, START.z);
-  // La ville a ses nappes de brume et les rais de sa rosace ; la vallée, sa propre brume.
-  let misty = true;
+
+  // --- Ce qu'on dessine : seulement ce qui peut se voir d'ici. C'est ce qui permettra d'ajouter des lieux sans rien ralentir ---
+  const zoneOf = m => m.name.replace(/-[^-]*$/, ''), AREAS = {
+    jetty: { hide: ['cloister', 'graves', 'altars', 'tree', 'gate-1', 'gate1'], cast: ['quay', 'alley'] },
+    alley: { hide: ['cloister', 'graves', 'altars'], cast: ['alley', 'quay'] },
+    square: { hide: ['quay'], cast: ['square', 'tree', 'gate-1', 'gate1', 'stairs'] },
+    cloister: { hide: ['quay', 'alley', 'graves', 'gate-1', 'gate1'], cast: ['cloister', 'altars'] },
+    graves: { hide: ['quay', 'alley', 'cloister'], cast: ['graves', 'altars'] },
+    steps: { hide: ['cloister', 'altars', 'quay'], cast: ['stairs', 'gate-1', 'gate1'] },
+  };
+  let area = '';
+  const foeParts = foes.map(f => f.look.parts), heroParts = hero.meshes.slice(0, -1), zoned = world.meshes.map(m => [m, zoneOf(m)]);
+  const enterArea = name => {
+    if (name === area) return; area = name; const { hide, cast } = AREAS[name];
+    for (const [m, zone] of zoned) m.setEnabled(!hide.includes(zone));
+    const list = shadows.getShadowMap().renderList; list.length = 0; list.push(...heroParts, ...foeParts.flat()); for (const [m, zone] of zoned) if (cast.includes(zone) && world.casters.includes(m)) list.push(m);
+  };
+  const areaAt = () => (pos.z > 0 ? 'jetty' : pos.z > -31 ? 'alley' : pos.z < -61 ? 'steps' : pos.x < -17 ? 'cloister' : pos.x > 17 ? 'graves' : 'square');
   // --- Finesse de l'image : elle s'adapte à l'appareil, comme dans le combat ---
   const quality = createQuality(startLevel(touch));
-  const setQuality = index => { const l = LEVELS[index]; engine.setHardwareScalingLevel(sharp * l.scale); pipeline.samples = l.samples; pipeline.fxaaEnabled = l.samples === 1; world.lake.allow(l.reflections); misty = l.mist; if (shadows.mapSize !== l.shadows) shadows.mapSize = l.shadows; };
+  const setQuality = index => { const l = LEVELS[index]; engine.setHardwareScalingLevel(sharp * l.scale); pipeline.samples = l.samples; pipeline.fxaaEnabled = l.samples === 1; water.reflect(l.reflections); haze.setEnabled(l.mist); if (shadows.mapSize !== l.shadows) shadows.mapSize = l.shadows; };
   setQuality(quality.level);
 
   // --- Commandes ---
@@ -154,36 +147,34 @@ export async function createMap(engine, { touch, sharp, tell, ended, from = 'orc
   let sayUntil = 0, placeUntil = 0, shownPlace = '', time = 0;
   const say = (text, s = 4) => { $('say').textContent = text; $('say').style.opacity = 1; sayUntil = time + s; };
   const announce = name => { if (!name || name === shownPlace) return; shownPlace = name; $('place').textContent = name; $('place').style.opacity = 1; placeUntil = time + 2.6; };
-  const sound = createSoundscape(); // La musique est celle du combat, en sourdine : elle monte sans coupure quand il commence.
+  const sound = createSound({ musical: false }); // La musique est celle du combat, en sourdine : elle monte sans coupure quand il commence.
 
   // --- Le plan de dev : la même carte, vue de dessus ---
-  const plan = $('plan'), pen = plan.getContext('2d'), scale = 3.35;
+  const plan = $('plan'), pen = plan.getContext('2d'), scale = 3.35, PX = x => 176 + x * scale, PZ = z => 352 + z * scale;
   const togglePlan = () => { const on = plan.classList.toggle('on'); $('planBtn').setAttribute('aria-pressed', on); };
   const drawPlan = () => {
     if (!plan.classList.contains('on')) return;
-    // Le plan suit le joueur : le monde est bien plus grand que la feuille.
-    const PX = x => 176 + (x - pos.x) * scale, PZ = z => 260 + (z - pos.z) * scale, disc = (x, z, r) => { pen.beginPath(); pen.arc(PX(x), PZ(z), r * scale, 0, 7); pen.fill(); };
-    pen.clearRect(0, 0, 352, 520);
-    for (const id of ZONE_IDS) {
-      if (!isNear(id)) continue; pen.fillStyle = id === world.here ? '#4a4250' : '#322d37';
-      for (const a of ZONES[id].areas) if ('x0' in a) pen.fillRect(PX(a.x0), PZ(a.z0), (a.x1 - a.x0) * scale, (a.z1 - a.z0) * scale); else if ('r' in a) disc(a.x, a.z, a.r); else for (let k = 0; k <= 4; k++) disc(mix(a.ax, a.bx, k / 4), mix(a.az, a.bz, k / 4), mix(a.ar, a.br, k / 4));
-    }
-    for (const id of ZONE_IDS) { if (!isNear(id)) continue; pen.fillStyle = '#17231a'; for (const b of ZONES[id].blocks) if (b.gate) { if (!state.gate) { pen.fillStyle = '#b98a3a'; pen.fillRect(PX(-5), PZ(GATE_Z) - 2, 10 * scale, 4); } } else if ('r' in b) disc(b.x, b.z, b.r); else pen.fillRect(PX(b.x0), PZ(b.z0), (b.x1 - b.x0) * scale, (b.z1 - b.z0) * scale); }
+    pen.clearRect(0, 0, 352, 520); pen.fillStyle = '#3b3540';
+    for (const { x0, x1, z0, z1 } of ZONES) pen.fillRect(PX(x0), PZ(z0), (x1 - x0) * scale, (z1 - z0) * scale);
+    pen.beginPath(); pen.arc(PX(PLACE.x), PZ(PLACE.z), PLACE.r * scale, 0, 7); pen.fill();
+    pen.fillStyle = '#17231a'; pen.fillRect(PX(GARDEN.x0), PZ(GARDEN.z0), (GARDEN.x1 - GARDEN.x0) * scale, (GARDEN.z1 - GARDEN.z0) * scale); pen.beginPath(); pen.arc(PX(TREE.x), PZ(TREE.z), TREE.r * scale, 0, 7); pen.fill();
+    if (!state.gate) { pen.fillStyle = '#b98a3a'; pen.fillRect(PX(-5), PZ(GATE_Z) - 2, 10 * scale, 4); }
     ALTARS.forEach(({ x, z }, i) => { pen.fillStyle = state.flames[i] ? '#ffcf6b' : '#5b4a2c'; pen.strokeStyle = '#e8b04a'; pen.lineWidth = 2; pen.beginPath(); pen.arc(PX(x), PZ(z), 6, 0, 7); pen.fill(); pen.stroke(); });
-    for (const f of foes) { if (f.dead || !isNear(f.zone)) continue; const [x, z] = [PX(f.x), PZ(f.z)]; pen.fillStyle = f.mood === 'calm' ? 'rgba(232,217,168,.2)' : 'rgba(224,67,76,.4)'; pen.beginPath(); pen.moveTo(x, z); pen.arc(x, z, 9 * scale, Math.PI / 2 - f.a - 0.68, Math.PI / 2 - f.a + 0.68); pen.fill(); pen.fillStyle = '#d8d0c2'; pen.beginPath(); pen.arc(x, z, 5, 0, 7); pen.fill(); }
+    for (const f of foes) { if (f.dead) continue; const [x, z] = [PX(f.x), PZ(f.z)]; pen.fillStyle = f.mood === 'calm' ? 'rgba(232,217,168,.2)' : 'rgba(224,67,76,.4)'; pen.beginPath(); pen.moveTo(x, z); pen.arc(x, z, 9 * scale, Math.PI / 2 - f.a - 0.68, Math.PI / 2 - f.a + 0.68); pen.fill(); pen.fillStyle = '#d8d0c2'; pen.beginPath(); pen.arc(x, z, 5, 0, 7); pen.fill(); }
     pen.save(); pen.translate(PX(pos.x), PZ(pos.z)); pen.rotate(-face.value); pen.fillStyle = '#e0434c'; pen.strokeStyle = '#ffd9a0'; pen.lineWidth = 2; pen.beginPath(); pen.moveTo(0, 13); pen.lineTo(9, -9); pen.lineTo(0, -4); pen.lineTo(-9, -9); pen.closePath(); pen.fill(); pen.stroke(); pen.restore();
   };
 
   // --- La partie ---
-  const pos = new Vector3(START.x, groundAt(START.x, START.z), START.z), eye = camera.position.clone(), aim = new Vector3(0, 9, 0);
+  const START = { x: 0, z: 44 };
+  const pos = new Vector3(START.x, 0, START.z), eye = camera.position.clone(), aim = new Vector3(0, 9, 0);
   /** Vitesse au sol et orientation : chacune a son amorti, rien ne change d'un coup. */
-  const vx = { value: 0, speed: 0 }, vz = { value: 0, speed: 0 }, face = { value: START.a, speed: 0 };
-  const lean = { value: 0, speed: 0 }, bank = { value: 0, speed: 0 }, ahead = { value: 0, speed: 0 }, height = { value: pos.y, speed: 0 }, pace = { value: 0, speed: 0 };
-  const follow = { x: { value: START.x, speed: 0 }, y: { value: pos.y, speed: 0 }, z: { value: START.z, speed: 0 }, dist: { value: 6, speed: 0 }, wide: { value: 0, speed: 0 }, yaw: { value: 0, speed: 0 } };
-  const wideEye = new Vector3(), wantEye = new Vector3(), wantAim = new Vector3(), farAim = new Vector3(0, 20, -60), wideFrom = new Vector3();
+  const vx = { value: 0, speed: 0 }, vz = { value: 0, speed: 0 }, face = { value: Math.PI, speed: 0 };
+  const lean = { value: 0, speed: 0 }, bank = { value: 0, speed: 0 }, ahead = { value: 0, speed: 0 }, height = { value: 0, speed: 0 }, pace = { value: 0, speed: 0 };
+  const follow = { x: { value: 0, speed: 0 }, y: { value: 0, speed: 0 }, z: { value: 44, speed: 0 }, dist: { value: 6, speed: 0 }, wide: { value: 0, speed: 0 }, yaw: { value: 0, speed: 0 } };
+  const wideEye = new Vector3(), wantEye = new Vector3(), wantAim = new Vector3(), farAim = new Vector3(0, 20, -60);
   const floorAt = (forward, side) => { const s = Math.sin(face.value), c = Math.cos(face.value), k = 1.05; return clamp((groundAt(pos.x + (s * forward + c * side) * k, pos.z + (c * forward - s * side) * k) - pos.y) / k, -0.5, 0.5); };
   const body = { x: 0, z: 0, vx: 0, vz: 0 }, picked = [null, null, null], NOTHING = { x: 0, y: -50, z: 0, far: true };
-  let lamp = 0, lampOn = false, share = -1, intro = 0, playing = false, held = 0, gateOpen = 0, punch = 0, lookAgain = 0, smoothDt = 1 / 60;
+  let intro = 0, playing = false, held = 0, bellAt = 14, gateOpen = 0, punch = 0, lookAgain = 0, smoothDt = 1 / 60;
   const state = { flames: [false, false], gate: false, ended: false, told: false, warned: false };
   /** 'map' : on se promène. 'cine' : un geste se joue. 'fight' : le combat tient l'écran. 'away' : voile fermé entre les deux. */
   let mode = 'map', cine = null, offer = null, safe = 0, spotted = null, spotUntil = 0;
@@ -191,8 +182,8 @@ export async function createMap(engine, { touch, sharp, tell, ended, from = 'orc
   const cut = createCut($('cut'), still);
   let fight = null;
   const reset = () => {
-    pos.set(START.x, groundAt(START.x, START.z), START.z); view.reset(); view.look(wrap(START.a - Math.PI), 0.13); for (const k of [vx, vz, lean, bank, ahead, pace]) k.value = k.speed = 0; height.value = pos.y; height.speed = 0; face.value = START.a; face.speed = 0; follow.x.value = START.x; follow.y.value = pos.y; follow.z.value = START.z; intro = 0; held = 0; gateOpen = 0; Object.assign(state, { flames: [false, false], gate: false, ended: false, told: false, warned: false }); cine = null; portal.setEnabled(false);
-    wicks.reset(); world.life.reset(); shownPlace = '';
+    pos.set(START.x, 0, START.z); view.reset(); for (const k of [vx, vz, lean, bank, ahead, height, pace]) k.value = k.speed = 0; face.value = Math.PI; face.speed = 0; follow.x.value = START.x; follow.y.value = 0; follow.z.value = START.z; intro = 0; held = 0; gateOpen = 0; Object.assign(state, { flames: [false, false], gate: false, ended: false, told: false, warned: false }); cine = null; world.portal.setEnabled(false);
+    lights.reset(); altars.reset(); shownPlace = '';
     for (const f of foes) { f.dead = false; calm(f); f.look.root.setEnabled(true); f.look.root.scaling.setAll(1); }
     for (const l of world.leaves) l.rotation.y = 0;
   };
@@ -237,7 +228,7 @@ export async function createMap(engine, { touch, sharp, tell, ended, from = 'orc
   const playCine = dt => {
     const c = cine, f = c.foe; c.t += dt;
     if (c.kind === 'door') {
-      const k = smoothstep(1.0, 2.9, c.t); portal.setEnabled(k > 0); portal.scaling.x = 0.5 + 4.3 * k; portal.material.emissiveColor.set(3.4 + 5 * k, 2.1 + 3.6 * k, 1.05 + 2.2 * k);
+      const k = smoothstep(1.0, 2.9, c.t); world.portal.setEnabled(k > 0); world.portal.scaling.x = 0.5 + 4.3 * k; world.portal.material.emissiveColor.set(3.4 + 5 * k, 2.1 + 3.6 * k, 1.05 + 2.2 * k);
       if (!c.wide && c.t > 1.0) { c.wide = true; sound.gate(); fight.play('crack', { volume: 0.35, rate: 0.6 }); }
       view.look(view.yaw + wrap(-view.yaw) * Math.min(1, dt * 2.4), mix(view.pitch, 0.02, Math.min(1, dt * 2)));
       if (c.t >= c.end - 0.75 && !c.veiled) { c.veiled = true; void cut.shade(1, 700, '#ffe3b4').then(() => startFight(() => fight.watcher()).then(() => cut.shade(0, 1300))); }
@@ -258,15 +249,15 @@ export async function createMap(engine, { touch, sharp, tell, ended, from = 'orc
 
   /** Le combat prend l'écran, les touches et la musique. */
   async function startFight(begin) {
-    mode = 'fight'; fight.presence(1); rest(scene); document.exitPointerLock?.(); document.body.classList.add('fighting'); $('place').style.opacity = $('say').style.opacity = $('flash').style.opacity = 0; begin();
+    mode = 'fight'; document.exitPointerLock?.(); document.body.classList.add('fighting'); $('place').style.opacity = $('say').style.opacity = $('flash').style.opacity = 0; begin();
   }
   /** Le combat rend l'écran. */
   async function backToMap(outcome) {
-    mode = 'away'; rest(fight.game.rig.scene); const c = cine; cine = null;
+    mode = 'away'; const c = cine; cine = null;
     await cut.shade(1, 420, '#07080c');
     document.body.classList.remove('fighting'); setQuality(quality.level); quality.settle();
     for (const m of hero.weapon.meshes) m.setEnabled(false);
-    hero.play('Idle', { loop: true, fadeMs: 0 }); punch = 0; portal.setEnabled(false);
+    hero.play('Idle', { loop: true, fadeMs: 0 }); punch = 0; world.portal.setEnabled(false);
     for (const k of [vx, vz, lean, bank, ahead, pace]) k.value = k.speed = 0;
     if (c.kind === 'door' && outcome === 'victory') {
       state.ended = true; playing = false; mode = 'map';
@@ -286,7 +277,7 @@ export async function createMap(engine, { touch, sharp, tell, ended, from = 'orc
     await cut.shade(0, 900);
   }
   /** Où elle se relève après avoir perdu ou fui, pour chaque veilleur : hors de sa vue. */
-  const SAFE = [[-4, -3, Math.PI], [-14, -44, -Math.PI / 2], [14, -44, Math.PI / 2], [-9, 105, Math.PI]];
+  const SAFE = [[-4, -3, Math.PI], [-14, -44, -Math.PI / 2], [14, -44, Math.PI / 2]];
 
   const AWAY = { x: 0, z: 90, pace: 0 }, seesThrough = (x0, z0, x1, z1) => sightline(x0, z0, x1, z1, state.gate);
   const update = real => {
@@ -294,7 +285,7 @@ export async function createMap(engine, { touch, sharp, tell, ended, from = 'orc
     if (mode === 'fight') return;
     const dt = cine ? real * cine.slow : real;
     time += dt; safe = Math.max(0, safe - dt);
-    if (playing) { intro = Math.min(1, intro + dt / 6.5); if (intro > 0.15 && intro - dt / 6.5 <= 0.15) announce(ZONES[world.here].name); }
+    if (playing) { intro = Math.min(1, intro + dt / 6.5); if (intro > 0.15 && intro - dt / 6.5 <= 0.15) announce('La jetée'); if (time > bellAt) { sound.bell(); bellAt = time + 26 + Math.random() * 14; } }
     held = Math.max(0, held - dt); punch = Math.max(0, punch - dt * 1.6);
     // Déplacement, dans le repère de la caméra.
     let mx = stick.x + (keys.has('r') ? 1 : 0) - (keys.has('l') ? 1 : 0), my = -stick.y + (keys.has('u') ? 1 : 0) - (keys.has('d') ? 1 : 0), run = keys.has('run');
@@ -320,21 +311,18 @@ export async function createMap(engine, { touch, sharp, tell, ended, from = 'orc
     smoothDamp(ahead, amount > 0 ? clamp(wrap(course - face.value) * 0.8, -0.8, 0.8) : clamp(wrap(yaw + Math.PI - face.value) * 0.35, -0.5, 0.5), 0.16, dt);
     hero.root.position.copyFrom(pos); hero.root.rotation.y = face.value; hero.update(dt * 1000, null);
     // Pendant un geste, c'est l'animation qui tient le corps, pas la marche.
-    if (!gesture) { gait.update(dt, moved, lean.value, bank.value, ahead.value, floorAt); if (gait.landed) sound.step(moved > 4, footingAt(pos.x, pos.z)); }
+    if (!gesture) { gait.update(dt, moved, lean.value, bank.value, ahead.value, floorAt); if (gait.landed) sound.step(moved > 4); }
     sway.update(dt, vx.value, vz.value, gait.phase, moved);
     // La lanterne pend de sa main, avec un léger balancement.
     hand.computeWorldMatrix(true); lampRoot.position.copyFrom(hand.getAbsolutePosition()); lampRoot.position.x += c * 0.1; lampRoot.position.z -= s * 0.1;
     lampRoot.rotation.set(-lean.value * 1.2 + Math.sin(gait.phase * 12.57) * 0.05 * Math.min(1, moved), face.value, bank.value * 1.3 + Math.sin(gait.phase * 6.28) * 0.09 * Math.min(1, moved));
-    lantern.position.set(lampRoot.position.x + s * 0.35, lampRoot.position.y - 0.1, lampRoot.position.z + c * 0.35); { const want = world.weather.now.image[3], lit = want > 0.25; if (lit !== lampOn) { lampOn = lit; if (playing && lit) sound.lamp(); } lamp += ((lampOn ? Math.max(0.55, want) : 0) - lamp) * Math.min(1, dt * 2.5); }
-    fire.emissiveColor.set(0.03 + 3.4 * lamp, 0.028 + 1.45 * lamp, 0.024 + 0.42 * lamp);
-    lantern.intensity = 46 * lamp * (0.92 + 0.06 * Math.sin(time * 9.1) + 0.04 * Math.sin(time * 21.7));
+    lantern.position.set(lampRoot.position.x + s * 0.35, lampRoot.position.y - 0.1, lampRoot.position.z + c * 0.35); lantern.intensity = 46 * (0.92 + 0.06 * Math.sin(time * 9.1) + 0.04 * Math.sin(time * 21.7));
 
     // Les bougies s'allument à son passage.
-    if (playing) wicks.kindle(pos.x, pos.z, q => (q.z > 200 ? 3.2 : q.z < -84 ? 13 : q.z < -64 ? 7.6 : q.y > 2.5 && q.z < 0 ? 7 : 4.6), sound.candle);
-    if (playing && world.life.startle(pos.x, pos.z)) sound.wings();
+    if (playing) for (let i = 0; i < lights.spots.length; i++) { const q = lights.spots[i], r = q.z < -84 ? 13 : q.z < -64 ? 7.6 : q.y > 2.5 ? 7 : 4.6; if ((q.x - pos.x) ** 2 + (q.z - pos.z) ** 2 < r * r && lights.light(i)) sound.candle(); }
     ALTARS.forEach(({ x, z }, i) => {
       if (state.flames[i] || Math.hypot(x - pos.x, z - pos.z) > 3.7) return;
-      state.flames[i] = true; wicks.altar(i ? 'graveyard' : 'cloister'); sound.flame(); punch = 0.6;
+      state.flames[i] = true; altars.light(i); sound.flame(); punch = 0.6;
       if (state.flames.every(Boolean)) { state.gate = true; sound.gate(); say('Les deux flammes brûlent. Au nord de la place, la grille s’ouvre.', 6); } else say('Une flamme sur deux. L’autre attend de l’autre côté de la place.', 5);
     });
     if (state.gate) { gateOpen = Math.min(1, gateOpen + dt / 3.2); const e = gateOpen * gateOpen * (3 - 2 * gateOpen); world.leaves.forEach((l, i) => { l.rotation.y = (i ? 1 : -1) * e * 1.75; }); }
@@ -344,10 +332,7 @@ export async function createMap(engine, { touch, sharp, tell, ended, from = 'orc
     const prey = { x: pos.x, z: pos.z, pace: moved };
     foes.forEach((f, i) => {
       const { root, fire } = f.look;
-      // Une ronde n'existe que dans la zone où l'on est, ou juste à côté : ailleurs, elle ne coûte rien.
-      if (!isNear(f.zone)) { if (root.isEnabled()) root.setEnabled(false); return; }
-      const floor = f.zone === 'shore' ? groundAt(f.x, f.z) : 0;
-      if (f.dead) { if (!root.isEnabled()) return; f.gone += dt; const k = smoothstep(0.5, 2.3, f.gone); root.position.set(f.x, floor - 0.1 * k, f.z); root.scaling.set(1 + 0.25 * k, Math.max(0.03, 1 - k), 1 + 0.25 * k); fire.emissiveColor.set(3.2 * (1 - k), 1.3 * (1 - k), 0.35 * (1 - k)); if (f.gone > 3.6) root.setEnabled(false); return; }
+      if (f.dead) { if (!root.isEnabled()) return; f.gone += dt; const k = smoothstep(0.5, 2.3, f.gone); root.position.set(f.x, -0.1 * k, f.z); root.scaling.set(1 + 0.25 * k, Math.max(0.03, 1 - k), 1 + 0.25 * k); fire.emissiveColor.set(3.2 * (1 - k), 1.3 * (1 - k), 0.35 * (1 - k)); if (f.gone > 3.6) root.setEnabled(false); return; }
       const d = Math.hypot(f.x - pos.x, f.z - pos.z), mine = cine?.foe === f;
       // Trop loin pour être vu : il continue sa ronde, mais on ne le dessine pas.
       const seen = d < 42; if (root.isEnabled() !== seen) root.setEnabled(seen);
@@ -362,15 +347,14 @@ export async function createMap(engine, { touch, sharp, tell, ended, from = 'orc
       const beat = 1 + f.heat * 0.35 * Math.sin(time * 19); fire.emissiveColor.set((3.2 + 7 * f.heat) * beat, 1.3 - 0.5 * f.heat, 0.35 - 0.2 * f.heat);
       f.look.flame.scaling.y = 1 + 0.55 * f.heat + 0.1 * Math.sin(time * 14 + i);
       const reel = f.bow < 0 ? f.bow * 0.55 : f.bow * 0.42, step = f.bow > 0 ? f.bow * 0.3 : f.bow * 0.35;
-      root.position.set(f.x + Math.sin(f.a) * step, floor + 0.06 + 0.07 * Math.sin(time * 1.7 + i * 2) + (f.mood === 'alert' ? 0.16 * Math.sin(Math.PI * Math.min(1, f.since / 0.3)) : 0), f.z + Math.cos(f.a) * step);
+      root.position.set(f.x + Math.sin(f.a) * step, 0.06 + 0.07 * Math.sin(time * 1.7 + i * 2) + (f.mood === 'alert' ? 0.16 * Math.sin(Math.PI * Math.min(1, f.since / 0.3)) : 0), f.z + Math.cos(f.a) * step);
       root.rotation.set((f.mood === 'chase' ? 0.17 : 0.03) + reel, f.a, 0.02 * Math.sin(time * 1.3));
     });
     showOffer(possible());
     $('flash').style.opacity = punch * 0.8;
 
-    world.life.mesh.setEnabled(misty);
     // Où sommes-nous ?
-    if (playing && intro > 0.2) announce(NAMES.find(n => pos.x > n.x0 && pos.x < n.x1 && pos.z > n.z0 && pos.z < n.z1)?.name ?? ZONES[world.here].name);
+    if (playing && intro > 0.2) { const at = ZONES.find(z => z.name && pos.x > z.x0 && pos.x < z.x1 && pos.z > z.z0 && pos.z < z.z1); announce(Math.hypot(pos.x - PLACE.x, pos.z - PLACE.z) < PLACE.r - 1 ? PLACE.name : at?.name); }
     if (time > sayUntil) $('say').style.opacity = 0; if (time > placeUntil) $('place').style.opacity = 0;
 
     // --- Caméra : elle suit le corps avec un peu de souplesse, et l'œil suit la souris sans retard ---
@@ -378,60 +362,59 @@ export async function createMap(engine, { touch, sharp, tell, ended, from = 'orc
     if (amount > 0) view.trail(smoothDamp(follow.yaw, clamp(wrap(face.value - Math.PI - yaw), -1.2, 1.2) * 0.75, 0.5, dt) * dt); else smoothDamp(follow.yaw, 0, 0.25, dt);
     smoothDamp(follow.x, pos.x, 0.09, dt); smoothDamp(follow.z, pos.z, 0.09, dt); smoothDamp(follow.y, pos.y, 0.2, dt); smoothDamp(follow.wide, smoothstep(3.2, 6, moved), 0.4, dt);
     const cy = Math.cos(pitch), ex = Math.sin(yaw) * cy, ez = Math.cos(yaw) * cy, ey = Math.sin(pitch), sx = Math.cos(yaw) * 0.55, sz = -Math.sin(yaw) * 0.55;
-    const tx = follow.x.value, ty = follow.y.value + 2.25, tz = follow.z.value, reach = clear(tx + sx, tz + sz, ex, ez, far + 0.4 * follow.wide.value);
+    const tx = follow.x.value, ty = follow.y.value + 2.25, tz = follow.z.value, reach = clear(tx, tz, ex, ez, far + 0.4 * follow.wide.value);
     // Un mur approche : elle avance vite. La place revient : elle recule lentement.
     smoothDamp(follow.dist, reach, reach < follow.dist.value ? 0.07 : 0.55, dt);
     const dist = follow.dist.value * (1 - punch * 0.12), e = intro * intro * (3 - 2 * intro);
-    wantEye.set(tx + ex * dist + sx, Math.max(groundAt(tx + ex * dist + sx, tz + ez * dist + sz) + 0.4, ty + ey * dist + 0.25), tz + ez * dist + sz);
+    wantEye.set(tx + ex * dist + sx, Math.max(groundAt(tx, tz + ez * dist) + 0.35, ty + ey * dist + 0.25), tz + ez * dist + sz);
     wantAim.set(tx + sx - ex * 3, ty + 0.55 - ey * 3, tz + sz - ez * 3);
-    if (intro < 1) { wideEye.copyFrom(wideFrom); Vector3.LerpToRef(wideEye, wantEye, e, eye); Vector3.LerpToRef(farAim, wantAim, e, aim); } else { eye.copyFrom(wantEye); aim.copyFrom(wantAim); }
+    if (intro < 1) { wideEye.set(5.5 * (1 - e), 7.5, 63); Vector3.LerpToRef(wideEye, wantEye, e, eye); Vector3.LerpToRef(farAim, wantAim, e, aim); } else { eye.copyFrom(wantEye); aim.copyFrom(wantAim); }
     camera.position.copyFrom(eye); if (punch > 0) camera.position.addInPlaceFromFloats(Math.sin(time * 71) * 0.05 * punch, Math.sin(time * 83) * 0.05 * punch, 0);
     camera.setTarget(aim); camera.fov = frameFov(0.95 + 0.07 * follow.wide.value, engine.getAspectRatio(camera));
 
     if (spotted) {
       if (time > spotUntil || spotted.dead) { spotted = null; $('spot').hidden = true; }
       else {
-        const p = Vector3.Project(mark.set(spotted.x, 4.95 + (spotted.zone === 'shore' ? groundAt(spotted.x, spotted.z) : 0), spotted.z), Matrix.IdentityReadOnly, camera.getTransformationMatrix(), SCREEN), behind = Vector3.Dot(mark.subtractInPlace(camera.position), ahead3()) < 0;
+        const p = Vector3.Project(mark.set(spotted.x, 4.95, spotted.z), Matrix.IdentityReadOnly, camera.getTransformationMatrix(), SCREEN), behind = Vector3.Dot(mark.subtractInPlace(camera.position), ahead3()) < 0;
         const x = behind ? (p.x > 0.5 ? 0.06 : 0.94) : clamp(p.x, 0.06, 0.94), y = behind ? 0.55 : clamp(p.y, 0.2, 0.8);
         $('spot').hidden = false; $('spot').style.transform = `translate(${(x * innerWidth).toFixed(1)}px, ${(y * innerHeight).toFixed(1)}px) translate(-50%, -100%)`;
       }
     }
 
     // Trois lueurs suivent les bougies allumées les plus proches. Le choix se refait quelques fois par seconde.
-    lookAgain -= dt; if (lookAgain <= 0) { lookAgain = 0.2; wicks.nearest(pos.x, pos.z, picked); }
+    lookAgain -= dt; if (lookAgain <= 0) { lookAgain = 0.2; choose(); }
     for (let i = 0; i < 3; i++) {
       const l = glows[i], p = picked[i] ?? NOTHING, here = (l.position.x - p.x) ** 2 + (l.position.z - p.z) ** 2 < 0.36;
       if (!here && l.intensity < 1) { l.position.set(p.x, p.y + 0.95, p.z); }
-      const goal = here && !p.far ? 20 * (p.kind === 'altar' ? 2.4 : 1) * (0.92 + 0.08 * Math.sin(time * 8 + i * 2)) : 0; l.intensity += (goal - l.intensity) * Math.min(1, dt * 7);
+      const goal = here && !p.far ? 20 * (p.strong ?? 1) * (0.92 + 0.08 * Math.sin(time * 8 + i * 2)) : 0; l.intensity += (goal - l.intensity) * Math.min(1, dt * 7);
     }
-    // L'ombre suit le joueur par pas entiers d'un point de son image : ses bords ne grouillent pas.
-    {
-      const { x: dx, y: dy, z: dz } = moon.direction, flat = Math.hypot(dx, dz) || 1, rx = dz / flat, rz = -dx / flat, ux = dy * rz, uy = dz * rx - dx * rz, uz = -dy * rx, texel = 40 / shadows.mapSize;
-      const a = pos.x * rx + pos.z * rz, b = pos.x * ux + pos.y * uy + pos.z * uz, da = Math.round(a / texel) * texel - a, db = Math.round(b / texel) * texel - b;
-      moon.position.set(pos.x + rx * da + ux * db - dx * 45, pos.y + uy * db - dy * 45, pos.z + rz * da + uz * db - dz * 45);
-    }
+    moon.position.set(pos.x - moon.direction.x * 45, pos.y - moon.direction.y * 45, pos.z - moon.direction.z * 45);
 
-    world.update(pos.x, pos.z, camera.position, dt, time, performance.now());
-    const city = world.city && world.here !== 'jetty'; haze.setEnabled(misty && world.city); beams.setEnabled(city); if (world.city) { haze.update(camera.position, time); shine(0.15, time * 1000); }
-    if (playing) sound.listen(ZONES[world.here].ambience, pos.x, pos.z, yaw, dt);
-    { const next = MUSIC[world.here] ?? 1; if (next !== share && fight) { share = next; fight.presence(next); } }
-    drawPlan();
+    sky.update(camera.position, time); enterArea(areaAt()); const sea = pos.z > 1 || (pos.z > -13 && Math.cos(view.yaw) < 0.35) || (pos.z < -70 && Math.cos(view.yaw) < 0.2); water.enable(sea || intro < 1); if (sea || intro < 1) water.update(camera.position, time); haze.update(camera.position, time); shine(0.15, time * 1000);
+    floating.update(dt, time); lights.update(dt, time); altars.update(dt, time); drawPlan();
   };
   const mark = new Vector3(), SCREEN = new Viewport(0, 0, 1, 1), front = new Vector3(), ahead3 = () => aim.subtractToRef(camera.position, front);
+  /** Les trois bougies allumées les plus proches, assez éloignées l'une de l'autre. Sans rien jeter en mémoire. */
+  const altarGlow = ALTARS.map(a => ({ x: a.x, y: 2.2, z: a.z, strong: 2.4 }));
+  function choose() {
+    let n = 0; picked[0] = picked[1] = picked[2] = null;
+    for (let i = 0; i < 2; i++) if (state.flames[i] && Math.hypot(ALTARS[i].x - pos.x, ALTARS[i].z - pos.z) < 22) picked[n++] = altarGlow[i];
+    for (; n < 3; n++) { let best = null, near = 260; for (let i = 0; i < lights.spots.length; i++) { if (lights.life[i] < 0.5) continue; const q = lights.spots[i], d = (q.x - pos.x) ** 2 + (q.z - pos.z) ** 2; if (d >= near) continue; let free = true; for (let k = 0; k < n; k++) if ((picked[k].x - q.x) ** 2 + (picked[k].z - q.z) ** 2 < 25) free = false; if (free) { near = d; best = q; } } if (!best) break; picked[n] = best; }
+  }
   /** Recul possible derrière elle, au centimètre près : par paliers, la caméra tremblerait le long des murs. */
   function clear(x, z, dx, dz, far) {
     let ok = 1.2; for (let k = 1.5; k <= far; k += 0.35) { if (!open(x + dx * k, z + dz * k)) { let lo = ok, hi = k; for (let i = 0; i < 6; i++) { const m = (lo + hi) / 2; if (open(x + dx * m, z + dz * m)) lo = m; else hi = m; } return Math.max(1.3, lo - 0.3); } ok = k; }
     return far;
   }
-  // Le premier plan d'une visite : du portillon, on voit toute la vallée ; de la jetée, la cathédrale.
-  { const a = START.a, back = from === 'jetty' ? 19 : 9.5, up = from === 'jetty' ? 7.5 : 4.6; wideFrom.set(pos.x - Math.sin(a) * back + Math.cos(a) * 3.4, pos.y + up, pos.z - Math.cos(a) * back); view.look(wrap(a - Math.PI), 0.13); }
+  /** La caméra peut passer au-dessus de l'eau et des jardins, pas dans les maisons. */
+  const open = (x, z) => z > 12 || walkable(x, z, -0.7, true) || (x > GARDEN.x0 && x < GARDEN.x1 && z > GARDEN.z0 && z < GARDEN.z1);
 
   update(0.016);
   // Ce qui n'apparaît que plus tard, sa lame et la lumière des portes, passe une fois devant la carte graphique : rien ne se prépare en plein jeu.
-  const later = [portal, haze.mesh, beams, world.rose, world.life.mesh, ...hero.weapon.meshes, ...foes.map(f => f.look.root)]; const were = later.map(m => m.isEnabled(false)); for (const m of later) m.setEnabled(true); portal.scaling.x = 0.5; world.rehearse(true);
-  scene.render(); await scene.whenReadyAsync(); scene.render(); later.forEach((m, i) => m.setEnabled(m === portal || hero.weapon.meshes.includes(m) ? false : were[i])); world.rehearse(false);
+  const later = [world.portal, ...hero.weapon.meshes]; for (const m of later) m.setEnabled(true); world.portal.scaling.x = 0.5;
+  scene.render(); await scene.whenReadyAsync(); scene.render(); for (const m of later) m.setEnabled(false);
   tell('Les veilleurs s’éveillent…');
-  fight = await createFight(canvas, engine, $('fight'), inside => createStages(inside, world), outcome => void backToMap(outcome));
+  fight = await createFight(canvas, engine, $('fight'), inside => createStages(inside, world.stuff), outcome => void backToMap(outcome));
   setQuality(quality.level);
   let last = performance.now(), paused = false;
   const frame = now => {
@@ -445,8 +428,8 @@ export async function createMap(engine, { touch, sharp, tell, ended, from = 'orc
   /** À appeler dans le clic ou l'appui qui fait entrer : le navigateur n'autorise le son et la souris qu'à ce moment-là. */
   const begin = quiet => {
     if (state.ended) reset(); void sound.start().then(() => mute(quiet)); void view.capture(); last = performance.now(); playing = true; $('tools').hidden = false; canvas.focus();
-    if (from !== 'orchard') setTimeout(() => say('Rejoins la cathédrale.', 5), 6800);
-    setTimeout(() => say(touch ? 'Pouce gauche pour marcher, à fond pour courir. Pouce droit pour regarder.' : 'ZQSD ou flèches pour marcher, Maj pour courir. La souris pour regarder.', 7), from === 'orchard' ? 7200 : 12_500);
+    setTimeout(() => say('Rejoins la cathédrale.', 5), 6800);
+    setTimeout(() => say(touch ? 'Pouce gauche pour marcher, à fond pour courir. Pouce droit pour regarder.' : 'ZQSD ou flèches pour marcher, Maj pour courir. La souris pour regarder.', 7), 12_500);
   };
   // À la souris, Échap met en pause : le curseur revient, et on règle sa vitesse.
   const pause = on => { paused = on; $('rest').hidden = !on; if (!on) { last = performance.now(); quality.settle(); } };
@@ -458,10 +441,6 @@ export async function createMap(engine, { touch, sharp, tell, ended, from = 'orc
   $('planBtn').addEventListener('click', togglePlan);
   let silent = false; const mute = off => { silent = off; sound.mute(off); fight.setSound(!off); $('soundBtn').setAttribute('aria-pressed', !off); $('soundBtn').textContent = off ? 'Son coupé' : 'Son'; };
   $('soundBtn').addEventListener('click', () => mute(!silent));
-  if (import.meta.env.MODE === 'test') Object.assign(window, { map: { get mode() { return mode; }, get cine() { return cine; }, act, possible, strike, caught, pushDoors, peace: () => { safe = 1e9; }, war: () => { safe = 0; }, fight, cut, backToMap, get paused() { return paused; }, engine, scene, camera, world, wayX, update, pos, state, foes, hero, view, look: v => view.look(v[0], v[1]), face: h => { face.value = h; face.speed = 0; }, keys, gait, vx, vz, quality, setQuality, frame, begin: () => { playing = true; intro = 1; }, intro: v => { playing = true; intro = v; }, go: (x, z, a = Math.PI) => { pos.set(x, groundAt(x, z), z); height.value = pos.y; height.speed = 0; follow.x.value = x; follow.y.value = pos.y; follow.z.value = z; face.value = a; face.speed = 0; vx.value = vz.value = 0; world.settle(x, z); view.look(wrap(a - Math.PI), 0.13); }, snap: () => { for (let i = 0; i < 40; i++) update(0.05); } } });
-  // Le combat a chargé le même frère : les deux scènes se partagent ses images. Puis on tasse tout.
-  twin(hero.root, fight.game.rig.actors.duelist.root);
-  squeeze(engine, import.meta.env.MODE === 'test' && new URLSearchParams(location.search).has('tasse'));
-  rest(fight.game.rig.scene);
+  if (import.meta.env.MODE === 'test') Object.assign(window, { map: { get mode() { return mode; }, get cine() { return cine; }, act, possible, strike, caught, pushDoors, peace: () => { safe = 1e9; }, war: () => { safe = 0; }, fight, cut, backToMap, get paused() { return paused; }, engine, scene, camera, update, pos, state, foes, hero, view, look: v => view.look(v[0], v[1]), face: h => { face.value = h; face.speed = 0; }, keys, gait, vx, vz, quality, setQuality, frame, begin: () => { playing = true; intro = 1; }, intro: v => { playing = true; intro = v; }, snap: () => { for (let i = 0; i < 40; i++) update(0.05); } } });
   return { begin, frame, resize: () => quality.settle(), sleep(on) { fight.sleep(on); if (on) sound.pause(); else { sound.resume(); quality.settle(); } } };
 }

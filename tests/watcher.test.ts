@@ -1,6 +1,5 @@
 import { expect, test } from 'vitest';
-import { FOES, HOMES } from '../src/map/plan';
-import { sightline } from '../src/world/field';
+import { FOES, HOMES, sightline } from '../src/map/plan';
 import { canStrike, createWatcher, isAmbush, stepWatcher, type Watcher } from '../src/map/watcher';
 
 const DT = 1 / 60;

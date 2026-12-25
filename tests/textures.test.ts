@@ -30,18 +30,13 @@ describe('image des costumes', () => {
 describe('fichiers de matières', () => {
   test('tailles prévues, et moins de 1,5 Mo en tout', async () => {
     const sizes: Record<string, number> = { 'cloth-color': ATLAS, 'cloth-normal': ATLAS / 2, 'cloth-surface': ATLAS / 2, weave: 256 };
-    const files = readdirSync(DIR).filter(file => !/^(house|town)-/.test(file));
+    const files = readdirSync(DIR).filter(file => !file.startsWith('house-'));
     expect(files).toHaveLength(10);
     for (const file of files) {
       const { width, height } = await sharp(readFileSync(`${DIR}/${file}`)).metadata();
       expect([file, width, height]).toEqual([file, ...Array(2).fill(sizes[file.replace('.webp', '')] ?? 512)]);
     }
     expect(files.reduce((sum, file) => sum + statSync(`${DIR}/${file}`).size, 0)).toBeLessThan(1.5e6);
-  });
-  test('toutes les matières du monde pèsent moins de 1,1 Mo : une zone de plus n’en ajoute pas', () => {
-    const files = readdirSync(DIR).filter(file => /^(house|town)-/.test(file));
-    expect(files).toHaveLength(27);
-    expect(files.reduce((sum, file) => sum + statSync(`${DIR}/${file}`).size, 0)).toBeLessThan(1.1e6);
   });
   test('la maison du prologue : sept matières, moins de 1,6 Mo', () => {
     const files = readdirSync(DIR).filter(file => file.startsWith('house-'));

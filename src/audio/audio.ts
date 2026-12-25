@@ -35,8 +35,6 @@ export interface Audio {
   foley(id: FoleyId, options?: { volume?: number; rate?: number }): void;
   /** 0 : calme. 1 : combat. 2 : seconde moitié. */
   music(intensity: 0 | 1 | 2): void;
-  /** Part de la musique qu'on entend ici, de 0 à 1 : dans la vallée, il n'y a que le vent. */
-  presence(share: number): void;
   /** Étouffe la musique pendant que le temps ralentit. */
   muffle(on: boolean): void;
   setMuted(muted: boolean): void;
@@ -67,13 +65,12 @@ export function createAudio(): Audio {
   let muffled = false;
   let intensity: 0 | 1 | 2 = 0;
   let muted = false;
-  let share = 1;
   const buffers = new Map<string, AudioBuffer>();
 
   const applyMix = () => {
     if (!context) return;
     const now = context.currentTime;
-    layers.forEach((gain, i) => gain.gain.setTargetAtTime(MIX[intensity][i]! * MUSIC_VOLUME * share, now, FADE_S / 3));
+    layers.forEach((gain, i) => gain.gain.setTargetAtTime(MIX[intensity][i]! * MUSIC_VOLUME, now, FADE_S / 3));
   };
 
   const load = async (ctx: BaseAudioContext, name: string) => {
@@ -155,11 +152,6 @@ export function createAudio(): Audio {
     },
     music(next) {
       intensity = next;
-      applyMix();
-    },
-    presence(next) {
-      if (Math.abs(next - share) < 0.01) return;
-      share = next;
       applyMix();
     },
     muffle(on) {

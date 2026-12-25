@@ -1,6 +1,4 @@
-import { slide } from '../world/field';
-import type { Body } from '../world/ground';
-import type { Zone } from './plan';
+import { slide, type Body, type Zone } from './plan';
 import { turnDamp, wrap, type Spring } from './smooth';
 
 /**

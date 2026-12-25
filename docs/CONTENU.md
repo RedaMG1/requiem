@@ -25,8 +25,8 @@ Ce qui existe, ce qui manque, et comment en ajouter.
 | Scènes jouées | 5 | Le jour, le soir, la nuit, le choix, l'aube. Voir `PROLOGUE.md` |
 | Fins du prologue | 2 | La mère vivante, ou sa tombe |
 | Humains | 3 | Le frère, la petite, la mère. Fabriqués par `scripts/humains` |
-| Zones à explorer | 11 | La vallée, la ville et la cathédrale, chargées en marchant. Voir `CARTE.md` et `ZONES.md` |
-| Veilleurs errants | 4 | 2 ou 3 coups chacun, et trois décors de combat dehors |
+| Zones à explorer | Voir `CARTE.md` | Chargées en marchant |
+| Veilleurs errants | 3 | 2 ou 3 coups chacun, et trois décors de combat dehors |
 | Sons du prologue et des corps | 55 | `scripts/make-prologue-sounds.mjs`. Les fichiers commencent par `p-` |
 
 ## Ce qu'il faudra pour l'aventure
