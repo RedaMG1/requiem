@@ -121,6 +121,8 @@ export async function createMatters(scene: Scene, noise: Texture): Promise<Matte
       material.transparencyMode = PBRMaterial.PBRMATERIAL_ALPHATEST;
       material.useAlphaFromAlbedoTexture = true;
       material.alphaCutOff = 0.42;
+      // Un brin d'herbe s'éclaire pareil des deux côtés : retourné, il serait noir.
+      material.twoSidedLighting = false;
     }
     return [id, material] as const;
   }));

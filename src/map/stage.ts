@@ -7,12 +7,14 @@ import { Shape } from '../prologue/house/shape';
 import { createSky } from '../prologue/house/sky';
 import type { Stage } from '../scene/engine';
 import { noiseTexture } from '../scene/environment';
+import { createRoseWindow } from '../scene/arena';
 import { createHorizon } from '../world/horizon';
 import { pack } from '../world/kit';
 import { createLake } from '../world/lake';
 import { landAt, STRAND } from '../world/land';
 import { createMatters } from '../world/matter';
 import { lend, solidify } from '../world/solid';
+import { MINSTER } from '../world/town';
 import { MATTERS, ZONE_IDS, type ZoneId } from '../world/types';
 import type { World } from '../world/world';
 
@@ -46,8 +48,11 @@ const AHEAD = new Vector3(0, 0, -1);
 /** Les décors du dehors, dans la scène du combat. Rien n'y est recopié : ils empruntent les zones déjà là, le temps du combat. */
 export async function createStages(scene: Scene, world: World): Promise<{ stages: Stage[]; rehearsed: () => void }> {
   const noise = noiseTexture(scene), matters = await createMatters(scene, noise), horizon = createHorizon(scene), sky = createSky(scene, noise), lake = createLake(scene, noise, true), place = new TransformNode('place', scene);
-  const always = [horizon.mesh, sky.mesh, lake.mesh];
-  horizon.mesh.parent = lake.mesh.parent = place;
+  const rose = createRoseWindow(scene);
+  rose.position.set(0, MINSTER.y + 25, MINSTER.z - 0.72);
+  rose.scaling.setAll(14.4 / 15);
+  const always = [horizon.mesh, sky.mesh, lake.mesh, rose];
+  horizon.mesh.parent = lake.mesh.parent = rose.parent = place;
   for (const m of always) m.setEnabled(false);
   // Une pièce minuscule de chaque matière : tous les programmes sont prêts avant le premier combat.
   const samples = MATTERS.flatMap(matter => [false, true].map(apart => {
@@ -87,7 +92,7 @@ export async function createStages(scene: Scene, world: World): Promise<{ stages
         mesh.parent = place;
         settle(mesh);
       }
-      for (const m of [horizon.mesh, lake.mesh]) settle(m);
+      for (const m of [horizon.mesh, lake.mesh, rose]) settle(m);
       for (const id of ZONE_IDS) horizon.show(id, !borrowed.some(b => b.id === id));
       const { now } = world.weather;
       for (const part of [horizon, lake, matters]) part.weather(now);

@@ -145,8 +145,9 @@ export function* cloister(kit: Kit): Generator<void, void> {
   const earth = kit.on('ground', '', { casts: false }), flat = () => 0;
   earth.patch(10, 10, (u, v) => { const x = lerp(gx0, gx1, u), z = lerp(gz1, gz0, v); return [x, 0.03 + wobble(x * 0.7, 1, z * 0.7) * 0.05, z]; }, (_, __, [x, , z]) => [x / 4, z / 4], (_, __, [x, , z]) => { const g = 0.6 + wobble(x, 2, z) * 0.4; return { tint: [lerp(0.75, 0.5, g), lerp(0.7, 0.72, g), lerp(0.6, 0.4, g)] }; });
   const grass = kit.on('foliage', '', { casts: false });
-  for (let i = 0; i < 420; i++) { const x = grass.random(gx0 + 0.4, gx1 - 0.4), z = grass.random(gz0 + 0.4, gz1 - 0.4), h = grass.random(0.1, 0.34); tuft(grass, x, 0.03, z, h, h * 1.4, grass.random() < 0.25 ? 'weeds' : grass.random() < 0.5 ? 'grassTall' : 'grassShort', [grass.random(0.65, 1.05), grass.random(0.85, 1.05), 0.65]); }
+  for (let i = 0; i < 420; i++) { const x = grass.random(gx0 + 0.4, gx1 - 0.4), z = grass.random(gz0 + 0.4, gz1 - 0.4), h = grass.random(0.08, 0.22); tuft(grass, x, 0.03, z, h, h * 1.6, grass.random() < 0.25 ? 'weeds' : grass.random() < 0.5 ? 'grassTall' : 'grassShort', [grass.random(0.65, 1.05), grass.random(0.85, 1.05), 0.65]); }
   // Le combat se joue au milieu : ce qui y gênerait est à part.
+  kit.on('foliage', 'box', { fight: 'never' });
   for (const [x, z] of [[-36.6, -46.6], [-31.4, -46.6], [-36.6, -41.4], [-31.4, -41.4]] as const) bush(kit, 'box', x, z, flat, 1.05, 0.75, 0.1, 12);
   const [ax, az] = [ALTARS[0]!.x, ALTARS[0]!.z];
   altar(kit, ax, az);
