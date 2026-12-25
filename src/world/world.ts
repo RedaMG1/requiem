@@ -35,7 +35,7 @@ import { ZONES, zoneAt } from './zones';
 /** Temps de préparation à chaque image, en millisecondes. Le reste attend l'image suivante. */
 export const BUDGET_MS = 2;
 /** Portée des ombres, avec de la marge pour ce qui est haut et pour un soleil bas. */
-const SHADE = 27;
+const SHADE = 23;
 /** De loin, une touffe d'herbe ou une bougie fait moins d'un point à l'écran : on ne la dessine plus. En mètres. */
 const reachOf = (id: ZoneId, part: PartData) => (id === 'minster' || id === 'town' ? Infinity : part.name.includes('grass') || part.name.includes('reeds') ? 82 : part.matter === 'props' ? 60 : Infinity);
 /** Pièces qu'on découvre à la fois : la première fois qu'on dessine un morceau, la carte graphique s'y prépare. */

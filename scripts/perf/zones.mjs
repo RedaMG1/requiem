@@ -12,8 +12,8 @@ const page = await context.newPage();
 page.setDefaultTimeout(600_000);
 page.on('pageerror', e => console.log('ERREUR', e.message));
 await page.addInitScript(watchGpu);
-// « seul » : comme chez un hébergeur qui interdit un deuxième fil.
-if (alone) await page.addInitScript(() => { window.Worker = class { constructor() { throw new Error('interdit'); } }; });
+// « seul » : sans l'atelier. Les modèles gardent le leur, sans options : c'est à ça qu'on les distingue.
+if (alone) await page.addInitScript(() => { const Real = window.Worker; window.Worker = class extends Real { constructor(address, options) { if (options) throw new Error('interdit'); super(address); } }; });
 await page.goto(`${base}/map.html?carte&tasse`);
 await page.waitForFunction(() => { window.map?.engine.stopRenderLoop(); return document.body.dataset.ready === 'yes'; }, null, { polling: 200 });
 const result = await page.evaluate(async trips => {
