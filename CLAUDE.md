@@ -8,6 +8,7 @@ Cette page suffit pour démarrer. **N'ouvre que le document du sujet**, jamais t
 
 - **Combat contre le Veilleur** : jouable, sur `main`. Reda a dit de le garder comme ça : on n'y touche pas sans son accord.
 - **L'aventure** : sur la branche `prologue`. Le prologue écrit par Reda, puis la première carte et les combats, avec le frère pour héros et des attaques refaites. À valider par Reda avant d'entrer dans `main`.
+- **Carte agrandie** : sur la branche `map-agrandie`, partie de `prologue`. Port, halles, canal, verger, chapelle, neuf veilleurs, marche et sprint plus rapides. À valider par Reda.
 - **Carte en zones** (vallée, ville refaite) : Reda a préféré revenir à la première carte, le 25/12. Elle est mise de côté sur la branche `prologue-zones`. Ne pas la reprendre sans sa demande.
 - **Histoire** : le prologue est écrit. La suite ne l'est pas : ne rien inventer, poser les questions de `docs/HISTOIRE.md`.
 - **En attente** : le détail est dans `docs/FEUILLE-DE-ROUTE.md`.
