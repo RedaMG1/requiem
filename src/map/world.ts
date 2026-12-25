@@ -15,7 +15,8 @@ import { createRng } from '../core/rng';
 import { createRoseWindow } from '../scene/arena';
 import { lanternHead } from '../scene/costume';
 import { Builder } from './build';
-import { GARDEN, PLACE, STAIRS } from './plan';
+import { ALTARS, GARDEN, PLACE, STAIRS } from './plan';
+import { createQuarters } from './quarters';
 import { lend, pavingMaterial, plainMaterial, plasterMaterial, slateMaterial, wallMaterial } from './stone';
 
 /**
@@ -39,14 +40,17 @@ export function createWorld(scene, stuff = null) {
   const meshes = [], casters = [];
   /** Emplacements de bougies : position, et vraies si elles brûlent déjà. */
   const candles = [];
-  const candle = (x, y, z, lit = false, size = 1) => candles.push({ x, y, z, lit, size });
+  const candle = (x, y, z, lit = false, size = 1, pool = null) => candles.push({ x, y, z, lit, size, pool });
   const cluster = (x, y, z, n, spread, lit = false) => { for (let i = 0; i < n; i++) { const a = R(0, 6.28), r = Math.sqrt(rng.next()) * spread; candle(x + Math.cos(a) * r, y, z + Math.sin(a) * r, lit, R(0.7, 1.35)); } };
   const finish = (b, shadow = true) => { const out = b.build(); meshes.push(...out); if (shadow) casters.push(...out); return out; };
 
   // --- Sol, quai et jetée ---
   let b = new Builder(scene, 'ground');
-  b.box(0, -6, -32, 124, 6, 66, paving, 0.9, 0, 0, 5.5);
+  // La ville, fendue par le canal ; puis le quai, le port et son ponton, et le quai de l'est.
+  b.box(-39.5, -6, -32, 129, 6, 66, paving, 0.9, 0, 0, 5.5); b.box(68.5, -6, -32, 71, 6, 66, paving, 0.9, 0, 0, 5.5); b.box(29, -6, -46.35, 8, 6, 37.3, paving, 0.9, 0, 0, 5.5);
   b.box(0, -6, 7.6, 25, 6, 13.6, paving, 1, 0, 0, 5.5);
+  b.box(-29.6, -6, 7.6, 34.2, 6, 13.6, paving, 1, 0, 0, 5.5); b.box(-37, -1.2, 20.6, 3.3, 1.2, 13, paving, 1.05, 0, 0, 5.5);
+  b.box(18.75, -6, 5.1, 12.5, 6, 8.6, paving, 1, 0, 0, 5.5);
   b.box(0, -1.2, 30.5, 5, 1.2, 33.5, paving, 1.05, 0, 0, 5.5);
   finish(b, false);
   b = new Builder(scene, 'quay');
@@ -100,7 +104,7 @@ export function createWorld(scene, stuff = null) {
   };
   b = new Builder(scene, 'alley');
   // Façades du quai et de la ruelle : elles cachent la place jusqu'au dernier moment.
-  house(b, -11.2, -3.6, 8, 8.4, 7.2, 0, 0, 0.6, 0.6); house(b, 3.2, -4.2, 8.6, 8.6, 3.75, 0, 0, 0.6, 0.55); house(b, 12, -3.8, 8, 8.4, 6.6, 0); house(b, 21, -4.5, 8.6, 9, 8.2, 0); house(b, -20, -4.2, 8, 9, 8.6, 0);
+  house(b, -11.2, -3.6, 8, 8.4, 7.2, 0, 0, 0.6, 0.6); house(b, 3.2, -4.2, 8.6, 8.6, 3.75, 0, 0, 0.6, 0.55); house(b, 12, -3.8, 8, 8.4, 6.6, 0); house(b, 62, -4.5, 8.6, 9, 8.2, 0); house(b, -20, -4.2, 8, 9, 8.6, 0);
   house(b, -10.4, -14.6, 9, 7.4, 8.8, Math.PI / 2); house(b, -6.6, -24.6, 9.4, 7.6, 9.2, Math.PI / 2, 0, 0.5);
   house(b, 6.6, -14.4, 9, 7.6, 7.4, -Math.PI / 2, 0, 0.5, 0.55); house(b, 6.6, -24.4, 9.4, 7.6, 9.6, -Math.PI / 2);
   // Un porche au bout de la ruelle : il cadre la cathédrale.
@@ -121,30 +125,33 @@ export function createWorld(scene, stuff = null) {
   // La ville plus loin, jusqu'aux pentes de la cathédrale.
   b = new Builder(scene, 'town');
   for (let i = 0; i < 44; i++) {
-    const s = i % 2 ? 1 : -1, z = R(-100, -8), x = s * R(52, 74) + (z < -62 ? -s * R(4, 24) : 0);
+    const s = i % 2 ? 1 : -1, z = R(-100, -8), x = s * (R(52, 74) + (z < -62 ? 0 : z < -26 ? 26 : 7)) + (z < -62 ? -s * R(4, 24) : 0);
     house(b, x, z, R(6.5, 9), R(7, 9), R(6, 11), R(-0.4, 0.4) + (rng.next() < 0.5 ? 0 : -s * Math.PI / 2), z < -62 ? R(0, 7) : 0, 0.3);
   }
-  for (const [x, z] of [[-30, -12], [-38, -22], [-28, -22], [30, -14], [38, -20], [27, -23], [-46, -14], [47, -12]]) house(b, x, z, R(7, 9), 8, R(6, 10), R(-0.2, 0.2), 0, 0.35);
+  for (const [x, z] of [[-58, -13], [-52, -22], [-60, -25], [64, -15], [62, -25], [70, -22], [-53, -13], [73, -10]]) house(b, x, z, R(7, 9), 8, R(6, 10), R(-0.2, 0.2), 0, 0.35);
   finish(b, false);
 
   // --- Arbre de la place, chargé de bougies ---
   b = new Builder(scene, 'tree');
-  const branch = (x, y, z, dx, dy, dz, length, thick, depth) => {
+  const branch = (b, x, y, z, dx, dy, dz, length, thick, depth) => {
     const pts = [[x, y, z]]; let [px, py, pz] = [x, y, z];
     for (let i = 0; i < 5; i++) { dx += R(-0.22, 0.22); dz += R(-0.22, 0.22); dy += R(-0.12, 0.14); const l = Math.hypot(dx, dy, dz); px += dx / l * length / 5; py += dy / l * length / 5; pz += dz / l * length / 5; pts.push([px, py, pz]); }
     b.tube(pts, t => thick * (1 - 0.55 * t), wood, 0.75, 6);
     if (depth === 0) { if (rng.next() < 0.8) candle(px, py, pz, false, 0.7); return; }
-    for (let k = 0; k < (depth > 1 ? 3 : 2); k++) { const a = R(0, 6.28); branch(px, py, pz, Math.cos(a) * 0.95, R(0.15, 0.8), Math.sin(a) * 0.95, length * R(0.6, 0.78), thick * 0.5, depth - 1); }
+    for (let k = 0; k < (depth > 1 ? 3 : 2); k++) { const a = R(0, 6.28); branch(b, px, py, pz, Math.cos(a) * 0.95, R(0.15, 0.8), Math.sin(a) * 0.95, length * R(0.6, 0.78), thick * 0.5, depth - 1); }
   };
   b.cone(0, 0, PLACE.z, 3.9, 3.7, 0.55, wall, 1, 14); b.cone(0, 0.5, PLACE.z, 3.3, 3.2, 0.12, earth, 0.7, 14);
-  branch(0, 0.5, PLACE.z, 0.05, 1, 0.04, 4.6, 0.5, 3);
+  branch(b, 0, 0.5, PLACE.z, 0.05, 1, 0.04, 4.6, 0.5, 3);
   for (let i = 0; i < 16; i++) { const a = i / 16 * 6.28; candle(Math.sin(a) * 1.75, 0.55, PLACE.z + Math.cos(a) * 1.75); }
   finish(b);
 
   // --- Cloître ---
   b = new Builder(scene, 'cloister');
-  const wallRun = (x0, z0, x1, z1, h, t = 0.8) => { const l = Math.hypot(x1 - x0, z1 - z0); b.box((x0 + x1) / 2, 0, (z0 + z1) / 2, l, h, t, wall, R(0.75, 0.95), -Math.atan2(z1 - z0, x1 - x0)); };
-  wallRun(-46.4, -56.4, -21.6, -56.4, 6.4); wallRun(-46.4, -31.6, -21.6, -31.6, 6.4); wallRun(-46.4, -56.4, -46.4, -31.6, 6.4); wallRun(-21.6, -56.4, -21.6, -46.6, 6.4); wallRun(-21.6, -41.4, -21.6, -31.6, 6.4);
+  const wallRun = (x0, z0, x1, z1, h, t = 0.8, tint = R(0.75, 0.95)) => { const l = Math.hypot(x1 - x0, z1 - z0); b.box((x0 + x1) / 2, 0, (z0 + z1) / 2, l, h, t, wall, tint, -Math.atan2(z1 - z0, x1 - x0)); };
+  wallRun(-46.4, -56.4, -21.6, -56.4, 6.4); // Au sud, une porte vers les halles ; à l'ouest, une autre vers le verger.
+  wallRun(-46.4, -31.6, -35.2, -31.6, 6.4); wallRun(-30.8, -31.6, -21.6, -31.6, 6.4, 0.8, 0.85); wallRun(-46.4, -56.4, -46.4, -38.6, 6.4); wallRun(-46.4, -35, -46.4, -31.6, 6.4, 0.8, 0.85);
+  b.box(-33, 3.6, -31.6, 4.8, 2.8, 0.8, wall, 0.85); b.arch(-35.1, -31.6, -30.9, -31.6, 2.6, 1.1, 0.22, wall, 1.05); b.box(-46.4, 3.6, -36.8, 0.8, 2.8, 4, wall, 0.85); b.arch(-46.4, -38.5, -46.4, -35.1, 2.6, 1.1, 0.22, wall, 1.05);
+  wallRun(-21.6, -56.4, -21.6, -46.6, 6.4); wallRun(-21.6, -41.4, -21.6, -31.6, 6.4);
   const [gx0, gx1, gz0, gz1] = [GARDEN.x0 + 0.4, GARDEN.x1 - 0.4, GARDEN.z0 + 0.4, GARDEN.z1 - 0.4], N = 4;
   // Pour se battre dans le jardin, on ouvre les deux côtés d'où la caméra regarde.
   const sides = fight ? [[gx0, gz0, gx1, gz0], [gx0, gz0, gx0, gz1]] : [[gx0, gz0, gx1, gz0], [gx0, gz1, gx1, gz1], [gx0, gz0, gx0, gz1], [gx1, gz0, gx1, gz1]];
@@ -165,33 +172,35 @@ export function createWorld(scene, stuff = null) {
   const cleared = new Builder(scene, 'cleared');
   b = new Builder(scene, 'graves');
   b.box(34, -0.03, -44, 24, 0.07, 28, earth, 0.85, 0, 0, 5);
-  wallRun(21.6, -58.4, 46.4, -58.4, 2.7); wallRun(21.6, -29.6, 46.4, -29.6, 2.7); wallRun(46.4, -58.4, 46.4, -29.6, 2.7); wallRun(21.6, -58.4, 21.6, -46.6, 2.7); wallRun(21.6, -41.4, 21.6, -29.6, 2.7);
+  wallRun(21.6, -58.4, 46.4, -58.4, 2.7); wallRun(21.6, -29.6, 36.4, -29.6, 2.7); wallRun(41.6, -29.6, 46.4, -29.6, 2.7, 0.8, 0.85); wallRun(46.4, -58.4, 46.4, -46.6, 2.7); wallRun(46.4, -41.4, 46.4, -29.6, 2.7, 0.8, 0.85); wallRun(21.6, -58.4, 21.6, -46.6, 2.7); wallRun(21.6, -41.4, 21.6, -29.6, 2.7);
   for (const s of [-46.8, -41.2]) { b.box(21.6, 0, s, 1.3, 4.3, 1.3, wall, 1); b.cone(21.6, 4.3, s, 1.8, 0, 1.2, wall, 0.9, 4, Math.PI / 4); }
+  for (const [x, z] of [[36.6, -29.6], [41.4, -29.6], [46.4, -46.6], [46.4, -41.4]]) { b.box(x, 0, z, 1.1, 3.6, 1.1, wall, 1); b.cone(x, 3.6, z, 1.6, 0, 1, wall, 0.9, 4, Math.PI / 4); }
   for (let i = 0; i < 6; i++) for (let j = 0; j < 7; j++) {
     const x = 25.4 + i * 3.5 + R(-0.5, 0.5), z = -56 + j * 4 + R(-0.6, 0.6), free = Math.abs(z + 44) > 2.6 && Math.hypot(x - 41.5, z + 35) > 3.4;
     if (!free || rng.next() < 0.14) continue;
-    const t = R(0.65, 1.05), tilt = R(-0.14, 0.14), kind = rng.next(), g = fight && x > 28.6 && x < 42.2 && z > -51.5 && z < -31 ? cleared : b;
+    const t = R(0.65, 1.05), tilt = R(-0.14, 0.14), kind = rng.next(), door = Math.abs(x - 39) < 2.8 && z > -34, count = candles.length, g = door || (fight && x > 28.6 && x < 42.2 && z > -51.5 && z < -31) ? cleared : b;
     g.box(x, -0.1, z, 1.15, 0.28, 0.6, wall, t);
     if (kind < 0.45) { g.box(x, 0.1, z, 0.85, R(1.1, 1.7), 0.2, wall, t, R(-0.12, 0.12), tilt); }
     else if (kind < 0.8) { g.box(x, 0.1, z, 0.2, 1.9, 0.2, wall, t, 0, tilt); g.box(x - tilt * 1.2, 1.25, z, 1.0, 0.2, 0.2, wall, t, 0, tilt); }
     else { g.cone(x, 0.1, z, 0.75, 0.4, 2.2, wall, t, 4, 0.78); g.cone(x, 2.3, z, 0.62, 0, 0.5, wall, t, 4, 0.78); }
     if (rng.next() < 0.45) cluster(x, 0.14, z + 0.65, 1 + Math.floor(rng.next() * 2), 0.25, rng.next() < 0.45);
+    if (door) candles.length = count;
   }
-  for (const [x, z] of [[25, -33], [43.5, -54], [44, -45]]) branch(x, 0, z, R(-0.1, 0.1), 1, R(-0.1, 0.1), 3.6, 0.32, 2);
+  for (const [x, z] of [[25, -33], [43.5, -54], [44, -45]]) branch(b, x, 0, z, R(-0.1, 0.1), 1, R(-0.1, 0.1), 3.6, 0.32, 2);
   finish(b);
 
   for (const m of cleared.build()) m.dispose();
 
-  // --- Autels des deux flammes ---
+  // --- Autels des flammes ---
   b = new Builder(scene, 'altars');
-  for (const [x, z] of [[-43.6, -44], [41.5, -35]]) { b.cone(x, 0, z, 2.2, 2.0, 0.35, wall, 1, 8); b.cone(x, 0.35, z, 0.85, 0.65, 1.0, wall, 1.1, 8); b.cone(x, 1.35, z, 0.8, 1.7, 0.4, wall, 1.1, 10); }
+  for (const { x, z } of ALTARS) { b.cone(x, 0, z, 2.2, 2.0, 0.35, wall, 1, 8); b.cone(x, 0.35, z, 0.85, 0.65, 1.0, wall, 1.1, 8); b.cone(x, 1.35, z, 0.8, 1.7, 0.4, wall, 1.1, 10); }
   finish(b);
 
   // --- Remparts, grille et grand escalier ---
   b = new Builder(scene, 'stairs');
   for (const s of [-1, 1]) {
-    b.box(s * 32, -1, -62.6, 53, 8.6, 1.8, wall, 0.75);
-    for (let i = 0; i < 6; i++) b.box(s * (10 + i * 9), 0, -61.4, 1.5, 7, 1.6, wall, 0.85);
+    b.box(s * 52, -1, -62.6, 93, 8.6, 1.8, wall, 0.75);
+    for (let i = 0; i < 9; i++) b.box(s * (10 + i * 9), 0, -61.4, 1.5, 7, 1.6, wall, 0.85);
     b.box(s * 5.9, 0, GATE, 1.7, 7.2, 1.9, wall, 1); b.box(s * 5.9, 7.2, GATE, 2.1, 0.45, 2.3, wall, 1.1); b.cone(s * 5.9, 7.6, GATE, 2.3, 0, 2.4, wall, 0.95, 4, Math.PI / 4);
     b.box(s * 7.1, -1, -75.5, 1.7, 11.4, 23, wall, 0.8);
     // Rampe en gradins.
@@ -239,7 +248,10 @@ export function createWorld(scene, stuff = null) {
   const rose = createRoseWindow(scene);
   rose.unfreezeWorldMatrix(); rose.position.set(0, Y + 25, F - 0.72); rose.scaling.setAll(14.4 / 15); rose.computeWorldMatrix(true); rose.freezeWorldMatrix();
   rose.material.emissiveTexture.level = 1.7;
-  meshes.push(rose);
+  rose.group = 'rose'; meshes.push(rose);
+
+  // --- Les nouveaux lieux. Leur propre hasard : y toucher ne change rien à la première carte ---
+  { const own = createRng(808), O = (a, c) => a + (c - a) * own.next(); createQuarters({ scene, fight, finish, house, branch, candle, cluster, R: O, rng: own, wall, paving, slate, wood, bars, flat, earth, dim }); }
 
   // --- La grille : deux vantaux de fer ---
   const leaves = [-1, 1].map(s => {
@@ -266,7 +278,7 @@ function addSlab(b, node, length, material) {
 /** Le veilleur errant : longue robe noire, mains jointes, et une lanterne de fer à la place de la tête. */
 export function createWanderer(scene, materials) {
   const root = new TransformNode('wanderer', scene);
-  const cloth = plainMaterial(scene, 'shroud', [0.035, 0.032, 0.04], 0.8);
+  const cloth = materials.shroud ??= plainMaterial(scene, 'shroud', [0.035, 0.032, 0.04], 0.8);
   cloth.backFaceCulling = false; cloth.twoSidedLighting = true;
   const profile = [[0.95, 0], [0.8, 0.5], [0.62, 1.2], [0.5, 2.0], [0.56, 2.5], [0.46, 2.82], [0.24, 2.98]];
   const robe = CreateLathe('robe', { shape: profile.map(([x, y]) => new Vector3(x, y, 0)), tessellation: 26 }, scene);
@@ -274,7 +286,7 @@ export function createWanderer(scene, materials) {
   for (let i = 0; i < p.length; i += 3) { const a = Math.atan2(p[i], p[i + 2]), k = Math.max(0, 1 - p[i + 1] / 2.4), f = 1 + k * 0.16 * Math.sin(a * 9); p[i] *= f; p[i + 2] *= f * 0.9; if (p[i + 1] < 0.1) p[i + 1] += 0.1 * Math.sin(a * 5); }
   robe.setVerticesData('position', p); const n = []; VertexData.ComputeNormals(p, robe.getIndices(), n, { useRightHandedSystem: true }); robe.setVerticesData('normal', n);
   robe.material = cloth; robe.parent = root;
-  const fire = plainMaterial(scene, 'lantern-fire', [0, 0, 0], 1, 0, [3.2, 1.3, 0.35]), iron = plainMaterial(scene, 'lantern-iron', [0.16, 0.125, 0.095], 0.46, 0.85);
+  const fire = plainMaterial(scene, 'lantern-fire', [0, 0, 0], 1, 0, [3.2, 1.3, 0.35]), iron = materials.lantern ??= plainMaterial(scene, 'lantern-iron', [0.16, 0.125, 0.095], 0.46, 0.85); // la flamme, elle, change avec l'humeur de chacun
   iron.backFaceCulling = false; iron.twoSidedLighting = true;
   const neck = new TransformNode('neck', scene); neck.parent = root; neck.position.set(0, 3.42, 0.04); neck.scaling.setAll(1.18);
   const { meshes: head } = lanternHead(scene, iron, cloth, fire, neck);

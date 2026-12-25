@@ -15,7 +15,8 @@ const result = await page.evaluate(async minutes => {
   for (const [name, count, copies] of [['drawElements', 1], ['drawArrays', 2], ['drawElementsInstanced', 1, 4], ['drawArraysInstanced', 2, 3]]) gl[name] = (...a) => { tally.draws++; tally.tris += a[count] / 3 * (copies ? a[copies] : 1); };
   for (const name of ['clear', 'blitFramebuffer', 'clearBufferfv', 'clearBufferfi', 'generateMipmap', 'invalidateFramebuffer']) gl[name] = () => {};
   const compile = gl.compileShader.bind(gl); gl.compileShader = s => { tally.shaders++; compile(s); };
-  const way = [[0, 16], [-4, 6], [-4, -13.5], [0, -15], [0, -30], [-6, -40], [-14, -44], [-24, -44], [-26, -52], [-41, -53], [-42.4, -46], [-42, -35.5], [-26, -35.5], [-24.5, -44], [-12, -44], [0, -35.5], [12, -44], [24, -44], [34, -44], [40, -37], [34, -44], [24, -44], [12, -44], [4, -56], [0, -64], [0, -86]];
+  // Tous les lieux, un tour complet : l'ouest par le port et les halles, l'est par le canal, puis la montée.
+  const way = [[0, 16], [-4, 6], [-4, -13.5], [0, -15], [0, -30], [-6, -40], [0, -35.5], [0, -15], [-4, -13.5], [-4, 4], [-20, 8], [-33, 7], [-37, 24], [-33, 7], [-33, -8], [-33, -20.2], [-40, -20.2], [-40, -24.4], [-33, -25], [-33, -34.5], [-41.5, -36.8], [-48, -36.8], [-54.8, -37.8], [-66, -44], [-54.8, -50.2], [-54.8, -37.8], [-48, -36.8], [-41.5, -36], [-41.5, -52.5], [-26, -52], [-24.5, -44], [-12, -44], [0, -35.5], [12, -44], [24, -44], [34, -44], [40, -37], [39, -29], [38, -24.2], [21.5, -24.2], [21.5, -7.8], [36, -7.8], [39, -20], [39, -32], [36, -44], [47, -44], [53, -44], [60, -43.6], [67, -46], [60, -43.6], [53, -44], [47, -44], [34, -44], [24, -44], [12, -44], [4, -56], [0, -64], [0, -86]];
   const js = [], draws = [], tris = [], places = {}; let step = 0, k = 0;
   const frame = record => {
     const [x, z] = way[step % way.length]; if (Math.hypot(m.pos.x - x, m.pos.z - z) < 1.4 || k++ > 900) { step++; k = 0; if (step % way.length === 0) { m.pos.x = 0; m.pos.z = 44; } }

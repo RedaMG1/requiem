@@ -6,6 +6,7 @@ import type { Audio } from '../audio/audio';
 import { createGame, type Encounter, type Game, type Host } from '../game';
 import type { Stage } from '../scene/engine';
 import { Interface } from '../ui/App';
+import { FOES, type Ground } from './plan';
 import '../ui/ui.css';
 
 /** Comment le combat commence : elle a frappé la première, dans le dos ou de face, ou c'est elle qu'on a surprise. */
@@ -33,7 +34,7 @@ export interface Fight {
 }
 
 /** Prépare le combat pendant le chargement de la carte, sur le même moteur, pour qu'il n'y ait plus rien à attendre ensuite. */
-export async function createFight(canvas: HTMLCanvasElement, engine: Engine, place: HTMLElement, stagesFor: (scene: Scene) => Stage[], onLeave: Host['leave']): Promise<Fight> {
+export async function createFight(canvas: HTMLCanvasElement, engine: Engine, place: HTMLElement, stagesFor: (scene: Scene) => Record<Ground, Stage>, onLeave: Host['leave']): Promise<Fight> {
   const root = createRoot(place);
   const game = await createGame(canvas, {
     engine,
@@ -46,7 +47,7 @@ export async function createFight(canvas: HTMLCanvasElement, engine: Engine, pla
   const { rig } = game;
   const stages = stagesFor(rig.scene);
   // Une image de chaque décor, avec son adversaire : les programmes sont prêts avant le premier combat.
-  for (const stage of [...stages, null]) {
+  for (const stage of [...Object.values(stages), null]) {
     rig.setStage(stage);
     rig.setOpponent(stage !== null);
     rig.update(16, 0);
@@ -63,7 +64,7 @@ export async function createFight(canvas: HTMLCanvasElement, engine: Engine, pla
   return {
     wanderer(index, opening) {
       const foe = WANDERERS[index]!;
-      begin({ foe, start: STARTS[opening]!, opening: foe.attacks.slice(0, 1) }, stages[index]!);
+      begin({ foe, start: STARTS[opening]!, opening: foe.attacks.slice(0, 1) }, stages[FOES[index]!.ground]);
     },
     watcher() {
       begin({ foe: WATCHER, intro: true, summary: true }, null);

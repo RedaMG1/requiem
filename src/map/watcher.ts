@@ -1,4 +1,4 @@
-import { slide, type Body, type Zone } from './plan';
+import { route, slide, type Body, type Zone } from './plan';
 import { turnDamp, wrap, type Spring } from './smooth';
 
 /**
@@ -23,26 +23,33 @@ export interface Watcher {
   blind: number;
   body: Body;
 }
-export interface Prey { x: number; z: number; /** Allure, en m/s : la course s'entend. */ pace: number }
+export interface Prey { x: number; z: number; /** Allure, en m/s : le sprint s'entend. */ pace: number }
 
 const SIGHT = { far: 9, wide: 0.68 };
-const HEARING = { far: 4.6, pace: 4 };
+/** Il entend le sprint, pas l'allure normale. */
+const HEARING = { far: 6.2, pace: 5.5 };
 /** Il s'arrête et lève sa lanterne : le temps de fuir ou de frapper la première. */
 const DOUBT_S = 0.75;
 const SEARCH_S = 2.6;
 /** Il continue un peu vers l'endroit où il l'a vue. */
 const PERSIST_S = 1.6;
 const GRAB = 1.75;
-const PACE = { calm: 1.1, chase: 4.5 };
+/** Il poursuit plus vite qu'elle ne marche, et moins vite qu'elle ne sprinte. */
+export const PACE = { calm: 1.1, chase: 6 };
 const WAIT_S = 1.7;
 const RADIUS = 0.75;
 
-export function createWatcher(path: Watcher['path']): Watcher {
-  const [[x, z], [nx, nz]] = path as [[number, number], [number, number]];
+/** `from` : la borne de sa ronde où il commence. */
+export function createWatcher(path: Watcher['path'], from = 0): Watcher {
+  const next = (from + 1) % path.length, [x, z] = path[from]!, [nx, nz] = path[next]!;
   const a = Math.atan2(nx - x, nz - z);
-  return { path, x, z, a, mood: 'calm', since: 0, dead: false, turn: { value: a, speed: 0 }, next: 1, wait: 0, blind: 0, body: { x, z, vx: 0, vz: 0 } };
+  return { path, x, z, a, mood: 'calm', since: 0, dead: false, turn: { value: a, speed: 0 }, next, wait: 0, blind: 0, body: { x, z, vx: 0, vz: 0 } };
 }
+/** La borne la plus loin de ce point : il y reprend sa ronde après un combat, jamais sur les talons du joueur. */
+export const farthest = (path: Watcher['path'], x: number, z: number): number =>
+  path.reduce((best, [px, pz], i) => (Math.hypot(px - x, pz - z) > Math.hypot(path[best]![0] - x, path[best]![1] - z) ? i : best), 0);
 
+const way = { x: 0, z: 0 };
 const change = (w: Watcher, mood: Mood) => {
   w.mood = mood;
   w.since = 0;
@@ -91,7 +98,8 @@ export function stepWatcher(w: Watcher, prey: Prey, home: Zone, dt: number, clea
     pace = w.wait > 0 ? 0 : PACE.calm;
   } else if (w.mood === 'search') goal = w.a + Math.cos(w.since * 2.4) * 0.9;
   else {
-    goal = toward;
+    route(w.x, w.z, prey.x, prey.z, way);
+    goal = Math.atan2(way.x - w.x, way.z - w.z);
     // Il prend son élan : on le voit partir.
     pace = w.mood === 'chase' ? PACE.chase * Math.min(1, w.since / 0.35) : 0;
   }
@@ -100,14 +108,15 @@ export function stepWatcher(w: Watcher, prey: Prey, home: Zone, dt: number, clea
   const { body } = w;
   body.x = w.x + Math.sin(w.a) * pace * dt;
   body.z = w.z + Math.cos(w.a) * pace * dt;
-  body.vx = body.vz = 0;
+  body.vx = Math.sin(w.a) * pace;
+  body.vz = Math.cos(w.a) * pace;
   if (w.mood === 'chase') slide(body, RADIUS, true);
   w.x = body.x;
   w.z = body.z;
   return said;
 }
 
-const STRIKE = { far: 3.8, wide: 1.1 };
+const STRIKE = { far: 4.4, wide: 1.1 };
 /** Vrai si elle peut porter le premier coup : assez près, et devant elle. */
 export function canStrike(w: Watcher, hero: { x: number; z: number; a: number }): boolean {
   const dx = w.x - hero.x, dz = w.z - hero.z;

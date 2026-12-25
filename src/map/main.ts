@@ -11,6 +11,7 @@ import { Viewport } from '@babylonjs/core/Maths/math.viewport';
 import { WANDERERS } from '../data/foes';
 import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder';
 import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder';
+import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import '@babylonjs/core/Rendering/depthRendererSceneComponent';
 import { Scene } from '@babylonjs/core/scene';
@@ -25,10 +26,11 @@ import { createQuality, LEVELS, startLevel } from '../scene/quality';
 import { createHaze, createLights, createSky, createWater, HAZE, WATER_Y } from './nature';
 import { createCut } from './cut';
 import { createFight } from './fight';
-import { ALTARS, FOES, GARDEN, GATE_Z, groundAt, HOMES, PLACE, sightline, slide, TREE, walkable, ZONES } from './plan';
+import { AREAS, areaAt, isSeen, seesWater } from './areas';
+import { ALTARS, ceilingAt, FOES, GARDEN, GATE_Z, groundAt, isLow, ORCHARD, PLACE, sightline, slide, TREE, walkable, ZONES } from './plan';
 import { createStages } from './stage';
-import { canStrike, createWatcher, isAmbush, stepWatcher } from './watcher';
-import { Gait } from './gait';
+import { canStrike, createWatcher, farthest, isAmbush, stepWatcher } from './watcher';
+import { Gait, SPEED } from './gait';
 import { createSway } from './sway';
 import { mix, smoothDamp, smoothstep, turnDamp, wrap } from './smooth';
 import { createSound } from './sound';
@@ -63,11 +65,14 @@ export async function createMap(engine, { touch, sharp, tell, ended }) {
 
   // Bougies qui flottent sur l'eau, par petits groupes.
   const rng = createRng(77), drift = [];
-  for (let i = 0; i < 150; i++) { const s = rng.next() < 0.5 ? -1 : 1, far = rng.next() ** 1.7; drift.push({ x: s * (4.6 + far * 46), y: WATER_Y + 0.03, z: 12 + rng.next() * 62, lit: true, size: 0.75 + rng.next() * 0.5 }); if (Math.abs(drift.at(-1).x) < 13.4 && drift.at(-1).z < 15.5) drift.pop(); }
+  for (let i = 0; i < 150; i++) { const s = rng.next() < 0.5 ? -1 : 1, far = rng.next() ** 1.7; drift.push({ x: s * (4.6 + far * 46), y: WATER_Y + 0.03, z: 12 + rng.next() * 62, lit: true, size: 0.75 + rng.next() * 0.5 }); const { x, z } = drift.at(-1); if ((Math.abs(x) < 13.4 && z < 15.5) || (x > -48 && x < -10 && z < 21.5) || (x < -34.6 && x > -39.4 && z < 28) || (x > 12 && x < 25.6 && z < 10.5)) drift.pop(); }
+  // Et quelques-unes sur le canal, entre les ponts.
+  for (let i = 0; i < 11; i++) drift.push({ x: 26 + rng.next() * 6, y: WATER_Y + 0.03, z: -26 + i * 2.7 + rng.next() * 1.6, lit: true, size: 0.75 + rng.next() * 0.5 });
   const floating = createLights(scene, drift, 'sea');
   const lights = createLights(scene, world.candles, 'path');
   const altars = createLights(scene, ALTARS.map(({ x, z }) => ({ x, y: 1.75, z, lit: false, size: 3.2, pool: 0.02 })), 'altar');
-  const water = createWater(scene, noise, [sky.dome, floating.flame, lights.flame, ...world.meshes.filter(m => /^(quay|alley|town|cathedral|rose)/.test(m.name))]);
+  // Le reflet se passe des boiseries et des dalles : dans l'eau ridée, on n'en voit rien.
+  const water = createWater(scene, noise, [sky.dome, floating.flame, lights.flame, ...world.meshes.filter(m => /^(quay|alley|town|cathedral|rose|port|canal)/.test(m.name) && !/-(flat|paving)$/.test(m.name))]);
   const haze = createHaze(scene, noise);
   // Rais de la rosace, jusque sur la place.
   const shine = createShafts(scene, createRng(12)), beams = scene.getMeshByName('shafts');
@@ -82,6 +87,7 @@ export async function createMap(engine, { touch, sharp, tell, ended }) {
   const iron = world.materials.iron, fire = plainMaterial(scene, 'lampfire', [0, 0, 0], 1, 0, [3.4, 1.45, 0.42]);
   const lampParts = [[0.34, 0.34, 0.05, 0], [0.3, 0.12, 0.12, 0.42], [0.05, 0.05, 0.2, 0.52]].map(([b, t, h, y]) => { const m = CreateCylinder('lp', { height: h, diameterBottom: b, diameterTop: t, tessellation: 8 }, scene); m.position.y = y - 0.62; m.material = iron; return m; });
   for (let i = 0; i < 4; i++) { const m = CreateCylinder('lb', { height: 0.4, diameter: 0.03, tessellation: 5 }, scene); const a = i * Math.PI / 2 + 0.78; m.position.set(Math.cos(a) * 0.14, -0.4, Math.sin(a) * 0.14); m.material = iron; lampParts.push(m); }
+  lampParts.splice(0, 7, Mesh.MergeMeshes(lampParts, true)); // tout le fer en un seul dessin
   const bulb = CreateSphere('bulb', { diameter: 0.2, segments: 8 }, scene); bulb.position.y = -0.4; bulb.scaling.y = 1.4; bulb.material = fire; lampParts.push(bulb);
   for (const m of lampParts) { m.parent = lampRoot; m.isPickable = false; }
 
@@ -89,7 +95,7 @@ export async function createMap(engine, { touch, sharp, tell, ended }) {
   const gait = new Gait(hero.root), sway = createSway(hero.meshes.find(m => m.name === 'Corps') ?? hero.meshes[0]);
 
   // --- Les veilleurs errants ---
-  const foes = FOES.map(({ path }) => Object.assign(createWatcher(path), { look: createWanderer(scene, world.materials), gone: 0, heat: 0, bow: 0 }));
+  const foes = FOES.map(({ path, home, safe }) => Object.assign(createWatcher(path), { home, safe, area: areaAt(...path[0]), shade: false, look: createWanderer(scene, world.materials), gone: 0, heat: 0, bow: 0 }));
 
   const shadows = new ShadowGenerator(1024, moon); shadows.usePercentageCloserFiltering = true; shadows.bias = 0.004; shadows.normalBias = 0.03; shadows.darkness = 0.25;
   for (const m of [...world.casters, ...hero.meshes.slice(0, -1), ...foes.flatMap(f => f.look.parts)]) shadows.addShadowCaster(m, false);
@@ -100,23 +106,17 @@ export async function createMap(engine, { touch, sharp, tell, ended }) {
   await captureSurroundings(scene, [sky.dome, ...world.meshes]).catch(e => console.warn('reflets', e));
   scene.environmentIntensity = 0.8;
 
-  // --- Ce qu'on dessine : seulement ce qui peut se voir d'ici. C'est ce qui permettra d'ajouter des lieux sans rien ralentir ---
-  const zoneOf = m => m.name.replace(/-[^-]*$/, ''), AREAS = {
-    jetty: { hide: ['cloister', 'graves', 'altars', 'tree', 'gate-1', 'gate1'], cast: ['quay', 'alley'] },
-    alley: { hide: ['cloister', 'graves', 'altars'], cast: ['alley', 'quay'] },
-    square: { hide: ['quay'], cast: ['square', 'tree', 'gate-1', 'gate1', 'stairs'] },
-    cloister: { hide: ['quay', 'alley', 'graves', 'gate-1', 'gate1'], cast: ['cloister', 'altars'] },
-    graves: { hide: ['quay', 'alley', 'cloister'], cast: ['graves', 'altars'] },
-    steps: { hide: ['cloister', 'altars', 'quay'], cast: ['stairs', 'gate-1', 'gate1'] },
-  };
-  let area = '';
-  const foeParts = foes.map(f => f.look.parts), heroParts = hero.meshes.slice(0, -1), zoned = world.meshes.map(m => [m, zoneOf(m)]);
+  // --- Ce qu'on dessine : seulement ce qui peut se voir d'ici (voir `areas.ts`) ---
+    let area = '';
+  const heroParts = hero.meshes.slice(0, -1), zoned = world.meshes.map(m => [m, m.group]);
   const enterArea = name => {
-    if (name === area) return; area = name; const { hide, cast } = AREAS[name];
-    for (const [m, zone] of zoned) m.setEnabled(!hide.includes(zone));
-    const list = shadows.getShadowMap().renderList; list.length = 0; list.push(...heroParts, ...foeParts.flat()); for (const [m, zone] of zoned) if (cast.includes(zone) && world.casters.includes(m)) list.push(m);
+    if (name === area) return; area = name; const { see, cast } = AREAS[name];
+    for (const [m, zone] of zoned) m.setEnabled(isSeen(zone, see));
+    solid = zoned.filter(([m, zone]) => cast.includes(zone) && world.casters.includes(m) && m.material !== world.kinds.glow).map(([m]) => m); castShadows();
   };
-  const areaAt = () => (pos.z > 0 ? 'jetty' : pos.z > -31 ? 'alley' : pos.z < -61 ? 'steps' : pos.x < -17 ? 'cloister' : pos.x > 17 ? 'graves' : 'square');
+  /** Ce qui fait une ombre : le héros, le décor d'ici, et les seuls veilleurs assez proches pour que la leur se voie. */
+  let solid = [];
+  const castShadows = () => { const list = shadows.getShadowMap().renderList; list.length = 0; list.push(...heroParts); for (const f of foes) if (f.shade) for (const m of f.look.parts) if (m !== f.look.flame) list.push(m); list.push(...solid); };
   // --- Finesse de l'image : elle s'adapte à l'appareil, comme dans le combat ---
   const quality = createQuality(startLevel(touch));
   const setQuality = index => { const l = LEVELS[index]; engine.setHardwareScalingLevel(sharp * l.scale); pipeline.samples = l.samples; pipeline.fxaaEnabled = l.samples === 1; water.reflect(l.reflections); haze.setEnabled(l.mist); if (shadows.mapSize !== l.shadows) shadows.mapSize = l.shadows; };
@@ -150,14 +150,15 @@ export async function createMap(engine, { touch, sharp, tell, ended }) {
   const sound = createSound({ musical: false }); // La musique est celle du combat, en sourdine : elle monte sans coupure quand il commence.
 
   // --- Le plan de dev : la même carte, vue de dessus ---
-  const plan = $('plan'), pen = plan.getContext('2d'), scale = 3.35, PX = x => 176 + x * scale, PZ = z => 352 + z * scale;
+  const plan = $('plan'), pen = plan.getContext('2d'), scale = 2.35, PX = x => 176 + x * scale, PZ = z => 254 + z * scale;
   const togglePlan = () => { const on = plan.classList.toggle('on'); $('planBtn').setAttribute('aria-pressed', on); };
   const drawPlan = () => {
     if (!plan.classList.contains('on')) return;
-    pen.clearRect(0, 0, 352, 520); pen.fillStyle = '#3b3540';
+    pen.clearRect(0, 0, 352, 380); pen.fillStyle = '#3b3540';
     for (const { x0, x1, z0, z1 } of ZONES) pen.fillRect(PX(x0), PZ(z0), (x1 - x0) * scale, (z1 - z0) * scale);
     pen.beginPath(); pen.arc(PX(PLACE.x), PZ(PLACE.z), PLACE.r * scale, 0, 7); pen.fill();
     pen.fillStyle = '#17231a'; pen.fillRect(PX(GARDEN.x0), PZ(GARDEN.z0), (GARDEN.x1 - GARDEN.x0) * scale, (GARDEN.z1 - GARDEN.z0) * scale); pen.beginPath(); pen.arc(PX(TREE.x), PZ(TREE.z), TREE.r * scale, 0, 7); pen.fill();
+    for (const { x, z, r } of ORCHARD) { pen.beginPath(); pen.arc(PX(x), PZ(z), r * scale * 2, 0, 7); pen.fill(); }
     if (!state.gate) { pen.fillStyle = '#b98a3a'; pen.fillRect(PX(-5), PZ(GATE_Z) - 2, 10 * scale, 4); }
     ALTARS.forEach(({ x, z }, i) => { pen.fillStyle = state.flames[i] ? '#ffcf6b' : '#5b4a2c'; pen.strokeStyle = '#e8b04a'; pen.lineWidth = 2; pen.beginPath(); pen.arc(PX(x), PZ(z), 6, 0, 7); pen.fill(); pen.stroke(); });
     for (const f of foes) { if (f.dead) continue; const [x, z] = [PX(f.x), PZ(f.z)]; pen.fillStyle = f.mood === 'calm' ? 'rgba(232,217,168,.2)' : 'rgba(224,67,76,.4)'; pen.beginPath(); pen.moveTo(x, z); pen.arc(x, z, 9 * scale, Math.PI / 2 - f.a - 0.68, Math.PI / 2 - f.a + 0.68); pen.fill(); pen.fillStyle = '#d8d0c2'; pen.beginPath(); pen.arc(x, z, 5, 0, 7); pen.fill(); }
@@ -175,21 +176,23 @@ export async function createMap(engine, { touch, sharp, tell, ended }) {
   const floorAt = (forward, side) => { const s = Math.sin(face.value), c = Math.cos(face.value), k = 1.05; return clamp((groundAt(pos.x + (s * forward + c * side) * k, pos.z + (c * forward - s * side) * k) - pos.y) / k, -0.5, 0.5); };
   const body = { x: 0, z: 0, vx: 0, vz: 0 }, picked = [null, null, null], NOTHING = { x: 0, y: -50, z: 0, far: true };
   let intro = 0, playing = false, held = 0, bellAt = 14, gateOpen = 0, punch = 0, lookAgain = 0, smoothDt = 1 / 60;
-  const state = { flames: [false, false], gate: false, ended: false, told: false, warned: false };
+  const state = { flames: ALTARS.map(() => false), gate: false, ended: false, told: false, warned: false };
   /** 'map' : on se promène. 'cine' : un geste se joue. 'fight' : le combat tient l'écran. 'away' : voile fermé entre les deux. */
   let mode = 'map', cine = null, offer = null, safe = 0, spotted = null, spotUntil = 0;
+  /** Les flammes qui manquent, dites en clair : « au cloître, au verger et à la chapelle ». */
+  const missing = () => ALTARS.filter((_, i) => !state.flames[i]).map(a => a.where).join(', ').replace(/, ([^,]*)$/, ' et $1');
   const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const cut = createCut($('cut'), still);
   let fight = null;
   const reset = () => {
-    pos.set(START.x, 0, START.z); view.reset(); for (const k of [vx, vz, lean, bank, ahead, height, pace]) k.value = k.speed = 0; face.value = Math.PI; face.speed = 0; follow.x.value = START.x; follow.y.value = 0; follow.z.value = START.z; intro = 0; held = 0; gateOpen = 0; Object.assign(state, { flames: [false, false], gate: false, ended: false, told: false, warned: false }); cine = null; world.portal.setEnabled(false);
+    pos.set(START.x, 0, START.z); view.reset(); for (const k of [vx, vz, lean, bank, ahead, height, pace]) k.value = k.speed = 0; face.value = Math.PI; face.speed = 0; follow.x.value = START.x; follow.y.value = 0; follow.z.value = START.z; intro = 0; held = 0; gateOpen = 0; Object.assign(state, { flames: ALTARS.map(() => false), gate: false, ended: false, told: false, warned: false }); cine = null; world.portal.setEnabled(false);
     lights.reset(); altars.reset(); shownPlace = '';
     for (const f of foes) { f.dead = false; calm(f); f.look.root.setEnabled(true); f.look.root.scaling.setAll(1); }
     for (const l of world.leaves) l.rotation.y = 0;
   };
 
-  /** Il oublie tout et reprend sa ronde du début. */
-  const calm = f => { const { x, z, a, turn, next, mood, body } = createWatcher(f.path); Object.assign(f, { x, z, a, turn, next, mood, body, since: 0, wait: 0, blind: 0, gone: 0, bow: 0 }); };
+  /** Il oublie tout et reprend sa ronde, au plus loin du joueur. */
+  const calm = f => { const { x, z, a, turn, next, mood, body } = createWatcher(f.path, farthest(f.path, pos.x, pos.z)); Object.assign(f, { x, z, a, turn, next, mood, body, since: 0, wait: 0, blind: 0, gone: 0, bow: 0 }); };
 
   // --- Agir : frapper la première, ou pousser les portes ---
   const DOOR = { z: -93.4, stop: -97.1 };
@@ -267,7 +270,7 @@ export async function createMap(engine, { touch, sharp, tell, ended }) {
     const f = c.foe;
     if (outcome === 'victory') { f.dead = true; f.gone = 0; f.mood = 'calm'; f.bow = 0; for (const other of foes) if (other !== f && !other.dead) calm(other); }
     else {
-      const [x, z, a] = c.kind === 'door' ? [0, -90.5, Math.PI] : SAFE[foes.indexOf(f)];
+      const [x, z, a] = c.kind === 'door' ? [0, -90.5, Math.PI] : f.safe;
       pos.set(x, groundAt(x, z), z); face.value = a; for (const other of foes) if (!other.dead) calm(other);
     }
     face.speed = 0; height.value = pos.y; height.speed = 0; follow.x.value = pos.x; follow.z.value = pos.z; follow.y.value = pos.y; view.look(face.value - Math.PI, 0.13);
@@ -276,9 +279,7 @@ export async function createMap(engine, { touch, sharp, tell, ended }) {
     else say(c.kind === 'door' ? 'Te revoilà sur le parvis. Les portes sont toujours là.' : outcome === 'fled' ? 'Tu as fui. Il a repris sa ronde.' : 'Tu te relèves un peu plus loin. Il a repris sa ronde.', 5);
     await cut.shade(0, 900);
   }
-  /** Où elle se relève après avoir perdu ou fui, pour chaque veilleur : hors de sa vue. */
-  const SAFE = [[-4, -3, Math.PI], [-14, -44, -Math.PI / 2], [14, -44, Math.PI / 2]];
-
+  
   const AWAY = { x: 0, z: 90, pace: 0 }, seesThrough = (x0, z0, x1, z1) => sightline(x0, z0, x1, z1, state.gate);
   const update = real => {
     if (cine) playCine(real);
@@ -293,17 +294,17 @@ export async function createMap(engine, { touch, sharp, tell, ended }) {
     if (pad) { const dead = v => (Math.abs(v) > 0.16 ? (v - Math.sign(v) * 0.16) / 0.84 : 0); mx += dead(pad.axes[0]); my -= dead(pad.axes[1]); view.spin(dead(pad.axes[2] ?? 0) * dt * 2.7, dead(pad.axes[3] ?? 0) * dt * 1.7); run ||= pad.buttons[7]?.pressed || pad.buttons[10]?.pressed; }
     view.update(dt);
     const yaw = view.yaw;
-    let amount = Math.min(1, Math.hypot(mx, my)); if (amount < 0.1 || !playing || state.ended || held > 0) amount = 0; if (cine) amount = cine.kind === 'door' && pos.z > DOOR.stop ? 0.62 : 0;
+    let amount = Math.min(1, Math.hypot(mx, my)); if (amount < 0.1 || !playing || state.ended || held > 0) amount = 0; if (cine) amount = cine.kind === 'door' && pos.z > DOOR.stop ? 1 : 0;
     if (stick.id !== null && amount > 0.9) run = true;
     if (cine) run = false;
-    const want = amount === 0 ? 0 : run ? 6.2 : 2.3 * Math.max(0.45, amount), course = amount === 0 ? face.value : cine ? Math.atan2(-pos.x, DOOR.stop - 0.6 - pos.z) : yaw + Math.PI - Math.atan2(mx, my);
+    const want = amount === 0 ? 0 : cine ? SPEED.stroll : run ? SPEED.sprint : SPEED.jog * Math.max(0.35, amount), course = amount === 0 ? face.value : cine ? Math.atan2(-pos.x, DOOR.stop - 0.6 - pos.z) : yaw + Math.PI - Math.atan2(mx, my);
     // Vitesse : elle part vite, s'arrête un peu plus vite encore, et tourne sans angle.
-    const ease = amount > 0 ? 0.17 : 0.13, ox = vx.value, oz = vz.value;
+    const ease = amount > 0 ? (run ? 0.24 : 0.17) : 0.13, ox = vx.value, oz = vz.value;
     smoothDamp(vx, Math.sin(course) * want, ease, dt); smoothDamp(vz, Math.cos(course) * want, ease, dt);
     const bx = pos.x, bz = pos.z; body.x = pos.x + vx.value * dt; body.z = pos.z + vz.value * dt; body.vx = vx.value; body.vz = vz.value;
     slide(body, 0.62, state.gate); pos.x = body.x; pos.z = body.z; vx.value = body.vx; vz.value = body.vz;
     pos.y = smoothDamp(height, groundAt(pos.x, pos.z), 0.07, dt);
-    const moved = smoothDamp(pace, Math.max(Math.hypot(pos.x - bx, pos.z - bz) / Math.max(dt, 1e-4), amount > 0 && Math.abs(wrap(course - face.value)) > 0.5 ? 2.3 : 0), 0.1, dt); // en demi-tour, elle continue de poser ses pas
+    const moved = smoothDamp(pace, Math.max(Math.hypot(pos.x - bx, pos.z - bz) / Math.max(dt, 1e-4), amount > 0 && Math.abs(wrap(course - face.value)) > 0.5 ? SPEED.jog * 0.6 : 0), 0.1, dt); // en demi-tour, elle continue de poser ses pas
     // Elle se tourne vers sa route, se penche dans les virages, et son regard y arrive avant son corps.
     const turning = face.speed; if (amount > 0) turnDamp(face, course, run ? 0.13 : 0.16, dt); else smoothDamp(face, face.value, 0.1, dt);
     const gesture = cine && cine.kind !== 'door', s = Math.sin(face.value), c = Math.cos(face.value), push = ((vx.value - ox) * s + (vz.value - oz) * c) / Math.max(dt, 1e-3);
@@ -311,7 +312,7 @@ export async function createMap(engine, { touch, sharp, tell, ended }) {
     smoothDamp(ahead, amount > 0 ? clamp(wrap(course - face.value) * 0.8, -0.8, 0.8) : clamp(wrap(yaw + Math.PI - face.value) * 0.35, -0.5, 0.5), 0.16, dt);
     hero.root.position.copyFrom(pos); hero.root.rotation.y = face.value; hero.update(dt * 1000, null);
     // Pendant un geste, c'est l'animation qui tient le corps, pas la marche.
-    if (!gesture) { gait.update(dt, moved, lean.value, bank.value, ahead.value, floorAt); if (gait.landed) sound.step(moved > 4); }
+    if (!gesture) { gait.update(dt, moved, lean.value, bank.value, ahead.value, floorAt); if (gait.landed) sound.step(moved > 5); }
     sway.update(dt, vx.value, vz.value, gait.phase, moved);
     // La lanterne pend de sa main, avec un léger balancement.
     hand.computeWorldMatrix(true); lampRoot.position.copyFrom(hand.getAbsolutePosition()); lampRoot.position.x += c * 0.1; lampRoot.position.z -= s * 0.1;
@@ -323,31 +324,32 @@ export async function createMap(engine, { touch, sharp, tell, ended }) {
     ALTARS.forEach(({ x, z }, i) => {
       if (state.flames[i] || Math.hypot(x - pos.x, z - pos.z) > 3.7) return;
       state.flames[i] = true; altars.light(i); sound.flame(); punch = 0.6;
-      if (state.flames.every(Boolean)) { state.gate = true; sound.gate(); say('Les deux flammes brûlent. Au nord de la place, la grille s’ouvre.', 6); } else say('Une flamme sur deux. L’autre attend de l’autre côté de la place.', 5);
+      if (state.flames.every(Boolean)) { state.gate = true; sound.gate(); say('Toutes les flammes brûlent. Au nord de la place, la grille s’ouvre.', 6); } else say(`Une flamme brûle. Il en manque ${missing()}.`, 6);
     });
     if (state.gate) { gateOpen = Math.min(1, gateOpen + dt / 3.2); const e = gateOpen * gateOpen * (3 - 2 * gateOpen); world.leaves.forEach((l, i) => { l.rotation.y = (i ? 1 : -1) * e * 1.75; }); }
-    if (!state.gate && !state.told && Math.abs(pos.x) < 5 && Math.abs(pos.z - GATE_Z) < 2.6) { state.told = true; say('Fermée. Une flamme manque au cloître, une autre au cimetière.', 6); }
+    if (!state.gate && !state.told && Math.abs(pos.x) < 5 && Math.abs(pos.z - GATE_Z) < 2.6) { state.told = true; say(`Fermée. Il manque une flamme ${missing()}.`, 7); }
 
     // Veilleurs errants : ronde, doute, poursuite. La lanterne dit leur humeur.
     const prey = { x: pos.x, z: pos.z, pace: moved };
     foes.forEach((f, i) => {
       const { root, fire } = f.look;
-      if (f.dead) { if (!root.isEnabled()) return; f.gone += dt; const k = smoothstep(0.5, 2.3, f.gone); root.position.set(f.x, -0.1 * k, f.z); root.scaling.set(1 + 0.25 * k, Math.max(0.03, 1 - k), 1 + 0.25 * k); fire.emissiveColor.set(3.2 * (1 - k), 1.3 * (1 - k), 0.35 * (1 - k)); if (f.gone > 3.6) root.setEnabled(false); return; }
+      if (f.dead) { if (!root.isEnabled()) return; f.gone += dt; const k = smoothstep(0.5, 2.3, f.gone); root.position.set(f.x, groundAt(f.x, f.z) - 0.1 * k, f.z); root.scaling.set(1 + 0.25 * k, Math.max(0.03, 1 - k), 1 + 0.25 * k); fire.emissiveColor.set(3.2 * (1 - k), 1.3 * (1 - k), 0.35 * (1 - k)); if (f.gone > 3.6) root.setEnabled(false); return; }
       const d = Math.hypot(f.x - pos.x, f.z - pos.z), mine = cine?.foe === f;
-      // Trop loin pour être vu : il continue sa ronde, mais on ne le dessine pas.
-      const seen = d < 42; if (root.isEnabled() !== seen) root.setEnabled(seen);
+      // Trop loin, ou derrière trop de murs : il continue sa ronde, mais on ne le dessine pas.
+      const seen = d < 42 && isSeen(f.area, AREAS[area || 'jetty'].see); if (root.isEnabled() !== seen) root.setEnabled(seen);
+      const shade = seen && d < 24; if (f.shade !== shade) { f.shade = shade; castShadows(); }
       if (!cine && playing && safe === 0 && intro === 1) {
-        const said = d < 30 ? stepWatcher(f, prey, HOMES[i], dt, seesThrough) : stepWatcher(f, AWAY, HOMES[i], dt, seesThrough);
+        const said = d < 30 ? stepWatcher(f, prey, f.home, dt, seesThrough) : stepWatcher(f, AWAY, f.home, dt, seesThrough);
         if (said === 'noticed') { spotted = f; spotUntil = time + 1.1; fight.play('windupPierce', { volume: 0.5 }); }
         if (said === 'lost') fight.play('snuff', { volume: 0.5 });
         if (said === 'caught') caught(f);
-        if (d < 15 && !state.warned && f.mood === 'calm') { state.warned = true; say('Un veilleur. Près de lui, marche : il entend courir. S’il te voit, il frappe le premier.', 7); }
-      } else if (!cine && !playing) stepWatcher(f, AWAY, HOMES[i], dt, seesThrough);
+        if (d < 15 && !state.warned && f.mood === 'calm') { state.warned = true; say('Un veilleur. Près de lui, ne sprinte pas : il t’entendrait. S’il te voit, il frappe le premier.', 7); }
+      } else if (!cine && !playing) stepWatcher(f, AWAY, f.home, dt, seesThrough);
       const hot = f.mood === 'alert' || f.mood === 'chase' || mine ? 1 : f.mood === 'search' ? 0.45 : 0; f.heat += (hot - f.heat) * Math.min(1, dt * 9);
       const beat = 1 + f.heat * 0.35 * Math.sin(time * 19); fire.emissiveColor.set((3.2 + 7 * f.heat) * beat, 1.3 - 0.5 * f.heat, 0.35 - 0.2 * f.heat);
       f.look.flame.scaling.y = 1 + 0.55 * f.heat + 0.1 * Math.sin(time * 14 + i);
       const reel = f.bow < 0 ? f.bow * 0.55 : f.bow * 0.42, step = f.bow > 0 ? f.bow * 0.3 : f.bow * 0.35;
-      root.position.set(f.x + Math.sin(f.a) * step, 0.06 + 0.07 * Math.sin(time * 1.7 + i * 2) + (f.mood === 'alert' ? 0.16 * Math.sin(Math.PI * Math.min(1, f.since / 0.3)) : 0), f.z + Math.cos(f.a) * step);
+      root.position.set(f.x + Math.sin(f.a) * step, groundAt(f.x, f.z) + 0.06 + 0.07 * Math.sin(time * 1.7 + i * 2) + (f.mood === 'alert' ? 0.16 * Math.sin(Math.PI * Math.min(1, f.since / 0.3)) : 0), f.z + Math.cos(f.a) * step);
       root.rotation.set((f.mood === 'chase' ? 0.17 : 0.03) + reel, f.a, 0.02 * Math.sin(time * 1.3));
     });
     showOffer(possible());
@@ -360,22 +362,23 @@ export async function createMap(engine, { touch, sharp, tell, ended }) {
     // --- Caméra : elle suit le corps avec un peu de souplesse, et l'œil suit la souris sans retard ---
     const portrait = engine.getAspectRatio(camera) < 1, far = (portrait ? 7.4 : 6) * view.zoom, pitch = view.pitch;
     if (amount > 0) view.trail(smoothDamp(follow.yaw, clamp(wrap(face.value - Math.PI - yaw), -1.2, 1.2) * 0.75, 0.5, dt) * dt); else smoothDamp(follow.yaw, 0, 0.25, dt);
-    smoothDamp(follow.x, pos.x, 0.09, dt); smoothDamp(follow.z, pos.z, 0.09, dt); smoothDamp(follow.y, pos.y, 0.2, dt); smoothDamp(follow.wide, smoothstep(3.2, 6, moved), 0.4, dt);
+    smoothDamp(follow.x, pos.x, 0.09, dt); smoothDamp(follow.z, pos.z, 0.09, dt); smoothDamp(follow.y, pos.y, 0.2, dt); smoothDamp(follow.wide, smoothstep(4.4, 8.2, moved), 0.4, dt);
     const cy = Math.cos(pitch), ex = Math.sin(yaw) * cy, ez = Math.cos(yaw) * cy, ey = Math.sin(pitch), sx = Math.cos(yaw) * 0.55, sz = -Math.sin(yaw) * 0.55;
     const tx = follow.x.value, ty = follow.y.value + 2.25, tz = follow.z.value, reach = clear(tx, tz, ex, ez, far + 0.4 * follow.wide.value);
     // Un mur approche : elle avance vite. La place revient : elle recule lentement.
     smoothDamp(follow.dist, reach, reach < follow.dist.value ? 0.07 : 0.55, dt);
     const dist = follow.dist.value * (1 - punch * 0.12), e = intro * intro * (3 - 2 * intro);
     wantEye.set(tx + ex * dist + sx, Math.max(groundAt(tx, tz + ez * dist) + 0.35, ty + ey * dist + 0.25), tz + ez * dist + sz);
+    wantEye.y = Math.min(wantEye.y, ceilingAt(wantEye.x, wantEye.z));
     wantAim.set(tx + sx - ex * 3, ty + 0.55 - ey * 3, tz + sz - ez * 3);
     if (intro < 1) { wideEye.set(5.5 * (1 - e), 7.5, 63); Vector3.LerpToRef(wideEye, wantEye, e, eye); Vector3.LerpToRef(farAim, wantAim, e, aim); } else { eye.copyFrom(wantEye); aim.copyFrom(wantAim); }
     camera.position.copyFrom(eye); if (punch > 0) camera.position.addInPlaceFromFloats(Math.sin(time * 71) * 0.05 * punch, Math.sin(time * 83) * 0.05 * punch, 0);
-    camera.setTarget(aim); camera.fov = frameFov(0.95 + 0.07 * follow.wide.value, engine.getAspectRatio(camera));
+    camera.setTarget(aim); camera.fov = frameFov(0.95 + 0.11 * follow.wide.value, engine.getAspectRatio(camera));
 
     if (spotted) {
       if (time > spotUntil || spotted.dead) { spotted = null; $('spot').hidden = true; }
       else {
-        const p = Vector3.Project(mark.set(spotted.x, 4.95, spotted.z), Matrix.IdentityReadOnly, camera.getTransformationMatrix(), SCREEN), behind = Vector3.Dot(mark.subtractInPlace(camera.position), ahead3()) < 0;
+        const p = Vector3.Project(mark.set(spotted.x, groundAt(spotted.x, spotted.z) + 4.95, spotted.z), Matrix.IdentityReadOnly, camera.getTransformationMatrix(), SCREEN), behind = Vector3.Dot(mark.subtractInPlace(camera.position), ahead3()) < 0;
         const x = behind ? (p.x > 0.5 ? 0.06 : 0.94) : clamp(p.x, 0.06, 0.94), y = behind ? 0.55 : clamp(p.y, 0.2, 0.8);
         $('spot').hidden = false; $('spot').style.transform = `translate(${(x * innerWidth).toFixed(1)}px, ${(y * innerHeight).toFixed(1)}px) translate(-50%, -100%)`;
       }
@@ -390,7 +393,7 @@ export async function createMap(engine, { touch, sharp, tell, ended }) {
     }
     moon.position.set(pos.x - moon.direction.x * 45, pos.y - moon.direction.y * 45, pos.z - moon.direction.z * 45);
 
-    sky.update(camera.position, time); enterArea(areaAt()); const sea = pos.z > 1 || (pos.z > -13 && Math.cos(view.yaw) < 0.35) || (pos.z < -70 && Math.cos(view.yaw) < 0.2); water.enable(sea || intro < 1); if (sea || intro < 1) water.update(camera.position, time); haze.update(camera.position, time); shine(0.15, time * 1000);
+    sky.update(camera.position, time); enterArea(areaAt(pos.x, pos.z)); const sea = seesWater(pos.x, pos.z, Math.cos(view.yaw) < 0.35); water.enable(sea || intro < 1); if (sea || intro < 1) water.update(camera.position, time); haze.update(camera.position, time); shine(0.15, time * 1000);
     floating.update(dt, time); lights.update(dt, time); altars.update(dt, time); drawPlan();
   };
   const mark = new Vector3(), SCREEN = new Viewport(0, 0, 1, 1), front = new Vector3(), ahead3 = () => aim.subtractToRef(camera.position, front);
@@ -398,7 +401,7 @@ export async function createMap(engine, { touch, sharp, tell, ended }) {
   const altarGlow = ALTARS.map(a => ({ x: a.x, y: 2.2, z: a.z, strong: 2.4 }));
   function choose() {
     let n = 0; picked[0] = picked[1] = picked[2] = null;
-    for (let i = 0; i < 2; i++) if (state.flames[i] && Math.hypot(ALTARS[i].x - pos.x, ALTARS[i].z - pos.z) < 22) picked[n++] = altarGlow[i];
+    for (let i = 0; i < ALTARS.length && n < 3; i++) if (state.flames[i] && Math.hypot(ALTARS[i].x - pos.x, ALTARS[i].z - pos.z) < 22) picked[n++] = altarGlow[i];
     for (; n < 3; n++) { let best = null, near = 260; for (let i = 0; i < lights.spots.length; i++) { if (lights.life[i] < 0.5) continue; const q = lights.spots[i], d = (q.x - pos.x) ** 2 + (q.z - pos.z) ** 2; if (d >= near) continue; let free = true; for (let k = 0; k < n; k++) if ((picked[k].x - q.x) ** 2 + (picked[k].z - q.z) ** 2 < 25) free = false; if (free) { near = d; best = q; } } if (!best) break; picked[n] = best; }
   }
   /** Recul possible derrière elle, au centimètre près : par paliers, la caméra tremblerait le long des murs. */
@@ -407,7 +410,7 @@ export async function createMap(engine, { touch, sharp, tell, ended }) {
     return far;
   }
   /** La caméra peut passer au-dessus de l'eau et des jardins, pas dans les maisons. */
-  const open = (x, z) => z > 12 || walkable(x, z, -0.7, true) || (x > GARDEN.x0 && x < GARDEN.x1 && z > GARDEN.z0 && z < GARDEN.z1);
+  const open = (x, z) => z > 1.4 || isLow(x, z) || walkable(x, z, -0.7, true);
 
   update(0.016);
   // Ce qui n'apparaît que plus tard, sa lame et la lumière des portes, passe une fois devant la carte graphique : rien ne se prépare en plein jeu.
@@ -429,7 +432,7 @@ export async function createMap(engine, { touch, sharp, tell, ended }) {
   const begin = quiet => {
     if (state.ended) reset(); void sound.start().then(() => mute(quiet)); void view.capture(); last = performance.now(); playing = true; $('tools').hidden = false; canvas.focus();
     setTimeout(() => say('Rejoins la cathédrale.', 5), 6800);
-    setTimeout(() => say(touch ? 'Pouce gauche pour marcher, à fond pour courir. Pouce droit pour regarder.' : 'ZQSD ou flèches pour marcher, Maj pour courir. La souris pour regarder.', 7), 12_500);
+    setTimeout(() => say(touch ? 'Pouce gauche pour marcher, à fond pour courir. Pouce droit pour regarder.' : 'ZQSD ou flèches pour marcher, Maj pour sprinter. La souris pour regarder.', 7), 12_500);
   };
   // À la souris, Échap met en pause : le curseur revient, et on règle sa vitesse.
   const pause = on => { paused = on; $('rest').hidden = !on; if (!on) { last = performance.now(); quality.settle(); } };

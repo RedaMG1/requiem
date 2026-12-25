@@ -2,10 +2,15 @@ import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { mix, smoothstep } from './smooth';
 
-/** Durée d'un cycle complet, deux pas, et part du temps où chaque pied est posé. */
+/** Les allures du joueur, en m/s. `stroll` : le pas lent des scènes. `jog` : l'allure normale, une petite foulée. `sprint` : Maj. */
+export const SPEED = { stroll: 1.45, jog: 4, sprint: 8.4 };
+/** De 0 à 1 : la course devient un sprint. */
+const sprinting = (speed: number) => smoothstep(6, 8.4, speed);
+
+/** Durée d'un cycle complet, deux pas, et part du temps où chaque pied est posé. En sprint, les pas s'enchaînent plus vite et touchent à peine le sol. */
 export function cycleOf(speed: number): { seconds: number; duty: number } {
-  const seconds = speed < 2.2 ? mix(1.2, 0.98, speed / 2.2) : mix(0.98, 0.64, smoothstep(2.2, 6.2, speed));
-  return { seconds, duty: mix(0.62, 0.3, smoothstep(2.4, 5.6, speed)) };
+  const seconds = speed < 2.2 ? mix(1.2, 0.98, speed / 2.2) : mix(0.98, 0.64, smoothstep(2.2, 6.2, speed)) - 0.13 * sprinting(speed);
+  return { seconds, duty: mix(0.62, 0.3, smoothstep(2.4, 5.6, speed)) - 0.05 * sprinting(speed) };
 }
 
 export interface Foot { z: number; y: number; pitch: number; planted: boolean }
@@ -118,7 +123,7 @@ export class Gait {
    * `ground` : hauteur du sol sous un point, par rapport aux pieds.
    */
   update(dt: number, speed: number, lean: number, bank: number, ahead: number, ground: (forward: number, side: number) => number): void {
-    const { seconds } = cycleOf(speed), on = smoothstep(0.05, 0.9, speed), run = smoothstep(2.6, 5.6, speed);
+    const { seconds } = cycleOf(speed), on = smoothstep(0.05, 0.9, speed), run = smoothstep(2.6, 5.6, speed), dash = sprinting(speed);
     const before = this.phase;
     this.phase = (this.phase + dt / seconds) % 1;
     const half = Math.floor(this.phase * 2) !== Math.floor(before * 2);
@@ -130,7 +135,7 @@ export class Gait {
     const hips = this.bone('hips');
     hips.position.y += on * (mix(-0.085, -0.17, run) - twice * mix(0.026, 0.05, run));
     hips.position.x += on * mix(0.035, 0.015, run) * Math.sin(a);
-    this.turn(hips, on * -0.13 * wave, on * mix(0.03, 0.15, run) + lean * 0.5, on * 0.05 * Math.sin(a) + bank * 0.6);
+    this.turn(hips, on * -0.13 * wave, on * mix(0.03, 0.15, run) + dash * 0.06 + lean * 0.5, on * 0.05 * Math.sin(a) + bank * 0.6);
 
     // Jambes : on place le pied, la hanche et le genou suivent.
     const { ball } = this;
@@ -172,12 +177,12 @@ export class Gait {
     });
 
     // Buste : les épaules tournent à l'envers du bassin, la tête reste droite et regarde où l'on va.
-    this.turn(this.bone('spine'), on * 0.1 * wave + ahead * 0.25, on * mix(0.01, 0.07, run) + lean * 0.35, bank * -0.25);
+    this.turn(this.bone('spine'), on * 0.1 * wave + ahead * 0.25, on * mix(0.01, 0.07, run) + dash * 0.08 + lean * 0.35, bank * -0.25);
     this.turn(this.bone('chest'), on * mix(0.13, 0.2, run) * wave + ahead * 0.3, on * mix(0, 0.05, run) + lean * 0.15, bank * -0.2);
-    this.turn(this.bone('head'), on * mix(-0.09, -0.15, run) * wave + ahead * 0.35, -on * mix(0.02, 0.2, run) - lean * 0.7, bank * -0.15);
+    this.turn(this.bone('head'), on * mix(-0.09, -0.15, run) * wave + ahead * 0.35, -on * mix(0.02, 0.2, run) - dash * 0.12 - lean * 0.7, bank * -0.15);
 
     // Bras : le droit balance à l'opposé de sa jambe. Le gauche tient la lanterne, presque immobile.
-    const swing = on * mix(0.34, 0.72, run), late = Math.cos(a - 0.35);
+    const swing = on * mix(0.34, 0.72, run) + dash * 0.16, late = Math.cos(a - 0.35);
     this.turn(this.bone('upperarm.r'), 0, mix(0.04, 0.16, run) * on - swing * -late, 0.02);
     this.turn(this.bone('lowerarm.r'), 0, -on * mix(0.16, 1.15, run) - on * 0.18 * (1 - late), 0);
     this.turn(this.bone('upperarm.l'), 0, -0.12 - on * 0.1 * run - swing * 0.22 * late, 0.1);

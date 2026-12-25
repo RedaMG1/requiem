@@ -78,7 +78,7 @@ export class Builder {
   build() {
     return [...this.groups].map(([material, parts]) => {
       const mesh = parts.length > 1 ? Mesh.MergeMeshes(parts, true, true) : parts[0];
-      mesh.name = `${this.name}-${material.name}`; mesh.material = material; mesh.isPickable = false; mesh.receiveShadows = true; mesh.freezeWorldMatrix(); mesh.doNotSyncBoundingInfo = true;
+      mesh.name = `${this.name}-${material.name}`; mesh.group = this.name; mesh.material = material; mesh.isPickable = false; mesh.receiveShadows = true; mesh.freezeWorldMatrix(); mesh.doNotSyncBoundingInfo = true;
       return mesh;
     });
   }

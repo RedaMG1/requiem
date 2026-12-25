@@ -19,9 +19,24 @@ export const WATCHER: Foe = {
   farewell: 'Le Veilleur a cessé de veiller.',
 };
 
-/** Les veilleurs errants de la carte, dans l'ordre de leurs rondes. Chacun apprend une chose : parer, lire une série, sauter. */
-export const WANDERERS: readonly [Foe, Foe, Foe] = [
-  { name: 'Veilleur de la ruelle', maxHp: 380, attacks: ['slash', 'sweep'], might: 0.6, enrages: false, farewell: 'La ruelle est à toi.' },
-  { name: 'Veilleur du cloître', maxHp: 460, attacks: ['slash', 'chain', 'pierce'], might: 0.6, enrages: false, farewell: 'Le cloître se tait.' },
-  { name: 'Veilleur des tombes', maxHp: 460, attacks: ['slash', 'wave', 'sweep'], might: 0.6, enrages: false, farewell: 'Les tombes retrouvent leur silence.' },
+const wanderer = (name: string, maxHp: number, attacks: Foe['attacks'], farewell: string, might = 0.6): Foe => ({ name, maxHp, attacks, might, enrages: false, farewell });
+
+/**
+ * Les veilleurs errants de la carte, dans l'ordre de leurs rondes (`FOES`, dans `map/plan.ts`).
+ * Chacun apprend une chose. Pour en ajouter un : une ligne ici, une ligne là-bas.
+ */
+export const WANDERERS: readonly [Foe, Foe, ...Foe[]] = [
+  // Parer, lire une série, sauter.
+  wanderer('Veilleur de la ruelle', 380, ['slash', 'sweep'], 'La ruelle est à toi.'),
+  wanderer('Veilleur du cloître', 460, ['slash', 'chain', 'pierce'], 'Le cloître se tait.'),
+  wanderer('Veilleur des tombes', 460, ['slash', 'wave', 'sweep'], 'Les tombes retrouvent leur silence.'),
+  // Esquiver.
+  wanderer('Veilleur du port', 380, ['slash', 'pierce'], 'Plus personne ne garde le port.'),
+  // Changer de défense d'un coup à l'autre : ils sont deux, dans les mêmes halles.
+  wanderer('Veilleur des halles', 420, ['sweep', 'pierce'], 'Une lanterne de moins sous les halles.'),
+  wanderer('Veilleur des étals', 420, ['chain', 'sweep'], 'Une lanterne de moins sous les halles.'),
+  wanderer('Veilleur du canal', 460, ['wave', 'pierce', 'slash'], 'Le canal ne reflète plus sa flamme.'),
+  wanderer('Veilleur du verger', 480, ['chain', 'wave'], 'Le verger s’endort.'),
+  // Le plus dur du dehors : tous les coups du Veilleur, avant de le rencontrer.
+  wanderer('Veilleur de la chapelle', 560, ['slash', 'chain', 'wave', 'sweep', 'pierce'], 'La chapelle n’a plus de gardien.', 0.7),
 ];

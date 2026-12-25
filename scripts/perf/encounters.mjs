@@ -15,27 +15,28 @@ const result = await page.evaluate(async times => {
   for (const name of ['clear', 'blitFramebuffer', 'clearBufferfv', 'clearBufferfi', 'generateMipmap', 'invalidateFramebuffer']) gl[name] = () => {};
   const names = [], compile = gl.compileShader.bind(gl); gl.compileShader = s => { tally.shaders++; names.push(`${m.mode} ${document.querySelector('.boss h2')?.textContent ?? ''} : ${gl.getShaderSource(s).match(/SHADER_NAME (\S+)/)?.[1]} ${(gl.getShaderSource(s).match(/#define [A-Z0-9_]+/g) ?? []).length} ${/VERTEXCOLOR\b/.test(gl.getShaderSource(s)) ? 'couleurs' : ''}`); compile(s); };
   let V = performance.now(); const real = performance.now.bind(performance); performance.now = () => V;
+  const LAST = m.foes.length, PLACES = [...m.foes.map((_, i) => `veilleur ${i + 1}`), 'nef'];
   const js = [], places = {}, rest = () => new Promise(r => setTimeout(r, 0)), heap = () => { gc(); gc(); return performance.memory.usedJSHeapSize; };
   const frame = place => {
     V += 1000 / 60; tally.draws = tally.tris = 0; const t = real(); m.engine.beginFrame(); m.frame(V); m.engine.endFrame(); const ms = real() - t;
     if (place) { js.push(ms); const p = places[place] ??= { draws: 0, tris: 0 }; p.draws = Math.max(p.draws, tally.draws); p.tris = Math.max(p.tris, Math.round(tally.tris)); }
     return ms;
   };
-  /** Un combat joué quelques secondes, puis quitté. `i` à 3 : le Veilleur. */
+  /** Un combat joué quelques secondes, puis quitté. `i` à LAST : le Veilleur. */
   const round = async (i, seconds, record) => {
-    if (i < 3) { const f = m.foes[i]; m.pos.x = f.x; m.pos.z = f.z + 2.5; if (i % 2) m.caught(f); else m.strike(f); } else { m.pos.set(0, 9, -94); m.pushDoors(); }
+    if (i < LAST) { const f = m.foes[i]; m.pos.x = f.x; m.pos.z = f.z + 2.5; if (i % 2) m.caught(f); else m.strike(f); } else { m.pos.set(0, 9, -94); m.pushDoors(); }
     let n = 0; while (m.mode !== 'fight' && n++ < 2000) { frame(); if (n % 3 === 0) await rest(); }
-    const swap = frame(record && ['place', 'cloître', 'cimetière', 'nef'][i]);
-    for (let k = 0; k < seconds * 60; k++) { const c = R.session().combat; if (c.state.status === 'hero' && k % 40 === 0) c.command(c.can({ type: 'ultimate' }) ? { type: 'ultimate' } : c.can({ type: 'skill' }) ? { type: 'skill' } : { type: 'attack' }); for (const h of Object.values(c.state.heroes)) h.hp = h.maxHp; frame(record && ['place', 'cloître', 'cimetière', 'nef'][i]); if (k % 60 === 0) await rest(); }
+    const swap = frame(record && PLACES[i]);
+    for (let k = 0; k < seconds * 60; k++) { const c = R.session().combat; if (c.state.status === 'hero' && k % 40 === 0) c.command(c.can({ type: 'ultimate' }) ? { type: 'ultimate' } : c.can({ type: 'skill' }) ? { type: 'skill' } : { type: 'attack' }); for (const h of Object.values(c.state.heroes)) h.hp = h.maxHp; frame(record && PLACES[i]); if (k % 60 === 0) await rest(); }
     m.fight.game.quit(); n = 0; while (m.mode !== 'map' && n++ < 4000) { frame(); await rest(); } for (let k = 0; k < 30; k++) frame(); await rest(); return swap;
   };
-  for (const i of [0, 1, 2, 3]) await round(i, 12, false); // échauffement : tout a été vu une fois
+  for (let i = 0; i <= LAST; i++) await round(i, i > 2 && i < LAST ? 4 : 12, false); // échauffement : tout a été vu une fois
   const cold = tally.shaders; tally.shaders = 0; let swap = 0;
-  for (const i of [0, 1, 2, 3]) swap = Math.max(swap, await round(i, 25, true));
+  for (let i = 0; i <= LAST; i++) swap = Math.max(swap, await round(i, 14, true));
   m.pos.x = m.foes[0].x; m.pos.z = m.foes[0].z + 2.5; m.strike(m.foes[0]); while (m.mode !== 'fight') { frame(); await rest(); } for (let i = 0; i < 60; i++) frame(); gc(); const g0 = performance.memory.usedJSHeapSize; for (let i = 0; i < 120; i++) frame(); const garbage = (performance.memory.usedJSHeapSize - g0) / 120 / 1024; m.fight.game.quit(); while (m.mode !== 'map') { frame(); await rest(); }
   const inside = m.fight.game.rig.scene, census = () => ({ maillages: m.scene.meshes.length + inside.meshes.length, matières: m.scene.materials.length + inside.materials.length, textures: m.scene.textures.length + inside.textures.length, page: document.querySelectorAll('*').length });
   const before = census(), h0 = heap(), samples = [];
-  for (let k = 0; k < times; k++) { await round(k % 4, 1.5, false); if (k % Math.ceil(times / 6) === 0) samples.push((heap() / 1048576).toFixed(1)); }
+  for (let k = 0; k < times; k++) { await round(k % (LAST + 1), 1.5, false); if (k % Math.ceil(times / 6) === 0) samples.push((heap() / 1048576).toFixed(1)); }
   const h1 = heap(), after = census(), sorted = js.sort((a, b) => a - b);
   return { draws: Math.max(...Object.values(places).map(p => p.draws)), triangles: Math.max(...Object.values(places).map(p => p.tris)), jsMedian: sorted[sorted.length >> 1], jsP95: sorted[Math.floor(sorted.length * 0.95)], swapMs: swap, garbageKB: Math.max(0, garbage), growthMB: (h1 - h0) / 1048576, objects: Object.keys(before).reduce((s, key) => s + Math.abs(after[key] - before[key]), 0), shaders: tally.shaders, names: names.slice(cold), first: names.slice(0, cold), cold, places, samples, before, after };
 }, Number(times));

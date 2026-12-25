@@ -4,7 +4,7 @@ import { smoothDamp } from '../src/map/smooth';
 
 describe('la foulée', () => {
   const foot = { z: 0, y: 0, pitch: 0, planted: false };
-  test.each([0.6, 1.4, 2.2, 3.4, 4.8, 6.2])('à %s m/s, le pied posé ne glisse pas', speed => {
+  test.each([0.6, 1.4, 2.2, 3.4, 4, 4.8, 6.2, 7.3, 8.4])('à %s m/s, le pied posé ne glisse pas', speed => {
     const { seconds } = cycleOf(speed);
     let moved = 0, planted = 0;
     let before: number | null = null;
@@ -19,7 +19,7 @@ describe('la foulée', () => {
   });
   test('rien ne saute, ni pendant un cycle, ni quand on accélère', () => {
     const near = { ...foot };
-    for (let v = 0.3; v < 6.3; v += 0.1) for (let p = 0; p < 1; p += 1 / 90) {
+    for (let v = 0.3; v < 8.5; v += 0.1) for (let p = 0; p < 1; p += 1 / 90) {
       footAt(p, v, foot); footAt((p + 1 / 90) % 1, v, near);
       expect(Math.abs(foot.z - near.z)).toBeLessThan(0.34);
       expect(Math.abs(foot.pitch - near.pitch)).toBeLessThan(0.22);

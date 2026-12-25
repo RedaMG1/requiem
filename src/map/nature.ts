@@ -76,6 +76,7 @@ void main() {
   float density = smoothstep(0.42, 0.95, a * 0.62 + b * 0.5); float reach = distance(vWorld, eye);
   float fade = smoothstep(2.0, 9.0, reach) * (1.0 - smoothstep(38.0, 75.0, reach));
   float grave = smoothstep(18.0, 26.0, vWorld.x) * smoothstep(-27.0, -32.0, vWorld.z) * smoothstep(-62.0, -56.0, vWorld.z);
+  grave = max(grave, 0.8 * smoothstep(-47.0, -52.0, vWorld.x) * smoothstep(-31.0, -35.0, vWorld.z) * smoothstep(-58.0, -54.0, vWorld.z));
   float sea = smoothstep(8.0, 18.0, vWorld.z);
   gl_FragColor = vec4(vec3(0.085, 0.115, 0.16) * density * fade * (0.36 + 0.9 * grave - 0.2 * sea), 1.0); }` }, { attributes: ['position'], uniforms: ['world', 'viewProjection', 'time', 'eye'], samplers: ['noise'], needAlphaBlending: true });
   m.alphaMode = Constants.ALPHA_ADD; m.backFaceCulling = false; m.disableDepthWrite = true; m.setTexture('noise', noise);
