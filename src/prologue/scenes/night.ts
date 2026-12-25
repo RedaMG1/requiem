@@ -1,7 +1,6 @@
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { BOSS_ATTACKS } from '../../data/boss';
 import { BOSS_CLIPS, BOSS_MOVES, COUPERET } from '../../scene/bossMoves';
-import { clipSecond, type Move } from '../../scene/choreography';
 import { WAVE_TRAVEL_MS } from '../../scene/clipSync';
 import type { Assault, Corner, Fighter } from '../duel';
 import { portrait, spot } from '../shots';
@@ -240,26 +239,20 @@ function doze(stage: Stage): void {
   }
 }
 
-/** Il court, porte deux entailles, et recule d'un bond. */
+/** Il court, frappe deux fois, et recule en trébuchant. */
 async function strike(stage: Stage, { fighter, home, idle }: Corner, foe: Vector3, onHit: () => void): Promise<void> {
   const { sound, impacts, lens, tempo } = stage;
-  const { brother } = stage.cast;
   const { root } = fighter;
   const goal = Vector3.Lerp(foe, home, 3.05 / Vector3.Distance(foe, home));
   const HITS = [560, 800];
   let landed = 0;
-  let last = 0;
-  brother.play('Running_A', { loop: true, fadeMs: 90, speed: 1.3 });
   sound.play('p-stepGrass', { volume: 0.7 });
   await stage.over(1650, k => {
     const t = k * 1650;
-    const cut = clipSecond(FIRST_CUTS, Math.max(0, t - 180), 380);
-    if (t > 180 && t < 1080) fighter.hold('Taille', t < 560 ? cut : 0.56 + (t - 560) / 1000, 110);
-    else if (t >= 1080 && last < 1080) brother.play('Dodge_Backward', { fadeMs: 90, speed: 0.75 });
-    last = t;
+    fighter.hold('Assaut', t / 1000, 90);
     const go = Math.min(1, t / 520), back = Math.max(0, Math.min(1, (t - 1080) / 470));
     Vector3.LerpToRef(home, goal, go * go * (3 - 2 * go) * (1 - back * back * (3 - 2 * back)), root.position);
-    if (back > 0 && back < 1) root.position.y += 0.5 * Math.sin(Math.PI * back);
+    if (back > 0 && back < 1) root.position.y += 0.28 * Math.sin(Math.PI * back);
     if (landed < HITS.length && t >= HITS[landed]!) {
       landed++;
       const point = Vector3.Lerp(foe, root.position, 0.42);
@@ -272,9 +265,8 @@ async function strike(stage: Stage, { fighter, home, idle }: Corner, foe: Vector
     }
   });
   root.position.copyFrom(home);
-  brother.play(idle, { loop: true, fadeMs: 220 });
+  fighter.play(idle, { loop: true, fadeMs: 220 });
 }
-const FIRST_CUTS: Move = { clip: 'Taille', contact: 0.56 };
 
 /** Le Veilleur, à sa place derrière le mur tombé. */
 export function watcherCorner(stage: Stage): Corner {

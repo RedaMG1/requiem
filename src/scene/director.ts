@@ -4,7 +4,7 @@ import { HERO_IDS, type ActorId, type DefenseKind, type HeroId } from '../core/t
 import { BOSS_ATTACKS, HITS_EVERYONE, type BossAttackId } from '../data/boss';
 import { candlesLit } from './candles';
 import { BOSS_CLIPS, BOSS_MOVES, LUNGE, REBOUND_SEC, wholeSecond } from './bossMoves';
-import { actAt, blowsOf, CHOP, clipSecond, counterOf, counterTogether, strikeOf, swingsOf, torsoAt, track, WHOLE, wholeSwings, type Choreography, type Move, type Swing, type Torso } from './choreography';
+import { actAt, blowsOf, CHOP, clipSecond, counterOf, counterTogether, roughly, SHORT_BLADE, strikeOf, swingsOf, torsoAt, track, WHOLE, wholeSwings, type Choreography, type Move, type Swing, type Torso } from './choreography';
 import { burstAt, reboundAt, strikeAt, WAVE_TRAVEL_MS, weightAt, weightOver } from './clipSync';
 import type { SceneRig } from './engine';
 
@@ -181,8 +181,11 @@ export function createDirector(rig: SceneRig, combat: Combat, reduced: () => boo
     return weightAt(elapsed, impact);
   };
 
+  /** Le frère n'est pas la Duelliste : les mêmes attaques, sans la danse. */
+  const rough = rig.lead === 'brother';
   /** Joue une mise en scène, face au boss là où il se trouve, ou là où il recule de `knocked`. */
-  const perform = (id: HeroId, scene: Choreography, end: number, knocked = 0) => {
+  const perform = (id: HeroId, written: Choreography, end: number, knocked = 0) => {
+    const scene = rough && id === 'duelist' ? roughly(written) : written;
     const home = rig.homes[id];
     const drift = driftOf(id);
     const goal = actor('boss').root.position.add(new Vector3(scene.offset, 0, scene.range - knocked - closer()));
@@ -213,7 +216,7 @@ export function createDirector(rig: SceneRig, combat: Combat, reduced: () => boo
   const dance = (impacts: readonly number[], end: number) => {
     const home = rig.homes.duelist;
     const center = actor('boss').root.position.clone();
-    const spots = DANCE.map(({ x, z }) => center.add(new Vector3(x * (1 - closer() * 0.2), 0, z * (1 - closer() * 0.2))));
+    const spots = DANCE.map(({ x, z }) => center.add(new Vector3(x * (1 - closer() * 0.2), 0, z * (1 - closer() * 0.2) - (rough ? SHORT_BLADE * 0.8 : 0))));
     const last = impacts.at(-1)!;
     const [spinFrom, spinTo] = [impacts[DANCE_SPIN - 1]! + 90, impacts[DANCE_SPIN]!];
     swings.set('duelist', { startedAt: now(), blows: wholeSwings('ultimate', impacts) });
@@ -230,7 +233,7 @@ export function createDirector(rig: SceneRig, combat: Combat, reduced: () => boo
       const dash = ease(clamp(elapsed / (impact * 0.72)));
       const position = Vector3.Lerp(from, spots[index]!, dash);
       // Le dernier coup tombe d'un bond, et un autre la ramène.
-      if (index === DANCE.length - 1) position.y = 2.3 * Math.sin(Math.PI * clamp(elapsed / impact));
+      if (index === DANCE.length - 1) position.y = (rough ? 1.3 : 2.3) * Math.sin(Math.PI * clamp(elapsed / impact));
       const flight = clamp((t - last - DANCE_LEAVE.from) / (DANCE_LEAVE.to - DANCE_LEAVE.from));
       const leave = ease(flight);
       if (flight > 0) {
@@ -239,7 +242,7 @@ export function createDirector(rig: SceneRig, combat: Combat, reduced: () => boo
       }
       place('duelist', position);
       const turnAt = (i: number) => (i < 0 ? 0 : -Math.atan2(center.x - spots[i]!.x, spots[i]!.z - center.z));
-      const spin = Math.PI * 2 * ease(clamp((t - spinFrom) / (spinTo - spinFrom)));
+      const spin = rough ? 0 : Math.PI * 2 * ease(clamp((t - spinFrom) / (spinTo - spinFrom)));
       face('duelist', (turnAt(index - 1) + (turnAt(index) - turnAt(index - 1)) * dash) * (1 - leave) + spin);
       bend('duelist', 0, 0);
     });

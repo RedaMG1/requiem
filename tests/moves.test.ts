@@ -5,6 +5,7 @@ import { BOSS_CLIPS, BOSS_MOVES, COUPERET, LUNGE, wholeSecond } from '../src/sce
 import { CHOP, SWEEP, WHOLE, type Move } from '../src/scene/choreography';
 import { WAVE_TRAVEL_MS } from '../src/scene/clipSync';
 import { ACTORS } from '../src/scene/engine';
+import { CHOP as HIGH, CUT, LOW, POKE } from '../src/prologue/scenes/day';
 import { bladePath, fitOf, rigPath, type Tip } from './blade';
 
 type Paths = Awaited<ReturnType<typeof bladePath>>;
@@ -45,6 +46,52 @@ describe('les attaques d’un seul tenant de la Duelliste', () => {
       expect(Math.abs(across) > 0.6 ? Math.sign(across) : 0).toBe(sides[i]);
     });
   });
+});
+
+describe('les attaques du frère, à la lame brisée', () => {
+  /** De son poing au bout de ce qu'il reste de lame, puis de l'épée entière, la nuit du prologue. */
+  const BROKEN = 0.75, FULL = 1.47;
+  /** Où commence la robe du Veilleur, vue de lui, au moment du coup. */
+  const ROBE = 1.6;
+  test.each([
+    ['Taille', WHOLE.attack.sides, actionTiming('duelist', 'attack'), BROKEN], ['Estocade', WHOLE.skill.sides, actionTiming('duelist', 'skill'), BROKEN],
+    ['Danse', WHOLE.ultimate.sides, actionTiming('duelist', 'ultimate'), BROKEN], ['Contre', WHOLE.counter.sides, counterTiming(['duelist']), BROKEN],
+    ['Assaut', [1, -1], { impacts: [560, 800], end: 1650 }, FULL],
+  ] as const)('%s : mêmes instants que la Duelliste, lame devant et du bon côté', async (clip, sides, { impacts, end }, reach) => {
+    const path = (await bladePath('brother', reach))(clip);
+    expect(path.at(-1)!.t).toBeCloseTo(end / 1000, 1);
+    impacts.forEach((ms, i) => {
+      const tip = near(path, ms / 1000);
+      expect(tip.z).toBeGreaterThan(ROBE);
+      expect(Math.abs(tip.x)).toBeLessThan(0.45);
+      expect(tip.y).toBeLessThan(1.9);
+      const across = near(path, ms / 1000 + 0.034).x - near(path, ms / 1000 - 0.034).x;
+      expect(Math.abs(across) > 0.6 ? Math.sign(across) : 0).toBe(sides[i]);
+    });
+  });
+  test.each(['Garde', 'Parade', 'Taille', 'Estocade', 'Danse', 'Contre', 'Assaut'])('%s : les pieds touchent le sol sans s’y enfoncer, et ceux qui sont posés ne glissent pas', async clip => {
+    const at = await rigPath('brother');
+    for (const side of ['l', 'r']) {
+      const toes = at(clip, `toes.${side}`);
+      for (const [i, { x, y, z }] of toes.entries()) {
+        expect(y).toBeGreaterThan(-0.08);
+        const next = toes[i + 1];
+        // Posé à plat deux images de suite : il ne bouge plus.
+        if (next && y < toes[0]!.y + 0.004 && next.y < toes[0]!.y + 0.004) expect(Math.hypot(next.x - x, next.z - z)).toBeLessThan(0.055);
+      }
+    }
+  });
+});
+
+test.each([['haut', HIGH, 0], ['travers', CUT, 1], ['pointe', POKE, 0], ['balayage', LOW, 1]] as const)('la petite, coup %s : le bâton rencontre celui de son frère', async (kind, { clip, contact }, side) => {
+  const path = (await bladePath('sister', 0.91))(clip);
+  const tip = near(path, contact);
+  // Il se tient à deux unités : les bâtons se croisent un peu avant lui.
+  expect(tip.z).toBeGreaterThan(1.35);
+  expect(Math.abs(tip.x)).toBeLessThan(0.3);
+  expect(tip.y).toBeLessThan(kind === 'balayage' ? 0.5 : 1.45);
+  const across = near(path, contact + 0.034).x - near(path, contact - 0.034).x;
+  expect(Math.abs(across) > 0.5 ? Math.sign(across) : 0).toBe(side);
 });
 
 describe('les attaques du Veilleur, à ses mesures en scène', () => {

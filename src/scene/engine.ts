@@ -43,6 +43,8 @@ export interface Stage {
 }
 
 export interface SceneRig {
+  /** Qui tient la première place. */
+  readonly lead: Lead;
   /** Taille de l'adversaire, comparée au Veilleur. */
   readonly stature: number;
   /** Où se passe le combat. `null` : dans la nef. */
@@ -296,7 +298,7 @@ export async function createScene(canvas: HTMLCanvasElement, shared?: Engine, le
     // Ces matières ne changent plus : inutile de les revérifier à chaque image. L'acier du boss, lui, chauffe.
     for (const material of [...Object.values(kit), ...arena.stones.map(m => m.material), candles.wax.material]) material?.freeze();
     return {
-      engine, scene, actors, gaze, costumes, candles, crown, camera, homes, project, aimPoint, reset, update,
+      lead, engine, scene, actors, gaze, costumes, candles, crown, camera, homes, project, aimPoint, reset, update,
       facing: id => ACTORS[id].facing,
       setQuality, setStage, setOpponent,
       get stature() {

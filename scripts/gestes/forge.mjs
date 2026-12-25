@@ -97,9 +97,9 @@ class Curve {
 
 // --- Le corps ---
 
-/** `stretch` : part ajoutée par le jeu aux os (longueur, échelle), pour que l'arme tombe juste une fois en scène. `lift` : le corps est rehaussé d'autant. */
+/** `stretch` : part ajoutée par le jeu aux os (longueur, échelle), pour que l'arme tombe juste une fois en scène. `lift` : le corps est rehaussé d'autant. `size` : hauteur du bassin pour laquelle les poses sont écrites. */
 export class Body {
-  constructor(root, { stretch = {}, scales = {}, lift = 0, elbowOut = 0.5, name = '' } = {}) {
+  constructor(root, { stretch = {}, scales = {}, lift = 0, elbowOut = 0.5, size = 0, name = '' } = {}) {
     this.name = name;
     this.lift = lift;
     this.elbowOut = elbowOut;
@@ -116,6 +116,8 @@ export class Body {
     this.rest = new Map([...this.bones.values()].map(b => [b.name, b.r]));
     const hips = this.bones.get('hips');
     this.stand = hips.t.add(new Vector3(0, lift, 0));
+    // Un modèle refait un peu plus grand ou plus petit : ses poses grandissent avec lui.
+    this.unit = size ? this.stand.y / size : 1;
     this.bind = this.solve(this.rest, this.stand);
     this.limb = ['l', 'r'].map(s => {
       const [shoulder, elbow, wrist] = ['upperarm', 'lowerarm', 'wrist'].map(p => this.bind.get(`${p}.${s}`));
@@ -171,7 +173,13 @@ function naturalElbow(side, reach, out) {
  * `poses` : [instant, pose]. `lead` : part de l'avance du corps sur la lame. `grip` : écart des deux mains sur la poignée. `over(t, pose)` retouche la pose à chaque instant, pour une respiration.
  * Rend, à trente images par seconde, les rotations locales et la place du bassin.
  */
-export function forge(body, { name, seconds, poses, over, lead = 1, grip = 0.42 }) {
+export function forge(body, { name, seconds, poses: written, over, lead = 1, grip = 0.42 }) {
+  const { unit } = body;
+  const grown = p => p.map(x => x * unit);
+  const poses = unit === 1 ? written : written.map(([t, pose]) => [t, {
+    ...pose, ...Object.fromEntries(['hips', 'hand', 'aim', 'off', 'free'].filter(k => pose[k]).map(k => [k, grown(pose[k])])),
+    ...Object.fromEntries(['footL', 'footR'].filter(k => pose[k]).map(k => [k, { ...pose[k], at: grown(pose[k].at), lift: (pose[k].lift ?? 0) * unit }])),
+  }]);
   const keys = Object.fromEntries(CHANNELS.map(c => [c, []]));
   const feet = [[], []];
   const arms = [];

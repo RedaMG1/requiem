@@ -340,3 +340,11 @@ const STRIKES: Record<HeroId, { attack: Scene; skill: Scene; counter: Scene }> =
 export const strikeOf = (id: HeroId, type: 'attack' | 'skill', impacts: readonly number[], end: number): Choreography => STRIKES[id][type](impacts, end);
 export const counterOf = (id: HeroId, impacts: readonly number[], end: number): Choreography => STRIKES[id].counter(impacts, end);
 export const counterTogether = together;
+
+/** Ce qui manque à une lame brisée pour toucher, en mètres : il frappe de plus près. */
+export const SHORT_BLADE = 0.75;
+const softer = (keys: Keys | undefined, part: number): Keys => (keys ?? []).map(([at, value, curve]) => [at, value * part, curve] as const);
+/** La mise en scène de la Duelliste, pour le frère : ni pirouette ni grand bond. Il court, il tombe sur sa cible, et recule comme il peut. */
+export const roughly = ({ turn: _, ...scene }: Choreography): Choreography => ({
+  ...scene, range: scene.range - SHORT_BLADE, side: softer(scene.side, 0.6), high: softer(scene.high, 0.45),
+});
