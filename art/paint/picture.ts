@@ -13,6 +13,8 @@ export interface Picture {
   readonly rough: Float32Array;
   /** Lumière qui arrive dans les creux : 1 en plein jour. */
   readonly open: Float32Array;
+  /** Découpe : absente, l'image est pleine. */
+  alpha?: Float32Array;
 }
 
 export function createPicture(width: number, height: number): Picture {
@@ -23,7 +25,7 @@ export function createPicture(width: number, height: number): Picture {
 type Rgba = [number, number, number, number?];
 
 /** Réduit de `shrink` en faisant la moyenne, puis donne une image PNG. */
-function toImage({ width, height }: Picture, shrink: number, read: (index: number) => Rgba): string {
+function toImage({ width, height }: Picture, shrink: number, read: (index: number) => Rgba, alpha?: Float32Array): string {
   const w = width / shrink, h = height / shrink;
   const canvas = document.createElement('canvas');
   Object.assign(canvas, { width: w, height: h });
@@ -38,14 +40,14 @@ function toImage({ width, height }: Picture, shrink: number, read: (index: numbe
       }
       const at = (y * w + x) * 4;
       for (let k = 0; k < 3; k++) data.data[at + k] = clamp(sum[k]! / shrink ** 2) * 255 + 0.5;
-      data.data[at + 3] = 255;
+      data.data[at + 3] = (alpha?.[y * shrink * width + x * shrink] ?? 1) * 255;
     }
   }
   ctx.putImageData(data, 0, 0);
   return canvas.toDataURL('image/png');
 }
 
-export const colorImage = (p: Picture, shrink = 1) => toImage(p, shrink, i => [p.red[i]!, p.green[i]!, p.blue[i]!]);
+export const colorImage = (p: Picture, shrink = 1) => toImage(p, shrink, i => [p.red[i]!, p.green[i]!, p.blue[i]!], p.alpha);
 
 /** Rouge : creux. Vert : rugosité. Bleu : métal. C'est l'ordre du format glTF. */
 export const surfaceImage = (p: Picture, shrink = 1) => toImage(p, shrink, i => [p.open[i]!, p.rough[i]!, p.metal[i]!]);
