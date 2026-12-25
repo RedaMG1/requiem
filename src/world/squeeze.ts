@@ -97,10 +97,13 @@ function fits(t: InternalTexture): boolean {
 
 const done = new WeakSet<InternalTexture>();
 
-/** Tasse toutes les images du moteur qui s'y prêtent. Au chargement seulement. Rend les octets gagnés. */
-export function squeeze(engine: Engine): number {
+/** Sans vraie carte graphique, le processeur défait ces images à chaque lecture : c'est soixante fois plus lent. On n'y touche pas. */
+const SOFTWARE = /swiftshader|llvmpipe|softpipe|basic render/i;
+
+/** Tasse toutes les images du moteur qui s'y prêtent. Au chargement seulement. Rend les octets gagnés. `anyway` : même sans carte graphique, pour mesurer. */
+export function squeeze(engine: Engine, anyway = false): number {
   const gl = engine._gl as WebGL2RenderingContext;
-  if (engine.webGLVersion < 2) return 0;
+  if (engine.webGLVersion < 2 || (!anyway && SOFTWARE.test(engine.getGlInfo().renderer))) return 0;
   const format = formatOf(gl), list = engine.getLoadedTexturesCache().filter(t => !done.has(t) && fits(t));
   if (!format || !list.length || !gl.getExtension('EXT_color_buffer_float')) return 0;
 

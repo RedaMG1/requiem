@@ -9,6 +9,8 @@ import { ruinedHouse } from '../ruin';
 
 /** Largeur du sol détaillé, de part et d'autre. Au-delà, le lointain prend le relais. */
 export const DETAIL = 64;
+/** Tranches de décor : une trentaine de mètres. */
+const SLICE = 32;
 /** Le terrain de deux zones se recouvre un peu : pas de fente à la jointure. */
 const SEAM = 0.6;
 
@@ -29,7 +31,7 @@ function ground(kit: Kit, z0: number, z1: number): void {
 
 const straw = (shape: Shape, x: number, z: number): P3 => {
   const dry = clamp(0.5 + wobble(x * 0.13, 7, z * 0.13) * 0.55 + shape.random(-0.25, 0.3));
-  return [lerp(0.72, 1.4, dry), lerp(0.95, 1.18, dry), lerp(0.66, 0.84, dry)];
+  return [lerp(0.66, 1.08, dry), lerp(0.86, 0.95, dry), lerp(0.58, 0.68, dry)];
 };
 
 /**
@@ -43,7 +45,7 @@ function* meadow(kit: Kit, z0: number, z1: number, count: number, blocked: (x: n
     const t = (i + 0.5) / count, slice = Math.min(slices - 1, Math.floor(t * slices)), shape = kit.on('foliage', `grass${slice}`, { casts: false });
     const z = lerp(z0, z1, t) + shape.random(-0.4, 0.4), side = shape.random() < 0.5 ? -1 : 1, edge = verge(z, side), far = shape.random() ** 2.2, d = 0.5 + shape.random() * 0.7 + far * 38, x = wayX(z) + side * d;
     const g = grassAt(x, z);
-    if (shape.random() > g * 1.25 - 0.2 || blocked(x, z)) continue;
+    if (d < 1.15 || shape.random() > g * 1.25 - 0.2 || blocked(x, z)) continue;
     const tall = smooth(edge - 1.4, edge + 1.6, d), clump = clamp(0.5 + wobble(x * 0.3, 2, z * 0.3)), pick = shape.random(), size = 1 + far * 0.9;
     const h = lerp(shape.random(0.07, 0.17), shape.random(0.26, 0.5) * (0.65 + 0.6 * clump), tall) * size, w = lerp(shape.random(0.26, 0.5), shape.random(0.42, 0.78), tall) * size;
     const kind = tall > 0.5 ? (pick < 0.2 * clump * 2 ? 'weeds' : 'grassTall') : pick < 0.07 ? 'fern' : 'grassShort';
@@ -72,7 +74,7 @@ function mist(kit: Kit, spots: readonly (readonly [x: number, z: number, y: numb
 
 /** Une bougie que plus personne n'allumera : la cire coulée, la mèche noire. */
 function dead(kit: Kit, [x, y, z]: P3, size: number): void {
-  candle(kit.on('props'), [x, y, z], 0.2 * size, 0.045 * size, 0, false, [0.92, 0.88, 0.82], 7);
+  candle(kit.on('props'), [x, y, z], 0.2 * size, 0.045 * size, 0, false, [0.92, 0.88, 0.82]);
 }
 
 /** Un siège de paysan, là où on ne l'attend pas. */
@@ -85,6 +87,7 @@ function chair(kit: Kit, x: number, z: number, turn: number): void {
 
 // --- Le haut : la sortie du jardin, le verger, le promontoire, et le détour ---
 export function* orchard(kit: Kit): Generator<void, void> {
+  kit.depth = SLICE;
   ground(kit, 372, 222);
   yield;
   const front = GATE.z, half = 1.15, wood = kit.on('wood');
@@ -158,6 +161,7 @@ export function* orchard(kit: Kit): Generator<void, void> {
 
 // --- Le creux : le ruisseau, le pont, et le hameau vidé ---
 export function* hollow(kit: Kit): Generator<void, void> {
+  kit.depth = SLICE;
   ground(kit, 222, 128);
   yield;
   brook(kit);
@@ -227,7 +231,7 @@ function bridge(kit: Kit): void {
 function* hamlet(kit: Kit): Generator<void> {
   for (const [i, { x, z, turn }] of HAMLET.entries()) {
     const y = landAt(x, z) - 0.02, c = Math.cos(turn), s = Math.sin(turn), mirror = i === 1, m = mirror ? -1 : 1, at = (lx: number, ly: number, lz: number): P3 => [x + lx * m * c + lz * s, y + ly, z - lx * m * s + lz * c];
-    yield* ruinedHouse(kit, 'homes', { x, y, z, turn, mirror }, i ? 0.86 : 0.94);
+    yield* ruinedHouse(kit, `home${i}`, { x, y, z, turn, mirror }, i ? 0.86 : 0.94);
     // Sur le seuil et les appuis : toutes les bougies qu'ils avaient. Elles n'ont servi à rien.
     const wax = kit.on('props');
     for (let k = 0; k < 15; k++) { const [lx, , lz] = [2.75 + wax.random(-1.5, 1.4), 0, -4.75 - wax.random(0, 1.1)], p = at(lx, 0, lz); dead(kit, [p[0], landAt(p[0], p[2]) - 0.01, p[2]], wax.random(0.7, 1.5)); }
@@ -276,6 +280,7 @@ function well(kit: Kit, x: number, z: number): void {
 
 // --- La rive : le soir est tombé, le lac, les roseaux, et la ville en face ---
 export function* shore(kit: Kit): Generator<void, void> {
+  kit.depth = SLICE;
   ground(kit, 128, 40);
   yield;
   const reeds = kit.on('foliage', 'reeds', { casts: false });

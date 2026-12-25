@@ -134,7 +134,7 @@ export const deckAt = (along: number) => DECK + 0.62 - (along / BRIDGE.reach) **
 
 /** Part d'herbe : la terre reste nue où l'on passe. */
 export function grassAt(x: number, z: number): number {
-  const d = Math.abs(offWay(x, z)), way = 1 - smooth(0.7, 1.75, d + wobble(x * 0.7, 3, z * 0.7) * 0.35);
+  const d = Math.abs(offWay(x, z)), way = 1 - smooth(0.95, 2.0, d + wobble(x * 0.7, 3, z * 0.7) * 0.35);
   // Le sentier du détour, à peine marqué.
   const trail = 0.62 * (1 - smooth(0.25, 0.8, trailAt(x, z)));
   const sand = 1 - smooth(50, 60, z + wobble(x * 0.2, 1, z * 0.3) * 4), bank = 1 - smooth(1.6, 3.2, Math.abs(z - brookZ(x)));

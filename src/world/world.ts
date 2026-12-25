@@ -34,6 +34,8 @@ import { ZONES, zoneAt } from './zones';
 
 /** Temps de préparation à chaque image, en millisecondes. Le reste attend l'image suivante. */
 export const BUDGET_MS = 2;
+/** Portée des ombres, avec de la marge pour ce qui est haut et pour un soleil bas. */
+const SHADE = 27;
 /** Pièces qu'on découvre à la fois : la première fois qu'on dessine un morceau, la carte graphique s'y prépare. */
 const REVEAL = 2;
 
@@ -59,6 +61,8 @@ export interface Lights {
 
 /** Zones que l'eau reflète, quand on les voit. */
 const REFLECTED: readonly ZoneId[] = ['jetty', 'alley', 'minster', 'town'];
+/** Dans l'eau, on ne lit que les masses et les lumières : ni les poutres, ni l'herbe. */
+const MASSES: readonly MatterId[] = ['wall', 'ashlar', 'tile', 'glow'];
 const CITY: readonly ZoneId[] = ['jetty', 'alley', 'square', 'cloister', 'graveyard', 'forecourt'];
 const isCity = (id: ZoneId) => CITY.includes(id);
 
@@ -111,11 +115,26 @@ export async function createWorld(scene: Scene, noise: Texture, start: { x: numb
   const forge = createForge((id, data) => { if (streamer.phase(id) === 'asked') streamer.deliver(id, steps(id, data)); }, () => new ForgeWorker());
 
   const visible = (id: ZoneId) => id === here || ZONES[here].shows.includes(id);
+  /** Où l'on était quand on a choisi ce qui fait de l'ombre. */
+  const shaded = { x: start.x, z: start.z };
+  /** L'image des ombres ne couvre qu'une vingtaine de mètres : au-delà, un morceau n'a rien à y faire. */
+  const shade = (x: number, z: number) => {
+    shaded.x = x;
+    shaded.z = z;
+    const cast = lights?.shadows.getShadowMap()?.renderList;
+    if (!cast) return;
+    cast.length = 0;
+    for (const m of lights!.casters) cast.push(m);
+    for (const { mesh } of leaves) if (mesh.isEnabled(false)) cast.push(mesh);
+    for (const [id, zone] of zones) {
+      if (id !== here && !ZONES[here].casts.includes(id)) continue;
+      for (const { mesh, part: { casts, low, high } } of zone.pieces) if (casts && mesh.isEnabled(false) && Math.hypot(Math.max(low[0] - x, x - high[0], 0), Math.max(low[2] - z, z - high[2], 0)) < SHADE) cast.push(mesh);
+    }
+  };
   /** Met à jour ce qu'on dessine, ce qui se reflète et ce qui projette une ombre. */
   const arrange = () => {
     stale = false;
-    const cast = lights?.shadows.getShadowMap()?.renderList, { casts, mirror } = ZONES[here];
-    if (cast) { cast.length = 0; cast.push(...lights!.casters); }
+    const { mirror } = ZONES[here];
     lake.reflected.length = 0;
     if (mirror) lake.reflected.push(sky.mesh, horizon.mesh, wicks.flame, rose);
     for (const [id, zone] of zones) {
@@ -125,9 +144,7 @@ export async function createWorld(scene: Scene, noise: Texture, start: { x: numb
         // On découvre une zone par petits bouts, la première fois.
         const seen = on && (i < zone.shown || more++ < REVEAL);
         if (mesh.isEnabled(false) !== seen) mesh.setEnabled(seen);
-        if (!seen) return;
-        if (cast && part.casts && (id === here || casts.includes(id))) cast.push(mesh);
-        if (mirror && REFLECTED.includes(id) && part.matter !== 'foliage' && part.matter !== 'slab') lake.reflected.push(mesh);
+        if (seen && mirror && REFLECTED.includes(id) && MASSES.includes(part.matter)) lake.reflected.push(mesh);
       });
       if (on && zone.shown < zone.pieces.length) { zone.shown = Math.min(zone.pieces.length, zone.shown + REVEAL); stale = true; }
       // La silhouette ne s'efface que quand tout est là.
@@ -135,7 +152,8 @@ export async function createWorld(scene: Scene, noise: Texture, start: { x: numb
     }
     const near = visible('minster'), gate = here === 'square' || here === 'forecourt' || here === 'graveyard';
     rose.setEnabled(near && zones.get('minster')?.ready === true);
-    for (const { mesh } of leaves) { mesh.setEnabled(gate); if (cast && gate) cast.push(mesh); }
+    for (const { mesh } of leaves) mesh.setEnabled(gate);
+    shade(shaded.x, shaded.z);
     lake.mirror(mirror);
     const { birds, leaves: falling } = ZONES[here].ambience;
     life.set(falling, birds > 0 ? 0.8 : 0.2, birds);
@@ -155,7 +173,8 @@ export async function createWorld(scene: Scene, noise: Texture, start: { x: numb
     sky.material.setArray3('aim', list(now.glow));
     sky.material.setArray4('disc', list(now.disc));
     sky.material.setArray4('cloud', list(now.cloud));
-    scene.fogColor.set(now.fog[0]!, now.fog[1]!, now.fog[2]!);
+    // Les matières attendent une couleur d'écran, et la ramènent elles-mêmes en lumière.
+    scene.fogColor.set(now.fog[0]! ** (1 / 2.2), now.fog[1]! ** (1 / 2.2), now.fog[2]! ** (1 / 2.2));
     scene.fogDensity = now.fog[3]!;
     scene.clearColor.set(now.fog[0]!, now.fog[1]!, now.fog[2]!, 1);
     // Une seule photo du ciel, grise : chaque heure la teinte. Les matières du héros la suivent aussi.
@@ -167,8 +186,10 @@ export async function createWorld(scene: Scene, noise: Texture, start: { x: numb
     ambient.diffuse.set(now.above[0]!, now.above[1]!, now.above[2]!);
     ambient.groundColor.set(now.below[0]!, now.below[1]!, now.below[2]!);
     shadows.darkness = now.shade[0]!;
-    pipeline.imageProcessing.exposure = now.image[0]!;
-    pipeline.imageProcessing.vignetteWeight = now.image[1]!;
+    // Par la porte de derrière : le réglage officiel fait revérifier toutes les matières, à chaque image du chemin.
+    const picture = pipeline.imageProcessing.imageProcessingConfiguration as unknown as { _exposure: number; vignetteWeight: number };
+    picture._exposure = now.image[0]!;
+    picture.vignetteWeight = now.image[1]!;
   };
 
   const up = new Vector3(), right = new Vector3();
@@ -195,6 +216,8 @@ export async function createWorld(scene: Scene, noise: Texture, start: { x: numb
     /** Fabrique et pose tout de suite ce qu'il faut autour d'un point. Au chargement seulement. */
     settle(x: number, z: number): void {
       enter(zoneAt(x, z), 0);
+      shaded.x = x;
+      shaded.z = z;
       for (const id of streamer.wanted(here)) if (streamer.phase(id) === 'asked') streamer.deliver(id, steps(id, forge.now(id)));
       for (let i = 0; i < 5000 && !streamer.settled; i++) streamer.update(0, 1000);
       for (let i = 0; i < 60 && (stale || i === 0); i++) arrange();
@@ -222,6 +245,7 @@ export async function createWorld(scene: Scene, noise: Texture, start: { x: numb
       const spent = forge.work(BUDGET_MS);
       if (spent === 0) streamer.update(now, BUDGET_MS);
       if (stale) arrange();
+      if (Math.abs(x - shaded.x) + Math.abs(z - shaded.z) > 4) shade(x, z);
       // L'heure suit le chemin, en douceur : revenir sur ses pas ramène le jour, sans à-coup.
       const goal = z > 47 ? progressAt(z) : 1;
       progress = progress < 0 ? goal : progress + (goal - progress) * Math.min(1, dt * 1.4);

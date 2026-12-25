@@ -36,7 +36,7 @@ export function buildHorizon(): Shape {
   const cx = 0, cz = 110;
   shape.patch(72, 26, (u, v) => { const a = u * Math.PI * 2, r = 6 + v ** 1.55 * 640, x = cx + Math.sin(a) * r, z = cz + Math.cos(a) * r; return [x, farLand(x, z), z]; }, flat, (_, __, [x, , z]) => {
     const plot = wobble(Math.floor(x / 27 + wobble(x * 0.02, 1, z * 0.02) * 1.4) * 3.7 + 0.5, 1.5, Math.floor(z / 36 + wobble(x * 0.02, 5, z * 0.02)) * 2.9 + 0.5), wood = smooth(-0.05, 0.4, wobble(x * 0.017, 8, z * 0.017)) * smooth(60, 170, Math.hypot(x, z - 180));
-    const fade = 0.5 * smooth(60, 190, Math.abs(x)), raw: P3 = plot > 0.25 ? [0.2, 0.15, 0.075] : plot > -0.15 ? [0.105, 0.115, 0.045] : [0.09, 0.062, 0.038], field: P3 = [lerp(raw[0], 0.11, fade), lerp(raw[1], 0.1, fade), lerp(raw[2], 0.048, fade)], k = 0.9 + wobble(x * 0.1, 2, z * 0.1) * 0.2;
+    const fade = 0.5 * smooth(60, 190, Math.abs(x)), raw: P3 = plot > 0.25 ? [0.21, 0.165, 0.09] : plot > -0.15 ? [0.135, 0.145, 0.065] : [0.12, 0.1, 0.06], field: P3 = [lerp(raw[0], 0.145, fade), lerp(raw[1], 0.14, fade), lerp(raw[2], 0.07, fade)], k = 0.9 + wobble(x * 0.1, 2, z * 0.1) * 0.2;
     return { tint: [lerp(field[0], 0.045, wood) * k, lerp(field[1], 0.05, wood) * k, lerp(field[2], 0.024, wood) * k] };
   });
 
@@ -57,9 +57,11 @@ export function buildHorizon(): Shape {
 
   // --- Haies, bosquets, et le ruban du chemin, zone par zone ---
   const bush = (x: number, z: number, r: number, tint: P3) => { const y = farLand(x, z); shape.patch(5, 2, (u, v) => { const a = -u * Math.PI * 2, b = v * 1.5, k = Math.cos(b) * r * (1 + wobble(x + a, b * 2, z) * 0.35); return [x + Math.cos(a) * k, y - 0.3 + Math.sin(b) * r * 1.35, z + Math.sin(a) * k]; }, flat, (_, v) => ({ tint: [tint[0] * (0.55 + v * 0.6), tint[1] * (0.55 + v * 0.6), tint[2] * (0.55 + v * 0.6)] })); };
-  for (let i = 0; i < 64; i++) {
-    const side = shape.random() < 0.5 ? -1 : 1, z = 56 + shape.random() * 290, x = side * (66 + shape.random() ** 1.4 * 120), gold = shape.random();
-    bush(x, z, shape.random(1.8, 3.8), [lerp(0.045, 0.13, gold), lerp(0.055, 0.075, gold), 0.024]);
+  /** Un bosquet : trois à cinq têtes d'arbres inégales, serrées. */
+  const grove = (x: number, z: number, size: number, tint: P3) => { const n = 3 + Math.floor(shape.random() * 3); for (let k = 0; k < n; k++) bush(x + shape.random(-1.6, 1.6) * size, z + shape.random(-1.2, 1.2) * size, size * shape.random(0.5, 0.95), tint); };
+  for (let i = 0; i < 34; i++) {
+    const side = shape.random() < 0.5 ? -1 : 1, z = 56 + shape.random() * 290, x = side * (72 + shape.random() ** 1.4 * 130), gold = shape.random();
+    grove(x, z, shape.random(1.5, 2.6), [lerp(0.05, 0.115, gold), lerp(0.056, 0.07, gold), 0.03]);
   }
   for (const [id, z0, z1] of [['orchard', 366, 222], ['hollow', 222, 128], ['shore', 128, 47]] as const) {
     group = rank(id);

@@ -23,12 +23,44 @@ export function pack(shape: Shape, name: string, matter: MatterId, casts = true,
   return { name, matter, casts, fight, positions, normals, uvs: new Float32Array(shape.uvs), colors, indices: count > 65535 ? new Uint32Array(shape.indices) : new Uint16Array(shape.indices), low, high };
 }
 
+/** En dessous, un morceau ne vaut pas d'être coupé. */
+const HEAVY = 1400;
+
+/** Coupe une forme en tranches, du nord au sud : ce qui est dans le dos, ou trop loin pour faire de l'ombre, ne se dessine pas. */
+export function slice(shape: Shape, depth: number): Shape[] {
+  const { positions: p, indices } = shape, at = (i: number) => p[i * 3 + 2]!;
+  let low = Infinity, high = -Infinity;
+  for (let i = 2; i < p.length; i += 3) { low = Math.min(low, p[i]!); high = Math.max(high, p[i]!); }
+  const n = Math.round((high - low) / depth);
+  if (n < 2 || indices.length / 3 < HEAVY) return [shape];
+  const parts = Array.from({ length: n }, () => ({ shape: new Shape(1), known: new Map<number, number>() }));
+  for (let t = 0; t < indices.length; t += 3) {
+    const middle = (at(indices[t]!) + at(indices[t + 1]!) + at(indices[t + 2]!)) / 3, { shape: into, known } = parts[Math.min(n - 1, Math.floor(((middle - low) / (high - low)) * n))]!;
+    for (let k = 0; k < 3; k++) {
+      const i = indices[t + k]!;
+      let j = known.get(i);
+      if (j === undefined) {
+        j = into.positions.length / 3;
+        known.set(i, j);
+        for (let c = 0; c < 3; c++) { into.positions.push(p[i * 3 + c]!); into.normals.push(shape.normals[i * 3 + c]!); }
+        into.uvs.push(shape.uvs[i * 2]!, shape.uvs[i * 2 + 1]!);
+        for (let c = 0; c < 4; c++) into.colors.push(shape.colors[i * 4 + c]!);
+        into.sways.push(shape.sways[i]!);
+      }
+      into.indices.push(j);
+    }
+  }
+  return parts.map(q => q.shape).filter(s => s.indices.length > 0);
+}
+
 /** Les tableaux qu'on peut donner à la page sans les copier. */
 export const cargo = (data: ZoneData): ArrayBuffer[] => data.parts.flatMap(p => [p.positions, p.normals, p.uvs, p.colors, p.indices].map(a => a.buffer as ArrayBuffer));
 
 /** Ce qu'une recette remplit : des formes rangées par matière, et des bougies. */
 export class Kit {
   readonly wicks: Wick[] = [];
+  /** Profondeur des tranches, dans les lieux où l'on voit loin. 0 : rien n'est coupé. */
+  depth = 0;
   readonly #parts = new Map<string, { shape: Shape; matter: MatterId; casts: boolean; fight: InFight }>();
   readonly #seed: number;
 
@@ -54,8 +86,11 @@ export class Kit {
     const parts: PartData[] = [];
     for (const [name, { shape, matter, casts, fight }] of this.#parts) {
       if (!shape.indices.length) continue;
-      parts.push(pack(shape, `${zone}-${name}`, matter, casts, fight));
-      yield;
+      const cut = this.depth ? slice(shape, this.depth) : [shape];
+      for (const [i, one] of cut.entries()) {
+        parts.push(pack(one, `${zone}-${name}${cut.length > 1 ? `~${i}` : ''}`, matter, casts, fight));
+        yield;
+      }
     }
     return { parts, wicks: this.wicks };
   }

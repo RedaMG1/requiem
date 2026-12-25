@@ -108,7 +108,7 @@ export function townhouse(kit: Kit, home: Home, slot = '', plain = false, fight:
   }
   // Pignons, devant et derrière.
   const rise = (w / 2) * home.steep * 1.35, half = w / 2 + (tall ? jut : 0), deep = d / 2 + (tall ? jut : 0);
-  for (const face of plain ? [1] : [1, -1]) wall.patch(plain ? 1 : 4, 2, (u, v) => at((u * 2 - 1) * half * (1 - v) * face, h - 0.05 + rise * v * 0.985, deep * face), (u, v) => [(u * w * (1 - v)) / 5 + seed, limeV(v * rise + 0.3)], (_, v) => ({ tint: [tone * warm * (0.72 + 0.2 * v), tone * 0.96 * (0.72 + 0.2 * v), tone * 0.88 * (0.72 + 0.2 * v)] }));
+  for (const face of plain ? [1] : [1, -1]) wall.patch(plain ? 1 : 4, 2, (u, v) => at((u * 2 - 1) * half * (1 - v) * face, h - 0.05 + rise * v * 0.985, deep * face), (u, v) => [((u - 0.5) * half * 2 * (1 - v) * face) / 5 + seed, limeV(v * rise + 0.3)], (_, v) => ({ tint: [tone * warm * (0.72 + 0.2 * v), tone * 0.96 * (0.72 + 0.2 * v), tone * 0.88 * (0.72 + 0.2 * v)] }));
   gable(tile, at, w + (tall ? jut * 2 : 0) + 1.1, d + (tall ? jut * 2 : 0) + 1.0, h - 0.42, rise + 0.55, wall.random(0.12, 0.34), wall.random(0.66, 0.95), plain ? 3 : 8, plain ? 2 : 5);
   // La souche de cheminée, un peu tordue.
   const chimney = at(w * 0.27, 0, -d * 0.18), top = h + rise * 0.55;

@@ -35,7 +35,7 @@ import { createSway } from './sway';
 import { mix, smoothDamp, smoothstep, turnDamp, wrap } from './smooth';
 import { createSoundscape } from '../world/ambience';
 import { isNear, open, sightline, slide } from '../world/field';
-import { GATE, STRAND } from '../world/land';
+import { GATE, wayX } from '../world/land';
 import { APART } from '../world/solid';
 import { squeeze } from '../world/squeeze';
 import { ZONE_IDS } from '../world/types';
@@ -50,7 +50,7 @@ const canvas = $('view');
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 /** Une scène qui dort rend les grandes images de sa chaîne d'image. Elles reviennent toutes seules à son réveil. */
-const rest = scene => { for (const p of scene.postProcesses) p._disposeTextures?.(); };
+const rest = scene => { for (const camera of scene.cameras) for (const p of camera._postProcesses) if (p) { p._disposeTextures(); p.markTextureDirty(); } };
 /** Deux exemplaires du même modèle : le second lit les images du premier. */
 const twin = (from, to) => {
   const images = root => new Map(root.getChildMeshes().flatMap(m => m.material?.getActiveTextures() ?? []).map(t => [`${t.name} ${t.getSize().width}`, t]));
@@ -458,10 +458,10 @@ export async function createMap(engine, { touch, sharp, tell, ended, from = 'orc
   $('planBtn').addEventListener('click', togglePlan);
   let silent = false; const mute = off => { silent = off; sound.mute(off); fight.setSound(!off); $('soundBtn').setAttribute('aria-pressed', !off); $('soundBtn').textContent = off ? 'Son coupé' : 'Son'; };
   $('soundBtn').addEventListener('click', () => mute(!silent));
-  if (import.meta.env.MODE === 'test') Object.assign(window, { map: { get mode() { return mode; }, get cine() { return cine; }, act, possible, strike, caught, pushDoors, peace: () => { safe = 1e9; }, war: () => { safe = 0; }, fight, cut, backToMap, get paused() { return paused; }, engine, scene, camera, world, update, pos, state, foes, hero, view, look: v => view.look(v[0], v[1]), face: h => { face.value = h; face.speed = 0; }, keys, gait, vx, vz, quality, setQuality, frame, begin: () => { playing = true; intro = 1; }, intro: v => { playing = true; intro = v; }, go: (x, z, a = Math.PI) => { pos.set(x, groundAt(x, z), z); height.value = pos.y; height.speed = 0; follow.x.value = x; follow.y.value = pos.y; follow.z.value = z; face.value = a; face.speed = 0; vx.value = vz.value = 0; world.settle(x, z); view.look(wrap(a - Math.PI), 0.13); }, snap: () => { for (let i = 0; i < 40; i++) update(0.05); } } });
+  if (import.meta.env.MODE === 'test') Object.assign(window, { map: { get mode() { return mode; }, get cine() { return cine; }, act, possible, strike, caught, pushDoors, peace: () => { safe = 1e9; }, war: () => { safe = 0; }, fight, cut, backToMap, get paused() { return paused; }, engine, scene, camera, world, wayX, update, pos, state, foes, hero, view, look: v => view.look(v[0], v[1]), face: h => { face.value = h; face.speed = 0; }, keys, gait, vx, vz, quality, setQuality, frame, begin: () => { playing = true; intro = 1; }, intro: v => { playing = true; intro = v; }, go: (x, z, a = Math.PI) => { pos.set(x, groundAt(x, z), z); height.value = pos.y; height.speed = 0; follow.x.value = x; follow.y.value = pos.y; follow.z.value = z; face.value = a; face.speed = 0; vx.value = vz.value = 0; world.settle(x, z); view.look(wrap(a - Math.PI), 0.13); }, snap: () => { for (let i = 0; i < 40; i++) update(0.05); } } });
   // Le combat a chargé le même frère : les deux scènes se partagent ses images. Puis on tasse tout.
   twin(hero.root, fight.game.rig.actors.duelist.root);
-  if (import.meta.env.MODE !== 'test' || !new URLSearchParams(location.search).has('brut')) squeeze(engine);
+  squeeze(engine, import.meta.env.MODE === 'test' && new URLSearchParams(location.search).has('tasse'));
   rest(fight.game.rig.scene);
   return { begin, frame, resize: () => quality.settle(), sleep(on) { fight.sleep(on); if (on) sound.pause(); else { sound.resume(); quality.settle(); } } };
 }

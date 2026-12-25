@@ -81,8 +81,8 @@ void main() {
   vec3 a = texture2D(noise, q).rgb, b = texture2D(noise, q * vec2(2.1, 1.7) + vec2(time * 0.21, 0.4)).gbr;
   vec2 n = (a.xy + b.xy - 1.0) * 0.55; vec3 d = eye - vWorld; float reach = length(d); d /= reach;
   float fresnel = 0.05 + 0.95 * pow(1.0 - clamp(dot(d, normalize(vec3(n.x, 1.0, n.y))), 0.0, 1.0), 4.0);
-  float foam = smoothstep(0.72, 0.95, a.z * 0.55 + b.z * 0.6) * 0.25;
-  vec3 c = vec3(0.035, 0.032, 0.022) * (above.g * 1.6 + 0.08) + above * (fresnel * 0.95 + foam);
+  float foam = smoothstep(0.72, 0.95, a.z * 0.55 + b.z * 0.6) * 0.1;
+  vec3 c = vec3(0.035, 0.032, 0.022) * (above.g * 1.6 + 0.08) + above * (fresnel * 0.6 + foam);
   gl_FragColor = vec4(mix(c, fog.rgb, 1.0 - exp(-pow(reach * fog.a, 2.0))), 0.9);
 }`;
 

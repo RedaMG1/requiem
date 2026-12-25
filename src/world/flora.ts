@@ -22,7 +22,7 @@ export function card(shape: Shape, center: P3, right: P3, up: P3, normal: P3 | (
 export function tuft(shape: Shape, x: number, y: number, z: number, h: number, w: number, kind: Leaf, tint: P3, wind = 0.35): void {
   const a = shape.random(0, 3.1), lean = h * 0.22;
   // La normale penche un peu : une prairie toute droite serait éclairée comme une table.
-  const n = unit([shape.random(-0.35, 0.35), 1, shape.random(-0.35, 0.35)]);
+  const n = unit([shape.random(-0.22, 0.22), 1, shape.random(-0.22, 0.22)]);
   for (const t of [a, a + 1.45]) card(shape, [x, y + h - 0.04, z], [Math.cos(t) * w, 0, Math.sin(t) * w], [shape.random(-lean, lean), h, shape.random(-lean, lean)], n, leaf(kind), tint, 0, h * wind);
 }
 
@@ -50,7 +50,7 @@ export function tree(kit: Kit, slot: string, [x, y, z]: P3, look: TreeLook): P3[
   const wood = kit.on('wood', slot), twigs: P3[] = [], depth = look.depth ?? 3, [rise0, rise1] = look.rise ?? [0.45, 1.15], tint = look.tint ?? 0.62;
   const grow = (from: P3, toward: P3, length: number, thick: number, left: number) => {
     let at = from, dir = unit(toward);
-    const root = left === depth, path = [at], steps = root ? 5 : 4;
+    const root = left === depth, path = [at], steps = root ? 5 : left > 0 ? 4 : 3;
     for (let i = 0; i < steps; i++) {
       dir = unit(add(dir, [wood.random(-0.27, 0.27), wood.random(-0.14, 0.2) - (left < 1 ? 0.12 + (look.weeping ?? 0) : 0), wood.random(-0.27, 0.27)]));
       at = add(at, scale(dir, length / steps));
@@ -133,11 +133,14 @@ export function dryWall(kit: Kit, points: readonly P2[], height: Height, tall: n
   }
 }
 
+/** Aller et retour : l'image se répète en miroir, sans raccord. */
+const ripple = (t: number) => { const k = ((t % 2) + 2) % 2; return k < 1 ? k : 2 - k; };
+
 /** Une pierre levée ou un rocher : une boule écrasée, bosselée, la mousse dessus. */
 export function boulder(kit: Kit, x: number, z: number, height: Height, [w, h, d]: P3, turn = 0, slot = ''): void {
   const shape = kit.on('props', slot), y = height(x, z), c = Math.cos(turn), s = Math.sin(turn), region = prop('stone'), sides = w > 1 ? 10 : 7, rows = w > 1 ? 5 : 3;
   shape.patch(sides, rows, (u, v) => {
     const a = -u * 6.2832, b = v * 1.5708, r = Math.cos(b) * (1 + wobble(Math.cos(a) * 1.4 + x, b * 1.7, Math.sin(a) * 1.4 + z) * 0.3), lx = Math.cos(a) * r * w, lz = Math.sin(a) * r * d;
     return [x + lx * c + lz * s, y - h * 0.18 + Math.sin(b) * h * 1.15 * (1 + wobble(a, 3, x) * 0.05), z - lx * s + lz * c];
-  }, (u, v) => within(region, u, v), (_, v) => { const moss = smooth(0.45, 0.95, v) * 0.35, k = 0.55 + 0.5 * smooth(0, 0.3, v); return { tint: [k * (1 - moss), k * (1 - moss * 0.3), k * (1 - moss * 1.2)] }; });
+  }, (u, v) => within(region, ripple(u * w * 2.6), ripple(v * h * 1.3)), (_, v) => { const moss = smooth(0.45, 0.95, v) * 0.35, k = 0.55 + 0.5 * smooth(0, 0.3, v); return { tint: [k * (1 - moss), k * (1 - moss * 0.3), k * (1 - moss * 1.2)] }; });
 }
