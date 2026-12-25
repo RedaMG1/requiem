@@ -125,6 +125,11 @@ class Hair:
         p = self.v[ids] + self.n[ids] * (thick * (0.05 + rise * (0.95 + 0.35 * lump)))[:, None]
         if bulge is not None:
             p = p + self.n[ids] * (bulge(self.q[ids]) * rise * self.cm)[:, None]
+        # Les mèches se posent ensuite sur la calotte, pas sur la peau.
+        self.v = self.v.copy()
+        self.v[ids] = p
+        self.n = normals(self.v, triangles(self.quads))
+        self.tree = cKDTree(self.v)
         axis = unit(pole - self.centre)
         e1 = unit(np.cross(axis, [0.13, 0.31, 0.94]))
         e2 = np.cross(axis, e1)

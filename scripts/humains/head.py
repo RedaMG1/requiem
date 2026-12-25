@@ -96,8 +96,8 @@ class Head:
         points = body.v[ids]
         centre = (points.max(axis=0) + points.min(axis=0)) / 2
         radius = (points.max(axis=0) - points.min(axis=0))[:2].mean() / 2
-        rings = np.array([0, 9, 17, 25, 33, 48, 66, 86]) * np.pi / 180
-        around = np.linspace(0, 2 * np.pi, 21)[:-1]
+        rings = np.array([0, 11, 21, 31, 54, 86]) * np.pi / 180
+        around = np.linspace(0, 2 * np.pi, 17)[:-1]
         v, uv = [], []
         x0 = {'r': 0.665, 'l': 0.83}[s]
         for k, a in enumerate(rings):

@@ -16,7 +16,7 @@ def lathe(points, cols, twist=0.0):
 
 def blade(length, wide, thick, cut=None):
     """Lame plate à deux tranchants : section en losange. `cut` : cassée en biais, à cette hauteur."""
-    rows = 15
+    rows = 11
     ys = np.linspace(0, length, rows)
     points = []
     for y in ys:
@@ -73,19 +73,19 @@ def sword(cm, cut=None):
     g = blade(95 * cm, 2.3 * cm, 0.42 * cm, cut)
     g.p[..., 1] += 6.6 * cm
     parts.append(('steel', *flat(g)))
-    g = lathe([(-7.0 * cm, 1.35 * cm, 1.1 * cm, 0), (0, 1.55 * cm, 1.25 * cm, 0), (6.2 * cm, 1.35 * cm, 1.1 * cm, 0)], 8)
+    g = lathe([(-7.0 * cm, 1.35 * cm, 1.1 * cm, 0), (0, 1.55 * cm, 1.25 * cm, 0), (6.2 * cm, 1.35 * cm, 1.1 * cm, 0)], 6)
     parts.append(('grip', *smooth(g)))
     # Garde : une barre qui remonte aux deux bouts.
     rows = []
-    for f in np.linspace(-1, 1, 9):
+    for f in np.linspace(-1, 1, 7):
         r = (0.95 - 0.35 * abs(f) + 0.45 * (abs(f) > 0.95)) * cm
         c = np.array([f * 9.0 * cm, 6.4 * cm + 1.6 * cm * f * f, 0])
-        rows.append([c + r * np.array([0, np.cos(t), np.sin(t) * 0.9]) for t in np.linspace(0, 2 * np.pi, 7)])
-    g = Grid(np.array(rows), np.linspace(0, 1, 7), np.linspace(0, 0.75, 9))
+        rows.append([c + r * np.array([0, np.cos(t), np.sin(t) * 0.9]) for t in np.linspace(0, 2 * np.pi, 6)])
+    g = Grid(np.array(rows), np.linspace(0, 1, 6), np.linspace(0, 0.75, 7))
     g.closed = True
     v, n, uv, t = smooth(g)
     parts.append(('brass', v, n, uv, t))
-    g = lathe([(-10.2 * cm, 0.1 * cm, 0.1 * cm, 0), (-9.8 * cm, 1.3 * cm, 1.1 * cm, 0), (-8.4 * cm, 1.8 * cm, 1.5 * cm, 0), (-6.9 * cm, 1.2 * cm, 1.0 * cm, 0)], 8)
+    g = lathe([(-10.2 * cm, 0.1 * cm, 0.1 * cm, 0), (-9.8 * cm, 1.3 * cm, 1.1 * cm, 0), (-8.4 * cm, 1.8 * cm, 1.5 * cm, 0), (-6.9 * cm, 1.2 * cm, 1.0 * cm, 0)], 6)
     g.v = 0.78 + g.v * 0.2
     parts.append(('brass', *smooth(g)))
     return parts
@@ -93,11 +93,11 @@ def sword(cm, cut=None):
 
 def stick(cm, length, radius):
     """Bâton un peu tordu, poignée enroulée. Le poing le tient au milieu de la poignée."""
-    rows = 14
+    rows = 9
     f = np.linspace(0, 1, rows)
     pts = [(-0.20 * length + length * t, radius * (0.92 + 0.10 * np.sin(t * 9) + 0.08 * np.sin(t * 23)), radius * (0.92 + 0.08 * np.sin(t * 11 + 1)), 0.45 * radius * np.sin(t * 5.2) * min(1, abs(t - 0.2) * 6)) for t in f]
     pts = [(pts[0][0] - 0.3 * cm, radius * 0.05, radius * 0.05, 0)] + pts + [(pts[-1][0] + 0.4 * cm, radius * 0.05, radius * 0.05, pts[-1][3])]
-    g = lathe(pts, 8)
+    g = lathe(pts, 7)
     g.v = np.broadcast_to(np.concatenate([[0], f * 0.98 + 0.01, [1]])[:, None], g.v.shape)
     return [('wood', *smooth(g))]
 

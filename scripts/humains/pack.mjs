@@ -22,6 +22,8 @@ const CLIPS = {
 };
 /** Part de l'écart d'origine gardée par les bras et les jambes. `clear` : la place à laisser aux jupes. */
 const SLIM = { brother: { arm: 0.12, leg: 0.45, clear: 0.13 }, sister: { arm: 0.12, leg: 0.5, clear: 0.24 }, mother: { arm: 0.12, leg: 0.4, clear: 0.2 } };
+/** Les pas d'une figurine lèvent le genou très haut. */
+const CALM = { Walking_A: 0.52, Running_A: 0.8 };
 /** Qualité de chaque image : une pente mal compressée se voit tout de suite en lumière rasante. */
 const QUALITY = { color: 88, normal: 88, orm: 80 };
 
@@ -55,7 +57,7 @@ for (const name of only.length ? only : Object.keys(CLIPS)) {
   doc.setLogger(new Logger(Logger.Verbosity.WARN));
   const root = doc.getRoot();
   const fit = fleshOf(root);
-  retarget(await io.read(pack), doc, CLIPS[name], { ...fit, slim: SLIM[name] });
+  retarget(await io.read(pack), doc, CLIPS[name], { ...fit, slim: SLIM[name], calm: CALM });
   if (name === 'brother') retarget(await io.read('art/duelist.glb'), doc, SWORD, fit);
   slimAnimations(root);
   for (const texture of root.listTextures()) {
