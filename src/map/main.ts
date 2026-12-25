@@ -32,6 +32,7 @@ import { Gait } from './gait';
 import { createSway } from './sway';
 import { mix, smoothDamp, smoothstep, turnDamp, wrap } from './smooth';
 import { createSound } from './sound';
+import { squeeze } from '../world/squeeze';
 import { createView } from './view';
 import { plainMaterial } from './stone';
 import { createWanderer, createWorld } from './world';
@@ -445,5 +446,6 @@ export async function createMap(engine, { touch, sharp, tell, ended }) {
   let silent = false; const mute = off => { silent = off; sound.mute(off); fight.setSound(!off); $('soundBtn').setAttribute('aria-pressed', !off); $('soundBtn').textContent = off ? 'Son coupé' : 'Son'; };
   $('soundBtn').addEventListener('click', () => mute(!silent));
   if (import.meta.env.MODE === 'test') Object.assign(window, { map: { get mode() { return mode; }, get cine() { return cine; }, act, possible, strike, caught, pushDoors, peace: () => { safe = 1e9; }, war: () => { safe = 0; }, fight, cut, backToMap, get paused() { return paused; }, engine, scene, camera, update, pos, state, foes, hero, view, look: v => view.look(v[0], v[1]), face: h => { face.value = h; face.speed = 0; }, keys, gait, vx, vz, quality, setQuality, frame, begin: () => { playing = true; intro = 1; }, intro: v => { playing = true; intro = v; }, snap: () => { for (let i = 0; i < 40; i++) update(0.05); } } });
+  if (!new URLSearchParams(location.search).has('brut')) console.info('images tassées', (squeeze(engine) / 1048576).toFixed(0), 'Mo');
   return { begin, frame, resize: () => quality.settle(), sleep(on) { fight.sleep(on); if (on) sound.pause(); else { sound.resume(); quality.settle(); } } };
 }

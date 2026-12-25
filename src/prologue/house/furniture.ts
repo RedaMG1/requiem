@@ -1,5 +1,5 @@
 import { prop, type Prop } from './atlas';
-import { BED, BENCH, CANDLE, CHEST, createMarks, HEARTH, SEAT, SPILL, TABLE } from './layout';
+import { BED, BENCH, CANDLE, CHEST, HEARTH, SEAT, SPILL, SPOTS, TABLE } from './layout';
 import { bone } from './pieces';
 import { type P2, type P3, Shape, smooth, within, wobble } from './shape';
 import { buildRacks, buildTies, RACKS } from './timber';
@@ -9,7 +9,7 @@ const facing = (x: number, z: number, turn: number) => (lx: number, y: number, l
 
 /** Tout le bois de la pièce : table, sièges, lit, établi, coffre, étagères, fermes et râteliers. */
 export function buildFurniture(): Shape {
-  const shape = new Shape(41), marks = createMarks();
+  const shape = new Shape(41);
   buildTies(shape);
   buildRacks(shape, 'racksWest');
   // La table : quatre planches usées sur deux tréteaux.
@@ -25,7 +25,7 @@ export function buildFurniture(): Shape {
 
   // Trois sièges de paysan, aucun pareil.
   for (const [id, piece, back] of [['tableBrother', 'chairBrother', 0.92], ['tableSister', 'chairSister', 0.62], ['tableMother', 'chairMother', 0.98]] as const) {
-    const { position, facing: turn } = marks[id], at = facing(position.x, position.z, turn), who = bone(piece), w = 0.29, look = { rough: 0.006, parts: 1, tint: shape.random(0.75, 0.98), bone: who };
+    const { x, z, facing: turn } = SPOTS[id], at = facing(x, z, turn), who = bone(piece), w = 0.29, look = { rough: 0.006, parts: 1, tint: shape.random(0.75, 0.98), bone: who };
     for (let i = 0; i < 3; i++) shape.beam(at(-w, SEAT - 0.035, -0.2 + i * 0.2), at(w, SEAT - 0.035, -0.2 + i * 0.2), 0.19, 0.07, { ...look, up: [0, 1, 0], chamfer: 0.2 });
     for (const [lx, lz] of [[-w + 0.05, 0.24], [w - 0.05, 0.24]] as const) shape.beam(at(lx * 1.12, 0, lz + 0.03), at(lx, SEAT - 0.06, lz), 0.075, 0.075, { ...look, parts: 1 });
     for (const lx of [-w + 0.05, w - 0.05]) shape.beam(at(lx * 1.12, 0, -0.3), at(lx, SEAT + back, -0.36 - back * 0.1), 0.075, 0.075, look);

@@ -1,5 +1,4 @@
-import { Vector3 } from '@babylonjs/core/Maths/math.vector';
-import type { Mark, MarkId } from '../types';
+import type { MarkId } from '../types';
 
 /** Le plan de la maison et de la cour, en unités. L'origine est au milieu de la pièce, au sol ; la cour est vers -z. */
 
@@ -29,7 +28,7 @@ export const TABLE = { x: 0, z: -0.65, halfX: 1.05, halfZ: 0.62, top: 1.09 } as 
 export const WRECK = { x: -3.55, z: -1.5 } as const;
 export const SEAT = 0.65;
 /** Bougie de la table : pied de la flamme. */
-export const CANDLE = new Vector3(0.16, 1.56, -0.62);
+export const CANDLE = { x: 0.16, y: 1.56, z: -0.62 } as const;
 export const HEARTH = { x: 3.82, z: 0.35, half: 1.15 } as const;
 /** La nuit, l'âtre se renverse là : des braises et un feu bas, au pied du mur est. */
 export const SPILL = { x: 3.62, z: 1.72, radius: 0.42 } as const;
@@ -49,30 +48,30 @@ export const LINE = [[6.6, -9.6], [10.6, -13.2]] as const;
 /** La cathédrale, au loin. */
 export const MINSTER = { x: -7, y: -7.5, z: -232 } as const;
 
-const mark = (x: number, z: number, facing: number): Mark => ({ position: new Vector3(x, 0, z), facing });
+/** Une place au sol, sans rien de la 3D : le décor se fabrique aussi hors de la page. */
+export interface Spot { readonly x: number; readonly z: number; readonly facing: number }
+const mark = (x: number, z: number, facing: number): Spot => ({ x, z, facing });
 /** Regards : 0 vers le sud (+z), un demi-tour vers la cour. */
 const NORTH = Math.PI, SOUTH = 0, EAST = Math.PI / 2, WEST = -Math.PI / 2;
 
-export function createMarks(): Record<MarkId, Mark> {
-  return {
-    lessonBrother: mark(0.35, -9.9, NORTH + 0.1),
-    lessonSister: mark(0.05, -12.88, 0.1),
-    tableBrother: mark(-1.52, -0.65, EAST),
-    tableSister: mark(1.52, -0.65, WEST),
-    tableMother: mark(0.05, -1.72, SOUTH),
-    window: mark(WINDOW.x, -2.85, NORTH),
-    bed: mark(-2.9, 1.95, WEST),
-    nightBrother: mark(0, 0.6, NORTH),
-    nightSister: mark(-2.5, 2.3, NORTH - 0.3),
-    nightMother: mark(2.5, 2.3, NORTH + 0.3),
-    nightWatcher: mark(0, -5.9, SOUTH),
-    dawnBrother: mark(0.75, 1.05, NORTH + 0.25),
-    dawnMother: mark(2.75, 1.0, EAST),
-    grave: mark(-4.3, -10.3, NORTH),
-    stick: mark(0.45, -0.35, EAST + 0.5),
-    road: mark(2.55, -17.6, NORTH),
-  };
-}
+export const SPOTS: Readonly<Record<MarkId, Spot>> = {
+  lessonBrother: mark(0.35, -9.9, NORTH + 0.1),
+  lessonSister: mark(0.05, -12.88, 0.1),
+  tableBrother: mark(-1.52, -0.65, EAST),
+  tableSister: mark(1.52, -0.65, WEST),
+  tableMother: mark(0.05, -1.72, SOUTH),
+  window: mark(WINDOW.x, -2.85, NORTH),
+  bed: mark(-2.9, 1.95, WEST),
+  nightBrother: mark(0, 0.6, NORTH),
+  nightSister: mark(-2.5, 2.3, NORTH - 0.3),
+  nightMother: mark(2.5, 2.3, NORTH + 0.3),
+  nightWatcher: mark(0, -5.9, SOUTH),
+  dawnBrother: mark(0.75, 1.05, NORTH + 0.25),
+  dawnMother: mark(2.75, 1.0, EAST),
+  grave: mark(-4.3, -10.3, NORTH),
+  stick: mark(0.45, -0.35, EAST + 0.5),
+  road: mark(2.55, -17.6, NORTH),
+};
 
 /** Emprise au sol de ce qui se dresse là. `when` : pendant quelles scènes. */
 export interface Footprint {
