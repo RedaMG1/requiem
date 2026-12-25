@@ -1,4 +1,5 @@
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { BOSS_CLIPS } from '../../scene/bossMoves';
 import { NIGHT, question, verdict, type NightChoice } from '../script';
 import { heading, portrait, shoulder, spot } from '../shots';
 import { ahead, type Stage } from '../stage';
@@ -29,7 +30,7 @@ export async function choice(stage: Stage): Promise<void> {
   const near = his.position.subtract(way.scale(3.3));
   giant.root.position.copyFrom(near);
   giant.root.rotation.set(0, back, 0);
-  giant.play('Idle_Combat', { loop: true, fadeMs: 0 });
+  giant.play(BOSS_CLIPS.idle, { loop: true, fadeMs: 0 });
   giant.crack(0.25);
   // Mains nues : une sur chacune.
   giant.arm(false);

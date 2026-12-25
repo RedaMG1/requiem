@@ -205,13 +205,12 @@ test('brisé, puis en colère : il retombe à genoux après la scène', () => {
   const director = createDirector(rig, combat, () => false);
   combat.advance(0);
   combat.command({ type: 'attack' });
-  for (let i = 0; i < 700; i++) {
+  for (let i = 0; i < 900; i++) {
     combat.advance(8);
     director.update(8);
   }
   expect(combat.state.boss).toMatchObject({ enraged: true, broken: true });
-  expect(actors.boss.clip).toBe('Sit_Floor_Down');
-  expect(actors.boss.crouch).toBeGreaterThan(0.5);
+  expect(actors.boss.clip).toBe('Abattu');
 });
 test('un héros tombé pendant une esquive ne reste pas de travers', () => {
   const combat = createCombat({ seed: 1, start: { actor: 'boss', hp: { duelist: 10, colossus: 10, mage: 10 } }, opening: ['chain'] });

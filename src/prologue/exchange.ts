@@ -6,7 +6,8 @@ import type { Move } from '../scene/choreography';
 
 /** Un coup à défendre, sans camp ni points : le même jeu qu'en combat, réduit à lui-même. */
 export interface Blow {
-  move: Move;
+  /** Son geste. Sans objet si l'assaut entier n'en fait qu'un. */
+  move?: Move;
   /** Moment du choc, en ms depuis le début de l'assaut. */
   at: number;
   accepts: readonly DefenseKind[];

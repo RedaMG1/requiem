@@ -1,8 +1,7 @@
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { BOSS_ATTACKS } from '../../data/boss';
-import { BACK_ACROSS, CHOP, clipSecond, DIAGONAL, SWEEP, type Move } from '../../scene/choreography';
+import { BOSS_CLIPS, BOSS_MOVES, COUPERET } from '../../scene/bossMoves';
 import { WAVE_TRAVEL_MS } from '../../scene/clipSync';
-import { SLAM } from '../../scene/director';
 import type { Assault, Corner, Fighter } from '../duel';
 import { frameOf, portrait, spot } from '../shots';
 import { layDown } from './evening';
@@ -10,18 +9,18 @@ import { ahead, type Stage } from '../stage';
 
 const CLASH = ['parry'] as const;
 const at = (id: 'slash' | 'chain' | 'wave', i = 0) => BOSS_ATTACKS[id].hits[i]!.at;
-const EDGE: Pick<Assault, 'clash' | 'dust' | 'whip' | 'reach'> = { clash: CLASH, dust: 'steel', whip: 'swingHeavy', reach: 3.9 };
+const EDGE: Pick<Assault, 'clash' | 'dust' | 'whip' | 'reach'> = { clash: CLASH, dust: 'steel', whip: 'swingHeavy', reach: 5.2 };
 /** Les vrais coups du Veilleur, au même rythme que dans la nef : ce qu'on apprend ici servira là-bas. */
 export const ROUNDS: readonly Assault[] = [
-  { ...EDGE, windup: 'windupSlash', blows: [{ move: SWEEP, at: at('slash') + 200, accepts: ['parry', 'dodge'] }] },
-  { ...EDGE, reach: 4.6, windup: 'windupWave', blows: [{ move: SLAM, at: at('wave') + 150, accepts: ['jump'], travel: WAVE_TRAVEL_MS }] },
+  { ...EDGE, windup: 'windupSlash', whole: BOSS_MOVES.slash, blows: [{ at: at('slash') + 200, accepts: ['parry', 'dodge'] }] },
+  { ...EDGE, reach: 6.5, windup: 'windupWave', whole: BOSS_MOVES.wave, blows: [{ at: at('wave') + 150, accepts: ['jump'], travel: WAVE_TRAVEL_MS }] },
   {
-    ...EDGE, windup: 'windupChain',
-    blows: [DIAGONAL, BACK_ACROSS, CHOP].map((move, i) => ({ move, at: at('chain', i) + 120, accepts: ['parry', 'dodge'] as const })),
+    ...EDGE, windup: 'windupChain', whole: BOSS_MOVES.chain,
+    blows: [0, 1, 2].map(i => ({ at: at('chain', i) + 120, accepts: ['parry', 'dodge'] as const })),
   },
 ];
 /** Le dernier : il vient de très haut, et il est long à venir. */
-export const LAST: Assault = { ...EDGE, windup: 'enrage', blows: [{ move: { ...CHOP, wind: 520 }, at: 1750, accepts: ['parry', 'dodge'] }] };
+export const LAST: Assault = { ...EDGE, windup: 'enrage', whole: COUPERET, blows: [{ at: 1750, accepts: ['parry', 'dodge'] }] };
 /** Il encaisse, mais ne tombe pas : c'est le choix qui doit l'arrêter, pas ce combat. */
 const WOUND = 0.2;
 const LEFT = 0.14;
@@ -98,7 +97,7 @@ export async function night(stage: Stage): Promise<void> {
   const post = stage.mark('nightWatcher');
   giant.root.position.copyFrom(post.position);
   giant.root.rotation.set(0, post.facing, 0);
-  giant.play('Idle_Combat', { loop: true, fadeMs: 0 });
+  giant.play(BOSS_CLIPS.idle, { loop: true, fadeMs: 0 });
   giant.update(0, 0);
   const mask = spot(giant.eyes);
   for (const one of [brother, sister, mother]) one.look(mask);
@@ -166,7 +165,7 @@ async function fight(stage: Stage): Promise<void> {
     if (round.blows[0]!.travel) void stage.wait(round.blows[0]!.at - WAVE_TRAVEL_MS).then(() => {
       sound.play('slam');
       lens.shake(0.7);
-      impacts.burst('ash', post.position.subtract(way.scale(2)), 0.8);
+      impacts.burst('ash', post.position.subtract(way.scale(5)), 0.9);
     }, () => {});
     await flow.until(() => duel.idle);
     watch();
@@ -214,7 +213,7 @@ async function fight(stage: Stage): Promise<void> {
   lens.cut({ eye: face.subtract(way.scale(1.5)).addInPlace(right.scale(1.05)).addInPlaceFromFloats(0, -0.35, 0), at: Vector3.Lerp(guard, face, 0.35).addInPlace(way.scale(1.2)).addInPlaceFromFloats(0, 0.5, 0), fov: 0.95 });
   await stage.wait(420);
   duel.stop();
-  its.fighter.play('Idle_Combat', { loop: true, fadeMs: 700 });
+  its.fighter.play(BOSS_CLIPS.idle, { loop: true, fadeMs: 700 });
   brother.play('Hit_B', { fadeMs: 60 });
   brother.feel('fear', 200);
   const fall = home.position.subtract(way.scale(1.5));
@@ -243,28 +242,22 @@ function doze(stage: Stage): void {
   }
 }
 
-/** Il court, porte deux entailles, et recule d'un bond. */
+/** Il court, frappe deux fois, et recule en trébuchant. */
 async function strike(stage: Stage, { fighter, home, idle }: Corner, foe: Vector3, onHit: () => void): Promise<void> {
   const { sound, impacts, lens, tempo } = stage;
-  const { brother } = stage.cast;
   const { root } = fighter;
   const goal = Vector3.Lerp(foe, home, 3.05 / Vector3.Distance(foe, home));
   const HITS = [560, 800];
   let landed = 0;
-  let last = 0;
-  brother.play('Running_A', { loop: true, fadeMs: 90, speed: 1.3 });
   stage.rustle(0.7);
   let steps = 0;
   await stage.over(1650, k => {
     const t = k * 1650;
-    const cut = clipSecond(FIRST_CUTS, Math.max(0, t - 180), 380);
-    if (t > 180 && t < 1080) fighter.hold('Taille', t < 560 ? cut : 0.56 + (t - 560) / 1000, 110);
-    else if (t >= 1080 && last < 1080) brother.play('Dodge_Backward', { fadeMs: 90, speed: 0.75 });
-    last = t;
+    fighter.hold('Assaut', t / 1000, 90);
     if (t < 520 && t > steps * 170) sound.play(steps++ % 2 ? 'p-stone1' : 'p-stone3', { volume: 1.6 });
     const go = Math.min(1, t / 520), back = Math.max(0, Math.min(1, (t - 1080) / 470));
     Vector3.LerpToRef(home, goal, go * go * (3 - 2 * go) * (1 - back * back * (3 - 2 * back)), root.position);
-    if (back > 0 && back < 1) root.position.y += 0.5 * Math.sin(Math.PI * back);
+    if (back > 0 && back < 1) root.position.y += 0.28 * Math.sin(Math.PI * back);
     if (landed < HITS.length && t >= HITS[landed]!) {
       landed++;
       const point = Vector3.Lerp(foe, root.position, 0.42);
@@ -278,9 +271,8 @@ async function strike(stage: Stage, { fighter, home, idle }: Corner, foe: Vector
   });
   root.position.copyFrom(home);
   sound.play('p-stone2', { volume: 1.8, rate: 0.85 });
-  brother.play(idle, { loop: true, fadeMs: 220 });
+  fighter.play(idle, { loop: true, fadeMs: 220 });
 }
-const FIRST_CUTS: Move = { clip: 'Taille', contact: 0.56 };
 
 /** Le Veilleur, à sa place derrière le mur tombé. */
 export function watcherCorner(stage: Stage): Corner {
@@ -291,7 +283,7 @@ export function watcherCorner(stage: Stage): Corner {
     hold: (clip, seconds, fadeMs) => giant.hold(clip, seconds, fadeMs),
     bend: (weight, lean, torso) => giant.bend(weight, lean, torso),
   };
-  return { fighter, home: stage.mark('nightWatcher').position.clone(), idle: 'Idle_Combat' };
+  return { fighter, home: stage.mark('nightWatcher').position.clone(), idle: BOSS_CLIPS.idle };
 }
 
 /** La poussière tombe des poutres. */
