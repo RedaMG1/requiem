@@ -52,6 +52,7 @@ Le frère, la petite et la mère sortent de `scripts/humains`, sans retouche à 
 
 1. `python scripts/humains/build.py <makehuman/data> <mpfb/data> <dossier brut> [brother sister mother]` : modèle, habits, cheveux, peinture et ombres (environ une minute chacun). Il faut Python 3.13 avec `bpy`, `numpy`, `scipy`, `numba`, `pillow` et `meshoptimizer`.
 2. `node scripts/humains/pack.mjs <dossier brut> <Rogue_Hooded.glb>` : gestes et compression, vers `public/assets`.
+   Puis `node scripts/humains/lids.mjs` (peau des paupières) et `node scripts/gestes/greffe.mjs brother sister` (gestes forgés).
 3. `node scripts/humains/look.mjs <dossier> '<vues>'` : des images, pour juger. À la main : `src/dev/humans.html` avec `npm run dev`.
 
 | À changer | Fichier |
