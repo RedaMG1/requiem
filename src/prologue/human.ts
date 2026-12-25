@@ -53,6 +53,8 @@ function dress(meshes: readonly AbstractMesh[]): void {
       // Les mèches gardent la lumière du volume qu'elles couvrent, vues des deux côtés.
       material.backFaceCulling = false;
       material.twoSidedLighting = false;
+      // Un cheveu renvoie peu : son reflet est peint, étiré le long des brins.
+      material.metallicF0Factor = 0.22;
     }
   }
 }
@@ -103,6 +105,8 @@ export async function createHuman(scene: Scene, id: HumanId): Promise<Human> {
   let feeling: Expression = 'calm';
   let feelMs = 1, felt = 1;
   let speaking = false, mouth = 0, syllable = 0, wide = 0;
+  /** Commissures : tantôt étirées, tantôt non, pour qu'aucune syllabe n'ait la même forme. */
+  let pull = 0, corners = 0;
   let asleep = false, lids = 0, blinkAt = 1200 + rng.next() * 2500, blinkFor = -1;
   let glanceAt = 0, glanceYaw = 0, glancePitch = 0;
   let watched: Vector3 | null = null;
@@ -179,12 +183,15 @@ export async function createHuman(scene: Scene, id: HumanId): Promise<Human> {
       syllable -= dtMs;
       if (syllable <= 0) {
         syllable = TALK.syllableMs * (0.6 + rng.next() * 0.8);
-        wide = rng.next() < 0.18 ? 0.05 : 0.3 + rng.next() * 0.75;
+        wide = rng.next() < 0.18 ? 0.03 : 0.16 + rng.next() * 0.46;
+        pull = (rng.next() - 0.35) * 0.3;
       }
     }
     const goal = speaking ? wide * Math.sin(Math.PI * clamp(syllable / TALK.syllableMs, 0, 1)) : 0;
     mouth = ease(mouth, goal, dtMs, speaking ? TALK.onMs : TALK.offMs);
     talkShape.influence = mouth * (1 - open);
+    corners = ease(corners, speaking ? pull : 0, dtMs, TALK.offMs);
+    face[0]!.shape.influence = clamp(face[0]!.value + corners, -0.1, 1);
   }
 
   const human: Human = {
