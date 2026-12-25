@@ -497,6 +497,7 @@ export function createStage(kit: Pick<Stage, 'flow' | 'clock' | 'tempo' | 'ui' |
     update(dtMs, nowMs) {
       const dt = dtMs * stage.pace;
       stroll.move(dt * 0.001, dtMs * 0.001);
+      cast.brother.carry(held);
       for (const id of people) {
         if (!cast[id].root.isEnabled()) continue;
         cast[id].update(dt, nowMs);

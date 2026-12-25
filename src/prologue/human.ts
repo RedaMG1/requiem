@@ -6,6 +6,7 @@ import type { Scene } from '@babylonjs/core/scene';
 import { createRng } from '../core/rng';
 import { loadModel } from '../scene/actor';
 import { dressHuman } from '../scene/flesh';
+import { createHands } from '../scene/hands';
 import { bakeClips, ClipPlayer, lookWith, Pose, twistBone } from '../scene/pose';
 import type { Expression, Held, Human, HumanId } from './types';
 import type { Edge } from '../scene/trails';
@@ -85,6 +86,8 @@ export async function createHuman(scene: Scene, id: HumanId): Promise<Human> {
 
   const { bones, clips } = bakeClips(body.animationGroups);
   const player = new ClipPlayer(clips, new Pose(bones));
+  // La sœur et la mère n'ont pas encore d'os aux doigts : leurs mains gardent la forme du modèle.
+  const hands = createHands(nodes);
   const rng = createRng(id.length * 977 + id.charCodeAt(0));
 
   let feeling: Expression = 'calm';
@@ -216,10 +219,14 @@ export async function createHuman(scene: Scene, id: HumanId): Promise<Human> {
     give(item) {
       if (item && !props.has(item)) throw new Error(`${id} : ne sait pas tenir « ${item} »`);
       for (const [held, mesh] of props) mesh.setEnabled(held === item);
+      hands?.right.hold(item ? 'fist' : 'soft');
     },
+    carry: on => hands?.left.hold(on ? 'hook' : 'soft'),
     setEnabled: on => root.setEnabled(on),
     update(dtMs, nowMs) {
       player.update(dtMs);
+      hands?.left.update(dtMs);
+      hands?.right.update(dtMs);
       const air = Math.sin((nowMs / breath.ms) * Math.PI * 2 + breath.phase);
       twistBone(chest, 0, air * -0.009);
       glance(dtMs);

@@ -81,6 +81,8 @@ export interface Human {
   /** Suit un point des yeux et de la tête. `null` : regarde devant soi. */
   look(at: Vector3 | null): void;
   give(item: Held): void;
+  /** Referme sa main gauche sur l'anneau de la lanterne, ou la relâche. */
+  carry(on: boolean): void;
   /** Le tranchant de ce qu'il tient. */
   readonly edge: Edge;
   setEnabled(on: boolean): void;
