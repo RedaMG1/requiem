@@ -11,9 +11,9 @@ Ce qui existe, ce qui manque, et comment en ajouter.
 | Actions de héros | 9 + 3 contres | Attaque, compétence, ultime et contre-attaque chacun |
 | Coups de boss | 6 | Taillade, Enchaînement, Onde, Fauche, Saignée, Fureur |
 | Lieux | 1 | La cathédrale aux cent bougies |
-| Musiques | 3 intensités | Titre et calme, combat, colère |
+| Musiques | 6 morceaux | Le Veilleur (calme, combat, colère), trois promenades, deux combats dehors. Voir la partie Son de `DIRECTION-ARTISTIQUE.md` |
 | Matières de personnages | 4 | Étoffes, acier, porcelaine, trame. Peintes par `scripts/textures.mjs` |
-| Sons | 42 | Tous fabriqués par `scripts/make-sounds.mjs` |
+| Sons du combat | 42, et 22 variantes | Tous fabriqués par `scripts/make-sounds.mjs` |
 | Modes | 2 | Combat et entraînement |
 | Niveaux | 3 | Histoire, Normal, Maître |
 | Écrans | 5 | Titre, combat, pause, bilan, réglages d'essai |
@@ -28,6 +28,7 @@ Ce qui existe, ce qui manque, et comment en ajouter.
 | Zones à explorer | Voir `CARTE.md` | Chargées en marchant |
 | Veilleurs errants | 9 | 2 à 5 coups chacun, et huit décors de combat |
 | Sons du prologue et des corps | 55 | `scripts/make-prologue-sounds.mjs`. Les fichiers commencent par `p-` |
+| Sons de la carte | 58 | `scripts/make-map-sounds.mjs`. Les fichiers commencent par `m-` |
 
 ## Ce qu'il faudra pour l'aventure
 

@@ -47,6 +47,43 @@ Limites d'un modèle : 13 000 triangles, 2 matières, textures 1 024, fichier de
 
 Du métal, de la pierre, du souffle. Chaque coup du boss a son bruit d'annonce : on doit pouvoir se défendre les yeux fermés.
 
+Tout est fabriqué par nos scripts, sans aucun fichier venu d'ailleurs. Les fichiers sont dans `public/audio`.
+
+### Musique
+
+Tout est en ré mineur, autour des quatre notes de l'air de la petite (fa mi fa ré). On passe d'un morceau à l'autre sans fausse note.
+
+| Où | En marchant | En combat |
+| --- | --- | --- |
+| Jetée, port, canal | `quays` : guitare et viole, l'air de la petite devenu mineur | `blades` : tambours et archets courts, rapide |
+| Ruelle, place, halles | `city` : un piano feutré | `blades` |
+| Cloître, verger, tombes, chapelle | `gardens` : clochettes, chœur lointain, flûte | `waltz` : une valse à qui il manque un temps |
+| Grand escalier, nef | La musique du Veilleur, en sourdine | La même, qui monte sans coupure |
+
+- **Le chant se repose.** Une minute de mélodie, puis une demi-minute de fond seul, pour entendre le lieu.
+- **Repéré :** le chant se tait, un cœur cogne. Il revient quand le veilleur renonce.
+- **Combat :** le morceau part de sa première note, sur le choc. Sous 45 % de vie, une seconde couche s'ajoute.
+
+### Petits sons
+
+- **Les pas** suivent le sol : pierre, pierre mouillée, planches, herbe. Les murs les renvoient plus ou moins, surtout sous les halles.
+- **Le corps :** étoffe en marchant, cape en courant, anse de la lanterne, souffle après quelques secondes de sprint, semelle qui dérape quand il s'arrête net.
+- **Chaque lieu a son air** (mer, canal, charpente, feuilles, ruines, orgue derrière les portes) et des bruits rares au loin : cordages, chouette, corbeau, goutte, cloche de bouée.
+- **Un veilleur s'entend à 15 m**, à gauche ou à droite.
+- **Jamais deux fois de suite le même fichier.** Les coups fréquents ont trois versions. Les annonces du boss n'en ont qu'une, exprès.
+
+### Limites
+
+Une musique décodée pèse environ 10 Mo pour 30 secondes et par couche. On ne garde donc que celle du lieu et celle de son combat : 60 Mo au plus, quel que soit le nombre de morceaux. Les autres sont chargées en approchant et rendues quinze secondes après les avoir quittées. Tous les sons du combat et de la carte ensemble : 9 Mo de fichiers au plus. `tests/sound.test.ts` vérifie les deux.
+
+### Ajouter
+
+| Quoi | Où |
+| --- | --- |
+| L'air, l'écho et la musique d'un lieu | Une ligne dans `src/map/ambience.ts`. Sans elle, le code ne compile pas |
+| Un morceau | `scripts/make-themes.mjs`, puis une ligne dans `src/audio/themes.ts` |
+| Un bruit de la carte | `scripts/make-map-sounds.mjs`, puis `ambience.ts` ou `src/map/sound.ts` |
+
 ## À ne pas faire
 
 - Copier un personnage, un décor ou un plan de *Clair Obscur* ou d'un autre jeu.

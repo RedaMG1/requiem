@@ -21,6 +21,7 @@ Mise à jour le 25/12/2026.
 - [x] Le frère devient le héros de la carte et des combats
 - [x] Attaques refaites : le Veilleur, le frère et la petite. Voir `ANIMATIONS.md`
 - [x] Petits sons du prologue et des combats
+- [x] Sons et musique de la carte : pas selon le sol, un air par lieu, cinq nouveaux morceaux. Branche `sons`, à valider par Reda. Voir la partie Son de `DIRECTION-ARTISTIQUE.md`
 - [x] La première carte, après le prologue. Voir `CARTE.md`
 - [x] Carte agrandie, sur la branche `map-agrandie` : cinq lieux et six veilleurs de plus, marche et sprint plus rapides
 - [ ] **En cours : l'avis de Reda**, puis entrée dans `main`

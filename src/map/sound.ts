@@ -263,7 +263,7 @@ export function createSound() {
     /** Le premier choc : c'est lui qui a frappé, ou elle. */
     clash(caught: boolean) {
       hiss(0.3, 0.4, 1800, 0.7);
-      shot(caught ? 'caught' : 'first', { volume: 0.9 });
+      shot(caught ? 'caught' : 'first', { volume: 0.7 });
     },
     candle() {
       if (!ctx || ctx.currentTime - chimed < 0.07) return;

@@ -139,11 +139,12 @@ export function save(name, channels, { peak = 0.89, fade = 0.02, quality = 4 } =
   const run = spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'f32le', '-ar', RATE, '-ac', channels.length, '-i', 'pipe:0', '-fflags', '+bitexact', '-flags:a', '+bitexact', '-c:a', 'libvorbis', '-q:a', quality, `${OUT}/${name}.ogg`], { input: Buffer.from(pcm.buffer) });
   if (run.status !== 0) throw new Error(`ffmpeg : ${run.stderr}`);
 }
-/** Son court : `draw` remplit un canal, puis passage dans la nef. */
-export function sound(name, seconds, draw, { mix = 0.22, time = 1.6, peak = 0.8 } = {}) {
+/** Son court : `draw` remplit un canal, puis passage dans la nef. `spot` : un seul canal, pour un son que le jeu place à gauche ou à droite. */
+export function sound(name, seconds, draw, { mix = 0.22, time = 1.6, peak = 0.8, spot = false } = {}) {
   const out = buffer(seconds);
   draw(out);
-  save(name, reverb(out, { mix, time }), { peak });
+  const [left, right] = reverb(out, { mix, time });
+  save(name, spot ? [left.map((v, i) => (v + right[i]) / 2)] : [left, right], { peak });
 }
 
 /** Une recette par nom. Chaque son part du même tirage : on peut en refaire un seul sans changer les autres. */
