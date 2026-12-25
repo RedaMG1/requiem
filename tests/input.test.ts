@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { createInput, type Input } from '../src/input/input';
+import { createInput, SHORTCUTS, type Input } from '../src/input/input';
 
 let input: Input;
 let pads: (Gamepad | null)[];
@@ -21,6 +21,7 @@ afterEach(() => input.dispose());
 test.each([
   ['KeyF', 'parry'], ['KeyD', 'dodge'], ['Space', 'jump'], ['ArrowUp', 'up'], ['ArrowDown', 'down'], ['ArrowLeft', 'left'], ['ArrowRight', 'right'],
   ['Enter', 'confirm'], ['Escape', 'pause'], ['Backspace', 'back'],
+  ['KeyE', 'skill'], ['KeyQ', 'ultimate'], ['KeyW', 'heal'], ['KeyR', 'guard'], ['KeyC', 'revive'],
 ])('%s → %s', (code, action) => {
   key('keydown', code);
   expect(actions()).toEqual([action]);
@@ -72,6 +73,16 @@ test('A vaut saut et validation, B esquive et retour', () => {
   pads = [pad(1)];
   expect(actions()).toEqual(['dodge', 'back']);
 });
+test.each([[2, 'skill'], [3, 'heal'], [4, 'guard'], [6, 'revive'], [7, 'ultimate']])('bouton %i de la manette → %s', (button, action) => {
+  pads = [pad(button)];
+  expect(actions()).toEqual([action]);
+});
+test('chaque touche écrite dans le menu est celle qui lance l’action', () => {
+  for (const [shortcut, { code }] of Object.entries(SHORTCUTS)) {
+    key('keydown', code);
+    expect(actions()).toEqual([shortcut === 'attack' ? 'parry' : shortcut]);
+  }
+});
 test('manette débranchée : aucune erreur, le bouton se relâche', () => {
   pads = [pad(5)];
   input.drain();
@@ -113,7 +124,7 @@ test('prévient dès l’appui, sans attendre la prochaine image', () => {
   const eager = createInput(window, { wake });
   key('keydown', 'KeyF');
   expect(wake).toHaveBeenCalledTimes(1);
-  key('keydown', 'KeyQ');
+  key('keydown', 'KeyG');
   expect(wake).toHaveBeenCalledTimes(1);
   eager.dispose();
 });

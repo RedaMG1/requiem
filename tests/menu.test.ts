@@ -103,3 +103,41 @@ describe('ultimes', () => {
     expect(events.at(-1)).toMatchObject({ type: 'heroAction', command: { type: 'ultimate' } });
   });
 });
+
+describe('touches directes', () => {
+  const full: CombatStart = { ap: { duelist: 9, colossus: 9, mage: 9 } };
+  test('chaque action a la sienne', () => {
+    expect(open({ actor: 'colossus' }).menu.view()!.items.map(i => i.shortcut)).toEqual(['attack', 'skill', 'ultimate', 'guard', 'heal', 'revive']);
+  });
+  test.each(['attack', 'skill', 'ultimate'] as const)('%s part d’un seul appui', shortcut => {
+    const { menu, events } = open(full);
+    menu.quick(shortcut);
+    expect(events.at(-1)).toMatchObject({ type: 'heroAction', hero: 'duelist', command: { type: shortcut } });
+  });
+  test('un ordre impossible est montré, avec sa raison, et rien ne part', () => {
+    const { menu, combat } = open();
+    menu.quick('ultimate');
+    expect(combat.state.status).toBe('hero');
+    expect(menu.view()!.items[menu.view()!.index]!.reason).toBe('6 PA requis');
+  });
+  test('une action que ce héros n’a pas : rien ne bouge', () => {
+    const { menu } = open();
+    menu.quick('guard');
+    expect(menu.view()!.index).toBe(0);
+  });
+  test('soin : les mêmes trois touches choisissent l’allié', () => {
+    const { menu, events } = open({ hp: { duelist: 50, colossus: 50, mage: 50 } });
+    menu.quick('heal');
+    expect(menu.view()!.question).toBe('Soigner qui ?');
+    expect(menu.view()!.items.map(i => i.shortcut)).toEqual(['ultimate', 'heal', 'skill']);
+    menu.quick('skill');
+    expect(events.at(-1)).toMatchObject({ type: 'heroAction', command: { type: 'heal', target: 'mage' } });
+  });
+  test('soin : la touche d’attaque valide l’allié choisi', () => {
+    const { menu, events } = open({ hp: { duelist: 50, colossus: 50 } });
+    menu.quick('heal');
+    menu.handle('down');
+    menu.quick('attack');
+    expect(events.at(-1)).toMatchObject({ command: { type: 'heal', target: 'colossus' } });
+  });
+});

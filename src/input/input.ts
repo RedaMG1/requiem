@@ -1,7 +1,10 @@
 import type { DefenseKind } from '../core/types';
 
-/** `pause` bascule la pause ; `suspend` la force quand le joueur quitte la page. */
-export type GameAction = DefenseKind | 'up' | 'down' | 'left' | 'right' | 'confirm' | 'back' | 'pause' | 'suspend' | 'tuning' | 'tap';
+/** Action d'un héros lancée d'une seule touche, à son tour. */
+export type Shortcut = 'attack' | 'skill' | 'ultimate' | 'guard' | 'heal' | 'revive';
+
+/** `pause` bascule la pause ; `suspend` la force quand le joueur quitte la page. L'attaque est sur la touche de parade. */
+export type GameAction = DefenseKind | Exclude<Shortcut, 'attack'> | 'up' | 'down' | 'left' | 'right' | 'confirm' | 'back' | 'pause' | 'suspend' | 'tuning' | 'tap';
 
 export type Device = 'keyboard' | 'gamepad' | 'touch';
 
@@ -29,6 +32,16 @@ export interface InputOptions {
   menus?: () => boolean;
 }
 
+/** Une touche par action. Le code dit la place de la touche : KeyQ est la lettre A sur un clavier AZERTY, et KeyW la lettre Z. */
+export const SHORTCUTS: Record<Shortcut, { code: string; pad: string }> = {
+  attack: { code: 'KeyF', pad: 'RB' },
+  skill: { code: 'KeyE', pad: 'X' },
+  ultimate: { code: 'KeyQ', pad: 'RT' },
+  heal: { code: 'KeyW', pad: 'Y' },
+  guard: { code: 'KeyR', pad: 'LB' },
+  revive: { code: 'KeyC', pad: 'LT' },
+};
+
 /** Touches physiques : F, D et Espace sont au même endroit en AZERTY et en QWERTY. */
 const KEYS: Record<string, GameAction[]> = {
   KeyF: ['parry'],
@@ -43,13 +56,23 @@ const KEYS: Record<string, GameAction[]> = {
   Backspace: ['back'],
   Escape: ['pause'],
   KeyT: ['tuning'],
+  KeyE: ['skill'],
+  KeyQ: ['ultimate'],
+  KeyW: ['heal'],
+  KeyR: ['guard'],
+  KeyC: ['revive'],
 };
 
-/** Manette standard : A, B, RB, Start, croix. */
+/** Manette standard : A, B, X, Y, LB, RB, LT, RT, Start, croix. */
 const BUTTONS: [index: number, actions: GameAction[]][] = [
   [0, ['jump', 'confirm']],
   [1, ['dodge', 'back']],
+  [2, ['skill']],
+  [3, ['heal']],
+  [4, ['guard']],
   [5, ['parry']],
+  [6, ['revive']],
+  [7, ['ultimate']],
   [9, ['pause']],
   [12, ['up']],
   [13, ['down']],

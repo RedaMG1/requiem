@@ -1,8 +1,9 @@
 import type { Game } from '../game';
 import { HEROES } from '../data/heroes';
+import { SHORTCUTS, type Device } from '../input/input';
 import type { MenuView } from './menu';
 
-export function ActionMenu({ menu, game }: { menu: MenuView; game: Game }) {
+export function ActionMenu({ menu, game, device }: { menu: MenuView; game: Game; device: Device }) {
   const current = menu.items[menu.index];
   return (
     <nav className="menu" aria-label="Actions">
@@ -18,6 +19,7 @@ export function ActionMenu({ menu, game }: { menu: MenuView; game: Game }) {
               onPointerEnter={() => game.hover(i)}
               onClick={() => game.choose(i)}
             >
+              <kbd>{device === 'gamepad' ? SHORTCUTS[item.shortcut].pad : game.letter(SHORTCUTS[item.shortcut].code)}</kbd>
               <span>{item.label}</span>
               <small>{item.cost}</small>
             </button>

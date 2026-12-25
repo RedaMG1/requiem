@@ -7,7 +7,8 @@ import { DIFFICULTIES, DIFFICULTY_IDS, isFactory, type DifficultyId } from './da
 import { createAutoplay } from './dev/autoplay';
 import { createClock } from './input/clock';
 import { createHaptics } from './input/haptics';
-import { createInput, type Device, type GameAction } from './input/input';
+import { createInput, type Device, type GameAction, type Shortcut } from './input/input';
+import { createLayout } from './input/layout';
 import { createAudio } from './audio/audio';
 import type { Shot } from './scene/camera';
 import { CANDLE_COUNT } from './scene/candles';
@@ -69,6 +70,8 @@ export interface Game {
   resume(): void;
   choose(index: number): void;
   hover(index: number): void;
+  /** Lettre écrite sur une touche du clavier du joueur. */
+  letter(code: string): string;
   /** Défense demandée par un bouton à l'écran. `realMs` est l'heure de l'appui. */
   defend(kind: DefenseKind, realMs: number): void;
   /** Frappe juste demandée par un bouton à l'écran. */
@@ -89,6 +92,10 @@ const END_DELAY_MS = { victory: 4200, defeat: 2600 };
 
 const DEFENSES: readonly GameAction[] = ['parry', 'dodge', 'jump'];
 const MENU_ACTIONS: readonly GameAction[] = ['up', 'down', 'confirm', 'back'];
+/** Touches directes à son tour. Celle de la parade attaque. */
+const QUICK: Partial<Record<GameAction, Shortcut>> = { parry: 'attack', skill: 'skill', ultimate: 'ultimate', guard: 'guard', heal: 'heal', revive: 'revive' };
+/** Un appui de défense ou de frappe juste arrivé en retard ne doit pas lancer une action. */
+const TURN_GRACE_MS = 300;
 /** Coups proposés à l'entraînement, du plus simple au plus long. */
 export const DRILLS: readonly Drill[] = ['slash', 'chain', 'sweep', 'pierce', 'wave', 'fury', 'all'];
 /** Les bougies s'allument une à une, et la caméra va jusqu'au visage. */
@@ -104,6 +111,8 @@ interface Session {
   director: Director;
   spectacle: Spectacle;
   advance(dtMs: number): void;
+  /** Heure du combat à partir de laquelle les touches de défense servent au menu. */
+  menuAt: number;
   bossTurns: number;
   heroStrikes: number;
   attack: BossAttackId | null;
@@ -134,6 +143,9 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<Game> {
   await Promise.all([rehearse(), audio.ready]);
   // Seulement maintenant : un appui pendant le chargement ne doit rien lancer.
   const input = createInput(window, { surface: canvas, wake: () => respond(), menus: () => phase !== 'fight' && phase !== 'intro', device: touch ? 'touch' : 'keyboard' });
+  const layout = createLayout(window, () => {
+    dirty = true;
+  });
   const haptics = createHaptics(() => input.device);
   const saves = createSaves({ getItem: key => localStorage.getItem(key), setItem: (key, value) => localStorage.setItem(key, value) });
   // Préparer le son prend quelques dizaines de ms : autant le faire au premier appui, avant même le clic.
@@ -207,6 +219,7 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<Game> {
       director: createDirector(rig, combat, () => options.reduced),
       spectacle: createSpectacle({ combat, effects, audio, tempo, reduced: () => options.reduced, camera: rig.camera, haptics }),
       advance: bot ? createAutoplay(combat, bot, seed) : dt => combat.advance(dt),
+      menuAt: -Infinity,
       bossTurns: 0,
       heroStrikes: 0,
       attack: null,
@@ -225,6 +238,8 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<Game> {
         created.bossTurns += 1;
         created.attack = event.attack;
       }
+      // Au premier tour, il n'y a encore eu ni défense ni frappe : aucun appui ne peut être en retard.
+      if (event.type === 'turn' && created.bossTurns + created.heroStrikes > 0) created.menuAt = combat.now + TURN_GRACE_MS;
       if (event.type === 'turn' || event.type === 'counter') created.attack = null;
       if (event.type === 'press' && event.result !== 'locked' && event.result !== 'idle') {
         created.lastPress = { kind: event.kind, result: event.result, offsetMs: event.offsetMs };
@@ -275,6 +290,8 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<Game> {
     if (phase !== 'intro') return;
     rig.actors.boss.play('Idle_Combat', { loop: true, fadeMs: 350 });
     rig.camera.blend('heroMenu', 'duelist', 1100);
+    // Passer l'ouverture par plusieurs appuis ne doit pas lancer une attaque.
+    session.menuAt = session.combat.now + TURN_GRACE_MS;
     setPhase('fight');
   };
   const quit = () => {
@@ -350,8 +367,14 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<Game> {
       if (STRIKES.includes(action)) combat.strike(at);
     } else if (combat.state.status === 'victory' || combat.state.status === 'defeat') {
       if (action === 'confirm' || action === 'tap') endAt = Math.min(endAt, clock.now);
-    } else if (combat.state.status === 'hero' && MENU_ACTIONS.includes(action)) {
-      pickAction(() => menu.handle(action as 'up' | 'down' | 'confirm' | 'back'), action === 'confirm');
+    } else if (combat.state.status === 'hero') {
+      if (STRIKES.includes(action) && at < session.menuAt) return;
+      const shortcut = QUICK[action];
+      if (!shortcut && !MENU_ACTIONS.includes(action)) return;
+      // Le joueur est déjà dans le menu : son prochain appui n'est plus une défense en retard.
+      session.menuAt = -Infinity;
+      if (shortcut) pickAction(() => menu.quick(shortcut), true);
+      else pickAction(() => menu.handle(action as 'up' | 'down' | 'confirm' | 'back'), action === 'confirm');
     }
   };
 
@@ -507,6 +530,7 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<Game> {
         publish();
       }
     },
+    letter: layout.letter,
     defend(kind, realMs) {
       handle(kind, realMs);
       publish();
@@ -532,6 +556,7 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<Game> {
     dispose() {
       listening.abort();
       input.dispose();
+      layout.dispose();
       session.director.dispose();
       session.spectacle.dispose();
       audio.dispose();

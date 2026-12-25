@@ -9,6 +9,7 @@ Mise à jour le 25/12/2026.
 - [x] Combat complet, du titre au bilan
 - [x] Parade plus juste : ralenti, cercle, trois niveaux, entraînement
 - [x] Contre-attaque, et choix entre parade et esquive
+- [x] Une touche par action à son tour, comme dans Clair Obscur : plus besoin de la souris
 - [x] La Duelliste d'Astra et ses attaques animées d'un seul tenant
 - [ ] En pause : animations du Veilleur, du Colosse et de la Mage, quatre retouches sur la Duelliste
 

@@ -18,7 +18,7 @@ function Interface({ game }: { game: Game }) {
       <div className="hud" data-status={combat.status} data-training={drill !== null || undefined}>
         {!options.reduced && feedback.filter(f => f.kind === 'damage' && f.on !== 'boss').slice(-1).map(f => <div key={f.id} className="wound" />)}
         {drill ? <Training game={game} drill={drill} stats={combat.stats} press={lastPress} level={options.difficulty} /> : <><TurnOrder order={combat.order} /><BossBar boss={combat.boss} /></>}
-        {menu && <ActionMenu menu={menu} game={game} />}
+        {menu && <ActionMenu menu={menu} game={game} device={device} />}
         {attack && <AttackBanner attack={attack} level={options.difficulty} />}
         {hints === 'defend' && <DefenseButtons game={game} answers={answers} device={device} />}
         {hints === 'strike' && <StrikeButton game={game} device={device} />}

@@ -10,6 +10,7 @@ Jeu d'aventure au tour par tour, en 3D, dans le navigateur. Pendant le tour de l
 | Esquive | D | B | Bouton |
 | Saut | Espace | A | Bouton |
 | Frappe juste, pendant ses attaques | F, Espace ou Entrée | RB ou A | Toucher la scène |
+| À ton tour | Une touche par action, écrite dans le menu | RB, X, RT, LB, Y, LT | Toucher |
 | Menus | Flèches, Entrée, Retour arrière | Croix, A, B | Toucher |
 | Pause | Échap | Start | Bouton |
 

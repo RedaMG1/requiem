@@ -143,6 +143,8 @@ test('regarder un autre niveau en pause ne change pas où va le record', async (
   await page.getByRole('radio', { name: 'Histoire' }).check({ force: true });
   await page.getByRole('radio', { name: 'Normal' }).check({ force: true });
   await page.getByRole('button', { name: 'Reprendre' }).click();
+  // La pause est arrivée avant la première image du combat : le tour ne commence qu'après.
+  await expect(page.getByRole('navigation', { name: 'Actions' })).toBeVisible();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('dialog', { name: 'Victoire' })).toBeVisible({ timeout: 40_000 });
   expect(await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('requiem.records')!)))).toEqual(['normal']);
@@ -258,4 +260,41 @@ test('le panneau T change la fenêtre de parade du combat en cours', async ({ pa
   await page.keyboard.press('KeyT');
   await page.getByLabel(/Parade \(ms\)/).fill('300');
   await expect.poll(window_, { timeout: 20_000 }).toBe(300);
+});
+
+test('à son tour, une touche suffit : ni souris, ni menu à parcourir', async ({ page }) => {
+  await open(page, 'seed=1&ap=9&open=slash');
+  await begin(page);
+  const status = () => page.evaluate(() => (window as any).requiem.session().combat.state.status as string);
+  const last = () => page.evaluate(() => (window as any).ordered as string | undefined);
+  await page.evaluate(() => (window as any).requiem.session().combat.on((e: any) => { if (e.type === 'heroAction') (window as any).ordered = e.command.type; }));
+  await expect(page.locator('.menu kbd').first()).toHaveText('F');
+  await page.keyboard.press('KeyE');
+  await expect.poll(last).toBe('skill');
+  await expect.poll(status, { timeout: 30_000 }).toBe('hero');
+  // Un appui de parade en retard, juste au début du tour, ne doit pas partir en attaque.
+  await page.evaluate(() => {
+    (window as any).ordered = undefined;
+    const { combat } = (window as any).requiem.session();
+    combat.on((e: any) => { if (e.type === 'turn' && e.actor !== 'boss') window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyF', bubbles: true })); });
+  });
+  await page.keyboard.press('KeyQ');
+  await expect.poll(last).toBe('ultimate');
+  await page.evaluate(() => ((window as any).ordered = undefined));
+  await expect.poll(status, { timeout: 60_000 }).toBe('hero');
+  await page.waitForTimeout(500);
+  expect(await last()).toBeUndefined();
+  await page.keyboard.press('KeyF');
+  await expect.poll(last).toBe('attack');
+});
+test('passer l’ouverture en appuyant plusieurs fois ne lance pas une attaque', async ({ page }) => {
+  await open(page, 'seed=1&intro=1');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: 'Le Veilleur' })).toBeVisible();
+  await page.evaluate(() => {
+    for (let i = 0; i < 3; i++) window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyF', bubbles: true }));
+  });
+  await expect(page.getByRole('navigation', { name: 'Actions' })).toBeVisible();
+  await page.waitForTimeout(500);
+  expect(await page.evaluate(() => (window as any).requiem.session().combat.state.status)).toBe('hero');
 });

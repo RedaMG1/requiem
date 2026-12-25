@@ -2,6 +2,7 @@ import type { Combat, Command } from '../core/combat';
 import { HERO_IDS, type HeroId } from '../core/types';
 import { HEROES } from '../data/heroes';
 import { tuning } from '../data/tuning';
+import type { Shortcut } from '../input/input';
 
 export interface MenuItem {
   label: string;
@@ -9,6 +10,8 @@ export interface MenuItem {
   detail: string;
   /** `null` si l'ordre est possible. */
   reason: string | null;
+  /** Touche directe de cette ligne. */
+  shortcut: Shortcut;
 }
 
 export interface MenuView {
@@ -25,6 +28,8 @@ export interface Menu {
   /** Sélectionne et valide, pour la souris. */
   choose(index: number): void;
   hover(index: number): void;
+  /** Touche directe : sélectionne et valide sans parcourir le menu. */
+  quick(shortcut: Shortcut): void;
 }
 
 interface Entry extends MenuItem {
@@ -32,6 +37,9 @@ interface Entry extends MenuItem {
 }
 
 type Targeted = 'heal' | 'revive';
+
+/** Devant « Soigner qui ? », trois touches côte à côte, dans l'ordre des alliés. */
+const TARGET_SHORTCUTS: readonly Shortcut[] = ['ultimate', 'heal', 'skill'];
 
 const plural = (n: number, word: string) => `${n} ${word}${n > 1 ? 's' : ''}`;
 
@@ -91,27 +99,27 @@ export function createMenu(combat: Combat): Menu {
   const actions = (id: HeroId): Entry[] => {
     const { potions } = combat.state;
     const entries: Entry[] = [
-      { label: HEROES[id].attackName, cost: '+1 PA', detail: attackDetail(id), reason: null, run: order({ type: 'attack' }) },
-      { label: HEROES[id].skillName, cost: `${HEROES[id].skillCost} PA`, detail: skillDetail(id), reason: skillReason(id), run: order({ type: 'skill' }) },
+      { shortcut: 'attack', label: HEROES[id].attackName, cost: '+1 PA', detail: attackDetail(id), reason: null, run: order({ type: 'attack' }) },
+      { shortcut: 'skill', label: HEROES[id].skillName, cost: `${HEROES[id].skillCost} PA`, detail: skillDetail(id), reason: skillReason(id), run: order({ type: 'skill' }) },
       {
-        label: HEROES[id].ultimateName, cost: `${tuning.ultimateCost} PA`, detail: ultimateDetail(id),
+        shortcut: 'ultimate', label: HEROES[id].ultimateName, cost: `${tuning.ultimateCost} PA`, detail: ultimateDetail(id),
         reason: combat.can({ type: 'ultimate' }) ? null : `${tuning.ultimateCost} PA requis`, run: order({ type: 'ultimate' }),
       },
     ];
     if (id === 'colossus') {
-      entries.push({ label: 'Rempart', cost: `${tuning.guardCost} PA`, detail: 'Défend à la place du prochain allié visé', reason: guardReason(), run: order({ type: 'guard' }) });
+      entries.push({ shortcut: 'guard', label: 'Rempart', cost: `${tuning.guardCost} PA`, detail: 'Défend à la place du prochain allié visé', reason: guardReason(), run: order({ type: 'guard' }) });
     }
     entries.push(
-      { label: 'Soin', cost: plural(potions, 'fiole'), detail: `Rend ${tuning.potionHeal} PV à un allié`, reason: healReason(), run: ask('heal') },
-      { label: 'Relever', cost: '', detail: `Ramène un allié à ${Math.round(tuning.reviveRatio * 100)} % de sa vie`, reason: targets('revive').length > 0 ? null : 'Personne n’est à terre', run: ask('revive') },
+      { shortcut: 'heal', label: 'Soin', cost: plural(potions, 'fiole'), detail: `Rend ${tuning.potionHeal} PV à un allié`, reason: healReason(), run: ask('heal') },
+      { shortcut: 'revive', label: 'Relever', cost: '', detail: `Ramène un allié à ${Math.round(tuning.reviveRatio * 100)} % de sa vie`, reason: targets('revive').length > 0 ? null : 'Personne n’est à terre', run: ask('revive') },
     );
     return entries;
   };
 
   const choices = (type: Targeted): Entry[] =>
-    targets(type).map(target => {
+    targets(type).map((target, i) => {
       const { hp, maxHp } = combat.state.heroes[target];
-      return { label: HEROES[target].name, cost: `${hp} / ${maxHp}`, detail: '', reason: null, run: order({ type, target }) };
+      return { shortcut: TARGET_SHORTCUTS[i]!, label: HEROES[target].name, cost: `${hp} / ${maxHp}`, detail: '', reason: null, run: order({ type, target }) };
     });
 
   const entries = (): Entry[] => {
@@ -124,6 +132,11 @@ export function createMenu(combat: Combat): Menu {
     const entry = entries()[index];
     if (entry && entry.reason === null) entry.run();
   };
+  const choose = (at: number) => {
+    if (at < 0 || at >= entries().length) return;
+    index = at;
+    confirm();
+  };
 
   return {
     view() {
@@ -133,7 +146,7 @@ export function createMenu(combat: Combat): Menu {
       return {
         hero: actor,
         question: asking && (asking === 'heal' ? 'Soigner qui ?' : 'Relever qui ?'),
-        items: list.map(({ label, cost, detail, reason }) => ({ label, cost, detail, reason })),
+        items: list.map(({ label, cost, detail, reason, shortcut }) => ({ label, cost, detail, reason, shortcut })),
         index,
       };
     },
@@ -148,10 +161,10 @@ export function createMenu(combat: Combat): Menu {
         index = 0;
       }
     },
-    choose(at) {
-      if (at < 0 || at >= entries().length) return;
-      index = at;
-      confirm();
+    choose,
+    quick(shortcut) {
+      if (asking && shortcut === 'attack') return confirm();
+      choose(entries().findIndex(entry => entry.shortcut === shortcut));
     },
     hover(at) {
       if (at >= 0 && at < entries().length) index = at;
