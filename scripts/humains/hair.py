@@ -255,7 +255,7 @@ class Hair:
             side = np.cross(n, d)
             return unit(d + side * rng.normal(0.25, wild))
         for low, high, count, length, width, lift, wild, tone in (
-                (0.0, 2.2, 46, (3.0, 4.8), (1.3, 2.0), (0.0, 0.35, 0.5), 0.35, 0.85), (1.6, 30, 74, (4.5, 7.0), (1.5, 2.4), (0.1, 0.7, 1.0), 0.5, 1.05), (4.0, 30, 34, (4.8, 7.5), (1.2, 1.9), (0.3, 1.4, 2.2), 0.8, 1.35)):
+                (0.0, 2.2, 46, (3.0, 4.8), (1.3, 2.0), (0.0, 0.35, 0.5), 0.35, 0.85), (1.6, 30, 74, (4.5, 7.0), (1.5, 2.4), (0.1, 0.7, 1.0), 0.5, 1.05), (4.0, 30, 34, (4.8, 7.5), (1.2, 1.9), (0.2, 0.9, 1.5), 0.7, 1.2)):
             for root in self.roots(count, low, high):
                 p, n = self.skull(root)
                 q = (p - self.body.eye_mid) / cm
@@ -274,10 +274,10 @@ class Hair:
             pts, out = self.comb(p, np.array([lean, -0.3, 1.0]), rng.uniform(4.4, 7.6) * k * (1 - 0.03 * abs(x)), 4, np.array([0.1, 0.9, 0.9, 0.5]) * k * rng.uniform(0.7, 1.3), gravity=1.2, wave=0.16, free=0.5)
             self.ribbon(pts, out, rng.uniform(1.0, 1.9) * k, tone=rng.uniform(0.8, 1.45), strip=int(rng.integers(1, 5)), curl=rng.normal(0, 0.7))
         # Épis : quelques cheveux seuls qui cassent le contour, sur le dessus et la nuque.
-        for root in self.roots(18, 1.0, 30, where=lambda q: (q[:, 1] > 6 * k) | (q[:, 2] < self.line.zmid - 5 * k)):
+        for root in self.roots(10, 1.0, 30, where=lambda q: (q[:, 1] > 6 * k) | (q[:, 2] < self.line.zmid - 5 * k)):
             p, n = self.skull(root)
             low_ = (p - self.body.eye_mid)[1] < 2 * k * cm
-            pts, out = self.comb(p, flow(p, n, 0.9), rng.uniform(3.5, 6.0) * k, 3, np.array([0.2, 1.5, 2.6]) * k * rng.uniform(0.7, 1.2) * (0.6 if low_ else 1), gravity=0.2, wave=0.2)
+            pts, out = self.comb(p, flow(p, n, 0.9), rng.uniform(3.5, 6.0) * k, 3, np.array([0.1, 0.8, 1.4]) * k * rng.uniform(0.7, 1.2) * (0.6 if low_ else 1), gravity=0.2, wave=0.2)
             self.ribbon(pts, np.cross(n, unit(pts[-1] - pts[0])) + n * 0.4, rng.uniform(0.8, 1.4) * k, strip=int(rng.integers(3, 5)), tone=1.3, curl=rng.normal(0, 0.8))
 
     def loose(self, count, sides, length, drop=1.0):
