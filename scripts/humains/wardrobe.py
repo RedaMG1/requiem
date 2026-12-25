@@ -96,7 +96,7 @@ def dress_brother(o):
         cuff = smoothstep(0.80, 0.83, V)
         roll = 0.5 + 0.5 * np.cos((V - 0.83) / 0.055 * 2 * np.pi)
         return (strokes(U, V, folds) * 1.5 + crumple(U, V, 1.1, 2.6, 8) * 0.8) * (1 - cuff) * smoothstep(-0.05, 0.2, V) + cuff * (1.5 + 0.55 * roll + crumple(U, V, 1.1, 5, 9) * 0.5)
-    ease = np.interp(np.linspace(0, 1, 56), [0, 0.2, 0.7, 0.82, 1], [1.0, 2.0, 2.2, 1.2, 1.1]) * cm
+    ease = np.interp(np.linspace(0, 1, 56), [0, 0.35, 0.7, 0.82, 1], [-0.4, 0.2, 1.9, 1.2, 1.1]) * cm
     arms(o, -0.5, 0.93, 56, 56, ease, sleeve, 430, (0.46, 0.36), 'shirt', tail=(1.8, 2.5))
     # Avant-bras nus, puis bandes de tissu jusqu'à la main.
     arms(o, 0.72, 1.98, 24, 28, 0.0, lambda U, V: 0 * U, 90, (0.27, 0.34), 'forearm', tail=(0.1, 0.2), name='forearm')
@@ -144,8 +144,20 @@ def dress_brother(o):
     U, V = mesh_uv(g)
     g.push((crumple(U, V, 2.6, 2.2, 17) * 0.8) * cm * V)
     g = hem_in(g, 0.6 * cm, 1.5 * cm)
-    o.add('apron', g, skirt_weights(b, g.p.reshape(-1, 3), waist - 3 * cm, 12 * cm), 620, (1.2, 0.46), 'leather', sway=sway_from(g))
+    o.add('apron', g, leather_weights(o, g, waist), 620, (1.2, 0.46), 'leather', sway=sway_from(g))
     belt(o, waist - 1.5 * cm, 7.0 * cm, 3.4 * cm, 'belt', 160, folds=3)
+
+
+def leather_weights(o, g, waist):
+    """Devant, le cuir épouse la cuisse et se lève avec elle ; derrière, il tombe droit."""
+    b, cm = o.body, o.cm
+    p = g.p.reshape(-1, 3)
+    snug = o.near(g, ['hips', 'upperleg.l', 'upperleg.r'], 1)
+    loose = skirt_weights(b, p, waist - 3 * cm, 12 * cm, behind=0.25)
+    # Le bord de la fente suit franchement sa jambe.
+    front = smoothstep(-3 * cm, 4 * cm, p[:, 2] - b.bone('hips')[2])[:, None]
+    w = snug * front + loose * (1 - front)
+    return w / w.sum(axis=1, keepdims=True)
 
 
 def belt(o, top, height, ease, paint, budget, folds=2, name='belt'):

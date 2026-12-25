@@ -7,6 +7,7 @@ import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { dedup, meshopt, prune, resample } from '@gltf-transform/functions';
 import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
 import sharp from 'sharp';
+import { Matrix, Quaternion } from '@babylonjs/core/Maths/math.vector.js';
 import { retarget } from '../retarget.mjs';
 import { slimAnimations } from '../slim.mjs';
 
@@ -48,6 +49,12 @@ function fleshOf(root) {
   const long = name => Math.hypot(...node(name).getTranslation());
   return {
     flesh: { ...sides('foot', bind('foot.l')), ...sides('toes', bind('toes.l')), ...sides('lowerleg', 0.10 * size), hips: 0.17 * size, chest: 0.19 * size, head: 0.17 * size, ...sides('lowerarm', 0.07 * size), ...sides('hand', 0.05 * size) },
+    // Le pied de la figurine plonge vers ses orteils. À plat chez elle, il doit l'être ici aussi.
+    sole: Object.fromEntries(['l', 'r'].map(s => {
+      const foot = node(`foot.${s}`);
+      const modelled = Quaternion.FromRotationMatrix(Matrix.FromArray(skin.getInverseBindMatrices().getElement(skin.listJoints().indexOf(foot), [])).getRotationMatrix());
+      return [s, Quaternion.Inverse(Quaternion.FromArray(foot.getWorldRotation())).multiply(Quaternion.Inverse(modelled)).normalize()];
+    })),
     laid: (long('lowerleg.l') + long('foot.l')) * 0.96,
   };
 }
@@ -58,7 +65,7 @@ for (const name of only.length ? only : Object.keys(CLIPS)) {
   const root = doc.getRoot();
   const fit = fleshOf(root);
   retarget(await io.read(pack), doc, CLIPS[name], { ...fit, slim: SLIM[name], calm: CALM });
-  if (name === 'brother') retarget(await io.read('art/duelist.glb'), doc, SWORD, fit);
+  if (name === 'brother') retarget(await io.read('art/duelist.glb'), doc, SWORD, { ...fit, sole: null });
   slimAnimations(root);
   for (const texture of root.listTextures()) {
     const kind = texture.getName().split('_').at(-1);

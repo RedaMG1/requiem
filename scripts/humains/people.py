@@ -19,7 +19,7 @@ PEOPLE = {
         race={'caucasian': 0.9, 'asian': 0.1},
         details={
             'head/head-oval': 0.25, 'chin/chin-width-decr': 0.35, 'chin/chin-triangle': 0.2, 'nose/nose-point-up': 0.25, 'nose/nose-scale-horiz-decr': 0.15,
-            'eyebrows/eyebrows-angle-down': 0.7, 'eyebrows/eyebrows-trans-down': 0.35, 'mouth/mouth-angles-up': 0.55, 'mouth/mouth-scale-horiz-incr': 0.1, 'mouth/mouth-upperlip-height-decr': 0.35, 'mouth/mouth-lowerlip-height-decr': 0.25, 'eyes/*-eye-height2-decr': 0.12,
+            'eyebrows/eyebrows-angle-down': 0.32, 'eyebrows/eyebrows-trans-down': 0.2, 'mouth/mouth-angles-up': 0.55, 'mouth/mouth-scale-horiz-incr': 0.1, 'mouth/mouth-upperlip-height-decr': 0.35, 'mouth/mouth-lowerlip-height-decr': 0.25, 'eyes/*-eye-height2-decr': 0.12,
             'asym/asym-brown-2-l': 0.3, 'asym/asym-mouth-1-l': 0.3, 'asym/asym-eye-1-r': 0.2, 'asym/asym-cheek-1-l': 0.3,
         }),
     'mother': dict(

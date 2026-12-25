@@ -463,7 +463,16 @@ def build(base, mpfb, who, out, save_pictures=False):
     solid_hair = [(p['v'], p['tris']) for p in hair.parts if p['name'] != 'ribbon']
     ribbons = [(p['v'], p['tris'][::2]) for p in hair.parts if p['name'] == 'ribbon']
     ao_head = occlusion([face], solid_hair + ribbons + [(v, t) for v, t, _ in fine_cloth if v[:, 1].max() > body.bone('chest')[1]], SIZE, 20, 0.12)
-    ao_body = occlusion([p['fine'] for p in cloth['pieces'] if not p['share']], [(v, t) for p in cloth['pieces'] if p['share'] for v, t, _ in [p['fine']]] + [face[:2]], SIZE, 20, 0.35)
+    # Les bras bougent : leur ombre ne se fige pas sur le buste, ni celle du buste sur eux.
+    limb = lambda p: p['name'].split('.')[0] in ('sleeve', 'forearm', 'wrap', 'hand')
+    ao_body = np.ones((SIZE, SIZE), np.float32)
+    for arms in (False, True):
+        group = [p for p in cloth['pieces'] if limb(p) == arms]
+        baked = occlusion([p['fine'] for p in group if not p['share']], [p['fine'][:2] for p in group if p['share']] + ([] if arms else [face[:2]]), SIZE, 20, 0.35)
+        for p in group:
+            if not p['share']:
+                x, y, w, h = cloth['places'][p['name']]
+                ao_body[y:y + h, x:x + w] = baked[y:y + h, x:x + w]
     print(f'  ombres : {time.time() - start:.0f} s')
     head_color, head_rough, head_ao, alpha = finish_head(head, body, ao_head)
     ao = ndimage.gaussian_filter(ao_body, 0.9)

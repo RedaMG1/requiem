@@ -382,7 +382,7 @@ class Hair:
         middle = bun + n * 2.4 * k * cm
         self.cap(bun, 7, bulge=lambda q: 0.9 * smoothstep(1, 7, q[:, 1]) + 0.5 * smoothstep(3, 6, np.abs(q[:, 0])))
         self.swept(bun, [(-0.15, 1.2, 40, (0.2, 0.35), (1.2, 1.9), 0.95), (1.6, 30, 46, (0.45, 0.6), (1.5, 2.4), 1.1)])
-        self.loose(20, (1, -1), (5, 11))
+        self.loose(24, (1, -1), (6, 14))
         self.wisps(12)
         # Chignon : une pelote de mèches enroulées.
         rows, cols = 13, 18
