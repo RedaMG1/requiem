@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // Traverse toutes les zones à pied, du portillon aux portes de la cathédrale, et mesure chacune. Puis des allers-retours, pour la mémoire.
-//   npx vite build -c vite.map.config.ts --mode test ; servir dist-map ; node scripts/perf/zones.mjs http://localhost:5301 [allers-retours] [phone]
+//   npx vite build -c vite.map.config.ts --mode test ; servir dist-map ; node scripts/perf/zones.mjs http://localhost:5301 [allers-retours] [pc|phone] [seul]
 import { chromium } from '@playwright/test';
 import { CHROME, watchGpu } from './gpu.mjs';
-const [base = 'http://localhost:5301', trips = '50', device = 'pc'] = process.argv.slice(2), phone = device === 'phone';
+const [base = 'http://localhost:5301', trips = '50', device = 'pc', alone = ''] = process.argv.slice(2), phone = device === 'phone';
 /** Limites au pire moment, ombres, reflets et personnages compris. */
 const LIMITS = { dessins: 110, triangles: 200_000, 'calcul médian': 5.9, 'pire image': 12, 'jeté Ko': 150, programmes: 0, 'mémoire graphique': phone ? 110 : 180, 'mémoire gagnée Mo': 3, 'mémoire graphique gagnée': 0.5 };
 const browser = await chromium.launch(CHROME);
@@ -12,6 +12,8 @@ const page = await context.newPage();
 page.setDefaultTimeout(600_000);
 page.on('pageerror', e => console.log('ERREUR', e.message));
 await page.addInitScript(watchGpu);
+// « seul » : comme chez un hébergeur qui interdit un deuxième fil.
+if (alone) await page.addInitScript(() => { window.Worker = class { constructor() { throw new Error('interdit'); } }; });
 await page.goto(`${base}/map.html?carte&tasse`);
 await page.waitForFunction(() => { window.map?.engine.stopRenderLoop(); return document.body.dataset.ready === 'yes'; }, null, { polling: 200 });
 const result = await page.evaluate(async trips => {
