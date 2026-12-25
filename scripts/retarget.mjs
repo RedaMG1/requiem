@@ -57,6 +57,42 @@ function reachWith([thigh, shin, foot], goal, pose, hips) {
   pose.set(shin, Quaternion.Inverse(thighTurn).multiply(between(shinAim, end.subtract(bend)).multiply(shinTurn)));
 }
 
+/** Ramène vers le corps un membre que la figurine d'origine, trop large, tenait écarté. `aim` : la nouvelle part de côté, selon l'ancienne et la hauteur visée. */
+function narrow(bone, next, pose, side, aim) {
+  const frame = where(bone.getParentNode(), pose, Vector3.Zero()).rotation;
+  const way = turned(UP, Quaternion.Inverse(frame).multiply(where(bone, pose, Vector3.Zero()).rotation));
+  const wide = way.clone();
+  wide.x = side * aim(way.x * side, way.y);
+  const turn = between(way, wide);
+  if (next) {
+    // La suite du membre garde son orientation : elle a son propre réglage.
+    const kept = where(next, pose, Vector3.Zero()).rotation;
+    pose.set(bone, turn.multiply(pose.get(bone)));
+    pose.set(next, Quaternion.Inverse(where(bone, pose, Vector3.Zero()).rotation).multiply(kept));
+  } else pose.set(bone, turn.multiply(pose.get(bone)));
+}
+
+/** Un corps aux proportions naturelles : bras le long du buste, jambes sous le bassin. Réglages : part de l'écart gardée, et écart minimal des bras. */
+function settle(body, pose, { arm, leg, clear }) {
+  const down = y => Math.min(1, Math.max(0, (0.15 - y) / 0.6));
+  for (const [s, side] of [['l', 1], ['r', -1]]) {
+    const [upper, lower, thigh, shin, foot] = ['upperarm', 'lowerarm', 'upperleg', 'lowerleg', 'foot'].map(part => named(body, `${part}.${s}`));
+    narrow(upper, lower, pose, side, (x, y) => (x > 0 ? x + (x * arm + clear - x) * down(y) : x));
+    // L'avant-bras se dit dans le repère du bras : on le ramène dans celui du buste.
+    const chest = where(upper.getParentNode(), pose, Vector3.Zero()).rotation;
+    const old = where(lower, pose, Vector3.Zero()).rotation;
+    const way = turned(UP, Quaternion.Inverse(chest).multiply(old));
+    const goal = way.clone();
+    const x = way.x * side;
+    goal.x = side * (x + ((x > 0 ? x * arm : x * 0.6) + clear * 0.6 - x) * down(way.y));
+    const turn = chest.multiply(between(way, goal)).multiply(Quaternion.Inverse(chest)).multiply(old);
+    pose.set(lower, Quaternion.Inverse(where(upper, pose, Vector3.Zero()).rotation).multiply(turn));
+    const flat = where(foot, pose, Vector3.Zero()).rotation;
+    narrow(thigh, null, pose, side, x => (x > 0 ? x * leg : x));
+    pose.set(foot, Quaternion.Inverse(where(shin, pose, Vector3.Zero()).rotation).multiply(flat));
+  }
+}
+
 function sampler(clip) {
   const tracks = new Map(clip.listChannels().map(c => [`${c.getTargetNode().getName()}.${c.getTargetPath()}`, c.getSampler()]));
   const seconds = Math.max(...[...tracks.values()].map(s => s.getInput().getArray().at(-1)));
@@ -76,12 +112,12 @@ function sampler(clip) {
   return { seconds, at };
 }
 
-/** Recopie les gestes `names` de `from` dans `to` : les rotations telles quelles, et le bassin à la hauteur qui pose le corps au sol. */
-export function retarget(from, to, names) {
+/** `flesh` et `laid` se règlent pour un corps d'une autre taille, `slim` pour un corps moins large que la figurine. Recopie les gestes `names` de `from` dans `to` : les rotations telles quelles, et le bassin à la hauteur qui pose le corps au sol. */
+export function retarget(from, to, names, { flesh = FLESH, laid = LAID, slim = null } = {}) {
   const [old, body] = [from.getRoot(), to.getRoot()];
   const buffer = body.listBuffers()[0];
   const bones = body.listSkins()[0].listJoints().filter(n => !HELPER.test(n.getName()) && named(old, n.getName()));
-  const contacts = Object.keys(FLESH).map(name => ({ node: named(body, name), thick: FLESH[name], trunk: TRUNK.has(name) }));
+  const contacts = Object.keys(flesh).map(name => ({ node: named(body, name), thick: flesh[name], trunk: TRUNK.has(name) }));
   const limbs = ['l', 'r'].map(side => ['upperleg', 'lowerleg', 'foot'].map(part => named(body, `${part}.${side}`)));
   const legs = named(body, 'hips').getTranslation()[1] / named(old, 'hips').getTranslation()[1];
   for (const name of names) {
@@ -92,6 +128,7 @@ export function retarget(from, to, names) {
     const hips = new Float32Array(frames * 3);
     times.forEach((t, f) => {
       const pose = new Map(bones.map(n => [n, Quaternion.FromArray(at(`${n.getName()}.rotation`, t, named(old, n.getName()).getRotation()))]));
+      if (slim) settle(body, pose, slim);
       const [x, , z] = at('hips.translation', t, named(old, 'hips').getTranslation());
       const root = new Vector3(x * legs, 0, z * legs);
       const lowest = only => Math.min(...contacts.filter(only).map(({ node, thick }) => where(node, pose, root).position.y - thick));
@@ -102,9 +139,9 @@ export function retarget(from, to, names) {
         const [hip, ankle] = [where(leg[0], pose, root).position, where(leg[2], pose, root).position];
         const out = ankle.subtract(hip);
         out.y = 0;
-        const span = out.length() * (1 - lying) + LAID * lying;
+        const span = out.length() * (1 - lying) + laid * lying;
         const goal = hip.add(out.normalize().scale(span));
-        goal.y = Math.max(ankle.y, FLESH['foot.l']);
+        goal.y = Math.max(ankle.y, flesh['foot.l']);
         reachWith(leg, goal, pose, root);
       }
       for (const [n, q] of pose) turns.get(n).set(q.asArray(), f * 4);

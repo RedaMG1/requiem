@@ -8,3 +8,4 @@ playwright-report
 dist-test
 dist-share
 dist-map
+__pycache__
