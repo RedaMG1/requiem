@@ -29,6 +29,7 @@ export async function dawn(stage: Stage): Promise<void> {
   await stage.wait(4600);
   house.setCut([]);
   brother.look(stick.position);
+  sound.play('p-ember', { volume: 0.6 });
   lens.cut(portrait(brother, { yaw: 0.45, far: 1.8, fov: 0.58 }), 0.04);
   await stage.wait(2300);
 
@@ -42,7 +43,8 @@ export async function dawn(stage: Stage): Promise<void> {
   await stage.wait(brother.duration('PickUp') * 480);
   props.stick(null);
   brother.give('stick');
-  sound.play('p-stick2', { volume: 0.25, rate: 0.8 });
+  sound.play('p-pick');
+  stage.rustle(0.5);
   await stage.wait(brother.duration('PickUp') * 520);
   brother.play('Idle', { loop: true, fadeMs: 320 });
   brother.look(spot(brother.rightHand).addInPlaceFromFloats(0, 0.5, 0));

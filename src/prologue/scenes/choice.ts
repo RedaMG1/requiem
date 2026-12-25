@@ -59,9 +59,11 @@ export async function choice(stage: Stage): Promise<void> {
   const all = { eye: his.position.subtract(way.scale(0.95)).addInPlaceFromFloats(0, 2.95, 0), at: middle.add(new Vector3(0, 1.25, 0)), fov: 0.98 };
   // D'abord d'en bas : le géant au-dessus d'elles. L'œil est au ras du mur du fond, qu'on retire.
   stage.house.setCut(['south']);
-  lens.cut({ eye: middle.add(way.scale(1.8)).addInPlaceFromFloats(0, 0.75, 0), at: near.add(new Vector3(0, 4.3, 0)), fov: 1.05 }, 0.08);
+  lens.cut({ eye: middle.add(way.scale(0.9)).addInPlaceFromFloats(-1.05, 0.62, 0), at: near.add(new Vector3(0, 4.25, 0)), fov: 1.02 }, 0.08);
   ui.curtain(0, 300);
   sound.play('p-grab', { volume: 0.7, rate: 0.8 });
+  sound.play('p-crown');
+  sound.loop('p-hearth', 0.4, 300);
   await stage.wait(2000);
   stage.house.setCut([]);
   brother.look(spot(mother.eyes));
@@ -118,6 +120,7 @@ export async function choice(stage: Stage): Promise<void> {
   await stage.wait(500);
   await stage.say(verdict(answers.meal, night));
   await stage.wait(400);
+  sound.play('p-crown', { volume: 0.9 });
   // Il s'en va dans la nuit, et on ne voit plus que lui, puis plus rien.
   const gone = post.position.subtract(way.scale(9));
   const start = giant.root.position.clone();
@@ -208,6 +211,7 @@ async function saveSister(stage: Stage, arms: Arms, over: Points): Promise<void>
   sister.root.rotation.y = Math.atan2(to.x, to.z);
   brother.root.rotation.y = Math.atan2(-to.x, -to.z);
   sister.sleep(true);
+  stage.rustle(1);
   stage.house.setCut(['south']);
   brother.feel('grief', 300);
   // Une main dans son dos, l'autre sur ses yeux.

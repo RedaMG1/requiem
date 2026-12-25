@@ -4,7 +4,7 @@ import { BACK_ACROSS, CHOP, clipSecond, DIAGONAL, SWEEP, type Move } from '../..
 import { WAVE_TRAVEL_MS } from '../../scene/clipSync';
 import { SLAM } from '../../scene/director';
 import type { Assault, Corner, Fighter } from '../duel';
-import { portrait, spot } from '../shots';
+import { frameOf, portrait, spot } from '../shots';
 import { layDown } from './evening';
 import { ahead, type Stage } from '../stage';
 
@@ -37,16 +37,13 @@ export async function night(stage: Stage): Promise<void> {
   layDown(stage);
   mother.setEnabled(false);
   brother.sleep(true);
-  const table = Vector3.Center(stage.mark('tableBrother').position, stage.mark('tableSister').position);
-  const face = spot(brother.eyes);
   doze(stage);
-  const flame = new Vector3(table.x, 1.35, table.z);
 
   sound.loop('p-hearth', 0.16, 900);
   sound.loop('p-crickets', 0.5, 900);
   ui.setCinema(true);
-  const side = new Vector3(face.z - flame.z, 0, flame.x - face.x).normalize();
-  lens.cut({ eye: flame.add(side.scale(1.3)).addInPlace(flame.subtract(face).scale(0.2)).addInPlaceFromFloats(0, 0.34, 0), at: Vector3.Lerp(flame, face, 0.5).addInPlaceFromFloats(0, -0.05, 0), fov: 0.62 }, 0.06);
+  // La bougie d'abord, et lui derrière, endormi sur ses bras.
+  lens.cut(frameOf([1.3, 1.75, 0.2], [-0.62, 1.38, -0.65], 0.62), 0.05);
   ui.curtain(0, 1300);
   await stage.wait(3000);
   sound.play('snuff', { volume: 0.8 });
@@ -70,14 +67,16 @@ export async function night(stage: Stage): Promise<void> {
   doze(stage);
   sister.sleep(false);
   for (const one of [sister, mother]) one.feel('fear', 0);
-  brother.update(0, 0);
-  lens.cut({ eye: face.add(side.scale(1.35)).addInPlace(flame.subtract(face).scale(0.45)).addInPlaceFromFloats(0, 0.05, 0), at: face.add(new Vector3(0, -0.2, 0)), fov: 0.62 }, 0.05);
+  lens.cut(frameOf([0.25, 1.75, 0.35], [-1.2, 1.66, -0.65], 0.62), 0.05);
   ui.curtain(0, 260);
   await stage.wait(500);
   sound.play('p-step', { volume: 0.62 });
   lens.shake(0.32);
   dust(stage, 3);
   brother.sleep(false);
+  sound.play('p-gasp');
+  stage.rustle(0.6);
+  sound.play('p-chair', { volume: 0.6 });
   stage.slump('brother', 0, 380);
   for (const hand of ['left', 'right'] as const) stage.reach('brother', hand, null, 420);
   brother.feel('fear', 260);
@@ -133,9 +132,10 @@ async function fight(stage: Stage): Promise<void> {
   const right = new Vector3(-way.z, 0, way.x);
   /** Bas, derrière lui : la silhouette entière du Veilleur, et assez de lui pour lire ses gestes. */
   const wide = { eye: home.position.subtract(way.scale(4.1)).addInPlace(right.scale(1.5)).addInPlaceFromFloats(0, 2.1, 0), at: home.position.add(way.scale(3.4)).addInPlaceFromFloats(0, 2.75, 0), fov: 0.95 };
-  const close = { eye: home.position.add(way.scale(0.7)).addInPlace(right.scale(3.3)).addInPlaceFromFloats(0, 1.35, 0), at: post.position.subtract(way.scale(2.7)).addInPlaceFromFloats(0, 2.15, 0), fov: 1.0 };
+  const close = { eye: home.position.subtract(way.scale(0.1)).addInPlace(right.scale(2.3)).addInPlaceFromFloats(0, 1.05, 0), at: post.position.subtract(way.scale(2.6)).addInPlace(right.scale(-0.35)).addInPlaceFromFloats(0, 2.35, 0), fov: 0.98 };
 
   brother.give('sword');
+  sound.play('p-draw');
   brother.play('Garde', { loop: true, fadeMs: 260 });
   brother.feel('anger', 400);
   void stage.turn('brother', post.position, 200);
@@ -144,6 +144,7 @@ async function fight(stage: Stage): Promise<void> {
   stage.house.setCut(['south']);
   lens.cut(wide);
   sound.loop('music1', 0.42, 1600);
+  sound.loop('p-hearth', 0.45, 1200);
   let own = 1, foe = 1;
   ui.vitals(own, foe);
   ui.pads(true);
@@ -208,9 +209,9 @@ async function fight(stage: Stage): Promise<void> {
   tempo.slowMo(0.16, 850);
   lens.shake(0.8);
   lens.punch(1);
-  // De côté : son visage, la lame qui part en deux, et le bras du géant qui descend.
+  // Par-dessus son épaule : la lame part en deux, et le masque au-dessus ne bouge pas.
   const face = spot(brother.eyes);
-  lens.cut({ eye: Vector3.Lerp(face, guard, 0.4).addInPlace(way.scale(0.5)).addInPlace(right.scale(2.7)).addInPlaceFromFloats(0, -0.1, 0), at: Vector3.Lerp(face, guard, 0.45), fov: 0.78 });
+  lens.cut({ eye: face.subtract(way.scale(1.5)).addInPlace(right.scale(1.05)).addInPlaceFromFloats(0, -0.35, 0), at: Vector3.Lerp(guard, face, 0.35).addInPlace(way.scale(1.2)).addInPlaceFromFloats(0, 0.5, 0), fov: 0.95 });
   await stage.wait(420);
   duel.stop();
   its.fighter.play('Idle_Combat', { loop: true, fadeMs: 700 });
@@ -225,6 +226,7 @@ async function fight(stage: Stage): Promise<void> {
   ui.setCinema(true);
   brother.play('Idle', { loop: true, fadeMs: 420 });
   sound.loop('p-wind', 0.4, 900);
+  sound.loop('p-panting', 0.9, 300);
   brother.look(spot(brother.rightHand).add(new Vector3(0, 0.3, 0)));
   lens.cut(portrait(brother, { yaw: 0.45, far: 1.7, fov: 0.56, low: 0.1 }), 0.05);
   await stage.wait(2100);
@@ -251,13 +253,15 @@ async function strike(stage: Stage, { fighter, home, idle }: Corner, foe: Vector
   let landed = 0;
   let last = 0;
   brother.play('Running_A', { loop: true, fadeMs: 90, speed: 1.3 });
-  sound.play('p-stepGrass', { volume: 0.7 });
+  stage.rustle(0.7);
+  let steps = 0;
   await stage.over(1650, k => {
     const t = k * 1650;
     const cut = clipSecond(FIRST_CUTS, Math.max(0, t - 180), 380);
     if (t > 180 && t < 1080) fighter.hold('Taille', t < 560 ? cut : 0.56 + (t - 560) / 1000, 110);
     else if (t >= 1080 && last < 1080) brother.play('Dodge_Backward', { fadeMs: 90, speed: 0.75 });
     last = t;
+    if (t < 520 && t > steps * 170) sound.play(steps++ % 2 ? 'p-stone1' : 'p-stone3', { volume: 1.6 });
     const go = Math.min(1, t / 520), back = Math.max(0, Math.min(1, (t - 1080) / 470));
     Vector3.LerpToRef(home, goal, go * go * (3 - 2 * go) * (1 - back * back * (3 - 2 * back)), root.position);
     if (back > 0 && back < 1) root.position.y += 0.5 * Math.sin(Math.PI * back);
@@ -273,6 +277,7 @@ async function strike(stage: Stage, { fighter, home, idle }: Corner, foe: Vector
     }
   });
   root.position.copyFrom(home);
+  sound.play('p-stone2', { volume: 1.8, rate: 0.85 });
   brother.play(idle, { loop: true, fadeMs: 220 });
 }
 const FIRST_CUTS: Move = { clip: 'Taille', contact: 0.56 };

@@ -28,7 +28,7 @@
 
 .story .choices { position: absolute; pointer-events: auto; }
 .story .choices button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; text-align: left; }
-.story .choices.list { left: 50%; bottom: calc(12vh + env(safe-area-inset-bottom)); transform: translateX(-50%); display: grid; gap: 7px; width: min(88vw, 22rem); }
+.story .choices.list { right: max(5vw, env(safe-area-inset-right)); bottom: calc(15vh + env(safe-area-inset-bottom)); display: grid; gap: 7px; width: min(42vw, 21rem); }
 .story .list button { display: flex; align-items: center; gap: 13px; min-height: 48px; padding: 7px 16px 7px 9px; font-size: 1.28rem; background: rgb(12 10 12 / .74); border-radius: 7px; transition: background .15s, transform .15s; }
 .story .list button.chosen { background: rgb(94 62 24 / .88); transform: translateX(5px); }
 .story .choices button.picked { background: #ead9b5; color: #1a1408; }
@@ -63,9 +63,13 @@
 
 @media (max-height: 460px) {
   .story .subtitle { bottom: 9vh; }
-  .story .choices.list { grid-template-columns: 1fr 1fr; width: min(92vw, 34rem); bottom: 7vh; }
+  .story .choices.list { bottom: 11vh; gap: 5px; }
   .story .pad { width: 74px; height: 74px; }
   .story .pad[data-pad='parry'] { width: 86px; height: 86px; }
+}
+/* Téléphone debout : les réponses passent sous le visage. */
+@media (max-aspect-ratio: 1/1) {
+  .story .choices.list { right: 6vw; left: 6vw; width: auto; bottom: 12vh; }
 }
 @media (prefers-reduced-motion: reduce) {
   .story::before, .story::after, .story .choices button { transition: none; }

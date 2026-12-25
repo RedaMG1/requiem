@@ -26,7 +26,7 @@ const ALL: Assault = {
   blows: [{ move: CUT, at: 950, accepts: ['parry', 'dodge'] }, { move: CHOP, at: 1650, accepts: ['parry', 'dodge'] }, { move: LOW, at: 2750, accepts: ['jump'] }],
 };
 /** Au-delà, elle passe à la suite : on n'est jamais bloqué ici. */
-const PATIENCE = 6;
+const PATIENCE = 4;
 
 export async function day(stage: Stage): Promise<void> {
   const { cast: { brother, sister }, ui, sound, lens, duel, flow } = stage;
@@ -85,10 +85,12 @@ export async function day(stage: Stage): Promise<void> {
   // Ils reprennent leur souffle.
   ui.setCinema(true);
   sound.loop('p-day', 0.32, 1400);
+  sound.loop('p-panting', 0.7, 300);
   brother.play('Idle', { loop: true, fadeMs: 380 });
   void stage.turn('brother', spot(sister.root), 300);
   const [why, protect, tall, nobody] = DAY.after;
   lens.cut(shoulder(sister, brother, { side: -0.6, back: 1.3, up: 0.1 }), 0.03);
+  sound.loop('p-panting', 0, 1800);
   await stage.say(why);
   lens.cut(portrait(sister, { yaw: 0.35, far: 1.75 }), 0.03);
   await stage.say(protect);
@@ -100,6 +102,7 @@ export async function day(stage: Stage): Promise<void> {
   await stage.wait(280);
   await stage.say(nobody);
   sister.feel('smile', 500);
+  sound.play('p-leaves', { volume: 0.8 });
   await stage.wait(700);
 
   // Elle repart en fredonnant. Il la regarde s'en aller.

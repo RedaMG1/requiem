@@ -185,7 +185,9 @@ export function createDuel(deps: { clock: Clock; tempo: Tempo; ring: TimingRing;
     if (act.kind === 'jump') {
       root.position.copyFrom(home);
       root.position.y += JUMP.high * Math.sin(Math.PI * clamp(t / JUMP.ms));
-      if (t > JUMP.ms) rest(idle);
+      if (t <= JUMP.ms) return;
+      sound.play('p-earth2', { volume: 1.6 });
+      rest(idle);
       return;
     }
     way.scaleToRef(0.45 * burstAt(t, 110, HIT.ms), aside);
@@ -207,6 +209,7 @@ export function createDuel(deps: { clock: Clock; tempo: Tempo; ring: TimingRing;
       };
       act = null;
       if (assault.windup) sound.play(assault.windup, { volume: 0.8 });
+      sound.play(assault.dust === 'steel' ? 'p-crown' : 'p-cloth2', { volume: assault.dust === 'steel' ? 0.8 : 0.5 });
       return live.exchange;
     },
     get idle() {
@@ -218,6 +221,7 @@ export function createDuel(deps: { clock: Clock; tempo: Tempo; ring: TimingRing;
       if (result === 'armed') {
         begin(kind, false);
         if (kind !== 'parry') sound.play(kind);
+        sound.play(kind === 'parry' ? 'p-cloth1' : 'p-cloth3', { volume: 0.7 });
       } else if (result === 'early') ui.verdict('Trop tôt', 'bad');
       else if (result === 'late') ui.verdict('Trop tard', 'bad');
       else if (result === 'wrong') ui.verdict('Pas celle-là', 'bad');
