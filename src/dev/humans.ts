@@ -123,11 +123,11 @@ function show({ who = 'trio', shot = 'full', yaw = 0, pitch = 0, clip = 'Idle', 
     people[id].look(eyes.getAbsolutePosition().add(new Vector3(...look)));
   }
   step(2400);
-  if (blink !== undefined || talk !== undefined) for (const id of IDS) {
+  if (!sleep) for (const id of IDS) {
     const manager = people[id].meshes.find(m => m.name === 'Tête')!.morphTargetManager!;
     for (let i = 0; i < manager.numTargets; i++) {
       const target = manager.getTarget(i);
-      if (target.name === 'blink' && blink !== undefined) target.influence = blink;
+      if (target.name === 'blink') target.influence = blink ?? 0;
       if (target.name === 'talk' && talk !== undefined) target.influence = talk;
     }
   }

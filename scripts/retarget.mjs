@@ -87,6 +87,14 @@ function settle(body, pose, { arm, leg, clear }) {
     goal.x = side * (x + ((x > 0 ? x * arm : x * 0.6) + clear * 0.6 - x) * down(way.y));
     const turn = chest.multiply(between(way, goal)).multiply(Quaternion.Inverse(chest)).multiply(old);
     pose.set(lower, Quaternion.Inverse(where(upper, pose, Vector3.Zero()).rotation).multiply(turn));
+    // Au repos, les pouces regardent devant : la figurine, elle, montrait le dos de ses mains.
+    const [wrist, hand] = ['wrist', 'hand'].map(part => named(body, `${part}.${s}`));
+    const held = where(hand, pose, Vector3.Zero()).rotation;
+    const [thumb, axis] = [turned(Vector3.Right().scale(side), held), turned(UP, held)];
+    const ahead = turned(new Vector3(-side * 0.45, 0, 1), chest);
+    ahead.subtractInPlace(axis.scale(Vector3.Dot(ahead, axis)));
+    const roll = Math.atan2(Vector3.Dot(Vector3.Cross(thumb, ahead), axis), Vector3.Dot(thumb, ahead)) * down(goal.y) * 0.85;
+    for (const bone of [lower, wrist]) pose.set(bone, pose.get(bone).multiply(Quaternion.RotationAxis(UP, roll / 2)));
     const flat = where(foot, pose, Vector3.Zero()).rotation;
     narrow(thigh, null, pose, side, x => (x > 0 ? x * leg : x));
     pose.set(foot, Quaternion.Inverse(where(shin, pose, Vector3.Zero()).rotation).multiply(flat));
@@ -112,8 +120,8 @@ function sampler(clip) {
   return { seconds, at };
 }
 
-/** `flesh` et `laid` se règlent pour un corps d'une autre taille, `slim` pour un corps moins large que la figurine, `calm` pour des pas moins outrés : la part du geste gardée. Recopie les gestes `names` de `from` dans `to` : les rotations telles quelles, et le bassin à la hauteur qui pose le corps au sol. */
-export function retarget(from, to, names, { flesh = FLESH, laid = LAID, slim = null, calm = {} } = {}) {
+/** `flesh` et `laid` se règlent pour un corps d'une autre taille, `slim` pour un corps moins large que la figurine, `calm` pour des pas moins outrés : la part du geste gardée, `stand` pour des genoux moins fléchis, `sole` pour des pieds dont l'os n'a pas la même pente. Recopie les gestes `names` de `from` dans `to` : les rotations telles quelles, et le bassin à la hauteur qui pose le corps au sol. */
+export function retarget(from, to, names, { flesh = FLESH, laid = LAID, slim = null, calm = {}, stand = {}, sole = null } = {}) {
   const [old, body] = [from.getRoot(), to.getRoot()];
   const buffer = body.listBuffers()[0];
   const bones = body.listSkins()[0].listJoints().filter(n => !HELPER.test(n.getName()) && named(old, n.getName()));
@@ -130,6 +138,12 @@ export function retarget(from, to, names, { flesh = FLESH, laid = LAID, slim = n
     times.forEach((t, f) => {
       const pose = new Map(bones.map(n => [n, Quaternion.FromArray(at(`${n.getName()}.rotation`, t, named(old, n.getName()).getRotation()))]));
       if (still) for (const [n, q] of pose) pose.set(n, Quaternion.Slerp(Quaternion.FromArray(still(`${n.getName()}.rotation`, 0, named(old, n.getName()).getRotation())), q, calm[name]));
+      for (const leg of name in stand ? limbs : []) for (const n of leg) pose.set(n, Quaternion.Slerp(pose.get(n), Quaternion.FromArray(n.getRotation()), stand[name]));
+      for (const s of sole ? ['l', 'r'] : []) {
+        const [foot, toes] = [named(body, `foot.${s}`), named(body, `toes.${s}`)];
+        pose.set(foot, pose.get(foot).multiply(sole[s]));
+        pose.set(toes, Quaternion.Inverse(sole[s]).multiply(pose.get(toes)));
+      }
       if (slim) settle(body, pose, slim);
       const [x, , z] = at('hips.translation', t, named(old, 'hips').getTranslation());
       const root = new Vector3(x * legs, 0, z * legs);

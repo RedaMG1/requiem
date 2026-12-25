@@ -10,7 +10,7 @@ TYPES = {1: 'SCALAR', 2: 'VEC2', 3: 'VEC3', 4: 'VEC4', 16: 'MAT4'}
 
 class Glb:
     def __init__(self):
-        self.doc = dict(asset=dict(version='2.0', generator='requiem/humains'), scene=0, scenes=[dict(nodes=[])], nodes=[], meshes=[], materials=[], accessors=[], bufferViews=[], buffers=[{}], images=[], textures=[], skins=[], samplers=[dict(magFilter=9729, minFilter=9987)])
+        self.doc = dict(asset=dict(version='2.0', generator='requiem/humains'), scene=0, scenes=[dict(nodes=[])], nodes=[], meshes=[], materials=[], accessors=[], bufferViews=[], buffers=[{}], images=[], textures=[], skins=[], samplers=[dict(magFilter=9729, minFilter=9987, wrapS=33071, wrapT=33071)])
         self.blob = bytearray()
 
     def view(self, data):

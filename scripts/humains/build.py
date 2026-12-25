@@ -136,7 +136,7 @@ def lash_strips(body, head, moves, look):
             k = body.eyes['l'][0] / 2.95
             m = len(root)
             t = np.linspace(0, 1, m)
-            length = k * (0.72 if upper else 0.36) * (0.45 + 0.75 * t ** 0.8) * {'brother': 0.8, 'sister': 1.05, 'mother': 0.85}[body.who]
+            length = k * (0.72 if upper else 0.36) * (0.45 + 0.75 * t ** 0.8) * {'brother': 0.8, 'sister': 1.05, 'mother': 1.05}[body.who]
             radial = unit((root - centre) * (1, 0.2, 1))
             outer = np.array([1.0 if side == 'l' else -1.0, 0, 0])
             way = lambda up, fan: unit(radial * 0.75 + np.array([0, up, 0]) + outer * (t[:, None] - 0.35) * fan + np.array([0, 0, 0.45]))
@@ -210,7 +210,7 @@ def build_head(body, line, moves, mpfb, rng):
     near = chart.mask & (np.abs(q[..., 1]) < 2.5) & (np.abs(q[..., 0]) < 6)
     du[near] = cKDTree(ups).query(position[near])[0] / body.cm
     dl[near] = cKDTree(lows).query(position[near])[0] / body.cm
-    lash_dark = {'brother': 0.62, 'sister': 0.72, 'mother': 0.5}[body.who]
+    lash_dark = {'brother': 0.62, 'sister': 0.72, 'mother': 0.68}[body.who]
     color = mix(color, np.array(look['base']) * (0.80, 0.52, 0.48), np.exp(-(np.minimum(du, dl) / 0.17) ** 2) * 0.6)
     color = mix(color, np.array([0.075, 0.055, 0.05]), np.exp(-(du / 0.085) ** 2) * lash_dark)
     color = mix(color, np.array([0.12, 0.08, 0.075]), np.exp(-(dl / 0.06) ** 2) * lash_dark * 0.45)
@@ -457,20 +457,31 @@ def build(base, mpfb, who, out, save_pictures=False):
     # --- Ombres cuites ---
     from shade import occlusion
     hs = head['head']
-    hair_solid = [(p['v'], p['tris']) for p in hair.parts if p['name'] != 'ribbon' or len(p['v']) > 0]
     fine_cloth = [p['fine'] for p in cloth['pieces']]
     face = (hs.fine_v[hs.map_v], hs.map_t, hs.map_uv)
     solid_hair = [(p['v'], p['tris']) for p in hair.parts if p['name'] != 'ribbon']
-    ribbons = [(p['v'], p['tris'][::2]) for p in hair.parts if p['name'] == 'ribbon']
+    # Les mèches folles bougent d'un regard à l'autre : leur ombre ne se peint pas sur la joue.
+    ribbons = [(p['v'], p['tris'][::2]) for p in hair.parts if p['name'] == 'ribbon' and not p['free']]
     ao_head = occlusion([face], solid_hair + ribbons + [(v, t) for v, t, _ in fine_cloth if v[:, 1].max() > body.bone('chest')[1]], SIZE, 20, 0.12)
-    ao_body = occlusion([p['fine'] for p in cloth['pieces'] if not p['share']], [(v, t) for p in cloth['pieces'] if p['share'] for v, t, _ in [p['fine']]] + [face[:2]], SIZE, 20, 0.35)
+    # Les bras bougent : leur ombre ne se fige pas sur le buste, ni celle du buste sur eux.
+    limb = lambda p: p['name'].split('.')[0] in ('sleeve', 'forearm', 'wrap', 'hand')
+    ao_body = np.ones((SIZE, SIZE), np.float32)
+    for arms in (False, True):
+        group = [p for p in cloth['pieces'] if limb(p) == arms]
+        own, twins = [p['fine'] for p in group if not p['share']], [p['fine'][:2] for p in group if p['share']] + ([] if arms else [face[:2]])
+        # L'ombre large sous les habits, et celle, serrée, au fond des plis.
+        baked = occlusion(own, twins, SIZE, 16, 0.35) * (0.15 + 0.85 * np.clip(occlusion(own, twins, SIZE, 16, 0.07) * 1.05, 0, 1))
+        for p in group:
+            if not p['share']:
+                x, y, w, h = cloth['places'][p['name']]
+                ao_body[y:y + h, x:x + w] = baked[y:y + h, x:x + w]
     print(f'  ombres : {time.time() - start:.0f} s')
     head_color, head_rough, head_ao, alpha = finish_head(head, body, ao_head)
     ao = ndimage.gaussian_filter(ao_body, 0.9)
     ao = np.where(cloth['mask'], np.clip(ao * 1.08, 0, 1), 1)
     ao = np.where(cloth['painted'], bleed(ao, cloth['mask']), 1)
     fibre = ao ** 0.85
-    body_color = bleed(cloth['color'] * (0.28 + 0.72 * fibre)[..., None], cloth['painted'])
+    body_color = bleed(cloth['color'] * (0.22 + 0.78 * fibre)[..., None], cloth['painted'])
     # --- Assemblage ---
     head_mesh = merge([{**p, 'w': bone_weights(p)} for p in head['meshes']], ('w',))
     head_moves = {k: np.concatenate([p['moves'].get(k, np.zeros_like(p['v'])) for p in head['meshes']]) for k in moves}

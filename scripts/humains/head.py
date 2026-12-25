@@ -16,9 +16,9 @@ EXPRESSIONS = {
     'blink': both('eye-*-closure', 1.0),
     'talk': {E + 'mouth-open': 0.42, E + 'mouth-part-later': 0.25},
     'smile': {E + 'mouth-corner-puller': 0.62, **both('eye-*-slit', 0.3), E + 'mouth-elevation': 0.12},
-    'fear': {**both('eyebrows-*-inner-up', 0.9), **both('eye-*-opened-up', 0.8), E + 'mouth-open': 0.16, E + 'mouth-retraction': 0.4},
+    'fear': {**both('eyebrows-*-inner-up', 1.15), **both('eyebrows-*-up', 0.25), **both('eye-*-opened-up', 1.0), E + 'mouth-open': 0.13, E + 'mouth-retraction': 0.35, E + 'mouth-depression': 0.55},
     'grief': {**both('eyebrows-*-inner-up', 1.0), **both('eye-*-slit', 0.45), E + 'mouth-depression': 0.65, E + 'mouth-compression': 0.2},
-    'anger': {**both('eyebrows-*-down', 1.0), **both('eye-*-slit', 0.3), E + 'nose-compression': 0.4, E + 'mouth-compression': 0.5, **both('nose-*-elevation', 0.25)},
+    'anger': {**both('eyebrows-*-down', 1.0), **both('eye-*-slit', 0.3), E + 'mouth-depression': 0.3, E + 'nose-compression': 0.4, E + 'mouth-compression': 0.5, **both('nose-*-elevation', 0.25)},
 }
 
 
