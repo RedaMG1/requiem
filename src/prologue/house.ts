@@ -33,9 +33,13 @@ const STAR_DISTANCE = 200, STAR_CONE = 2.86;
 const SMOKE_MS = 4500, DUST_MS = 14_000, SHADOW_SIZE = 1024;
 const VISIBLE = 0x0fffffff;
 const WARM: P3 = [1, 0.55, 0.22], MOON_TINT: P3 = [0.55, 0.7, 1], MOONLIT: P3 = [1.4, 5.2, -0.4];
-const DUSK_TINT: P3 = [0.3, 0.47, 1], DUSK: P3 = [WINDOW.x + 0.1, 2.2, -2.9];
+/** La lune par les fentes des volets, tant que le toit tient. */
+const SLITS: P3 = [WINDOW.x + 0.3, 2.2, -2.6];
+const DUSK_TINT: P3 = [0.3, 0.47, 1], DUSK: P3 = [WINDOW.x, 2.3, -4.35];
 /** Le feu renversé, un peu devant ses flammes : il éclaire par en dessous et de côté. */
-const EMBERS: P3 = [SPILL.x - 0.42, 0.85, SPILL.z - 0.3], BLAZE = 24;
+const EMBERS: P3 = [SPILL.x - 0.62, 0.95, SPILL.z - 0.45], BLAZE = 37;
+/** Ce que le sol renvoie de ce feu. */
+const GLOW: P3 = [0.42, 0.21, 0.09];
 /** Après la bougie, l'œil s'habitue. */
 const FILL_MS = 1600;
 
@@ -97,7 +101,7 @@ export function assemble(scene: Scene, matter: Matter): Homestead {
   const marks = createMarks();
   const surroundings = new Map<Mood, BaseTexture>();
   const eye = new Vector3(), right = new Vector3(), up = new Vector3(), toStar = new Vector3(), glow = new Vector3();
-  const color = (into: Color3, [r, g, b]: P3) => into.set(r, g, b);
+  const color = (into: Color3, tone: P3) => into.set(tone[0], tone[1], tone[2]);
   const uniform = { sunlit: new Vector3(), fogged: new Vector3(), wick: new Vector3(CANDLE.x, CANDLE.y - 0.02, CANDLE.z) };
   let mood: Mood = 'day', hour: Hour = HOURS.day, flame = 0, smoke = 0, dust = 0, fill = 1;
 
@@ -111,9 +115,9 @@ export function assemble(scene: Scene, matter: Matter): Homestead {
   };
   const settle = () => {
     // La nuit, la pièce est noire tant que le toit tient.
-    const light = mood === 'evening' ? 0.92 + 0.08 * flame : mood === 'night' ? Math.max(0.45 + 0.55 * open(), 0.75 * flame) : 1;
+    const light = mood === 'evening' ? 0.92 + 0.08 * flame : mood === 'night' ? Math.max(0.75 + 0.25 * open(), 0.75 * flame) : 1;
     scene.environmentIntensity = hour.surroundings.force * light;
-    ambient.intensity = hour.ambient.force * (mood === 'night' ? 0.6 + 0.4 * open() : 1);
+    ambient.intensity = hour.ambient.force * (mood === 'night' ? 0.95 + 0.05 * open() : 1);
   };
   const setMood = (next: Mood) => {
     mood = next;
@@ -196,10 +200,10 @@ export function assemble(scene: Scene, matter: Matter): Homestead {
     if (fill > 0) {
       // La bougie éteinte, sa lumière sert d'appoint : la lune renvoyée par les murs à la chaux, sans quoi
       // le masque du Veilleur resterait noir ; ou, le soir, le bleu du dehors tant que les volets sont ouverts.
-      const night = mood === 'night', [x, y, z] = night ? MOONLIT : DUSK;
-      candle.position.set(x, y, z);
+      const night = mood === 'night', from = night ? SLITS : DUSK, torn = night ? open() : 0;
+      candle.position.set(from[0] + (MOONLIT[0] - from[0]) * torn, from[1] + (MOONLIT[1] - from[1]) * torn, from[2] + (MOONLIT[2] - from[2]) * torn);
       color(candle.diffuse, night ? MOON_TINT : DUSK_TINT);
-      candle.intensity = fill * (night ? 8 * open() : mood === 'evening' ? 17 * (1 - wreckage.closed) : 0);
+      candle.intensity = fill * (night ? 5 + 15 * torn : mood === 'evening' ? 17 * (1 - wreckage.closed) : 0);
     } else {
       candle.position.set(CANDLE.x + Math.sin(t * 5.1) * 0.012 * flame, CANDLE.y + 0.24, CANDLE.z);
       color(candle.diffuse, WARM);
@@ -207,6 +211,11 @@ export function assemble(scene: Scene, matter: Matter): Homestead {
     }
     // Le toit parti, l'âtre s'est renversé : la chaleur monte du sol pendant que la lune découpe les silhouettes.
     const spilled = mood === 'night' ? smooth(0.48, 0.8, wreckage.progress) : 0;
+    const { ground: soil } = hour.ambient;
+    ambient.groundColor.set(soil[0] + (GLOW[0] - soil[0]) * spilled, soil[1] + (GLOW[1] - soil[1]) * spilled, soil[2] + (GLOW[2] - soil[2]) * spilled);
+    // Des braises qui couvent sont plus rouges que des flammes.
+    if (mood === 'night') hearth.diffuse.set(1, 0.24 + 0.16 * spilled, 0.06 + 0.06 * spilled);
+    else hearth.diffuse.set(1, 0.36, 0.1);
     hearth.position.set(HEARTH.x - 0.3 + (EMBERS[0] - HEARTH.x + 0.3) * spilled, 0.7 + (EMBERS[1] - 0.7) * spilled, HEARTH.z + (EMBERS[2] - HEARTH.z) * spilled);
     hearth.intensity = (hour.hearth + (BLAZE - hour.hearth) * spilled) * (coals - 0.1 * spilled * Math.sin(t * 6.3) * Math.sin(t * 2.7));
     if (hour.star.reach === 0) star.intensity = hour.star.force * burning;
@@ -233,10 +242,10 @@ export function assemble(scene: Scene, matter: Matter): Homestead {
     m.setArray4('amount', airAmount);
     m.setArray4('more', airMore);
 
-    airFires[0] = flame; airFires[1] = hour.hearth > 10 ? 1 : 0; airFires[2] = spilled;
-    m.setArray3('fires', airFires);
+    airFires[0] = flame; airFires[1] = hour.hearth > 10 ? 1 : 0; airFires[2] = spilled; airFires[3] = mood === 'night' ? 1 - smooth(0.12, 0.4, wreckage.progress) : 0;
+    m.setArray4('fires', airFires);
   };
-  const airAmount = [0, 0, 0, 0], airMore = [0, 0, 0, 0], airFires = [0, 0, 0];
+  const airAmount = [0, 0, 0, 0], airMore = [0, 0, 0, 0], airFires = [0, 0, 0, 0];
 
   setMood('day');
   return {

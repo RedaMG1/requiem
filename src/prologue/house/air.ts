@@ -5,15 +5,15 @@ import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import type { Scene } from '@babylonjs/core/scene';
 import { createRng } from '../../core/rng';
-import { HEARTH, SPILL, TREE } from './layout';
+import { HEARTH, SPILL, TREE, WINDOW } from './layout';
 
 /** Tout ce qui flotte, en un seul dessin. La carte graphique calcule les trajets : rien à faire à chaque image. */
-export const AIR = { mote: 0, leaf: 1, dust: 2, mist: 3, wick: 4, straw: 5, ember: 6, smoke: 7, flame: 8 } as const;
+export const AIR = { mote: 0, leaf: 1, dust: 2, mist: 3, wick: 4, straw: 5, ember: 6, smoke: 7, flame: 8, blade: 9 } as const;
 
 const VERTEX = `precision highp float;
 attribute vec3 position; attribute vec4 grain; attribute vec2 corner;
 uniform mat4 viewProjection; uniform vec3 eye; uniform vec3 right; uniform vec3 up; uniform float time;
-uniform vec4 amount; uniform vec4 more; uniform vec3 wick; uniform float tear; uniform vec4 zone; uniform vec3 sunlit; uniform vec3 fogged; uniform vec3 candleGlow; uniform vec3 fires;
+uniform vec4 amount; uniform vec4 more; uniform vec3 wick; uniform float tear; uniform vec4 zone; uniform vec3 sunlit; uniform vec3 fogged; uniform vec3 candleGlow; uniform vec4 fires;
 varying vec2 vUV; varying vec4 vTint; varying vec2 vKind;
 void main() {
   float kind = grain.x, seed = grain.y, size = grain.z, pace = grain.w, on = 0.0; vec3 p = position, tint = sunlit; vec2 c = corner; float alpha = 1.0, add = 0.0, spin = seed * 6.28;
@@ -46,6 +46,8 @@ void main() {
     on = more.y * step(0.001, t); tint = fogged * mix(vec3(1.3, 1.05, 0.65), vec3(0.75, 0.6, 0.38), step(0.999, t)); alpha = 1.0;
   } else if (kind < 6.5) {                              // Braises
     on = (pace > 1.9 ? fires.z : more.z) * (0.75 + 0.25 * sin(time * (1.3 + pace) + seed * 30.0)); tint = mix(vec3(1.6, 0.26, 0.03), vec3(2.6, 0.9, 0.16), fract(seed * 5.0)); add = 1.0; alpha = 0.8;
+  } else if (kind > 8.5) {                              // Lames de lune par les fentes des volets
+    float h = corner.y * 0.5 + 0.5; p += vec3(0.351, -0.488, 0.80) * h * pace + vec3(0.0, corner.x * size, 0.0); c = vec2(0.0); on = fires.w; tint = vec3(0.24, 0.34, 0.52); add = 1.0; alpha = 0.55;
   } else if (kind > 7.5) {                              // Flammes : celle de la table suit la mèche
     float t = time + seed * 40.0, flicker = 0.86 + 0.09 * sin(t * 9.0) + 0.05 * sin(t * 23.0 + seed * 7.0), h = corner.y * 0.5 + 0.5;
     on = pace < 0.5 ? fires.x : pace < 1.5 ? fires.y : fires.z; if (pace < 0.5) p = wick;
@@ -65,6 +67,11 @@ void main() {
 const FRAGMENT = `precision highp float;
 varying vec2 vUV; varying vec4 vTint; varying vec2 vKind; uniform sampler2D noise; uniform float time;
 void main() {
+  if (vKind.x > 8.5) {
+    float h = vUV.y * 0.5 + 0.5, dusty = texture2D(noise, vec2(vUV.x * 0.12, h * 0.5) + vec2(time * 0.008, -time * 0.005)).r;
+    float a = (1.0 - smoothstep(0.55, 1.0, abs(vUV.x))) * smoothstep(0.0, 0.06, h) * pow(1.0 - h, 0.8) * (0.35 + 0.9 * dusty) * vTint.a;
+    gl_FragColor = vec4(vTint.rgb * a, 0.0); return;
+  }
   if (vKind.x > 7.5) {
     vec2 p = vec2(vUV.x, vUV.y * 0.5 + 0.5); float y = clamp((p.y - 0.06) / 0.78, 0.0, 1.0), width = 0.78 * sqrt(y) * pow(1.0 - y, 0.85);
     float body = (1.0 - smoothstep(width * 0.45, width + 0.03, abs(p.x))) * step(0.06, p.y), halo = exp(-dot(vec2(p.x, (p.y - 0.36) * 1.5), vec2(p.x, (p.y - 0.36) * 1.5)) * 5.5);
@@ -101,6 +108,7 @@ export function createAir(scene: Scene, noise: Texture): { mesh: Mesh; material:
   for (const [x, y, z, size] of [[0.3, 0.27, 0.05, 0.72], [0.4, 0.24, -0.2, 0.55], [0.4, 0.24, 0.25, 0.5], [0.22, 0.24, -0.08, 0.4], [0.44, 0.27, 0.1, 0.62]] as const) add(AIR.flame, HEARTH.x + x, y, HEARTH.z + z, size, 1);
   for (let i = 0; i < 34; i++) { const a = R(0, 6.28), r = Math.sqrt(rng.next()) * (i % 4 ? 0.42 : 0.95); add(AIR.ember, SPILL.x + Math.cos(a) * r * 0.9, R(0.02, i % 4 ? 0.2 : 0.05), SPILL.z + Math.sin(a) * r, R(0.014, 0.045), 2); }
   for (const [x, z, size] of [[0, 0, 0.95], [0.14, -0.16, 0.7], [-0.16, 0.14, 0.62], [0.1, 0.22, 0.5], [-0.24, -0.1, 0.42], [-0.3, -0.42, 0.34]] as const) add(AIR.flame, SPILL.x + x, 0.12, SPILL.z + z, size, 2);
+  for (const [x, y, tall] of [[-1.5, 2.1, 0.5], [-1.05, 2.02, 0.58], [-0.62, 2.12, 0.46]] as const) add(AIR.blade, WINDOW.x + 1.05 + x, y, -3.5, tall, 4.2, 0);
   const mesh = new Mesh('house-air', scene), data = new VertexData();
   Object.assign(data, { positions, indices });
   data.applyToMesh(mesh);
