@@ -49,7 +49,8 @@ function facets(scene: Scene, rows: readonly Row[], ridge: number, from: Line, t
   data.indices = indices;
   data.normals = [];
   VertexData.ComputeNormals(positions, indices, data.normals);
-  data.uvs = new Float32Array((positions.length / 3) * 2);
+  // Le grain de l'acier court le long de la lame, comme la pierre qui l'a affûtée.
+  data.uvs = Array.from({ length: (positions.length / 3) * 2 }, (_, i) => positions[(i >> 1) * 3 + 1 - (i % 2)]!);
   const mesh = new Mesh('blade', scene);
   data.applyToMesh(mesh);
   return mesh;
@@ -76,7 +77,10 @@ const LEATHER = rgb(0.045, 0.024, 0.017);
 export function createWeapon(scene: Scene, id: Exclude<ActorId, 'duelist'>, kit: Kit): Weapon {
   const node = new TransformNode(`${id}-weapon`, scene);
   const parts = new Assembly();
-  const steel = createMaterial(scene, `${id}-steel`, { color: Color3.White(), roughness: 0.27, metallic: 0.95, twoSided: true });
+  const steel = kit.iron.clone(`${id}-steel`);
+  // Une lame est polie : elle garde l'usure de l'acier, mais ni ses bosses ni son piqué.
+  steel.bumpTexture = null;
+  steel.roughness = 0.85;
   // Garde, poignée et anneaux. Seule la lame du boss chauffe : les autres armes tiennent en un seul dessin.
   const fittings = id === 'boss' ? kit.iron : steel;
   const add = (mesh: Mesh, material: PBRMaterial, color: Color3, place?: (mesh: Mesh) => void) => {

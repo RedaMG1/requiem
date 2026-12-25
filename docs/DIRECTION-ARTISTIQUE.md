@@ -28,7 +28,9 @@
 
 - Costumes de cérémonie : velours, broderies d'or, gouttes de cire, un emblème par personnage.
 - Visages cachés ou masqués. L'émotion passe par la posture, le regard et la voix.
-- Proportions adultes et élégantes. L'ancien modèle trapu sera remplacé.
+- Proportions adultes et élégantes. Le Colosse a une taille, prise dans une ceinture. Chacun a de vrais doigts.
+- **Rien de neuf, rien de lisse.** L'acier est cabossé, rayé, un peu rouillé. La laine et le velours ne brillent pas : seuls les fils de métal accrochent la lumière. La porcelaine a quelques veines, jamais un quadrillage.
+- **L'ombre se niche dans les creux** : plis, dessous de pèlerine, intérieur des manches, orbites. C'est ce qui donne du poids, bien plus que le nombre de détails.
 - Le Veilleur fait plus de deux fois la taille des héros. On doit lever la tête.
 - Les veilleurs errants (à l'essai) portent une lanterne de fer à la place de la tête. Flamme dorée : calme. Flamme rouge : il l'a vue. **Jamais de cagoule pointue** : elle évoque le Ku Klux Klan.
 

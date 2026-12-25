@@ -6,7 +6,7 @@ Cette page suffit pour démarrer. **N'ouvre que le document du sujet**, jamais t
 
 ## Où on en est (25/12/2026)
 
-- **Combat contre le Veilleur** : jouable, sur `main`. Reda a dit de le garder comme ça pour l'instant : on n'y touche pas sans son accord.
+- **Combat contre le Veilleur** : jouable, sur `main`. Reda a dit de le garder comme ça pour l'instant : on n'y touche pas sans son accord. Depuis, à sa demande : une touche par action, et des personnages plus réalistes.
 - **Carte et rencontres** : un essai jouable, sur la branche `essai-map` seulement. À valider par Reda avant d'entrer dans `main`.
 - **Histoire** : rien n'est choisi.
 - **En attente** : le détail est dans `docs/FEUILLE-DE-ROUTE.md`.

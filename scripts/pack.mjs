@@ -1,19 +1,19 @@
-// Emballe modèles et sons dans un seul fichier de code, pour les hébergeurs qui refusent .glb et .ogg.
+// Emballe modèles, images et sons dans un seul fichier de code, pour les hébergeurs qui refusent .glb et .ogg.
 // Usage : npm run build:share
 import { readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const OUT = 'dist-share';
 const files = {};
-for (const dir of ['assets', 'audio']) {
+for (const dir of ['assets', 'audio', 'textures']) {
   for (const name of readdirSync(join(OUT, dir))) {
-    if (!/\.(glb|ogg)$/.test(name)) continue;
+    if (!/\.(glb|ogg|webp)$/.test(name)) continue;
     const path = `${dir}/${name}`;
     files[path] = readFileSync(join(OUT, path)).toString('base64');
     rmSync(join(OUT, path));
   }
 }
-rmSync(join(OUT, 'audio'), { recursive: true });
+for (const dir of ['audio', 'textures']) rmSync(join(OUT, dir), { recursive: true });
 // Toutes les cibles lisent le woff2 : l'ancien format ne ferait qu'alourdir le dossier.
 for (const name of readdirSync(join(OUT, 'assets'))) if (name.endsWith('.woff')) rmSync(join(OUT, 'assets', name));
 

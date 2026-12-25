@@ -6,9 +6,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Logger, NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
-import { dedup, joinPrimitives, meshopt, prune, resample } from '@gltf-transform/functions';
+import { dedup, meshopt, prune, resample } from '@gltf-transform/functions';
 import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
 import sharp from 'sharp';
+import { giveHands } from './hands.mjs';
 import { retarget } from './retarget.mjs';
 
 const GITHUB = 'https://github.com/KayKit-Game-Assets';
@@ -20,7 +21,7 @@ const PACKS = {
 const OUT = 'public/assets';
 
 const COMMON = ['Block_Hit', 'Dodge_Backward', 'Jump_Full_Short', 'Hit_A', 'Death_A', 'Lie_StandUp', 'Use_Item'];
-/** On garde le squelette, les gestes et les bras : tout le reste du corps est caché par les costumes. */
+/** On garde le squelette et les gestes. Les costumes cachent le corps, sauf les avant-bras et les mains, empruntés à la Duelliste. */
 const CHARACTERS = [
   {
     out: 'duelist', pack: 'adv', file: 'Rogue_Hooded',
@@ -30,11 +31,17 @@ const CHARACTERS = [
   },
   {
     out: 'colossus', pack: 'adv', file: 'Barbarian',
+    hands: { size: 1.3, length: 1, right: 'grip', left: 'grip', plain: [0.36, 0.33, 0.31], trim: [0.5, 0.36, 0.2] },
     clips: ['2H_Melee_Idle', '2H_Melee_Attack_Slice', '2H_Melee_Attack_Chop', '2H_Melee_Attack_Spinning', 'Blocking', 'Block_Attack', 'Running_A', 'Running_B', ...COMMON],
   },
-  { out: 'mage', pack: 'adv', file: 'Mage', clips: ['Idle', 'Spellcast_Shoot', 'Spellcast_Long', 'Spellcast_Raise', 'Running_A', ...COMMON] },
+  {
+    out: 'mage', pack: 'adv', file: 'Mage',
+    hands: { size: 1.22, length: 1.06, right: 'grip', left: 'open', plain: [0.03, 0.026, 0.036], trim: [0.13, 0.115, 0.15] },
+    clips: ['Idle', 'Spellcast_Shoot', 'Spellcast_Long', 'Spellcast_Raise', 'Running_A', ...COMMON],
+  },
   {
     out: 'boss', pack: 'skel', file: 'Skeleton_Warrior',
+    hands: { size: 1.12, length: 1.2, right: 'grip', left: 'open', plain: [0.42, 0.34, 0.26], trim: [0.3, 0.2, 0.1] },
     clips: ['Idle_Combat', '2H_Melee_Attack_Slice', '1H_Melee_Attack_Slice_Diagonal', '1H_Melee_Attack_Slice_Horizontal', '2H_Melee_Attack_Chop',
       '1H_Melee_Attack_Jump_Chop', '2H_Melee_Attack_Spin', '2H_Melee_Attack_Stab', 'Throw', 'Unarmed_Melee_Attack_Punch_A', 'Taunt_Longer',
       'Death_C_Skeletons', 'Hit_A', 'Hit_B', 'Sit_Floor_Down', 'Sit_Floor_StandUp'],
@@ -76,13 +83,32 @@ function slimAnimations(root) {
   }
 }
 
-/** Réunit les deux bras en un seul maillage. À faire avant la compression, qui donne à chaque maillage son propre squelette. */
-function joinArms(root) {
-  const [left, right] = root.listNodes().filter(node => node.getMesh());
-  const [arm, other] = [left, right].map(node => node.getMesh().listPrimitives()[0]);
-  left.getMesh().removePrimitive(arm).addPrimitive(joinPrimitives([arm, other.setMaterial(arm.getMaterial())]));
-  left.setName('arms');
-  right.dispose();
+/** Teintes du visage peint de la Duelliste, dans son nuancier : l'ivoire, les yeux, les sourcils et la bouche. */
+const PAINTED = ['255,243,219', '12,4,15', '159,91,44', '99,35,49'];
+
+/** Place des pastilles du nuancier dans l'image. */
+const SWATCH = { from: [0.8195, 0.8195], step: 0.0352 };
+
+/** Retire ce visage plat : le jeu pose à la place un masque sculpté (`createMask`). */
+async function unmask(doc) {
+  const prim = doc.getRoot().listMeshes().find(m => m.getName() === 'Duelliste').listPrimitives()[0];
+  const head = doc.getRoot().listSkins()[0].listJoints().findIndex(node => node.getName() === 'head');
+  const { data, info } = await sharp(prim.getMaterial().getBaseColorTexture().getImage()).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const [uv, joints, weights] = ['TEXCOORD_0', 'JOINTS_0', 'WEIGHTS_0'].map(name => prim.getAttribute(name));
+  const painted = i => {
+    const weight = weights.getElement(i, []);
+    if (joints.getElement(i, [])[weight.indexOf(Math.max(...weight))] !== head) return false;
+    const [u, v] = uv.getElement(i, []);
+    const at = (Math.floor(v * info.height) * info.width + Math.floor(u * info.width)) * 3;
+    return u > 0.82 && v > 0.82 && PAINTED.includes(data.subarray(at, at + 3).join());
+  };
+  // Chaque teinte du nuancier se lit en son centre : l'or et les gemmes n'ont pas à montrer la trame du velours.
+  for (let i = 0; i < uv.getCount(); i++) {
+    const [u, v] = uv.getElement(i, []);
+    if (u > 0.82 && v > 0.82) uv.setElement(i, [u, v].map((value, k) => (Math.floor((value - SWATCH.from[k]) / SWATCH.step) + 0.5) * SWATCH.step + SWATCH.from[k]));
+  }
+  const indices = prim.getIndices().getArray();
+  prim.getIndices().setArray(indices.filter((_, k) => !painted(indices[k - (k % 3)])));
 }
 
 const given = process.argv[2];
@@ -104,7 +130,8 @@ async function save(doc, name, size = 512, kernel = 'nearest') {
     texture.setImage(image).setMimeType('image/webp').setURI('');
   }
   doc.createExtension(ALL_EXTENSIONS.find(e => e.EXTENSION_NAME === 'EXT_texture_webp')).setRequired(true);
-  await doc.transform(dedup(), prune(), resample(), meshopt({ encoder: MeshoptEncoder, level: 'medium' }));
+  // Les mains n'ont pas d'image à elles : sans ça, leurs coordonnées de texture seraient jugées inutiles.
+  await doc.transform(dedup(), prune({ keepAttributes: true }), resample(), meshopt({ encoder: MeshoptEncoder, level: 'medium' }));
   await io.write(join(OUT, `${name}.glb`), doc);
 }
 
@@ -131,11 +158,12 @@ for (const c of CHARACTERS) {
   if (c.body) {
     const body = await io.read(c.body);
     retarget(doc, body, c.clips);
+    await unmask(body);
     slimAnimations(body.getRoot());
     await save(body, c.out, 1024, 'lanczos3');
     continue;
   }
-  joinArms(root);
+  await giveHands(doc, await io.read('art/duelist.glb'), c.hands);
   for (const texture of root.listTextures()) texture.dispose();
   slimAnimations(root);
   await save(doc, c.out);

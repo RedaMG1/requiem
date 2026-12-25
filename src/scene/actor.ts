@@ -55,8 +55,8 @@ export interface ActorDef {
   /** Angle autour de la verticale, en radians. */
   facing: number;
   scale: number;
-  /** Assombrit et teinte les couleurs du modèle. */
-  tint: Color3;
+  /** Assombrit et teinte un modèle qui a ses propres couleurs. */
+  tint?: Color3;
   /** Rehausse le corps : la robe cache la différence, la silhouette s'allonge. */
   lift: number;
   /** Allonge les bras. */
@@ -112,8 +112,8 @@ function heldWeapon(scene: Scene, mesh: AbstractMesh, hand: TransformNode): Weap
   return { node, meshes: [blade], blade, base: new Vector3(0, length * 0.35, 0), tip: new Vector3(0, length, 0), heat: () => {} };
 }
 
-/** `made` : l'arme fabriquée par le jeu, pour un modèle qui n'a pas la sienne. */
-export async function createActor(scene: Scene, def: ActorDef, made: Weapon | null): Promise<ActorView> {
+/** `made` : l'arme fabriquée par le jeu, pour un modèle qui n'a pas la sienne. `gloves` : la matière de ses mains. */
+export async function createActor(scene: Scene, def: ActorDef, made: Weapon | null, gloves?: PBRMaterial): Promise<ActorView> {
   const body = await loadModel(scene, def.model);
   const root = new TransformNode(def.model, scene);
   root.position.copyFrom(def.position);
@@ -137,7 +137,10 @@ export async function createActor(scene: Scene, def: ActorDef, made: Weapon | nu
   const chest = find('chest');
   for (const name of ['lowerarm.l', 'lowerarm.r', 'wrist.l', 'wrist.r']) find(name).position.scaleInPlace(def.reach);
   for (const name of ['upperarm.l', 'upperarm.r']) find(name).scaling.setAll(def.armScale);
-  setSurface(body.meshes, def.tint, made ? { metallic: 0, roughness: 0.62 } : undefined);
+  if (gloves) {
+    // Les mains reprennent une matière commune : leur couleur est déjà portée par leurs sommets.
+    for (const mesh of body.meshes) if (mesh.getTotalVertices() > 0) mesh.material = gloves;
+  } else if (def.tint) setSurface(body.meshes, def.tint);
   const weapon = made ?? heldWeapon(scene, find(def.held!) as AbstractMesh, hand);
   if (made) {
     made.node.parent = hand;

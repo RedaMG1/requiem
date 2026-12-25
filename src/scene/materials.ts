@@ -5,7 +5,9 @@ import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { CreateTube } from '@babylonjs/core/Meshes/Builders/tubeBuilder';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
+import type { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import type { Scene } from '@babylonjs/core/scene';
+import { loadSkin, loadWeave, wear, type Skin } from './textures';
 
 export interface Surface {
   color: Color3;
@@ -32,25 +34,106 @@ export function createMaterial(scene: Scene, name: string, { color, roughness = 
 
 /** Matières communes à tous les personnages. La couleur est portée par les sommets. */
 export interface Kit {
+  /** Étoffes peintes sur l'image des costumes. */
+  cloth: PBRMaterial;
   matte: PBRMaterial;
+  /** Porcelaine et cire. */
   satin: PBRMaterial;
+  leather: PBRMaterial;
   iron: PBRMaterial;
 }
 
-export function createKit(scene: Scene): Kit {
-  const white = Color3.White();
-  return {
-    matte: createMaterial(scene, 'matte', { color: white, roughness: 0.92, twoSided: true }),
-    satin: createMaterial(scene, 'satin', { color: white, roughness: 0.42, twoSided: true }),
-    iron: createMaterial(scene, 'iron', { color: white, roughness: 0.4, metallic: 0.88, twoSided: true }),
-  };
+export interface Skins {
+  cloth: Skin;
+  iron: Skin;
+  wax: Skin;
+  weave: Texture;
 }
 
+export async function loadSkins(scene: Scene): Promise<Skins> {
+  const [cloth, iron, wax, weave] = await Promise.all([loadSkin(scene, 'cloth'), loadSkin(scene, 'iron'), loadSkin(scene, 'wax'), loadWeave(scene, WEAVE_REPEATS)]);
+  return { cloth, iron, wax, weave };
+}
+
+/** La trame se répète autant de fois sur l'image des costumes : un fil fait à peu près deux millimètres. */
+const WEAVE_REPEATS = 60;
+
+/** Pose la trame par-dessus une étoffe. Elle est partagée, mais chaque étoffe la répète à sa façon. */
+export function addWeave(material: PBRMaterial, weave: Texture, relief = 0.4): void {
+  Object.assign(material.detailMap, { texture: weave, bumpLevel: relief, diffuseBlendLevel: 0.5, roughnessBlendLevel: 0 });
+  material.detailMap.isEnabled = true;
+}
+
+export function createKit(scene: Scene, skins: Skins): Kit {
+  const white = Color3.White();
+  const kit: Kit = {
+    cloth: createMaterial(scene, 'cloth', { color: white, roughness: 1, metallic: 1, twoSided: true }),
+    leather: createMaterial(scene, 'leather', { color: white, roughness: 0.52, twoSided: true }),
+    matte: createMaterial(scene, 'matte', { color: white, roughness: 0.92, twoSided: true }),
+    satin: createMaterial(scene, 'satin', { color: white, roughness: 1, metallic: 1, twoSided: true }),
+    iron: createMaterial(scene, 'iron', { color: white, roughness: 1, metallic: 1, twoSided: true }),
+  };
+  wear(kit.cloth, skins.cloth);
+  // Le velours et la laine boivent la lumière : presque aucun reflet, sauf sur les fils de métal.
+  kit.cloth.metallicF0Factor = 0.3;
+  // De loin, le grain devient plus fin qu'un point de l'écran : sans ça, il scintille.
+  for (const material of [kit.cloth, kit.iron, kit.satin]) material.enableSpecularAntiAliasing = true;
+  wear(kit.iron, skins.iron);
+  wear(kit.satin, skins.wax);
+  kit.leather.bumpTexture = skins.iron.slope;
+  addWeave(kit.cloth, skins.weave);
+  return kit;
+}
+
+/** Teinte une pièce. Si elle porte déjà ses propres ombres, elles restent. */
 export function paintMesh(mesh: Mesh, color: Color3): void {
   const count = mesh.getTotalVertices();
+  const shades = mesh.getVerticesData(VertexBuffer.ColorKind);
   const colors = new Float32Array(count * 4);
-  for (let i = 0; i < count; i++) colors.set([color.r, color.g, color.b, 1], i * 4);
+  for (let i = 0; i < count; i++) {
+    colors.set([color.r * (shades?.[i * 4] ?? 1), color.g * (shades?.[i * 4 + 1] ?? 1), color.b * (shades?.[i * 4 + 2] ?? 1), 1], i * 4);
+  }
   mesh.setVerticesData(VertexBuffer.ColorKind, colors);
+}
+
+/** Ombre propre d'une pièce, de 0 à 1, en chaque point. À poser avant de l'assembler. */
+export function shadeMesh(mesh: Mesh, shade: (x: number, y: number, z: number) => number | Color3): Mesh {
+  const at = mesh.getVerticesData(VertexBuffer.PositionKind)!;
+  const colors = new Float32Array((at.length / 3) * 4);
+  for (let i = 0; i < at.length / 3; i++) {
+    const value = shade(at[i * 3]!, at[i * 3 + 1]!, at[i * 3 + 2]!);
+    colors.set(typeof value === 'number' ? [value, value, value, 1] : [value.r, value.g, value.b, 1], i * 4);
+  }
+  mesh.setVerticesData(VertexBuffer.ColorKind, colors);
+  return mesh;
+}
+
+/** Fois où une matière se répète par mètre. */
+const GRAIN = 1.35;
+
+/** Étale la texture d'une pièce pour que son grain ait partout la même taille, quelle que soit sa forme. */
+export function evenGrain(mesh: Mesh): void {
+  const p = mesh.getVerticesData(VertexBuffer.PositionKind)!, uv = mesh.getVerticesData(VertexBuffer.UVKind), indices = mesh.getIndices()!;
+  if (!uv) return;
+  let across = 0, along = 0, area = 0;
+  for (let t = 0; t < indices.length; t += 3) {
+    const [a, b, c] = [indices[t]!, indices[t + 1]!, indices[t + 2]!];
+    const du1 = uv[b * 2]! - uv[a * 2]!, dv1 = uv[b * 2 + 1]! - uv[a * 2 + 1]!, du2 = uv[c * 2]! - uv[a * 2]!, dv2 = uv[c * 2 + 1]! - uv[a * 2 + 1]!;
+    const spread = du1 * dv2 - du2 * dv1;
+    if (Math.abs(spread) < 1e-9) continue;
+    const edge = (n: number, m: number) => [0, 1, 2].map(k => p[n * 3 + k]! - p[m * 3 + k]!);
+    const e1 = edge(b, a), e2 = edge(c, a);
+    // Longueur, en mètres, d'un tour complet de texture dans chaque sens.
+    across += Math.hypot(...e1.map((v, k) => (v * dv2 - e2[k]! * dv1) / spread)) * Math.abs(spread);
+    along += Math.hypot(...e1.map((v, k) => (e2[k]! * du1 - v * du2) / spread)) * Math.abs(spread);
+    area += Math.abs(spread);
+  }
+  if (area === 0) return;
+  // Chaque pièce commence ailleurs dans la matière : deux plaques n'ont pas la même rayure au même endroit.
+  const shift = (mesh.uniqueId * 0.37) % 1;
+  // Un nombre entier de tours : la matière se referme sans couture derrière un heaume.
+  const [u, v] = [across, along].map(length => (length * GRAIN) / area).map(turns => (turns > 0.75 ? Math.round(turns) : turns)) as [number, number];
+  mesh.setVerticesData(VertexBuffer.UVKind, Float32Array.from(uv, (value, i) => value * (i % 2 ? v : u) + shift));
 }
 
 /** Anneau léger, à plat autour de la verticale : `CreateTorus` met autant de côtés que de segments. */
@@ -76,6 +159,7 @@ export class Assembly {
     mesh.rotationQuaternion = Quaternion.Identity();
     mesh.scaling.setAll(1);
     mesh.bakeTransformIntoVertices(local);
+    if (material.name !== 'cloth') evenGrain(mesh);
     const key = `${parent.uniqueId}-${material.uniqueId}`;
     const group = this.groups.get(key) ?? { parent, material, parts: [] };
     group.parts.push(mesh);
