@@ -10,6 +10,7 @@ import type { Giant } from './giant';
 import type { Impacts } from './impacts';
 import type { Lens } from './lens';
 import type { Props } from './props';
+import type { Streaks } from './streaks';
 import { ROOM } from './house/layout';
 import { groundAt } from './house/yard';
 import { findLimb, reachFor, type Limb } from './reach';
@@ -38,6 +39,7 @@ export interface Stage {
   readonly cast: Record<HumanId, Human>;
   readonly giant: Giant;
   readonly props: Props;
+  readonly streaks: Streaks;
   readonly answers: Answers;
   /** Vitesse des corps et du décor. L'histoire, elle, garde son rythme. */
   pace: number;
@@ -87,7 +89,7 @@ const STONES = ['p-stone1', 'p-stone2', 'p-stone3'] as const;
 const EARTHS = ['p-earth1', 'p-earth2', 'p-earth3'] as const;
 const CLOTHS = ['p-cloth1', 'p-cloth2', 'p-cloth3'] as const;
 
-export function createStage(kit: Pick<Stage, 'flow' | 'clock' | 'tempo' | 'ui' | 'lens' | 'sound' | 'duel' | 'impacts' | 'house' | 'cast' | 'giant' | 'props' | 'answers'>): Stage {
+export function createStage(kit: Pick<Stage, 'flow' | 'clock' | 'tempo' | 'ui' | 'lens' | 'sound' | 'duel' | 'impacts' | 'house' | 'cast' | 'giant' | 'props' | 'streaks' | 'answers'>): Stage {
   const { flow, ui, sound, house, cast, giant } = kit;
   const people = Object.keys(cast) as HumanId[];
   let presses = 0;
@@ -255,6 +257,9 @@ export function createStage(kit: Pick<Stage, 'flow' | 'clock' | 'tempo' | 'ui' |
         bend: (_weight, lean) => {
           human.root.rotation.x = lean;
         },
+        streak: ms => {
+          if (who !== 'mother') kit.streaks.start(who, ms);
+        },
       };
       return { fighter, home: home.clone(), idle };
     },
@@ -289,6 +294,7 @@ export function createStage(kit: Pick<Stage, 'flow' | 'clock' | 'tempo' | 'ui' |
       kit.duel.stop();
       kit.tempo.reset();
       kit.props.clear();
+      kit.streaks.clear();
       ui.clear();
       presses = 0;
       nudged = false;

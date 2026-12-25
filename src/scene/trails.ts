@@ -8,6 +8,9 @@ import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import type { Scene } from '@babylonjs/core/scene';
 import type { Weapon } from './weapons';
 
+/** Le tranchant d'une arme : de sa base à sa pointe, dans le repère de `node`. */
+export type Edge = Pick<Weapon, 'node' | 'base' | 'tip'>;
+
 export interface Trail {
   /** Laisse une traînée pendant `ms`, dans cette couleur. */
   start(ms: number, color: Color3): void;
@@ -45,7 +48,7 @@ const spline = (a: number, b: number, c: number, d: number, t: number) =>
   0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
 
 /** Ruban de lumière derrière une lame, tiré entre deux points de l'arme. */
-export function createTrail(scene: Scene, name: string, weapon: Weapon, strength: number): Trail {
+export function createTrail(scene: Scene, name: string, weapon: Edge, strength: number): Trail {
   const positions = new Float32Array(ROWS * 2 * 3);
   const uvs = new Float32Array(ROWS * 2 * 2);
   const indices: number[] = [];

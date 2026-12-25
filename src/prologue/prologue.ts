@@ -17,6 +17,7 @@ import { createGiant } from './giant';
 import { createHouse } from './house';
 import { createHuman } from './human';
 import { createImpacts } from './impacts';
+import { createStreaks } from './streaks';
 import { createLens } from './lens';
 import { createProps } from './props';
 import { choice } from './scenes/choice';
@@ -76,6 +77,7 @@ export async function createPrologue(canvas: HTMLCanvasElement, engine: Engine, 
   }
   house.cast(giant.casters);
   const impacts = createImpacts(scene);
+  const streaks = createStreaks(scene, { brother: brother.edge, sister: sister.edge, watcher: giant.edge });
   const ring = createTimingRing(scene);
 
   const ui = createUi(place);
@@ -88,7 +90,7 @@ export async function createPrologue(canvas: HTMLCanvasElement, engine: Engine, 
   // Pendant la leçon, on a toujours le cercle et du temps : c'est là qu'on apprend. La nuit, le niveau choisi.
   const rules = (): Rules => (teaching ? DIFFICULTIES.story : DIFFICULTIES[options().difficulty]);
   const duel = createDuel({ clock, tempo, ring, lens, sound, ui, impacts, rules });
-  const stage = createStage({ flow, clock, tempo, ui, lens, sound, duel, impacts, house, cast, giant, props, answers });
+  const stage = createStage({ flow, clock, tempo, ui, lens, sound, duel, impacts, house, cast, giant, props, streaks, answers });
 
   const menu = createPause(place, {
     resume: () => pause(false),
@@ -146,6 +148,7 @@ export async function createPrologue(canvas: HTMLCanvasElement, engine: Engine, 
     duel.frame(dtMs, input.device);
     stage.update(dtMs, clock.now);
     props.update(dtMs * stage.pace);
+    streaks.update(dtMs);
     lens.update(dtMs, realMs);
     ring.update(realMs);
   };
@@ -174,7 +177,10 @@ export async function createPrologue(canvas: HTMLCanvasElement, engine: Engine, 
     props.candle(mother.leftHand);
     props.shard(position.add(new Vector3(0, 2, 0)));
     impacts.rehearse();
+    for (const who of ['brother', 'sister', 'watcher'] as const) streaks.start(who, 60);
     ring.show({ size: 2, open: true, either: true, blocked: false, tone: 'parry' }, [position], false, 'keyboard');
+    // Deux fois : une traînée ne se dessine qu'à partir de deux positions.
+    update(16, 16);
     update(16, 16);
     scene.render();
     await scene.whenReadyAsync();

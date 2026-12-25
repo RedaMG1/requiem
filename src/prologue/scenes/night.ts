@@ -3,6 +3,7 @@ import { BOSS_ATTACKS } from '../../data/boss';
 import { BOSS_CLIPS, BOSS_MOVES, COUPERET } from '../../scene/bossMoves';
 import { WAVE_TRAVEL_MS } from '../../scene/clipSync';
 import type { Assault, Corner, Fighter } from '../duel';
+import type { Frame } from '../lens';
 import { frameOf, portrait, spot } from '../shots';
 import { layDown } from './evening';
 import { ahead, type Stage } from '../stage';
@@ -131,7 +132,6 @@ async function fight(stage: Stage): Promise<void> {
   const right = new Vector3(-way.z, 0, way.x);
   /** Bas, derrière lui : la silhouette entière du Veilleur, et assez de lui pour lire ses gestes. */
   const wide = { eye: home.position.subtract(way.scale(4.1)).addInPlace(right.scale(1.5)).addInPlaceFromFloats(0, 2.1, 0), at: home.position.add(way.scale(3.4)).addInPlaceFromFloats(0, 2.75, 0), fov: 0.95 };
-  const close = { eye: home.position.subtract(way.scale(0.1)).addInPlace(right.scale(2.3)).addInPlaceFromFloats(0, 1.05, 0), at: post.position.subtract(way.scale(2.6)).addInPlace(right.scale(-0.35)).addInPlaceFromFloats(0, 2.35, 0), fov: 0.98 };
 
   brother.give('sword');
   sound.play('p-draw');
@@ -173,7 +173,6 @@ async function fight(stage: Stage): Promise<void> {
 
     // À lui de frapper.
     await stage.act('Frapper');
-    lens.cut(close);
     await strike(stage, his, post.position, () => {
       foe -= SCRATCH / 2;
       ui.vitals(own, foe);
@@ -210,13 +209,16 @@ async function fight(stage: Stage): Promise<void> {
   lens.punch(1);
   // Par-dessus son épaule : la lame part en deux, et le masque au-dessus ne bouge pas.
   const face = spot(brother.eyes);
-  lens.cut({ eye: face.subtract(way.scale(1.5)).addInPlace(right.scale(1.05)).addInPlaceFromFloats(0, -0.35, 0), at: Vector3.Lerp(guard, face, 0.35).addInPlace(way.scale(1.2)).addInPlaceFromFloats(0, 0.5, 0), fov: 0.95 });
+  const over: Frame = { eye: face.subtract(way.scale(1.5)).addInPlace(right.scale(1.05)).addInPlaceFromFloats(0, -0.35, 0), at: Vector3.Lerp(guard, face, 0.35).addInPlace(way.scale(1.2)).addInPlaceFromFloats(0, 0.5, 0), fov: 0.95 };
+  lens.cut(over);
   await stage.wait(420);
   duel.stop();
   its.fighter.play(BOSS_CLIPS.idle, { loop: true, fadeMs: 700 });
   brother.play('Hit_B', { fadeMs: 60 });
   brother.feel('fear', 200);
   const fall = home.position.subtract(way.scale(1.5));
+  // Elle recule avec lui.
+  lens.glide({ eye: over.eye.subtract(way.scale(1.35)).addInPlace(right.scale(0.35)), at: over.at.subtract(way.scale(1.1)).addInPlace(right.scale(-0.3)), fov: 0.95 }, 620);
   void stage.over(620, k => Vector3.LerpToRef(home.position, fall, 1 - (1 - k) ** 2, brother.root.position));
   ui.pads(false);
   ui.vitals(null);
@@ -242,13 +244,22 @@ function doze(stage: Stage): void {
   }
 }
 
+/** De quel côté on le suit quand il attaque, et à quelle distance. */
+const SIDE = 2.7;
+
 /** Il court, frappe deux fois, et recule en trébuchant. */
 async function strike(stage: Stage, { fighter, home, idle }: Corner, foe: Vector3, onHit: () => void): Promise<void> {
   const { sound, impacts, lens, tempo } = stage;
   const { root } = fighter;
-  const goal = Vector3.Lerp(foe, home, 3.05 / Vector3.Distance(foe, home));
+  const way = foe.subtract(home).normalize();
+  const right = new Vector3(-way.z, 0, way.x);
+  // Elle court avec lui, au ras du sol, puis le laisse filer d'un pas : on voit la lame, et le géant au-dessus.
+  const ground = home.clone();
+  const side = (): Frame => ({ eye: ground.add(right.scale(SIDE)).addInPlace(way.scale(-0.9)).addInPlaceFromFloats(0, 1.2, 0), at: ground.add(way.scale(0.95)).addInPlaceFromFloats(0, 1.75, 0), fov: 0.86 });
+  lens.cut(side());
+  const goal = Vector3.Lerp(foe, home, 3.85 / Vector3.Distance(foe, home));
   const HITS = [560, 800];
-  let landed = 0;
+  let landed = 0, drawn = 0;
   stage.rustle(0.7);
   let steps = 0;
   await stage.over(1650, k => {
@@ -257,12 +268,21 @@ async function strike(stage: Stage, { fighter, home, idle }: Corner, foe: Vector
     if (t < 520 && t > steps * 170) sound.play(steps++ % 2 ? 'p-stone1' : 'p-stone3', { volume: 1.6 });
     const go = Math.min(1, t / 520), back = Math.max(0, Math.min(1, (t - 1080) / 470));
     Vector3.LerpToRef(home, goal, go * go * (3 - 2 * go) * (1 - back * back * (3 - 2 * back)), root.position);
+    Vector3.LerpToRef(ground, root.position, 0.16, ground);
+    ground.y = home.y;
+    lens.cut(side());
     if (back > 0 && back < 1) root.position.y += 0.28 * Math.sin(Math.PI * back);
+    if (drawn < HITS.length && t >= HITS[drawn]! - 150) {
+      drawn++;
+      fighter.streak?.(300);
+    }
     if (landed < HITS.length && t >= HITS[landed]!) {
       landed++;
-      const point = Vector3.Lerp(foe, root.position, 0.42);
-      point.y = 1.9 + 0.5 * landed;
-      impacts.burst('steel', point, 0.6);
+      // Là où la lame touche la robe, du côté de la caméra.
+      const point = root.position.add(way.scale(1.3)).addInPlace(right.scale(0.55));
+      point.y = 1.45 + 0.35 * landed;
+      impacts.burst('steel', point, 0.8);
+      impacts.burst('flash', point);
       sound.play(landed === 1 ? 'slash' : 'strike', { volume: 0.75 });
       tempo.hitStop(55);
       lens.shake(0.22);
@@ -282,6 +302,7 @@ export function watcherCorner(stage: Stage): Corner {
     play: (clip, options) => giant.play(clip, options),
     hold: (clip, seconds, fadeMs) => giant.hold(clip, seconds, fadeMs),
     bend: (weight, lean, torso) => giant.bend(weight, lean, torso),
+    streak: ms => stage.streaks.start('watcher', ms),
   };
   return { fighter, home: stage.mark('nightWatcher').position.clone(), idle: BOSS_CLIPS.idle };
 }

@@ -9,6 +9,7 @@ import { createRng } from '../core/rng';
 import { loadModel } from '../scene/actor';
 import { bakeClips, ClipPlayer, lookWith, Pose, twistBone } from '../scene/pose';
 import type { Expression, Held, Human, HumanId } from './types';
+import type { Edge } from '../scene/trails';
 
 const degrees = (value: number) => (value * Math.PI) / 180;
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
@@ -34,6 +35,8 @@ const BLINK = { close: 70, hold: 35, open: 130 };
 const SLEEP_MS = 420;
 const TALK = { syllableMs: 175, onMs: 45, offMs: 110 };
 
+/** Du milieu de l'arme à sa pointe. Le modèle la garde droite, pointe en haut. */
+const EDGES = { sword: [-0.35, 0.19, -0.08], stick: [-0.5, 0.03, -0.05] } as const;
 const PROPS: Record<Exclude<Held, null>, string> = { sword: 'Épée', broken: 'Épée brisée', stick: 'Bâton' };
 const BREATH: Record<HumanId, { ms: number; phase: number }> = {
   brother: { ms: 4200, phase: 0 }, sister: { ms: 3300, phase: 2.1 }, mother: { ms: 4700, phase: 4 },
@@ -86,6 +89,9 @@ export async function createHuman(scene: Scene, id: HumanId): Promise<Human> {
     mesh.setEnabled(false);
     props.set(held, mesh);
   }
+  const armed = props.get('sword') ?? props.get('stick') ?? null;
+  const [low, high, depth] = EDGES[props.has('sword') ? 'sword' : 'stick'];
+  const edge: Edge = { node: armed ?? find('handslot.r'), base: new Vector3(-0.01, low, depth), tip: new Vector3(-0.01, high, depth) };
 
   const morphs = new Map<string, MorphTarget>();
   const manager = drawn.find(mesh => mesh.name === 'Tête')?.morphTargetManager;
@@ -199,6 +205,7 @@ export async function createHuman(scene: Scene, id: HumanId): Promise<Human> {
     head: skull,
     eyes,
     chest,
+    edge,
     rightHand: find('handslot.r'),
     leftHand: find('handslot.l'),
     meshes: drawn,

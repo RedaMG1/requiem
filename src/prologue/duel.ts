@@ -24,6 +24,8 @@ export interface Fighter {
   hold(clip: string, seconds: number, fadeMs?: number): void;
   /** Porte son poids dans le coup. */
   bend?(weight: number, lean: number, torso: Torso): void;
+  /** Son arme laisse une traînée pendant ce temps. */
+  streak?(ms: number): void;
 }
 
 /** Quelqu'un à sa place. */
@@ -108,6 +110,8 @@ export function createDuel(deps: { clock: Clock; tempo: Tempo; ring: TimingRing;
         act = { kind: 'parry', at: clock.now, struck: true, side: 1 };
         live!.parriedAt = clock.now;
         impacts.burst(assault.dust, point, result.perfect ? 1 : 0.7);
+        if (assault.dust === 'steel') impacts.burst('flash', point);
+        defender.fighter.streak?.(200);
         sound.play(assault.clash[clashes++ % assault.clash.length]!, { volume: result.perfect ? 1 : 0.85 });
         if (result.perfect) sound.play('perfect', { volume: assault.dust === 'steel' ? 0.8 : 0.35 });
         tempo.hitStop(result.perfect ? 110 : 60);
@@ -159,9 +163,10 @@ export function createDuel(deps: { clock: Clock; tempo: Tempo; ring: TimingRing;
     torsoAt(t, coils, torso);
     torso.twist *= 1 - rebound;
     fighter.bend?.(whole ? 0 : weight * 0.6 * (1 - rebound), lean * (1 - rebound), torso);
-    if (assault.whip && index > live!.whipped && moments[index]! - t < 170) {
+    if (index > live!.whipped && moments[index]! - t < 170) {
       live!.whipped = index;
-      sound.play(assault.whip, { volume: 0.8, rate: 0.95 + 0.1 * (index % 2) });
+      fighter.streak?.(330);
+      if (assault.whip) sound.play(assault.whip, { volume: 0.8, rate: 0.95 + 0.1 * (index % 2) });
     }
     return t > last + LINGER_MS + RETURN_MS;
   };

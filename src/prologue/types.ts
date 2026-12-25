@@ -1,6 +1,7 @@
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Vector3 } from '@babylonjs/core/Maths/math.vector';
+import type { Edge } from '../scene/trails';
 
 /** Une unité du jeu vaut un peu moins qu'un mètre : le frère, 1,80 m, mesure 2,6 unités. */
 export const METER = 1.45;
@@ -78,6 +79,8 @@ export interface Human {
   /** Suit un point des yeux et de la tête. `null` : regarde devant soi. */
   look(at: Vector3 | null): void;
   give(item: Held): void;
+  /** Le tranchant de ce qu'il tient. */
+  readonly edge: Edge;
   setEnabled(on: boolean): void;
   update(dtMs: number, nowMs: number): void;
 }

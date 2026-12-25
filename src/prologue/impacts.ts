@@ -5,7 +5,7 @@ import '@babylonjs/core/Particles/particleSystemComponent';
 import type { Scene } from '@babylonjs/core/scene';
 import { radialTexture } from '../scene/effects';
 
-type Kind = 'steel' | 'wood' | 'dust' | 'ash';
+type Kind = 'steel' | 'flash' | 'wood' | 'dust' | 'ash';
 interface Look {
   count: number;
   from: Color4;
@@ -21,6 +21,8 @@ interface Look {
 
 const LOOKS: Record<Kind, Look> = {
   steel: { count: 60, from: new Color4(1, 0.84, 0.5, 1), to: new Color4(1, 0.5, 0.15, 1), size: [0.015, 0.055], life: [0.16, 0.5], power: [3, 8.5], lift: 0.7, gravity: -9, box: 0.05, glow: true },
+  // L'éclair du choc : une seule tache de lumière, le temps de cligner des yeux.
+  flash: { count: 1, from: new Color4(1, 0.82, 0.55, 1), to: new Color4(1, 0.74, 0.42, 1), size: [1.5, 2], life: [0.09, 0.13], power: [0, 0], lift: 0, gravity: 0, box: 0, glow: true },
   // Des éclats d'écorce, à peine : ce sont deux bâtons.
   wood: { count: 12, from: new Color4(0.62, 0.5, 0.34, 0.9), to: new Color4(0.42, 0.32, 0.2, 0.8), size: [0.015, 0.04], life: [0.2, 0.55], power: [0.8, 2.6], lift: 0.9, gravity: -8, box: 0.04, glow: false },
   dust: { count: 26, from: new Color4(0.46, 0.41, 0.35, 0.26), to: new Color4(0.3, 0.27, 0.24, 0.18), size: [0.14, 0.46], life: [0.4, 1], power: [0.6, 2.2], lift: 0.25, gravity: 0.3, box: 0.4, glow: false },
@@ -58,7 +60,7 @@ export function createImpacts(scene: Scene): Impacts {
   })) as Record<Kind, ParticleSystem>;
   const burst: Impacts['burst'] = (kind, at, share = 1) => {
     (systems[kind].emitter as Vector3).copyFrom(at);
-    systems[kind].manualEmitCount = Math.round(LOOKS[kind].count * share);
+    systems[kind].manualEmitCount = Math.ceil(LOOKS[kind].count * share);
   };
   return {
     burst,
