@@ -167,12 +167,12 @@ export class Shape {
   }
 
   /** Forme tournée. `profile` : rayon et hauteur, du bas vers le haut. `uv` : zone de l'image. */
-  lathe(center: P3, profile: readonly P2[], sides: number, look: Look = {}, uv: Region = WHOLE, { wild = 0, squash = 1 }: { wild?: number; squash?: number } = {}): void {
+  lathe(center: P3, profile: readonly P2[], sides: number, look: Look | ((v: number) => Look) = {}, uv: Region = WHOLE, { wild = 0, squash = 1 }: { wild?: number; squash?: number } = {}): void {
     const rows = profile.length - 1;
     this.patch(sides, rows, (u, v) => {
       const [r, y] = profile[Math.round(v * rows)]!, a = -u * Math.PI * 2, k = r * (1 + wobble(Math.cos(a) * 1.3 + center[0] * 5, y * 2, Math.sin(a) * 1.3 + center[2] * 5) * wild);
       return [center[0] + Math.cos(a) * k, center[1] + y, center[2] + Math.sin(a) * k * squash];
-    }, (u, v) => within(uv, u, v), look);
+    }, (u, v) => within(uv, u, v), typeof look === 'function' ? (_, v) => look(v) : look);
   }
 
   /** Branche ou corde : un tube qui suit des points. */

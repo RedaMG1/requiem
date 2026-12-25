@@ -201,7 +201,7 @@ export function assemble(scene: Scene, matter: Matter): Homestead {
     } else {
       candle.position.set(CANDLE.x + Math.sin(t * 5.1) * 0.012 * flame, CANDLE.y + 0.24, CANDLE.z);
       color(candle.diffuse, WARM);
-      candle.intensity = 13 * burning;
+      candle.intensity = 15 * burning;
     }
     hearth.intensity = hour.hearth * coals * (mood === 'night' ? 1 - 0.8 * open() : 1);
     if (hour.star.reach === 0) star.intensity = hour.star.force * burning;

@@ -1,7 +1,7 @@
 import { prop, type Prop } from './atlas';
 import { BED, BENCH, CANDLE, CHEST, createMarks, HEARTH, SEAT, TABLE } from './layout';
 import { bone } from './pieces';
-import { type P2, type P3, Shape, within, wobble } from './shape';
+import { type P2, type P3, Shape, smooth, within, wobble } from './shape';
 import { buildRacks, buildTies, RACKS } from './timber';
 
 /** Tourne un point autour d'une place, comme le ferait un personnage qui s'y tient. */
@@ -78,11 +78,11 @@ export function buildShelves(shape: Shape, side: 'west' | 'south'): void {
 }
 
 /** Une bougie pendue par la mèche, ou debout. `y` : le pied. */
-export function candle(shape: Shape, [x, y, z]: P3, height: number, radius: number, who = 0, hung = false, tint: P3 | number = 1, sides = 5): void {
+export function candle(shape: Shape, [x, y, z]: P3, height: number, radius: number, who = 0, hung = false, tint: P3 | number = 1, sides = 5, lit = false): void {
   const lean = hung ? 0.02 : 0, look = { bone: who, tint };
   if (sides > 6) {
     // De près : la cire a fondu en cuvette et coulé d'un côté.
-    shape.lathe([x, y, z], [[radius * 1.5, 0], [radius * 1.12, height * 0.05], [radius * 1.02, height * 0.3], [radius * 1.05, height * 0.62], [radius * 0.96, height * 0.9], [radius * 0.99, height * 0.985], [radius * 0.8, height], [radius * 0.3, height - 0.018], [0.007, height - 0.015], [0.005, height + 0.045]], sides, { bone: who, tint }, prop('wax'), { wild: 0.16 });
+    shape.lathe([x, y, z], [[radius * 1.5, 0], [radius * 1.12, height * 0.05], [radius * 1.02, height * 0.3], [radius * 1.05, height * 0.62], [radius * 0.96, height * 0.9], [radius * 0.99, height * 0.985], [radius * 0.8, height], [radius * 0.3, height - 0.018], [0.007, height - 0.015], [0.005, height + 0.045]], sides, v => ({ bone: who, tint: lit ? 1 - 0.78 * smooth(0.55, 0.85, v) : tint }), prop('wax'), { wild: 0.16 });
     return;
   }
   shape.lathe([x + wobble(x * 9, y, z * 9) * lean, y, z], hung
@@ -94,7 +94,7 @@ export function candle(shape: Shape, [x, y, z]: P3, height: number, radius: numb
 function loaf(shape: Shape, [x, y, z]: P3, [w, h, d]: P3, turn: number, skin: Prop, who = 0, tint: P3 | number = 1): void {
   const small = Math.max(w, d) < 0.2, region = prop(skin), c = Math.cos(turn), s = Math.sin(turn);
   shape.patch(small ? 8 : 14, small ? 3 : 7, (u, v) => {
-    const a = -u * Math.PI * 2, b = (v - 0.5) * Math.PI, k = Math.cos(b) ** 0.7, f = 1 + wobble(Math.cos(a) * 1.5 + x, b * 1.4, Math.sin(a) * 1.5 + z) * 0.1;
+    const a = -u * Math.PI * 2, b = (v - 0.5) * Math.PI, k = Math.cos(b) ** 0.7, f = 1 + wobble(Math.cos(a) * k * 1.5 + x, b * 1.4, Math.sin(a) * k * 1.5 + z) * 0.1;
     const lx = Math.cos(a) * k * w * 0.5 * f, lz = Math.sin(a) * k * d * 0.5 * f, ly = Math.sin(b) * h * (b < 0 ? 0.35 : 0.65) * f;
     return [x + lx * c + lz * s, y + h * 0.35 + ly, z - lx * s + lz * c];
   }, (u, v) => { const a = -u * Math.PI * 2, k = Math.cos((v - 0.5) * Math.PI) ** 0.7 * 0.5; return within(region, 0.5 + Math.cos(a) * k, 0.5 + Math.sin(a) * k); }, (_, v) => ({ bone: who, tint: typeof tint === 'number' ? tint * (0.55 + 0.45 * Math.min(1, v * 2.4)) : tint }));
@@ -119,7 +119,7 @@ export function buildProps(): Shape {
   shape.lathe([-0.62, top, -0.98], [[0, 0], [0.06, 0], [0.068, 0.15], [0.06, 0.155], [0.05, 0.03], [0, 0.03]], 9, { bone: plates }, prop('pottery'));
   // La bougie de la table, dans sa coupelle d'étain, des coulures au pied.
   shape.lathe([CANDLE.x, top, CANDLE.z], [[0, 0], [0.12, 0], [0.16, 0.03], [0.155, 0.036], [0.1, 0.015], [0, 0.015]], 12, { bone: table }, prop('iron'));
-  candle(shape, [CANDLE.x, top + 0.012, CANDLE.z], CANDLE.y - top - 0.05, 0.037, table, false, 1, 11);
+  candle(shape, [CANDLE.x, top + 0.012, CANDLE.z], CANDLE.y - top - 0.05, 0.037, table, false, 1, 11, true);
   for (let i = 0; i < 5; i++) { const a = i * 1.3 + 0.4; loaf(shape, [CANDLE.x + Math.cos(a) * 0.045, top + 0.01, CANDLE.z + Math.sin(a) * 0.045], [0.034, 0.05 + (i % 3) * 0.06, 0.034], a, 'wax', table); }
 
   hangCandles(shape, 'racksWest');

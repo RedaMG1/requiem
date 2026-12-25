@@ -21,7 +21,7 @@ export function buildFar(): Shape {
   shape.patch(spokes, rings, (u, v) => { const a = u * Math.PI * 2, r = 25 + (v ** 1.7) * 470; const x = Math.sin(a) * r, z = -9 + Math.cos(a) * r; return [x, land(x, z) - (v === 0 ? 4 : 0), z]; }, () => [0, 0], (_, __, [x, , z]) => {
     // Parcelles d'automne : chaumes, labours, prés.
     const plot = wobble(Math.floor(x / 23 + wobble(x * 0.02, 1, z * 0.02) * 1.4) * 3.7 + 0.5, 1.5, Math.floor(z / 31 + wobble(x * 0.02, 5, z * 0.02)) * 2.9 + 0.5), wood = smooth(0.1, 0.5, wobble(x * 0.022, 8, z * 0.022)) * smooth(110, 260, Math.hypot(x, z));
-    const fade = smooth(80, 165, Math.hypot(x, z)), raw: P3 = plot > 0.25 ? [0.2, 0.15, 0.075] : plot > -0.15 ? [0.105, 0.115, 0.045] : [0.09, 0.062, 0.038], field: P3 = [lerp(raw[0], 0.11, fade), lerp(raw[1], 0.1, fade), lerp(raw[2], 0.048, fade)], k = 0.9 + wobble(x * 0.1, 2, z * 0.1) * 0.2 * (1 - fade);
+    const fade = 0.7 * smooth(80, 165, Math.hypot(x, z)), raw: P3 = plot > 0.25 ? [0.2, 0.15, 0.075] : plot > -0.15 ? [0.105, 0.115, 0.045] : [0.09, 0.062, 0.038], field: P3 = [lerp(raw[0], 0.11, fade), lerp(raw[1], 0.1, fade), lerp(raw[2], 0.048, fade)], k = 0.9 + wobble(x * 0.1, 2, z * 0.1) * 0.2 * (1 - fade);
     return paint([lerp(field[0], 0.045, wood) * k, lerp(field[1], 0.05, wood) * k, lerp(field[2], 0.024, wood) * k]);
   });
   // Le chemin, clair, jusqu'à la ville.
@@ -46,7 +46,7 @@ export function buildFar(): Shape {
     for (const k of [-1, 1]) { const a = at(k * W, 0, k * -D), b = at(k * W, 0, k * D), t = at(k * W, h, 0), n: P3 = [k * c, 0, -k * s]; const ids = [a, b, t].map(p => shape.point(p, n, 0, 0, look)); shape.tri(ids[1]!, ids[0]!, ids[2]!); }
   };
   const spire = (x: number, y: number, z: number, w: number, h: number, tone: P3) => { const W = w / 2; for (let k = 0; k < 4; k++) { const a = (k * Math.PI) / 2, p = (s: number): P3 => { const lx = s * W, lz = W; return [x + lx * Math.cos(a) + lz * Math.sin(a), y, z - lx * Math.sin(a) + lz * Math.cos(a)]; }, n = unit([Math.sin(a), 0.2, Math.cos(a)]); const ids = [p(-1), p(1), [x, y + h, z] as P3].map(q => shape.point(q, n, 0, 0, { tint: tone })); shape.tri(ids[0]!, ids[1]!, ids[2]!); } };
-  const stone: P3 = [0.24, 0.215, 0.185], slate: P3 = [0.075, 0.08, 0.095];
+  const stone: P3 = [0.185, 0.16, 0.13], slate: P3 = [0.075, 0.08, 0.095];
   const { x: X, z: Z } = MINSTER, Y = land(X, Z) - 1;
   const homes: [x: number, y: number, z: number, w: number, d: number, turn: number][] = [];
   for (let i = 0; i < 46; i++) {
@@ -58,13 +58,13 @@ export function buildFar(): Shape {
     ridge(x, y + h, z, w + 0.5, h * 0.75, d + 0.6, [lerp(0.09, 0.15, warm) * tone, lerp(0.075, 0.075, warm) * tone, lerp(0.075, 0.05, warm) * tone], t);
   }
   // La cathédrale : deux tours inégales, le vaisseau, la rosace tournée vers la maison.
-  const front = Z + 9;
+  const front = Z + 9, trim: P3 = [0.25, 0.22, 0.18];
   block(X, Y, Z - 6, 9, 17, 26, stone); ridge(X, Y + 17, Z - 6, 26.4, 7, 9.6, slate, Math.PI / 2);
   block(X, Y, front - 0.6, 8, 19.5, 2, stone); ridge(X, Y + 19.5, front - 0.6, 2, 5.4, 8, stone, Math.PI / 2);
   for (const s of [-1, 1]) {
     const x = X + s * 6.3, h = s < 0 ? 27 : 25;
     block(x, Y, front - 2.4, 5, h, 5, stone);
-    for (const [y, k] of [[8, 5.6], [18, 5.5], [h, 5.7]] as const) block(x, Y + y, front - 2.4, k, 0.5, k, [0.27, 0.245, 0.21]);
+    for (const [y, k] of [[8, 5.6], [18, 5.5], [h, 5.7]] as const) block(x, Y + y, front - 2.4, k, 0.5, k, trim);
     for (const k of [-0.95, 0.95]) for (const [y, tall] of [[10, 5.6], [19.6, 4.6]] as const) block(x + k, Y + y, front + 0.12, 0.9, tall, 0.14, [0.02, 0.022, 0.03]);
     spire(x, Y + h + 0.4, front - 2.4, 5.2, s < 0 ? 15 : 8.5, slate);
     for (const [i, j] of [[-1, 1], [1, 1], [-1, -1], [1, -1]] as const) spire(x + i * 2.4, Y + h + 0.4, front - 2.4 + j * 2.4, 0.9, 3.4, stone);
