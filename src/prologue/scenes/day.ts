@@ -50,7 +50,7 @@ export async function day(stage: Stage): Promise<void> {
   sound.play('p-stick3', { volume: 0.8 });
   await stage.wait(380);
   sound.play('p-stick2');
-  sound.loop('p-day', 0.55, 1200);
+  sound.loop('p-day', 0.75, 1200);
   lens.cut(wide);
   ui.curtain(0, 700);
   await stage.wait(500);
@@ -85,7 +85,7 @@ export async function day(stage: Stage): Promise<void> {
 
   // Ils reprennent leur souffle.
   ui.setCinema(true);
-  sound.loop('p-day', 0.32, 1400);
+  sound.loop('p-day', 0.5, 1400);
   sound.loop('p-panting', 0.7, 300);
   for (const one of [brother, sister]) one.play('Idle', { loop: true, fadeMs: 380 });
   void stage.turn('brother', spot(sister.root), 300);
@@ -108,7 +108,7 @@ export async function day(stage: Stage): Promise<void> {
 
   // Elle repart en fredonnant. Il la regarde s'en aller.
   sound.loop('p-day', 0, 900);
-  const hum = sound.play('p-humGirl', { volume: 0.85 });
+  const hum = sound.play('p-humGirl', { volume: 0.3 });
   const door = ahead(stage.mark('lessonSister'), 0.6, 0).add(stage.mark('window').position.subtract(stage.mark('lessonSister').position).scale(0.62));
   door.y = 0;
   sister.look(null);
