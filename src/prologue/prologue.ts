@@ -116,7 +116,7 @@ export async function createPrologue(canvas: HTMLCanvasElement, engine: Engine, 
     }
   };
 
-  const input = createInput(window, { surface: canvas, device: touch ? 'touch' : 'keyboard', menus: () => paused });
+  const input = createInput(window, { surface: canvas, device: touch ? 'touch' : 'keyboard', menus: () => paused || playing === null });
   const queued: TimedAction[] = [];
   ui.onPad = (action, realMs) => queued.push({ action, realMs });
   const handle = ({ action, realMs }: TimedAction) => {

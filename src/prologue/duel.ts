@@ -6,6 +6,7 @@ import type { Clock } from '../input/clock';
 import type { Device } from '../input/input';
 import { clipSecond, torsoAt, type Torso } from '../scene/choreography';
 import { burstAt, reboundAt, strikeAt, weightAt } from '../scene/clipSync';
+import type { Ring } from '../scene/focus';
 import type { Tempo } from '../scene/tempo';
 import type { TimingRing } from '../scene/timingRing';
 import { createExchange, type Blow, type Exchange, type Rules } from './exchange';
@@ -50,6 +51,8 @@ export interface Duel {
   start(attacker: Corner, defender: Corner, assault: Assault, onHit?: (result: HitResult, blow: Blow) => void): Exchange;
   /** L'attaque est finie, et chacun est revenu à sa place. */
   readonly idle: boolean;
+  /** Le cercle montré en ce moment. */
+  readonly ring: Ring | null;
   press(kind: DefenseKind, gameMs: number): boolean;
   frame(dtMs: number, device: Device): void;
   stop(): void;
@@ -214,6 +217,9 @@ export function createDuel(deps: { clock: Clock; tempo: Tempo; ring: TimingRing;
     },
     get idle() {
       return live === null;
+    },
+    get ring() {
+      return live && !live.assault.sure ? live.exchange.ring(clock.now) : null;
     },
     press(kind, gameMs) {
       if (!live || live.exchange.over || live.assault.sure) return false;
