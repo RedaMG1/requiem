@@ -264,3 +264,36 @@ make('slip', name => sound(name, 5, o => {
   add(o, 0, 4.6, (t, p) => { turn += (hz(50 + 12 * p * p) * (1 + 0.006 * Math.sin(TAU * 7 * t))) / RATE; y += 0.16 * ((turn % 1) * 2 - 1 - y); return y * 0.5 * p ** 0.7 * Math.min(1, (1 - p) * 40); });
   for (let i = 0; i < 9; i++) thump(o, i * 0.5 - i * i * 0.004, 70, 38, 0.18, 0.5 + i * 0.07);
 }, { mix: 0.3, time: 1.6, peak: 0.66 }));
+
+// --- Les petits sons : ceux qu'on ne remarque que s'ils manquent ---
+/** Un pas : le talon, puis la semelle. */
+const footfall = (o, heel, sole, grit, v) => { thump(o, 0, heel, heel * 0.55, 0.07, v); crunch(o, 0.004, 0.03, sole, v * 0.7); crunch(o, 0.055, 0.05, sole * 1.4, v * grit); };
+for (const [i, k] of [[1, 1], [2, 0.88], [3, 1.12]]) {
+  make(`stone${i}`, name => sound(name, 0.5, o => footfall(o, 118 * k, 2100 * k, 0.32, 0.9), { mix: 0.2, time: 0.7, peak: 0.24 }));
+  make(`earth${i}`, name => sound(name, 0.4, o => { footfall(o, 88 * k, 900 * k, 0.5, 0.8); for (let n = 0; n < 4; n++) crunch(o, 0.03 + random() * 0.08, 0.014, 2600 + random() * 1800, 0.22 * random()); }, { mix: 0.06, time: 0.3, peak: 0.22 }));
+  make(`cloth${i}`, name => sound(name, 0.6, o => { whoosh(o, 0, 0.3 + 0.08 * i, 1900 * k, 900 * k, 0.5, 0.7); whoosh(o, 0.07, 0.22, 3600 * k, 2400 * k, 0.24, 0.8); }, { mix: 0.06, time: 0.3, peak: 0.2 }));
+}
+make('chair', name => sound(name, 0.9, o => {
+  let phase = 0;
+  add(o, 0, 0.34, (t, p) => { phase += (TAU * (190 + 70 * Math.sin(t * 19))) / RATE; const s = Math.sin(phase); return Math.sign(s) * Math.abs(s) ** 0.4 * 0.12 * Math.sin(Math.PI * p) * (0.5 + 0.5 * Math.abs(Math.sin(t * 90))); });
+  thump(o, 0.36, 150, 80, 0.09, 0.7);
+  crunch(o, 0.36, 0.03, 1500, 0.4);
+}, { mix: 0.16, time: 0.6, peak: 0.26 }));
+// Une cuillère contre un bol, un gobelet qu'on repose.
+make('table', name => cycle(name, 11, (o, at) => {
+  const clink = (t, f, v) => strike(o, at + t, [[f, 0.7, 0.07], [f * 2.31, 0.5, 0.04], [f * 3.9, 0.25, 0.02]], v);
+  for (const [t, f, v] of [[1.2, 1480, 0.5], [1.52, 1390, 0.3], [3.9, 1610, 0.4], [6.3, 1450, 0.5], [6.6, 1520, 0.25], [6.86, 1400, 0.3], [9.4, 1570, 0.35]]) clink(t, f, v);
+  for (const t of [2.7, 7.9]) { thump(o, at + t, 210, 120, 0.06, 0.6); crunch(o, at + t, 0.02, 1700, 0.35); }
+}, { peak: 0.2, mix: 0.16, time: 0.5 }));
+/** Un souffle, inspiré puis relâché. */
+const breath = (o, t, inS, outS, high, v) => { whoosh(o, t, inS, high * 0.8, high * 1.25, v * 0.6, 0.9, p => p ** 0.8 * (1 - p) ** 0.5); whoosh(o, t + inS + 0.05, outS, high, high * 0.55, v, 0.8, p => p ** 0.3 * (1 - p) ** 1.3); };
+make('sigh', name => sound(name, 1.9, o => breath(o, 0, 0.5, 1.1, 1100, 0.8), { mix: 0.08, time: 0.4, peak: 0.2 }));
+make('gasp', name => sound(name, 0.9, o => { whoosh(o, 0, 0.32, 900, 2300, 0.9, 0.9, p => p ** 0.6 * (1 - p) ** 0.35); whoosh(o, 0.42, 0.3, 1300, 800, 0.3, 0.8, p => (1 - p) ** 1.5); }, { mix: 0.1, time: 0.5, peak: 0.3 }));
+make('panting', name => cycle(name, 2.6, (o, at) => { breath(o, at, 0.42, 0.62, 1250, 0.8); breath(o, at + 1.3, 0.4, 0.66, 1180, 0.72); }, { peak: 0.2, mix: 0.08, time: 0.3 }));
+// Il tire l'épée ; plus tard, il ramasse le bâton.
+make('draw', name => sound(name, 1.4, o => { whoosh(o, 0, 0.4, 1400, 4600, 0.7, 7, p => p ** 1.2 * (1 - p) ** 0.3); strike(o, 0.3, [[2140, 0.6, 0.3], [3310, 0.7, 0.36], [5230, 0.35, 0.2]], 0.35); }, { mix: 0.3, time: 1.4, peak: 0.4 }));
+make('pick', name => sound(name, 0.7, o => { crunch(o, 0, 0.09, 1500, 0.6); wood(o, 0.16, 0.86, 0.35); whoosh(o, 0.2, 0.3, 1500, 900, 0.2, 0.7); }, { mix: 0.1, time: 0.4, peak: 0.3 }));
+// Les bougies de sa couronne, quand il bouge.
+make('crown', name => sound(name, 1.6, o => { for (let i = 0; i < 7; i++) strike(o, random() * 0.7, [[2600 + random() * 2400, 0.4, 0.14], [5200 + random() * 2500, 0.25, 0.08]], 0.12 + 0.12 * random()); }, { mix: 0.45, time: 2, peak: 0.16 }));
+make('ember', name => sound(name, 1.1, o => { for (let i = 0; i < 12; i++) crunch(o, random() ** 1.6 * 0.8, 0.012 + random() * 0.03, 3000 + random() * 5000, 0.3 + random()); }, { mix: 0.1, time: 0.5, peak: 0.26 }));
+make('leaves', name => sound(name, 2.4, o => { for (let i = 0; i < 26; i++) crunch(o, Math.sin(Math.PI * i / 26) * random() * 1.9, 0.02 + random() * 0.05, 3500 + random() * 3500, 0.16 * random()); whoosh(o, 0, 2.1, 1700, 2600, 0.2, 0.8); }, { mix: 0.1, time: 0.5, peak: 0.16 }));

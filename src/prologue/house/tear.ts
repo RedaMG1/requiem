@@ -21,7 +21,7 @@ const EASE = { fall: (t: number) => t * t, throw: (t: number) => 1 - (1 - t) ** 
 const REST: Key = [0, [0, 0, 0], [0, 0, 0]];
 /** Le Veilleur saisit le toit par le nord : tout pivote autour du mur sud avant de casser. */
 const HINGE = { y: EAVE, z: ROOM.z + 0.6 } as const;
-const liftAngle = (p: number) => 0.42 * smooth(0.1, 0.42, p) + 0.35 * smooth(0.4, 0.8, p);
+const liftAngle = (p: number) => 0.44 * smooth(0.1, 0.42, p) * (1 - 0.8 * smooth(0.5, 0.85, p));
 const shudder = (p: number) => smooth(0, 0.05, p) * (1 - smooth(0.12, 0.3, p));
 
 function plan(): Map<number, Motion> {
@@ -38,7 +38,7 @@ function plan(): Map<number, Motion> {
     else set(name, pivot, [
       [start, [0.08 * r(2), 0.25, -0.1], [0.1 * r(3), 0.06 * r(4), 0.08 * r(5)]],
       [start + 0.24, [out * 0.35 + r(6) * 0.8, 3.6 + r(7) * 1.4, -4.5 + r(8) * 1.5], [0.9 + r(9) * 0.8, r(10) * 0.9, r(11) * 0.9], 1, 'fall'],
-      [0.97, [out + r(6) * 3, 4.5 + r(7) * 3 - 5, -34 + r(8) * 7], [2.6 + r(9) * 2, r(10) * 2.4, r(11) * 2.2], 0.75],
+      [0.97, [out * 1.4 + r(6) * 4, r(7) * 2 - 4, -36 + r(8) * 8], [2.6 + r(9) * 2, r(10) * 2.4, r(11) * 2.2], 0.75],
       [1, [out + r(6) * 3, -14, -40], [3 + r(9) * 2, r(10) * 2.4, r(11) * 2.2], 0],
     ], true);
   }
@@ -54,18 +54,20 @@ function plan(): Map<number, Motion> {
   set('gableEast', [4.9, 6.5, 0], [[0.4, [0.05, 0, 0], [0, 0, -0.03]], [0.7, [3.6, -6.3, -0.8], [0.3, -0.2, -1.5], 1, 'fall']]);
   set('rubble', [0, 0, -4], [[0, [0, -1.9, 0], [0, 0, 0]], [0.44, [0, -1.9, 0], [0, 0, 0]], [0.7, [0, 0, 0], [0, 0, 0], 1, 'throw']]);
 
-  // Les poutres. Celle de l'ouest tombe par son bout nord et reste appuyée sur le mur sud.
+  set('spill', [0, 0, 0], [[0, [0, -1.2, 0], [0, 0, 0]], [0.46, [0, -1.2, 0], [0, 0, 0]], [0.62, [0, 0, 0], [0, 0, 0], 1, 'throw']]);
+
+  // Les poutres. Celle de l'ouest tombe par son bout nord, glisse contre son mur et reste appuyée sur le mur sud.
   const [west, middle, east] = TIES, beam = EAVE + 0.06;
-  set('tieWest', [west, beam, ROOM.z + 0.1], [[0.46, [0, 0, 0], [0, 0, 0]], [0.6, [-0.25, 0, 0], [-0.49, 0.05, 0], 1, 'fall'], [0.64, [-0.25, 0, 0], [-0.455, 0.05, 0.05], 1, 'throw'], [0.68, [-0.25, 0, 0], [-0.485, 0.05, 0.05], 1, 'fall']]);
+  set('tieWest', [west, beam, ROOM.z + 0.1], [[0.46, [0, 0, 0], [0, 0, 0]], [0.6, [-1.12, 0, 0], [-0.49, 0, 0], 1, 'fall'], [0.64, [-1.12, 0, 0], [-0.455, 0, 0.05], 1, 'throw'], [0.68, [-1.12, 0, 0], [-0.485, 0, 0.05], 1, 'fall']]);
   set('tieMiddleNorth', [middle, beam, -1.5], [[0.34, [0, 0.2, 0], [0.05, 0, 0]], [0.56, [-0.6, 3.2, -4], [0.8, 0.5, 0.2], 1, 'fall'], [0.95, [-3, -2, -30], [2.6, 1, 0.4], 1], [1, [-3, -14, -36], [2.8, 1, 0.4], 0]], true);
   set('tieMiddleSouth', [middle, beam, 2.2], [[0.48, [0, 0, 0], [0, 0, 0]], [0.63, [-1.75, 0.16 - beam, 0.86], [0.02, 1.48, 0], 1, 'fall'], [0.66, [-1.75, 0.27 - beam, 0.86], [0.05, 1.5, 0.02], 1, 'throw'], [0.69, [-1.75, 0.15 - beam, 0.86], [0, 1.5, 0], 1, 'fall']]);
   set('tieEast', [east, beam, 3.6], [[0.5, [0, 0, 0], [0, 0, 0]], [0.6, [0.02, -0.02, 0], [-0.035, 0.02, 0], 1, 'fall']]);
   set('racksWest', [-1.5, 3.0, -2.35], [[0.44, [0, 0, 0], [0, 0, 0.02]], [0.58, [-1.3, -2.86, 0.1], [1.45, 0.35, 0], 1, 'fall']]);
   set('racksSouth', [1.5, 3.0, 2.8], [[0.5, [0, 0, 0], [0, 0, 0.04]], [0.64, [0.35, -2.86, 0.35], [-1.48, 0.08, 0], 1, 'fall']]);
 
-  // La table est balayée vers le mur ouest, les sièges avec elle.
+  // La table est balayée vers le mur ouest, deux pieds cassés : elle reste basse, la caméra passe au-dessus.
   const swept = [WRECK.x - TABLE.x, 0.63, WRECK.z - TABLE.z] as const;
-  set('table', [TABLE.x, 0.5, TABLE.z], [[0.48, [0, 0, 0], [0, 0, 0]], [0.56, [swept[0] * 0.45, 0.42, swept[2] * 0.4], [0.1, 0.5, 0.6], 1, 'throw'], [0.65, [swept[0], swept[1] - 0.34, swept[2]], [0.06, 1.35, 1.35], 1, 'fall']]);
+  set('table', [TABLE.x, 0.5, TABLE.z], [[0.48, [0, 0, 0], [0, 0, 0]], [0.56, [swept[0] * 0.45, 0.42, swept[2] * 0.4], [0.1, 0.5, 0.6], 1, 'throw'], [0.65, [swept[0], -0.3, swept[2] - 0.35], [0.08, 1.3, 0.5], 1, 'fall']]);
   set('plates', [TABLE.x, TABLE.top, TABLE.z], [[0.48, [0, 0, 0], [0, 0, 0]], [0.55, [-1.4, 0.3, -0.4], [0.6, 0.4, 1], 0.8, 'throw'], [0.62, [-2.6, -TABLE.top - 0.3, -0.7], [1, 0.8, 2], 0, 'fall']]);
   set('chairBrother', [-1.52, SEAT * 0.6, -0.65], [[0.47, [0, 0, 0], [0, 0, 0]], [0.55, [-0.9, 0.5, -0.9], [0.4, 0.9, 0.9], 1, 'throw'], [0.63, [-1.0, -0.08, -2.0], [0.1, 1.3, 1.52], 1, 'fall']]);
   set('chairSister', [1.52, SEAT * 0.6, -0.65], [[0.5, [0, 0, 0], [0, 0, 0]], [0.57, [0.9, 0.4, -0.6], [-0.3, -0.7, -0.8], 1, 'throw'], [0.65, [1.62, -0.08, -1.0], [-0.1, -1.1, -1.5], 1, 'fall']]);
@@ -96,6 +98,11 @@ export class Wreckage {
     return this.#progress;
   }
 
+  /** Volets : 0 ouverts, 1 fermés. */
+  get closed(): number {
+    return this.#shut;
+  }
+
   matrix(name: string): Matrix {
     return this.#matrices[bone(name)]!;
   }
@@ -107,7 +114,7 @@ export class Wreckage {
     this.#send();
   }
 
-  /** Volets : 0 ouverts, 1 fermés. */
+  /** Tourne les volets. */
   shut(closed: number): void {
     this.#shut = clamp(closed);
     this.#hinges();

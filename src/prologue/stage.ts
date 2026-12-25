@@ -2,6 +2,7 @@ import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Clock } from '../input/clock';
 import { mix, smoothstep, wrap } from '../map/smooth';
+import { twistBone } from '../scene/pose';
 import type { Tempo } from '../scene/tempo';
 import type { Corner, Duel, Fighter } from './duel';
 import type { Flow } from './flow';
@@ -9,9 +10,11 @@ import type { Giant } from './giant';
 import type { Impacts } from './impacts';
 import type { Lens } from './lens';
 import type { Props } from './props';
+import { ROOM } from './house/layout';
+import { groundAt } from './house/yard';
 import { findLimb, reachFor, type Limb } from './reach';
 import { readingMs, type Line, type MealAnswer, type NightChoice } from './script';
-import { heading } from './shots';
+import { heading, spot } from './shots';
 import type { Sounds } from './sound';
 import type { House, Human, HumanId, Mark, MarkId, Mood, Side } from './types';
 import type { Option, Ui } from './ui';
@@ -46,7 +49,7 @@ export interface Stage {
   place(who: HumanId, where: MarkId | Mark, clip: string, options?: { seated?: boolean }): void;
   mark(id: MarkId): Mark;
   /** Marche jusqu'à ce point, puis s'arrête dans ce geste. */
-  walk(who: HumanId, to: Vector3, options?: { speed?: number; clip?: string; then?: string; facing?: number }): Promise<void>;
+  walk(who: HumanId, to: Vector3, options?: { speed?: number; clip?: string; then?: string; facing?: number; along?: (z: number) => number }): Promise<void>;
   turn(who: HumanId, to: number | Vector3, ms: number): Promise<void>;
   /** Une réplique, le temps de la lire. Entrée, Espace, un clic ou un toucher passent à la suite. */
   say(line: Line): Promise<void>;
@@ -55,6 +58,10 @@ export interface Stage {
   act(text: string): Promise<void>;
   /** Tend le bras de quelqu'un vers un point, ou vers quelqu'un. `null` : le relâche. */
   reach(who: HumanId, side: 'left' | 'right', target: Vector3 | TransformNode | null, ms?: number): void;
+  /** Laisse tomber le buste et la tête en avant, de 0 à 1 : la fatigue, le chagrin, le sommeil. */
+  slump(who: HumanId, amount: number, ms?: number): void;
+  /** Bruit de tissu : quelqu'un se lève, se retourne, serre quelqu'un. */
+  rustle(volume?: number): void;
   corner(who: HumanId, home: Vector3, idle: string): Corner;
   /** Le joueur vient d'appuyer pour avancer ou pour agir. */
   nudge(): void;
@@ -65,11 +72,20 @@ export interface Stage {
   clear(): void;
 }
 
+/** Hauteur du sol : la pièce est plate, la cour et le chemin ne le sont pas. */
+export const floorAt = (x: number, z: number): number => (z > -ROOM.z - 0.5 ? 0 : groundAt(x, z));
+
 type Reach = { limb: Limb; target: Vector3; node: TransformNode | null; amount: number; from: number; to: number; at: number; ms: number };
 
 /** Vitesse où les pieds ne glissent pas, en unités par seconde, pour quelqu'un de 2,6 unités. */
 const STRIDE: Record<string, number> = { Walking_A: 2.1, Running_A: 5.6 };
 const HEIGHT: Record<HumanId, number> = { brother: 1, mother: 0.92, sister: 0.74 };
+/** Durée d'une foulée de deux pas, en ms, et poids de chacun sur le sol. */
+const CYCLE: Record<string, number> = { Walking_A: 1070, Running_A: 800 };
+const TREAD: Record<HumanId, number> = { brother: 1, mother: 0.75, sister: 0.55 };
+const STONES = ['p-stone1', 'p-stone2', 'p-stone3'] as const;
+const EARTHS = ['p-earth1', 'p-earth2', 'p-earth3'] as const;
+const CLOTHS = ['p-cloth1', 'p-cloth2', 'p-cloth3'] as const;
 
 export function createStage(kit: Pick<Stage, 'flow' | 'clock' | 'tempo' | 'ui' | 'lens' | 'sound' | 'duel' | 'impacts' | 'house' | 'cast' | 'giant' | 'props' | 'answers'>): Stage {
   const { flow, ui, sound, house, cast, giant } = kit;
@@ -81,6 +97,21 @@ export function createStage(kit: Pick<Stage, 'flow' | 'clock' | 'tempo' | 'ui' |
     reaches.set(`${id}-${side}`, { limb: findLimb(cast[id].root, side === 'left' ? 'l' : 'r'), target: new Vector3(), node: null, amount: 0, from: 0, to: 0, at: 0, ms: 1 });
   }
   const direction = new Vector3();
+  let steps = 0, folds = 0;
+  /** Un pas, sur la pierre de la maison ou la terre de la cour. */
+  const tread = (who: HumanId, heavy: number) => {
+    const { x, z } = cast[who].root.position;
+    const [near, far] = [z > -ROOM.z - 0.3, Vector3.Distance(cast[who].root.position, kit.lens.camera.position)];
+    sound.play((near ? STONES : EARTHS)[steps++ % 3]!, { volume: TREAD[who] * heavy * Math.min(1, 4.5 / Math.max(1, far)), rate: 0.94 + 0.05 * (steps % 4), pan: Math.max(-0.7, Math.min(0.7, (x - kit.lens.camera.position.x) * 0.12)) });
+  };
+  const backs = Object.fromEntries(people.map(id => {
+    const nodes = cast[id].root.getDescendants(false) as TransformNode[];
+    const [hips, spine, chest, head] = ['hips', 'spine', 'chest', 'head'].map(name => nodes.find(n => n.name === name)!);
+    return [id, { hips: hips!, spine: spine!, chest: chest!, head: head!, from: 0, to: 0, at: 0, ms: 1 }];
+  })) as Record<HumanId, { hips: TransformNode; spine: TransformNode; chest: TransformNode; head: TransformNode; from: number; to: number; at: number; ms: number }>;
+  const since = ({ from, to, at, ms }: { from: number; to: number; at: number; ms: number }) => mix(from, to, smoothstep(0, 1, Math.min(1, (flow.now - at) / ms)));
+
+  const marks = Object.fromEntries(Object.entries(house.marks).map(([id, { position, facing }]) => [id, { position: new Vector3(position.x, position.y + floorAt(position.x, position.z), position.z), facing }])) as Record<MarkId, Mark>;
 
   const stage: Stage = {
     ...kit,
@@ -90,7 +121,7 @@ export function createStage(kit: Pick<Stage, 'flow' | 'clock' | 'tempo' | 'ui' |
     },
     wait: ms => flow.wait(ms),
     over: (ms, frame) => flow.over(ms, frame),
-    mark: id => house.marks[id],
+    mark: id => marks[id],
     set({ mood, shutters = 0, candle = 0, roof = 0, grave = false, cut = [], people: present, giant: watcher = false }) {
       house.setMood(mood);
       house.tearRoof(roof);
@@ -102,16 +133,22 @@ export function createStage(kit: Pick<Stage, 'flow' | 'clock' | 'tempo' | 'ui' |
       giant.setEnabled(watcher);
     },
     place(who, where, clip, { seated = false } = {}) {
-      const { position, facing } = typeof where === 'string' ? house.marks[where] : where;
+      const { position, facing } = typeof where === 'string' ? marks[where] : where;
       const { root } = cast[who];
       root.position.copyFrom(position);
-      if (seated) root.position.y += seatLift(who, house.seat);
       root.rotation.set(0, facing, 0);
       cast[who].play(clip, { loop: true, fadeMs: 0 });
       cast[who].look(null);
       cast[who].update(0, kit.clock.now);
+      if (!seated) return;
+      // Le geste recule le bassin derrière ses pieds : c'est le bassin qu'on pose sur la chaise.
+      const hips = spot(backs[who].hips);
+      const way = heading(facing);
+      root.position.x += position.x - way.x * 0.06 - hips.x;
+      root.position.z += position.z - way.z * 0.06 - hips.z;
+      root.position.y += position.y + house.seat + SITTING * HEIGHT[who] - hips.y;
     },
-    async walk(who, to, { speed = 1, clip = 'Walking_A', then = 'Idle', facing } = {}) {
+    async walk(who, to, { speed = 1, clip = 'Walking_A', then = 'Idle', facing, along } = {}) {
       const { root } = cast[who];
       const pace = (STRIDE[clip] ?? 2.1) * HEIGHT[who] * speed;
       const from = root.position.clone();
@@ -121,11 +158,22 @@ export function createStage(kit: Pick<Stage, 'flow' | 'clock' | 'tempo' | 'ui' |
       cast[who].play(clip, { loop: true, fadeMs: 220, speed });
       const start = root.rotation.y;
       const ms = (length / pace) * 1000;
+      const stride = (CYCLE[clip] ?? 1070) / speed / 2;
+      let landed = 0;
       await flow.over(ms, k => {
+        // Deux pas par foulée : le premier pied se pose au quart du geste.
+        if (Math.floor((k * ms) / stride + 0.5) > landed) {
+          landed++;
+          tread(who, clip === 'Running_A' ? 1.5 : 1);
+        }
         // Il part et s'arrête sans à-coup.
         const travelled = k * ms < 300 || (1 - k) * ms < 300 ? smoothstep(0, 1, k) * 0.5 + k * 0.5 : k;
+        const { x, z } = root.position;
         Vector3.LerpToRef(from, to, travelled, root.position);
-        root.rotation.y = start + wrap(course - start) * smoothstep(0, 1, Math.min(1, (k * ms) / 320));
+        if (along) root.position.x = along(root.position.z);
+        root.position.y = floorAt(root.position.x, root.position.z);
+        const way = along && k > 0 ? Math.atan2(root.position.x - x, root.position.z - z) : course;
+        root.rotation.y = start + wrap(way - start) * smoothstep(0, 1, Math.min(1, (k * ms) / 320));
       });
       cast[who].play(then, { loop: true, fadeMs: 260 });
       if (facing !== undefined) await stage.turn(who, facing, 380);
@@ -190,6 +238,14 @@ export function createStage(kit: Pick<Stage, 'flow' | 'clock' | 'tempo' | 'ui' |
       reach.ms = Math.max(1, ms);
       if (ms <= 0) reach.amount = reach.to;
     },
+    slump(who, amount, ms = 900) {
+      const back = backs[who];
+      Object.assign(back, { from: since(back), to: amount, at: flow.now, ms: Math.max(1, ms) });
+      if (ms <= 0) back.from = amount;
+    },
+    rustle(volume = 0.8) {
+      sound.play(CLOTHS[folds++ % 3]!, { volume });
+    },
     corner(who, home, idle) {
       const human = cast[who];
       const fighter: Fighter = {
@@ -211,9 +267,16 @@ export function createStage(kit: Pick<Stage, 'flow' | 'clock' | 'tempo' | 'ui' |
       for (const id of people) {
         if (!cast[id].root.isEnabled()) continue;
         cast[id].update(dt, nowMs);
+        const back = backs[id];
+        const heavy = since(back);
+        if (heavy > 0) {
+          twistBone(back.spine, 0, heavy * 0.42);
+          twistBone(back.chest, 0, heavy * 0.38);
+          twistBone(back.head, 0, heavy * 0.34);
+        }
         for (const side of ['left', 'right'] as const) {
           const reach = reaches.get(`${id}-${side}`)!;
-          reach.amount = mix(reach.from, reach.to, smoothstep(0, 1, Math.min(1, (flow.now - reach.at) / reach.ms)));
+          reach.amount = since(reach);
           if (reach.amount <= 0) continue;
           if (reach.node) reach.target.copyFrom(reach.node.getAbsolutePosition());
           reachFor(reach.limb, reach.target, reach.amount);
@@ -230,7 +293,7 @@ export function createStage(kit: Pick<Stage, 'flow' | 'clock' | 'tempo' | 'ui' |
       presses = 0;
       nudged = false;
       stage.pace = 1;
-      for (const reach of reaches.values()) reach.amount = reach.from = reach.to = 0;
+      for (const reach of [...reaches.values(), ...Object.values(backs)]) reach.from = reach.to = 0;
       for (const id of people) {
         const human = cast[id];
         human.talk(false);
@@ -250,9 +313,8 @@ export function createStage(kit: Pick<Stage, 'flow' | 'clock' | 'tempo' | 'ui' |
   return stage;
 }
 
-/** Hauteur du bassin assis dans le geste KayKit, pour un corps de 2,6 unités, ramenée à la chaise de la maison. */
-const SITTING = 0.62;
-const seatLift = (who: HumanId, seat: number) => seat - SITTING * HEIGHT[who];
+/** Du siège au milieu du bassin, assis, pour quelqu'un de 2,6 unités. */
+const SITTING = 0.2;
 
 /** Point à cette distance d'une place, dans la direction où elle regarde. */
 export const ahead = ({ position, facing }: Mark, forward: number, left = 0): Vector3 => {

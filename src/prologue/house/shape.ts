@@ -76,7 +76,14 @@ export class Shape {
 
   /** Triangle dont la normale sort du côté d'où l'on voit a, b, c tourner vers la gauche. */
   tri(a: number, b: number, c: number): void {
+    // Au bout d'une forme tournée, deux coins se confondent : ce triangle n'a rien à montrer.
+    if (this.#same(a, b) || this.#same(b, c) || this.#same(a, c)) return;
     this.indices.push(a, c, b);
+  }
+
+  #same(a: number, b: number): boolean {
+    const p = this.positions;
+    return Math.abs(p[a * 3]! - p[b * 3]!) + Math.abs(p[a * 3 + 1]! - p[b * 3 + 1]!) + Math.abs(p[a * 3 + 2]! - p[b * 3 + 2]!) < 1e-5;
   }
 
   quad(a: number, b: number, c: number, d: number): void {
@@ -97,8 +104,19 @@ export class Shape {
     for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) grid.push(at(i / nu, j / nv));
     const g = (i: number, j: number) => grid[clamp(j, 0, nv) * (nu + 1) + clamp(i, 0, nu)]!;
     const first = this.positions.length / 3;
+    const normal = (i: number, j: number): P3 => {
+      const across = sub(g(i + 1, j), g(i - 1, j)), up = sub(g(i, j + 1), g(i, j - 1)), next = j === 0 ? 1 : j - 1;
+      return unit(cross(Math.hypot(...across) > 1e-6 ? across : sub(g(i + 1, next), g(i - 1, next)), up));
+    };
+    /** Au bout d'une forme, tout un rang se réduit à un point : une seule normale, la moyenne. */
+    const tips = [0, nv].map(j => {
+      if (Math.hypot(...sub(g(0, j), g(Math.ceil(nu / 2), j))) > 1e-6 || nu < 3) return null;
+      let sum: P3 = [0, 0, 0];
+      for (let i = 0; i < nu; i++) sum = add(sum, normal(i, j));
+      return unit(sum);
+    });
     for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
-      const p = g(i, j), n = unit(cross(sub(g(i + 1, j), g(i - 1, j)), sub(g(i, j + 1), g(i, j - 1)))), [s, t] = uv(i / nu, j / nv, p);
+      const p = g(i, j), n = (j === 0 ? tips[0] : j === nv ? tips[1] : null) ?? normal(i, j), [s, t] = uv(i / nu, j / nv, p);
       this.point(p, n, s, t, typeof look === 'function' ? look(i / nu, j / nv, p) : look);
     }
     for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) {
@@ -109,7 +127,7 @@ export class Shape {
   }
 
   /** Pièce de bois équarrie à la main : arêtes abattues, faces qui ondulent. Le fil suit la longueur. */
-  beam(from: P3, to: P3, width: number, height: number, { rough = 0.02, parts = 2, up = [0, 1, 0] as P3, chamfer = 0.18, ends = true, ...look }: Look & { rough?: number; parts?: number; up?: P3; chamfer?: number; ends?: boolean } = {}): void {
+  beam(from: P3, to: P3, width: number, height: number, { rough = 0.02, parts = 1, up = [0, 1, 0] as P3, chamfer = 0.18, ends = true, ...look }: Look & { rough?: number; parts?: number; up?: P3; chamfer?: number; ends?: boolean } = {}): void {
     const axis = unit(sub(to, from)), length = Math.hypot(...sub(to, from));
     const side = unit(cross(Math.abs(axis[0] * up[0] + axis[1] * up[1] + axis[2] * up[2]) > 0.95 ? [1, 0, 0.02] : up, axis)), top = cross(axis, side);
     const w = width / 2, h = height / 2, c = Math.min(width, height) * chamfer;
@@ -149,12 +167,12 @@ export class Shape {
   }
 
   /** Forme tournée. `profile` : rayon et hauteur, du bas vers le haut. `uv` : zone de l'image. */
-  lathe(center: P3, profile: readonly P2[], sides: number, look: Look = {}, uv: Region = WHOLE, { wild = 0, squash = 1 }: { wild?: number; squash?: number } = {}): void {
+  lathe(center: P3, profile: readonly P2[], sides: number, look: Look | ((v: number) => Look) = {}, uv: Region = WHOLE, { wild = 0, squash = 1 }: { wild?: number; squash?: number } = {}): void {
     const rows = profile.length - 1;
     this.patch(sides, rows, (u, v) => {
       const [r, y] = profile[Math.round(v * rows)]!, a = -u * Math.PI * 2, k = r * (1 + wobble(Math.cos(a) * 1.3 + center[0] * 5, y * 2, Math.sin(a) * 1.3 + center[2] * 5) * wild);
       return [center[0] + Math.cos(a) * k, center[1] + y, center[2] + Math.sin(a) * k * squash];
-    }, (u, v) => within(uv, u, v), look);
+    }, (u, v) => within(uv, u, v), typeof look === 'function' ? (_, v) => look(v) : look);
   }
 
   /** Branche ou corde : un tube qui suit des points. */

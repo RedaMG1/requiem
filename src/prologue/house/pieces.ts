@@ -11,7 +11,7 @@ const names: string[] = [
   'table', 'chairBrother', 'chairSister', 'chairMother', 'plates',
   'tieWest', 'tieMiddleNorth', 'tieMiddleSouth', 'tieEast',
   'racksWest', 'racksSouth',
-  'gableWest', 'gableEast', 'rubble',
+  'gableWest', 'gableEast', 'rubble', 'spill',
   ...NORTH_CHUNKS.map((_, i) => `north${i}`),
   ...['N', 'S'].flatMap(side => ['Low', 'High'].flatMap(row => Array.from({ length: COLUMNS }, (_, i) => `roof${side}${row}${i}`))),
 ];

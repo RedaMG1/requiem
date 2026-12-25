@@ -22,10 +22,10 @@ export function grassAt(x: number, z: number): number {
 
 /** La terre et l'herbe rase. Plus serré près de la maison. */
 export function buildGround(): Shape {
-  const shape = new Shape(61), n = 46, reach = (t: number, far: number) => Math.sign(t - 0.5) * (Math.abs(t * 2 - 1) ** 1.75 * (far - 9) + Math.abs(t * 2 - 1) * 9);
+  const shape = new Shape(61), n = 33, reach = (t: number, far: number) => Math.sign(t - 0.5) * (Math.abs(t * 2 - 1) ** 1.75 * (far - 9) + Math.abs(t * 2 - 1) * 9);
   shape.patch(n, n, (u, v) => { const x = reach(u, 46), z = -9 - reach(v, 40); return [x, groundAt(x, z), z]; }, (_, __, [x, , z]) => [x / 4, z / 4], (_, __, [x, , z]) => {
     const g = grassAt(x, z), dry = 0.5 + wobble(x * 0.3, 7, z * 0.3) * 0.5, far = smooth(14, 40, Math.hypot(x, z + 9));
-    const soil: P3 = [1, 0.96, 0.9], turf: P3 = [lerp(0.62, 0.86, dry), lerp(0.74, 0.82, dry), lerp(0.36, 0.46, dry)];
+    const soil: P3 = [1, 0.95, 0.88], turf: P3 = [lerp(0.62, 0.95, dry), lerp(0.92, 1.0, dry), lerp(0.42, 0.52, dry)];
     const near = Math.min(1, Math.max(0, Math.max(Math.abs(x) - ROOM.x - WALL.base, Math.abs(z) - ROOM.z - WALL.base)) / 0.9), ao = Math.abs(x) < ROOM.x && Math.abs(z) < ROOM.z ? 0.3 : 0.5 + 0.5 * near;
     const tree = 1 - 0.4 * Math.exp(-((Math.hypot(x - TREE.x, z - TREE.z) / 1.6) ** 2)), k = ao * tree * (0.92 + wobble(x * 0.5, 9, z * 0.5) * 0.16) * lerp(1, 0.9, far);
     return { tint: [lerp(soil[0], turf[0], g) * k, lerp(soil[1], turf[1], g) * k, lerp(soil[2], turf[2], g) * k] };
@@ -51,10 +51,10 @@ export function buildYardWood(): Shape {
     const length = Math.hypot(x1 - x0, z1 - z0), n = Math.round(length / 2.1);
     for (let i = 0; i <= n; i++) {
       const t = i / n, x = lerp(x0, x1, t), z = lerp(z0, z1, t), h = shape.random(1.35, 1.62);
-      shape.beam(on(x, z, -0.2), add(on(x, z, h), [shape.random(-0.09, 0.09), 0, shape.random(-0.09, 0.09)]), 0.15, 0.14, { rough: 0.02, tint: shape.random(0.8, 1.15), chamfer: 0.3 });
+      shape.beam(on(x, z, -0.2), add(on(x, z, h), [shape.random(-0.09, 0.09), 0, shape.random(-0.09, 0.09)]), 0.15, 0.14, { rough: 0.02, tint: shape.random(0.8, 1.15), chamfer: 0, parts: 1 });
       if (i === n) continue;
       const x2 = lerp(x0, x1, (i + 1) / n), z2 = lerp(z0, z1, (i + 1) / n);
-      for (const y of [0.52, 1.12]) shape.beam(on(x, z, y + shape.random(-0.07, 0.07)), on(x2, z2, y + shape.random(-0.07, 0.07)), 0.06, 0.13, { rough: 0.02, parts: 2, chamfer: 0, tint: shape.random(0.75, 1.15) });
+      for (const y of [0.52, 1.12]) shape.beam(on(x, z, y + shape.random(-0.07, 0.07)), on(x2, z2, y + shape.random(-0.07, 0.07)), 0.06, 0.13, { rough: 0.02, parts: 1, chamfer: 0, tint: shape.random(0.75, 1.15) });
     }
   };
   rail(-FENCE.x, FENCE.z, GATE.x - GATE.half, FENCE.z);
@@ -70,7 +70,7 @@ export function buildYardWood(): Shape {
   shape.tube([on(BLOCK.x, BLOCK.z, -0.1), on(BLOCK.x, BLOCK.z, 0.3), on(BLOCK.x, BLOCK.z, 0.74)], t => 0.44 - 0.05 * t, 11, { tint: 0.72 }, [2.8, 1.4]);
   shape.lathe(on(BLOCK.x, BLOCK.z, 0.735), [[0.4, 0], [0, 0.012]], 11, { tint: 1.1 });
   for (let i = 0; i < 9; i++) { const a = shape.random(0, 6.28), r = shape.random(0.7, 1.5), x = BLOCK.x + Math.cos(a) * r, z = BLOCK.z + Math.sin(a) * r, t = shape.random(0, 3.1); shape.beam(on(x - Math.cos(t) * 0.32, z - Math.sin(t) * 0.32, 0.1), on(x + Math.cos(t) * 0.32, z + Math.sin(t) * 0.32, 0.1), 0.2, 0.17, { rough: 0.02, parts: 1, chamfer: 0.35, tint: shape.random(0.95, 1.35) }); }
-  for (let row = 0; row < 5; row++) for (let i = 0; i < 8; i++) {
+  for (let row = 0; row < 4; row++) for (let i = 0; i < 8; i++) {
     const x = -4.95 + i * 0.27 + (row % 2) * 0.13, r = shape.random(0.2, 0.26), y = 0.12 + row * 0.22;
     shape.beam([x, y, -5.0 + shape.random(-0.05, 0.05)], [x + shape.random(-0.03, 0.03), y, -4.36], r, r * 0.95, { rough: 0.015, parts: 1, chamfer: 0.32, tint: shape.random(0.75, 1.25) });
   }
@@ -98,17 +98,17 @@ function tree(shape: Shape): void {
     let at = from, dir = unit(toward);
     const path = [at], steps = depth === 3 ? 5 : 4;
     for (let i = 0; i < steps; i++) {
-      dir = unit(add(dir, [shape.random(-0.26, 0.26), shape.random(-0.12, 0.2) - (depth < 2 ? 0.1 : 0), shape.random(-0.26, 0.26)]));
+      dir = unit(add(dir, [shape.random(-0.26, 0.26), shape.random(-0.12, 0.2) - (depth < 1 ? 0.12 : 0), shape.random(-0.26, 0.26)]));
       at = add(at, scale(dir, length / steps));
       path.push(at);
       if (depth < 2) TWIGS.push(at);
     }
-    shape.tube(path, t => thick * (1 - 0.5 * t) * (depth === 3 && t < 0.1 ? 1.45 : 1), depth === 3 ? 9 : depth === 2 ? 6 : 4, { tint: 0.62 });
+    shape.tube(path, t => thick * (1 - 0.5 * t) * (depth === 3 && t < 0.1 ? 1.45 : 1), depth === 3 ? 9 : depth === 2 ? 5 : 3, { tint: 0.62 });
     if (depth === 0) return;
     const n = depth === 3 ? 5 : 3, spin = shape.random(0, 6.28);
     for (let k = 0; k < n; k++) {
       const a = spin + (k / n) * 6.28 + shape.random(-0.3, 0.3), root = depth === 3 ? path[path.length - 1 - (k % 2)]! : path[1 + (k % (steps - 1)) + 1]!;
-      grow(root, [Math.cos(a), shape.random(0.25, 0.7), Math.sin(a)], length * shape.random(0.62, 0.85), thick * 0.5, depth - 1);
+      grow(root, [Math.cos(a), shape.random(0.45, 1.15), Math.sin(a)], length * shape.random(0.62, 0.85), thick * 0.5, depth - 1);
     }
   };
   grow([TREE.x, groundAt(TREE.x, TREE.z) - 0.15, TREE.z], [0.14, 1, 0.1], 2.3, 0.27, 3);
@@ -120,23 +120,23 @@ export function buildFoliage(): Shape {
   if (!TWIGS.length) tree(new Shape(63));
   const card = (center: P3, right: P3, up: P3, normal: (p: P3) => P3, region: ReturnType<typeof leaf>, tint: P3, low: number, high: number) => {
     const corners: [number, number][] = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
-    const ids = corners.map(([i, j]) => { const p = add(add(center, scale(right, i)), scale(up, j)), [u, v] = within(region, (i + 1) / 2, (j + 1) / 2); return shape.point(p, normal(p), u, v, { tint: scale(tint, j < 0 ? 0.72 : 1), sway: j < 0 ? low : high }); });
+    const ids = corners.map(([i, j]) => { const p = add(add(center, scale(right, i)), scale(up, j)), [u, v] = within(region, (i + 1) / 2, (j + 1) / 2); return shape.point(p, normal(p), u, v, { tint: scale(tint, j < 0 ? 0.8 : 1), sway: j < 0 ? low : high }); });
     shape.quad(ids[0]!, ids[1]!, ids[2]!, ids[3]!);
   };
   const upward = (): P3 => [0, 1, 0];
   // Herbe : dense au pied de la clôture, du pommier et des murs, clairsemée dans la cour.
   let planted = 0;
-  for (let tries = 0; tries < 9000 && planted < 1050; tries++) {
+  for (let tries = 0; tries < 7000 && planted < 640; tries++) {
     const edge = shape.random() < 0.45, x = edge ? (shape.random() < 0.6 ? shape.random(-FENCE.x, FENCE.x) : (shape.random() < 0.5 ? -1 : 1) * (FENCE.x + shape.random(-0.9, 0.9))) : shape.random(-15, 15), z = edge ? (Math.abs(x) > FENCE.x - 1 ? shape.random(FENCE.z, -2) : FENCE.z + shape.random(-1.2, 0.9)) : shape.random(-27, -4.4);
     const g = grassAt(x, z);
     if (shape.random() > g * 1.1 - 0.12 || Math.abs(x - GATE.x) < 1 && z < -17 || Math.hypot(x - GRAVE.x, (z - GRAVE.z) * 0.7) < 1.1 || Math.hypot(x - GRAVE.x, z + 10.3) < 0.7) continue;
     planted++;
-    const h = shape.random(0.13, 0.3) * (edge ? 1.75 : 1), a = shape.random(0, 3.1), w = h * shape.random(0.9, 1.4), kind = edge ? (shape.random() < 0.25 ? 'weeds' : 'grassTall') : shape.random() < 0.12 ? 'fern' : 'grassShort', dry = shape.random();
-    const tint: P3 = [lerp(0.72, 1.12, dry), lerp(0.84, 0.98, dry), lerp(0.62, 0.7, dry)], y = groundAt(x, z) + h - 0.03;
+    const h = shape.random(0.1, 0.2) * (edge ? 2 : 1), a = shape.random(0, 3.1), w = shape.random(0.34, 0.62), kind = edge ? (shape.random() < 0.25 ? 'weeds' : 'grassTall') : shape.random() < 0.12 ? 'fern' : 'grassShort', dry = shape.random();
+    const tint: P3 = [lerp(0.95, 1.5, dry), lerp(1.15, 1.3, dry), lerp(0.85, 0.95, dry)], y = groundAt(x, z) + h - 0.03;
     for (const t of [a, a + 1.4]) card([x, y, z], [Math.cos(t) * w, 0, Math.sin(t) * w], [shape.random(-0.05, 0.05), h, shape.random(-0.05, 0.05)], upward, leaf(kind), tint, 0, h * 0.35);
   }
   // Feuillage : des bouquets autour des branches, la normale sort de l'arbre pour une lumière douce.
-  const heart: P3 = [TREE.x + 0.2, 3.1, TREE.z];
+  const heart: P3 = [TREE.x + 0.2, 3.5, TREE.z];
   const rounded = (p: P3): P3 => unit(add(unit([p[0] - heart[0], p[1] - heart[1] + 0.3, p[2] - heart[2]]), [0, 0.35, 0]));
   for (const twig of TWIGS) for (let k = 0; k < 4; k++) {
     const p = add(twig, [shape.random(-0.45, 0.45), shape.random(-0.32, 0.38), shape.random(-0.45, 0.45)]), size = shape.random(0.3, 0.52), a = shape.random(0, 6.28), tip = shape.random(-0.6, 0.6), autumn = shape.random() ** 1.8;
@@ -146,7 +146,7 @@ export function buildFoliage(): Shape {
   // Le linge de la maison : deux draps, et la robe de la petite.
   const [a, b] = LINE, dir = unit([b[0] - a[0], 0, b[1] - a[1]]), side: P3 = [dir[2], 0, -dir[0]];
   for (const { from, to, drop, kind } of [{ from: 0.07, to: 0.38, drop: 1.75, kind: 'sheet' }, { from: 0.46, to: 0.6, drop: 1.02, kind: 'dress' }, { from: 0.67, to: 0.93, drop: 1.5, kind: 'sheet' }] as const) {
-    shape.patch(12, 8, (u, v) => {
+    shape.patch(12, 6, (u, v) => {
       const t = lerp(from, to, u), h = 1 - v, fold = Math.sin(u * 17 + from * 40) * 0.055 * (0.3 + h) + wobble(u * 3, v * 2, from * 30) * 0.14 * h;
       return add([lerp(a[0], b[0], t), lineAt(t) - h * drop + Math.abs(Math.sin(u * 9)) * -0.02, lerp(a[1], b[1], t)], scale(side, fold));
     }, (u, v): P2 => within(leaf(kind), u, v), (_, v) => ({ sway: (1 - v) * 0.32, tint: kind === 'sheet' ? [0.95, 0.93, 0.88] : 1 }));
@@ -163,8 +163,8 @@ export function buildYardProps(): Shape {
     const h = shape.random(0.42, 0.56), x = DRYING.x - 1.32 + i * 0.264;
     candle(shape, [x, groundAt(x, z) + y - h - 0.12, z], h, shape.random(0.036, 0.048), 0, true);
   }
-  const apple = ([x, y, z]: P3, r: number) => shape.lathe([x, y, z], [[0, -r * 0.8], [r * 0.8, -r * 0.5], [r, r * 0.15], [r * 0.55, r * 0.75], [0, r * 0.6]], 6, { tint: [shape.random(0.8, 1.1), shape.random(0.7, 1.1), 0.8] }, prop('apple'));
-  for (let i = 0; i < 20; i++) { const twig = TWIGS[Math.floor(shape.random(0, TWIGS.length))]!; apple(add(twig, [shape.random(-0.2, 0.2), -0.22, shape.random(-0.2, 0.2)]), 0.075); }
+  const apple = ([x, y, z]: P3, r: number) => shape.lathe([x, y, z], [[0, -r * 0.85], [r * 0.95, -r * 0.35], [r * 0.85, r * 0.55], [0, r * 0.62]], 6, { tint: [shape.random(0.8, 1.1), shape.random(0.7, 1.1), 0.8] }, prop('apple'));
+  for (let i = 0; i < 16; i++) { const twig = TWIGS[Math.floor(shape.random(0, TWIGS.length))]!; apple(add(twig, [shape.random(-0.2, 0.2), -0.22, shape.random(-0.2, 0.2)]), 0.075); }
   for (let i = 0; i < 9; i++) { const a = shape.random(0, 6.28), r = shape.random(0.8, 2.6), x = TREE.x + Math.cos(a) * r, z = TREE.z + Math.sin(a) * r; apple([x, groundAt(x, z) + 0.05, z], 0.075); }
   // Un panier au pied du séchoir.
   const bx = DRYING.x - 2.05, bz = DRYING.z + 0.7;
@@ -173,12 +173,12 @@ export function buildYardProps(): Shape {
 }
 
 /** Un tertre de terre fraîche, une pierre simple, une bougie éteinte. */
-export function buildGrave(): { shape: Shape; stone: P3 } {
-  const shape = new Shape(66), { x, z, half } = GRAVE, soil = prop('soil');
-  shape.patch(16, 22, (u, v) => {
+export function buildGrave(): { mound: Shape; shape: Shape } {
+  const shape = new Shape(66), mound = new Shape(67), { x, z, half } = GRAVE;
+  mound.patch(12, 18, (u, v) => {
     const lx = (u * 2 - 1) * 0.72, lz = (1 - v * 2) * (half + 0.12), edge = 1 - Math.max(Math.abs(u * 2 - 1) ** 2.4, Math.abs(v * 2 - 1) ** 5);
-    return [x + lx * (1 + wobble(lz * 1.4, 0, 1) * 0.12), groundAt(x + lx, z + lz) - 0.05 + Math.max(0, edge) ** 0.6 * (0.34 + wobble(lx * 5, lz * 5, 2) * 0.07) + wobble(lx * 12, 1, lz * 12) * 0.03, z + lz];
-  }, (u, v) => within(soil, u, v), (u, v) => ({ tint: 0.7 + 0.35 * Math.min(1, 3 * (1 - Math.max(Math.abs(u * 2 - 1), Math.abs(v * 2 - 1)))) }));
+    return [x + lx * (1 + wobble(lz * 1.4, 0, 1) * 0.12), groundAt(x + lx, z + lz) - 0.05 + Math.max(0, edge) ** 0.6 * (0.34 + wobble(lx * 4, lz * 4, 2) * 0.1) + wobble(lx * 9, 1, lz * 9) * 0.05, z + lz];
+  }, (u, v) => [u * 0.5, v * 0.95], (u, v) => { const k = 0.42 + 0.22 * Math.min(1, 3 * (1 - Math.max(Math.abs(u * 2 - 1), Math.abs(v * 2 - 1)))); return { tint: [k, k * 0.9, k * 0.8] }; });
   // La pierre : une dalle levée, à peine dégrossie.
   const sz = z - half - 0.25, y0 = groundAt(x, sz) - 0.1, w = 0.42, h = 1.02, region = prop('stone');
   const face = (d: number) => (u: number, v: number): P3 => { const s = (u * 2 - 1) * w * (1 - 0.16 * v ** 3), round = 1 - 0.13 * Math.abs(u * 2 - 1) ** 2.2; return [x + s * (1 + wobble(v * 3, d, 1) * 0.06), y0 + v * h * round, sz + d * (0.1 - 0.015 * v) + wobble(u * 4, v * 4, d) * 0.018 - v * 0.07]; };
@@ -189,7 +189,7 @@ export function buildGrave(): { shape: Shape; stone: P3 } {
   rim((t, v) => face(v ? -1 : 1)(1, t));
   rim((t, v) => face(v ? 1 : -1)(0, t));
   const stone: P3 = [x - 0.03, y0 + h - 0.015, sz - 0.07];
-  candle(shape, stone, 0.3, 0.05);
+  candle(shape, stone, 0.3, 0.037, 0, false, 1, 11);
   for (let i = 0; i < 4; i++) candle(shape, add(stone, [Math.cos(i * 1.7) * 0.05, 0, Math.sin(i * 1.7) * 0.05]), 0.035 + i * 0.012, 0.022);
-  return { shape, stone };
+  return { mound, shape };
 }

@@ -20,11 +20,14 @@ interface Seen {
   readonly eyes: TransformNode;
 }
 
+/** Les visages comptent plus que le décor. */
+const CLOSER = 0.74;
+
 /** Portrait : `yaw` à 0, de face ; positif, on passe du côté de sa main gauche. `side` décale le visage dans l'image. */
 export function portrait(who: Seen, { yaw = 0.5, far = 1.7, up = 0.04, fov = 0.55, side = 0, low = 0 } = {}): Frame {
   const at = spot(who.eyes);
   const way = heading(who.root.rotation.y + yaw);
-  const eye = at.add(way.scale(far));
+  const eye = at.add(way.scale(far * CLOSER));
   eye.y += up;
   at.y -= low;
   // Le cadre se décale avec son sujet : on ne tourne pas autour de lui.

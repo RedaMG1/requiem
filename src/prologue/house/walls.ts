@@ -13,8 +13,8 @@ export const PLACE: Record<WallSide, Place> = {
   west: (s, y, d) => [-(ROOM.x + d), y, -s],
 };
 
-/** L'image du mur montre une élévation de cinq unités : la pierre en bas, le torchis au-dessus. Au-delà, elle repart en miroir. */
-const muralV = (y: number) => (y < 4.7 ? y / 5 : (9.4 - y) / 5);
+/** L'image du mur : la pierre dans le quart du bas, qui se répète à elle seule, le torchis au-dessus. Au-delà, elle repart en miroir. */
+const STONE = 0.25, muralV = (y: number) => (y <= WALL.ledge ? (y / WALL.ledge) * (STONE - 0.012) : (y < 4.9 ? y : 9.8 - y) / 5 + STONE - WALL.ledge / 5 + 0.012);
 const thick = (y: number) => (y <= WALL.ledge ? WALL.base : WALL.upper);
 const inset = (y: number) => (y <= WALL.ledge ? 0 : 0.07);
 
@@ -98,7 +98,7 @@ function raise(shape: Shape, { side, columns, rows, gable, openings, bone: boneA
       const broken = exists(...neighbour);
       if (broken && owner(...neighbour) === who) return;
       if (y1 === y0 && y0 === 0) return;
-      const [s0, h0] = flat(x0, y0), [s1, h1] = flat(x1, y1), base = (h: number) => (broken ? 0.03 + (h % 0.6) / 5 : muralV(h));
+      const [s0, h0] = flat(x0, y0), [s1, h1] = flat(x1, y1), base = (h: number) => (broken ? 0.02 + (h % 0.9) / 5 : muralV(h));
       shape.facet(spot(x0, y0, false), spot(x0, y0, true), spot(x1, y1, true), spot(x1, y1, false), [[s0 / 5, base(h0)], [s0 / 5 + 0.1, base(h0)], [s1 / 5 + 0.1, base(h1)], [s1 / 5, base(h1)]], { tint: broken ? [0.78, 0.66, 0.52] : [0.72, 0.68, 0.62], bone: who });
     };
     rim(i, j, i + 1, j, [i, j - 1]);
@@ -113,7 +113,7 @@ function lived(side: WallSide, s: number, y: number): P3 {
   const reach = side === 'north' || side === 'south' ? ROOM.x : ROOM.z;
   const corner = 1 - 0.42 * Math.exp(-Math.max(0, reach - Math.abs(s)) / 0.45), foot = 1 - 0.45 * Math.exp(-y / 0.3), eave = 1 - 0.3 * Math.exp(-Math.abs(y - EAVE) / 0.3);
   const soot = side === 'east' ? 0.55 * Math.exp(-(((s - HEARTH.z) / 1.7) ** 2)) * smooth(1, 2.6, y) : 0;
-  const smoke = 0.24 * smooth(3, 7, y), tone = (0.95 + wobble(s * 0.7, y * 0.7, 1) * 0.1) * corner * foot * eave * (1 - soot) * (1 - smoke);
+  const ledge = 1 - 0.45 * Math.exp(-(((y - WALL.ledge - 0.03) / 0.05) ** 2)), smoke = 0.24 * smooth(3, 7, y), tone = (0.95 + wobble(s * 0.7, y * 0.7, 1) * 0.1) * corner * foot * eave * ledge * (1 - soot) * (1 - smoke);
   return [tone, tone * (0.985 - soot * 0.04), tone * (0.96 - soot * 0.06)];
 }
 
@@ -176,20 +176,20 @@ export function rock(shape: Shape, [x, y, z]: P3, size: P3, turn: number, tint: 
     const lx = i * size[0] * 0.5 * f, ly = j * size[1] * 0.5 * f, lz = k * size[2] * 0.5 * f, tx = lx * q - ly * r, ty = lx * r + ly * q;
     return [x + tx * c + lz * s, y + ty, z - tx * s + lz * c];
   };
-  const u = shape.random(), v = shape.random(0.02, 0.1), w = Math.max(size[0], size[2]) / 5, h = Math.min(0.12, size[1] / 5);
-  const uv: [P2, P2, P2, P2] = [[u, v], [u + w, v], [u + w, v + h], [u, v + h]], look = { tint, bone: who };
+  const u = shape.random(), v = shape.random(0.01, 0.06), look = { tint, bone: who };
+  const face = (wide: number, high: number): [P2, P2, P2, P2] => { const w = wide / 5, h = Math.min(0.18, high / 5); return [[u, v], [u + w, v], [u + w, v + h], [u, v + h]]; };
   const a = corner(-1, -1, 1), b = corner(1, -1, 1), d = corner(1, 1, 1), e = corner(-1, 1, 1), f = corner(-1, -1, -1), g = corner(1, -1, -1), i = corner(1, 1, -1), j = corner(-1, 1, -1);
-  shape.facet(a, b, d, e, uv, look);
-  shape.facet(g, f, j, i, uv, look);
-  shape.facet(e, d, i, j, uv, look);
-  shape.facet(b, g, i, d, uv, look);
-  shape.facet(f, a, e, j, uv, look);
+  shape.facet(a, b, d, e, face(size[0], size[1]), look);
+  shape.facet(g, f, j, i, face(size[0], size[1]), look);
+  shape.facet(e, d, i, j, face(size[0], size[2]), look);
+  shape.facet(b, g, i, d, face(size[2], size[1]), look);
+  shape.facet(f, a, e, j, face(size[2], size[1]), look);
 }
 
 /** Éboulis du mur nord, sur les côtés du passage. Ils sortent du sol sous la poussière. */
 function rubble(shape: Shape): void {
   const who = bone('rubble');
-  for (let i = 0; i < 92; i++) {
+  for (let i = 0; i < 52; i++) {
     const left = i % 5 < 3, spread = shape.random() ** 1.5;
     const x = left ? -1.75 - spread * 1.9 : 1.55 + spread * 1.05, z = -3.95 + shape.random(-1, 1) * (0.5 + 1.25 * shape.random());
     if (!left && z > -3.4 && x > 2) continue;
@@ -197,34 +197,35 @@ function rubble(shape: Shape): void {
     rock(shape, [x, shape.random(0.02, 0.1) + pile * shape.random(0, 1.1), z], [size * 1.25, size * 0.75, size], shape.random(0, 3.1), shape.random(0.6, 0.95), who, shape.random(-0.5, 0.5));
   }
   // Quelques pierres basses dans le passage : on les enjambe.
-  for (let i = 0; i < 26; i++) {
+  for (let i = 0; i < 20; i++) {
     const size = shape.random(0.08, 0.2);
     rock(shape, [shape.random(-1.8, 1.7), 0.03, -4.0 + shape.random(-0.8, 0.9)], [size * 1.3, size * 0.8, size], shape.random(0, 3.1), shape.random(0.55, 0.9), who, shape.random(-0.3, 0.3));
   }
 }
 
-/** L'âtre : deux jambages, un linteau, la hotte qui se resserre, et la souche au-dessus du toit. */
+/** L'âtre : deux jambages, la hotte qui se resserre, et la souche au-dessus du toit. Le linteau est une poutre. */
 function hearth(shape: Shape): void {
-  const { x, z, half } = HEARTH, back = ROOM.x + 0.1, soot: P3 = [0.3, 0.27, 0.25], stone = 0.9;
-  const course = (y: number, h: number, z0: number, z1: number, x0: number, x1: number, tint: number) => {
-    const n = Math.max(1, Math.round((z1 - z0) / 0.55)), jog = (shape.random(0.3, 0.7) - 0.5) * 0.5;
-    for (let k = 0; k < n; k++) {
-      const a = z0 + ((z1 - z0) * (k + (k ? jog : 0))) / n, b = z0 + ((z1 - z0) * (k + 1 + (k + 1 < n ? jog : 0))) / n;
-      rock(shape, [(x0 + x1) / 2 - shape.random(0, 0.03), y + h / 2, (a + b) / 2], [x1 - x0, h * 1.03, b - a + 0.03], 0, tint * shape.random(0.72, 1.04), 0, 0, 0.08);
+  const { x, z, half } = HEARTH, back = ROOM.x + 0.1, soot: P3 = [0.3, 0.27, 0.25];
+  /** Trois faces de maçonnerie, par bandes d'une hauteur d'image. `at` donne demi-largeur et avancée. */
+  const stack = (y0: number, y1: number, rear: number, at: (y: number) => { half: number; front: number; mid: number }, tint: (y: number) => number) => {
+    const bands = Math.ceil((y1 - y0) / WALL.ledge);
+    for (let b = 0; b < bands; b++) {
+      const low = y0 + b * WALL.ledge, high = Math.min(y1, low + WALL.ledge), rows = Math.max(1, Math.round((high - low) / 0.4)), top = (STONE - 0.004) * ((high - low) / WALL.ledge);
+      const bump = (y: number, s: number, k: number) => wobble(s * 2.4, y * 2.4, k) * 0.035 + wobble(s * 5, y * 5, k) * 0.018;
+      const look = (_: number, v: number) => ({ tint: tint(low + (high - low) * v) });
+      const wide = at(low).half * 2, deep = rear - at(low).front;
+      shape.patch(Math.max(2, Math.round(wide / 0.45)), rows, (u, v) => { const y = lerp(low, high, v), p = at(y), s = p.mid + (1 - u * 2) * -p.half; return [p.front - bump(y, s, 1), y, s]; }, (u, v) => [0.13 * b + (u * wide) / 5, v * top], look);
+      for (const k of [-1, 1]) shape.patch(1, rows, (u, v) => { const y = lerp(low, high, v), p = at(y), near = [p.front - bump(y, p.mid + k * p.half, 1), y, p.mid + k * p.half] as const, far = [rear, y, p.mid + k * p.half] as const; return (k > 0) === (u < 0.5) ? [...near] : [...far]; }, (u, v) => [0.41 + 0.13 * b + (u * deep) / 5, v * top], look);
     }
   };
-  for (let i = 0; i < 4; i++) for (const s of [-1, 1]) course(i * 0.36, 0.36, Math.min(z + s * half, z + s * (half - 0.36)), Math.max(z + s * half, z + s * (half - 0.36)), x, back, stone);
-  course(1.44, 0.34, z - half - 0.08, z + half + 0.08, x - 0.08, back, stone * 0.95);
+  for (const s of [-1, 1]) stack(0, 1.46, back, () => ({ half: 0.2, front: x, mid: z + s * (half - 0.2) }), y => 0.6 + 0.3 * smooth(0, 0.5, y));
+  stack(1.58, 4.7, back, y => { const t = smooth(1.76, 4.7, y); return { half: lerp(half, 0.62, t), front: lerp(x, 4.14, t), mid: z }; }, y => lerp(0.48, 0.8, smooth(1.7, 4, y)));
+  stack(4.6, 9.0, 5.26, () => ({ half: 0.56, front: 4.14, mid: z }), y => 0.8 + wobble(y, 2, 2) * 0.12);
+  // Dehors, la souche descend le long du pignon.
+  for (let b = 0; b < 8; b++) { const y0 = b * WALL.ledge, y1 = Math.min(9, y0 + WALL.ledge); shape.patch(3, 3, (u, v) => { const y = lerp(y0, y1, v), s = z + (0.62 - u * 1.24) * (b < 3 ? 1.25 : 1); return [5.36 + (b < 3 ? 0.2 : 0) + wobble(s * 3, y * 3, 6) * 0.04, y, s]; }, (u, v) => [0.2 * b + u / 4, v * (STONE - 0.004) * ((y1 - y0) / WALL.ledge)], (_, v) => ({ tint: 0.85 * (b ? 1 : 0.7 + 0.3 * v) })); for (const k of [-1, 1]) shape.patch(1, 1, (u, v) => { const y = v ? y1 : y0, out = 5.36 + (b < 3 ? 0.2 : 0), near: P3 = [4.9, y, z + k * 0.62 * (b < 3 ? 1.25 : 1)], far: P3 = [out, near[1], near[2]]; return (k > 0) === (u < 0.5) ? near : far; }, (u, v) => [0.2 * b + u * 0.12, v * (STONE - 0.004)], { tint: 0.75 }); }
+  rock(shape, [4.72, 9.05, z], [1.32, 0.17, 1.36], 0, 0.9, 0, 0, 0.05);
   // Sole et contrecœur, noirs de suie.
-  shape.facet([x - 0.35, 0.09, z + half - 0.3], [back, 0.09, z + half - 0.3], [back, 0.09, z - half + 0.3], [x - 0.35, 0.09, z - half + 0.3], [[0, 0.02], [0.25, 0.02], [0.25, 0.18], [0, 0.18]], { tint: soot });
+  shape.facet([x - 0.35, 0.09, z + half - 0.3], [back, 0.09, z + half - 0.3], [back, 0.09, z - half + 0.3], [x - 0.35, 0.09, z - half + 0.3], [[0, 0.02], [0.25, 0.02], [0.25, 0.22], [0, 0.22]], { tint: soot });
   rock(shape, [x - 0.12, 0.04, z], [0.5, 0.14, half * 2 - 0.5], 0, 0.7, 0, 0, 0.06);
-  shape.facet([back - 0.12, 0, z - half + 0.3], [back - 0.12, 0, z + half - 0.3], [back - 0.12, 1.5, z + half - 0.3], [back - 0.12, 1.5, z - half + 0.3], [[0.3, 0.02], [0.6, 0.02], [0.6, 0.2], [0.3, 0.2]], { tint: scale(soot, 0.6) });
-  // La hotte.
-  const rows = 9, top = 4.6;
-  for (let i = 0; i < rows; i++) {
-    const t = i / rows, y = 1.78 + (top - 1.78) * t, h = (top - 1.78) / rows, k = lerp(half, 0.62, smooth(0, 1, t)), front = lerp(x, 4.12, smooth(0, 1, t));
-    course(y, h, z - k, z + k, front, back, stone * lerp(0.6, 0.85, t));
-  }
-  for (let i = 0; i < 13; i++) course(top + i * 0.34, 0.34, z - 0.56, z + 0.56, 4.16, 5.26, stone * (i === 12 ? 1.05 : shape.random(0.75, 0.95)));
-  course(top + 13 * 0.34, 0.16, z - 0.66, z + 0.66, 4.06, 5.36, 1);
+  shape.facet([back - 0.12, 0, z - half + 0.3], [back - 0.12, 0, z + half - 0.3], [back - 0.12, 1.5, z + half - 0.3], [back - 0.12, 1.5, z - half + 0.3], [[0.3, 0.0], [0.65, 0.0], [0.65, 0.24], [0.3, 0.24]], { tint: scale(soot, 0.6) });
 }

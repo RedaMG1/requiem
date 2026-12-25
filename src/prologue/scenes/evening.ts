@@ -1,7 +1,11 @@
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { EVENING, MEAL, MEAL_ORDER } from '../script';
-import { portrait, shoulder, spot } from '../shots';
+import { frameOf, portrait, spot } from '../shots';
+import { BED } from '../house/layout';
 import { ahead, type Stage } from '../stage';
+
+/** Décalage du visage vers la gauche pendant qu'on choisit, en unités. */
+const SPLIT = -0.26;
 
 /** À table : on répond à sa question. */
 export async function evening(stage: Stage): Promise<void> {
@@ -14,6 +18,7 @@ export async function evening(stage: Stage): Promise<void> {
   sound.loop('p-hearth', 0.6, 1500);
   sound.loop('p-crickets', 0.35, 1500);
   sound.loop('p-evening', 0.5, 2600);
+  sound.loop('p-table', 0.8, 1500);
   ui.setCinema(true);
   // Par-dessus l'épaule de la petite, vers la fenêtre.
   const window = spot(mother.eyes);
@@ -36,13 +41,15 @@ export async function evening(stage: Stage): Promise<void> {
   const seat = stage.mark('tableMother');
   await stage.walk('mother', ahead(seat, -0.55), { facing: seat.facing });
   mother.play('Use_Item', { fadeMs: 240 });
-  lens.cut(portrait(mother, { yaw: -0.5, far: 1.9, fov: 0.6, low: 0.14 }), 0.04);
+  lens.cut(portrait(mother, { yaw: -0.5, far: 2.3, fov: 0.6, low: -0.02 }), 0.04);
   await stage.wait(520);
   sound.play('p-light');
   await stage.over(900, k => house.setCandle(k));
   await stage.wait(900);
 
   // Coupe sur la petite : pendant ce temps, leur mère s'est assise.
+  sound.play('p-chair');
+  stage.rustle(0.5);
   stage.place('mother', 'tableMother', 'Sit_Chair_Idle', { seated: true });
   mother.look(spot(sister.eyes));
   brother.look(spot(sister.eyes));
@@ -52,16 +59,21 @@ export async function evening(stage: Stage): Promise<void> {
   await stage.say(EVENING.why);
   lens.cut(portrait(mother, { yaw: -0.35, far: 1.6 }), 0.02);
   mother.feel('fear', 700);
-  await stage.wait(900);
+  sound.loop('p-table', 0, 300);
+  await stage.wait(1100);
+  sound.loop('p-table', 0.7, 1500);
   mother.feel('calm', 500);
   await stage.say(EVENING.eat);
   // Elle se tourne vers son frère, l'air de rien.
   sister.feel('smile', 420);
   sister.look(spot(brother.eyes));
   mother.look(spot(brother.eyes));
-  lens.cut(shoulder(brother, sister, { side: 0.55, back: 1.05, up: 0.2 }), 0.03);
+  // Pas par-dessus l'épaule : la bougie serait devant son visage.
+  lens.cut(portrait(sister, { yaw: 0.4, far: 1.6, fov: 0.56 }), 0.03);
   await stage.say(EVENING.question);
-  lens.glide(portrait(sister, { yaw: 0.12, far: 1.35, fov: 0.5 }), 5200);
+  // Elle passe à gauche de l'image : les réponses ne cachent pas son regard.
+  sound.loop('p-table', 0, 600);
+  lens.glide(portrait(sister, { yaw: 0.36, far: 1.45, fov: 0.54, side: SPLIT }), 1500, 0.015);
   const answer = await stage.ask(MEAL_ORDER.map(id => ({ id, label: MEAL[id].label })), 'list', 'Ta réponse');
   stage.answers.meal = answer;
 
@@ -84,10 +96,19 @@ export async function evening(stage: Stage): Promise<void> {
 
   // Plus tard : elle dort sur la table.
   ui.curtain(1, 900);
+  sound.loop('p-table', 0, 900);
   await stage.wait(1100);
   sister.feel('calm', 0);
   sister.sleep(true);
-  sister.look(spot(sister.eyes).add(new Vector3(0, -1.2, 0)));
+  sister.look(null);
+  // Le front sur ses bras croisés, au bord de la table.
+  stage.slump('sister', 1, 0);
+  const seat2 = stage.mark('tableSister');
+  for (const [side, left] of [['left', -0.1], ['right', 0.12]] as const) {
+    const hand = ahead(seat2, 0.62, left);
+    hand.y = 1.17;
+    stage.reach('sister', side, hand, 0);
+  }
   brother.feel('calm', 0);
   brother.look(spot(sister.eyes));
   mother.look(spot(sister.eyes));
@@ -101,17 +122,21 @@ export async function evening(stage: Stage): Promise<void> {
 
   // Il l'a portée au lit.
   const bed = stage.mark('bed');
-  stage.place('sister', bed, 'Lie_Idle');
-  sister.sleep(true);
-  const beside = ahead(bed, 0, bedside(stage));
-  stage.place('brother', { position: beside, facing: Math.atan2(bed.position.x - beside.x, bed.position.z - beside.z) }, 'Idle');
+  stage.slump('sister', 0, 0);
+  for (const side of ['left', 'right'] as const) stage.reach('sister', side, null, 0);
+  layDown(stage);
+  const beside = bed.position;
+  stage.place('brother', bed, 'Idle');
   const door = Vector3.Lerp(stage.mark('tableMother').position, beside, 0.42);
   stage.place('mother', { position: door, facing: Math.atan2(beside.x - door.x, beside.z - door.z) }, 'Idle');
   brother.look(spot(sister.head));
   mother.look(spot(brother.eyes));
   mother.feel('grief', 0);
-  lens.cut(portrait(brother, { yaw: 0.9, far: 2.5, fov: 0.7, low: 0.3 }), 0.05);
+  // Du pied du lit : elle dort sous la couverture, et il est debout à côté d'elle.
+  lens.cut(frameOf([-2.75, 2.1, -0.35], [-3.6, 1.2, 2.4], 0.74), 0.05);
   ui.curtain(0, 1000);
+  await stage.wait(900);
+  sound.play('p-sigh', { volume: 0.7 });
   await stage.wait(1700);
   const [promise, always] = EVENING.promise;
   lens.cut(portrait(mother, { yaw: -0.3, far: 1.6 }), 0.03);
@@ -127,9 +152,10 @@ export async function evening(stage: Stage): Promise<void> {
   await stage.wait(1800);
 }
 
-/** De quel côté du lit il y a la place de se tenir : vers le milieu de la pièce. */
-function bedside(stage: Stage): number {
-  const { position, facing } = stage.mark('bed');
-  const left = position.x * -Math.cos(facing) + position.z * Math.sin(facing);
-  return left > 0 ? 1.15 : -1.15;
+/** La petite dort dans son lit, la tête sur l'oreiller, au sud. */
+export function layDown(stage: Stage): void {
+  stage.place('sister', { position: new Vector3(BED.x, BED.top - 0.2, BED.z + 0.35), facing: Math.PI }, 'Lie_Idle');
+  // Inclinée : ses jambes passent sous la couverture, sa tête reste sur l'oreiller.
+  stage.cast.sister.root.rotation.x = 0.46;
+  stage.cast.sister.sleep(true);
 }

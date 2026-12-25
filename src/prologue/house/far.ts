@@ -6,14 +6,14 @@ import { pathAt } from './yard';
 
 /** Relief de la vallée, loin derrière la clôture. */
 function land(x: number, z: number): number {
-  const away = Math.hypot(x, z + 9), hills = smooth(230, 430, away) * (34 + wobble(x * 0.008, 3, z * 0.008) * 34) + smooth(60, 160, away) * wobble(x * 0.017, 1, z * 0.017) * 7;
-  const knoll = 13 * Math.exp(-((Math.hypot(x - MINSTER.x, z - MINSTER.z) / 44) ** 2)), south = smooth(-10, 60, z) * 12;
-  return -3 - smooth(22, 120, away) * 18 + hills * (z < 0 ? 1 : 0.6) + knoll + south;
+  const away = Math.hypot(x, z + 9), hills = smooth(230, 430, away) * (25 + wobble(x * 0.0065, 3, z * 0.0065) * 27) + smooth(60, 160, away) * wobble(x * 0.0105, 1, z * 0.0105) * 6;
+  const knoll = 13 * Math.exp(-((Math.hypot(x - MINSTER.x, z - MINSTER.z) / 44) ** 2));
+  return -3 - smooth(22, 120, away) * 18 + hills * (z < 0 ? 1 : 0.6) + knoll;
 }
 
 /** Collines, champs, haies, la ville et la cathédrale : un seul dessin, sans lumière du moteur. */
 export function buildFar(): Shape {
-  const shape = new Shape(71), rings = 26, spokes = 76;
+  const shape = new Shape(71), rings = 18, spokes = 54;
   /** L'opacité des sommets porte la lumière propre : 0,5 pour une fenêtre, 1 pour la rosace. */
   const glow: number[] = [];
   const paint = (look: P3) => ({ tint: look });
@@ -21,20 +21,20 @@ export function buildFar(): Shape {
   shape.patch(spokes, rings, (u, v) => { const a = u * Math.PI * 2, r = 25 + (v ** 1.7) * 470; const x = Math.sin(a) * r, z = -9 + Math.cos(a) * r; return [x, land(x, z) - (v === 0 ? 4 : 0), z]; }, () => [0, 0], (_, __, [x, , z]) => {
     // Parcelles d'automne : chaumes, labours, prés.
     const plot = wobble(Math.floor(x / 23 + wobble(x * 0.02, 1, z * 0.02) * 1.4) * 3.7 + 0.5, 1.5, Math.floor(z / 31 + wobble(x * 0.02, 5, z * 0.02)) * 2.9 + 0.5), wood = smooth(0.1, 0.5, wobble(x * 0.022, 8, z * 0.022)) * smooth(110, 260, Math.hypot(x, z));
-    const field: P3 = plot > 0.25 ? [0.2, 0.15, 0.075] : plot > -0.15 ? [0.105, 0.115, 0.045] : [0.09, 0.062, 0.038], k = 0.9 + wobble(x * 0.1, 2, z * 0.1) * 0.2;
+    const fade = 0.7 * smooth(80, 165, Math.hypot(x, z)), raw: P3 = plot > 0.25 ? [0.2, 0.15, 0.075] : plot > -0.15 ? [0.105, 0.115, 0.045] : [0.09, 0.062, 0.038], field: P3 = [lerp(raw[0], 0.11, fade), lerp(raw[1], 0.1, fade), lerp(raw[2], 0.048, fade)], k = 0.9 + wobble(x * 0.1, 2, z * 0.1) * 0.2 * (1 - fade);
     return paint([lerp(field[0], 0.045, wood) * k, lerp(field[1], 0.05, wood) * k, lerp(field[2], 0.024, wood) * k]);
   });
   // Le chemin, clair, jusqu'à la ville.
-  shape.patch(1, 60, (u, v) => { const z = lerp(-34, -214, v), x = roadAt(z) + (u - 0.5) * lerp(1.8, 3.4, v); return [x, land(x, z) + 0.35 + v * 0.3, z]; }, () => [0, 0], paint([0.27, 0.215, 0.15]));
+  shape.patch(1, 44, (u, v) => { const z = lerp(-34, -214, v), x = roadAt(z) + (u - 0.5) * lerp(1.8, 3.4, v); return [x, land(x, z) + 0.35 + v * 0.3, z]; }, () => [0, 0], paint([0.15, 0.12, 0.08]));
   // Haies et bosquets : des boules sombres, posées en lignes.
-  const bush = (x: number, z: number, r: number, tone: P3) => { const y = land(x, z); shape.patch(5, 3, (u, v) => { const a = -u * Math.PI * 2, b = v * 1.5, k = Math.cos(b) * r * (1 + wobble(x + a, b * 2, z) * 0.35); return [x + Math.cos(a) * k, y - 0.3 + Math.sin(b) * r * 1.15, z + Math.sin(a) * k]; }, () => [0, 0], (_, v) => paint([tone[0] * (0.55 + v * 0.6), tone[1] * (0.55 + v * 0.6), tone[2] * (0.55 + v * 0.6)])); };
-  for (let i = 0; i < 120; i++) {
-    const side = shape.random(-1, 1), z = -46 - shape.random() ** 1.4 * 170, x = i % 3 ? Math.round(side * 6) * 17 + wobble(z * 0.05, i % 5, 1) * 9 : roadAt(z) + (side > 0 ? 1 : -1) * shape.random(4, 8), autumn = shape.random();
+  const bush = (x: number, z: number, r: number, tone: P3) => { const y = land(x, z); shape.patch(5, 2, (u, v) => { const a = -u * Math.PI * 2, b = v * 1.5, k = Math.cos(b) * r * (1 + wobble(x + a, b * 2, z) * 0.35); return [x + Math.cos(a) * k, y - 0.3 + Math.sin(b) * r * 1.15, z + Math.sin(a) * k]; }, () => [0, 0], (_, v) => paint([tone[0] * (0.55 + v * 0.6), tone[1] * (0.55 + v * 0.6), tone[2] * (0.55 + v * 0.6)])); };
+  for (let i = 0; i < 52; i++) {
+    const side = shape.random(-1, 1), z = -72 - shape.random() ** 1.2 * 145, x = i % 3 ? Math.round(side * 6) * 17 + wobble(z * 0.05, i % 5, 1) * 9 : roadAt(z) + (side > 0 ? 1 : -1) * shape.random(4, 8), autumn = shape.random();
     if (Math.hypot(x - MINSTER.x, z - MINSTER.z) < 34) continue;
     bush(x, z, shape.random(1.3, 3.1) * lerp(0.8, 1.35, clamp(-z / 200)), [lerp(0.05, 0.16, autumn), lerp(0.06, 0.085, autumn), 0.026]);
   }
   // Quelques arbres nus de silhouette près de la crête, pour cacher la jonction.
-  for (const [x, z, r] of [[-19, -33, 2.4], [-25, -30, 3], [17, -36, 2.2], [26, -31, 2.9], [-33, -24, 3.2], [34, -20, 3.4], [-28, 14, 3.4], [27, 18, 3.6], [8, 34, 3.2], [-12, 36, 3.6]] as const) bush(x, z, r, [0.095, 0.075, 0.028]);
+  for (const [x, z, r] of [[-27, -46, 2.2], [-34, -44, 2.7], [29, -50, 2.2]] as const) bush(x, z, r, [0.095, 0.075, 0.028]);
   const plain = shape.positions.length / 3;
 
   // La ville, serrée au pied de l'église.
@@ -46,23 +46,25 @@ export function buildFar(): Shape {
     for (const k of [-1, 1]) { const a = at(k * W, 0, k * -D), b = at(k * W, 0, k * D), t = at(k * W, h, 0), n: P3 = [k * c, 0, -k * s]; const ids = [a, b, t].map(p => shape.point(p, n, 0, 0, look)); shape.tri(ids[1]!, ids[0]!, ids[2]!); }
   };
   const spire = (x: number, y: number, z: number, w: number, h: number, tone: P3) => { const W = w / 2; for (let k = 0; k < 4; k++) { const a = (k * Math.PI) / 2, p = (s: number): P3 => { const lx = s * W, lz = W; return [x + lx * Math.cos(a) + lz * Math.sin(a), y, z - lx * Math.sin(a) + lz * Math.cos(a)]; }, n = unit([Math.sin(a), 0.2, Math.cos(a)]); const ids = [p(-1), p(1), [x, y + h, z] as P3].map(q => shape.point(q, n, 0, 0, { tint: tone })); shape.tri(ids[0]!, ids[1]!, ids[2]!); } };
-  const stone: P3 = [0.24, 0.215, 0.185], slate: P3 = [0.075, 0.08, 0.095];
+  const stone: P3 = [0.185, 0.16, 0.13], slate: P3 = [0.075, 0.08, 0.095];
   const { x: X, z: Z } = MINSTER, Y = land(X, Z) - 1;
-  for (let i = 0; i < 64; i++) {
+  const homes: [x: number, y: number, z: number, w: number, d: number, turn: number][] = [];
+  for (let i = 0; i < 46; i++) {
     const a = shape.random(0, 6.28), r = 11 + shape.random() ** 0.8 * 27, x = X + Math.cos(a) * r * 1.35, z = Z + 9 + Math.sin(a) * r * 0.85;
     if (Math.abs(x - X) < 9 && z < Z + 12) continue;
     const w = shape.random(3, 5.4), h = shape.random(2.4, 4.6), d = shape.random(2.8, 4.2), t = shape.random(-0.4, 0.4) + (i % 2 ? 1.57 : 0), y = land(x, z) - 0.5, tone = shape.random(0.7, 1.1), warm = shape.random();
+    homes.push([x, y, z, w, d, t]);
     block(x, y, z, w, h, d, [lerp(0.2, 0.3, warm) * tone, lerp(0.17, 0.24, warm) * tone, lerp(0.14, 0.17, warm) * tone], t);
     ridge(x, y + h, z, w + 0.5, h * 0.75, d + 0.6, [lerp(0.09, 0.15, warm) * tone, lerp(0.075, 0.075, warm) * tone, lerp(0.075, 0.05, warm) * tone], t);
   }
   // La cathédrale : deux tours inégales, le vaisseau, la rosace tournée vers la maison.
-  const front = Z + 9;
+  const front = Z + 9, trim: P3 = [0.25, 0.22, 0.18];
   block(X, Y, Z - 6, 9, 17, 26, stone); ridge(X, Y + 17, Z - 6, 26.4, 7, 9.6, slate, Math.PI / 2);
   block(X, Y, front - 0.6, 8, 19.5, 2, stone); ridge(X, Y + 19.5, front - 0.6, 2, 5.4, 8, stone, Math.PI / 2);
   for (const s of [-1, 1]) {
     const x = X + s * 6.3, h = s < 0 ? 27 : 25;
     block(x, Y, front - 2.4, 5, h, 5, stone);
-    for (const [y, k] of [[8, 5.6], [18, 5.5], [h, 5.7]] as const) block(x, Y + y, front - 2.4, k, 0.5, k, [0.27, 0.245, 0.21]);
+    for (const [y, k] of [[8, 5.6], [18, 5.5], [h, 5.7]] as const) block(x, Y + y, front - 2.4, k, 0.5, k, trim);
     for (const k of [-0.95, 0.95]) for (const [y, tall] of [[10, 5.6], [19.6, 4.6]] as const) block(x + k, Y + y, front + 0.12, 0.9, tall, 0.14, [0.02, 0.022, 0.03]);
     spire(x, Y + h + 0.4, front - 2.4, 5.2, s < 0 ? 15 : 8.5, slate);
     for (const [i, j] of [[-1, 1], [1, 1], [-1, -1], [1, -1]] as const) spire(x + i * 2.4, Y + h + 0.4, front - 2.4 + j * 2.4, 0.9, 3.4, stone);
@@ -85,7 +87,12 @@ export function buildFar(): Shape {
   while (glow.length < shape.positions.length / 3) glow.push(1);
 
   // Quelques fenêtres : la nuit, on sait qu'il y a des gens là-bas.
-  for (let i = 0; i < 34; i++) { const a = shape.random(0.1, 3.04), r = 12 + shape.random() * 26, x = X + Math.cos(a) * r * 1.35, z = Z + 12 + Math.sin(a) * r * 0.85; shape.facet([x - 0.22, land(x, z) + 1.6, z + 2.3], [x + 0.22, land(x, z) + 1.6, z + 2.3], [x + 0.22, land(x, z) + 2.4, z + 2.3], [x - 0.22, land(x, z) + 2.4, z + 2.3], [[0, 0], [0, 0], [0, 0], [0, 0]], { tint: [1, 0.5, 0.18] }); }
+  for (const [x, y, z, w, d, turn] of homes) {
+    if (shape.random() < 0.35) continue;
+    const c = Math.cos(turn), k = Math.sin(turn), front = Math.abs(c) > 0.7, out = (front ? d : w) / 2 + 0.06, n = front ? Math.sign(c) : -Math.sign(k), lx = front ? 0 : n * out, lz = front ? n * out : 0, off = shape.random(-0.8, 0.8);
+    const cx = x + lx * c + lz * k + off * (front ? c : k) * (front ? 1 : -n) * 0.6, cz = z - lx * k + lz * c;
+    shape.facet([cx - 0.24, y + 1.2, cz + 0.12], [cx + 0.24, y + 1.2, cz + 0.12], [cx + 0.24, y + 2, cz + 0.12], [cx - 0.24, y + 2, cz + 0.12], [[0, 0], [0, 0], [0, 0], [0, 0]], { tint: [1, 0.5, 0.18] });
+  }
   while (glow.length < shape.positions.length / 3) glow.push(0.5);
   glow.forEach((g, i) => { shape.colors[i * 4 + 3] = i < plain ? 0 : g; });
   return shape;
@@ -93,12 +100,12 @@ export function buildFar(): Shape {
 
 const VERTEX = `precision highp float;
 attribute vec3 position; attribute vec3 normal; attribute vec4 color;
-uniform mat4 viewProjection; varying vec3 vWorld; varying vec3 vNormal; varying vec4 vColor;
+uniform mat4 viewProjection; uniform vec3 eye; varying vec3 vWorld; varying vec3 vNormal; varying vec4 vColor;
 void main() {
   vWorld = position; vNormal = normal; vColor = color;
   gl_Position = viewProjection * vec4(position, 1.0);
-  // Le lointain ne disparaît jamais derrière la limite de vue de la caméra.
-  gl_Position.z = min(gl_Position.z, gl_Position.w * 0.99995);
+  // Toujours derrière la cour, et jamais coupé par la limite de vue de la caméra.
+  gl_Position.z = gl_Position.w * mix(0.9995, 0.99996, clamp(distance(position, eye) / 700.0, 0.0, 1.0));
 }`;
 const FRAGMENT = `precision highp float;
 varying vec3 vWorld; varying vec3 vNormal; varying vec4 vColor;
