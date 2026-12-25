@@ -94,6 +94,16 @@ function walk(speed: number, phase: number): void {
   lamp.hang(lampHand, walker, walker.pace.value);
 }
 
+/** Une seconde de jeu dans la même pose : comme une image après l'autre, chaque main lit où est l'épée. */
+function settle(body: ActorView, costume?: Costume): void {
+  const bones = body.root.getDescendants(false) as TransformNode[];
+  for (let i = 0; i < 60; i++) {
+    body.update(16, null);
+    costume?.update(16, i * 16);
+    for (const bone of bones) bone.computeWorldMatrix(true);
+  }
+}
+
 function sheet({ who, speeds = [0], phases = [0], clip = 'Garde', times = [0], views = [0, 90, 180], shot = 'full', pitch = 4, tile = [230, 300] }: Sheet): string {
   const body = cast[who], [w, h] = tile;
   for (const one of Object.values(cast)) one.root.setEnabled(one === body);
@@ -101,7 +111,7 @@ function sheet({ who, speeds = [0], phases = [0], clip = 'Garde', times = [0], v
   engine.setSize(w, h);
   const cells: { label: string; pose: () => void }[] = who === 'town'
     ? speeds.flatMap(speed => (speed === 0 ? [0] : phases).map(phase => ({ label: `${speed} m/s ${phase.toFixed(2)}`, pose: () => walk(speed, phase) })))
-    : times.map(time => ({ label: `${clip} ${time.toFixed(2)}`, pose: () => { body.setClipTime(clip, time, 1); for (let i = 0; i < 60; i++) { body.update(16, null); dressed[who]?.update(16, i * 16); } } }));
+    : times.map(time => ({ label: `${clip} ${time.toFixed(2)}`, pose: () => { body.setClipTime(clip, time, 1); settle(body, dressed[who]); } }));
   if (who === 'town') { walker.place(0, 0, 0); town.play('Idle', { loop: true, fadeMs: 0 }); }
   const out = document.createElement('canvas');
   out.width = w * cells.length;

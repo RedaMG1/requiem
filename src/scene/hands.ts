@@ -4,16 +4,21 @@ import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 /** `soft` : une main vide, au repos. `run` : à demi fermée, comme on court. `fist` : autour d'un manche. `hook` : une anse pend aux doigts. `flat` : la paume ouverte, contre quelque chose. */
 export type Grip = 'soft' | 'run' | 'fist' | 'hook' | 'flat';
 
-/** Flexion des trois phalanges, puis écart sur le côté, en degrés, en plus de la main modelée (`scripts/humains/hands.py`). Positif : vers la paume. */
-type Finger = readonly [number, number, number, number];
+/** Flexion des trois phalanges, en degrés, en plus de la main modelée (`scripts/humains/hands.py`). Positif : vers la paume. */
+type Finger = readonly [number, number, number];
+/** Le pouce se tourne aussi à sa racine, pour passer devant les autres doigts : écart, puis tour. Donnés pour la main droite. */
+type Thumb = readonly [number, number, number, number, number];
 /** Du pouce au petit doigt. */
-const GRIPS: Record<Grip, readonly [Finger, Finger, Finger, Finger, Finger]> = {
-  soft: [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]],
-  run: [[6, 14, 16, 0], [20, 34, 16, 0], [20, 34, 16, 0], [18, 34, 16, 0], [16, 34, 16, 0]],
-  fist: [[10, 30, 40, 0], [46, 70, 34, 0], [44, 67, 34, 0], [42, 64, 32, 0], [41, 60, 32, 0]],
-  hook: [[4, 16, 20, 0], [26, 66, 40, 0], [24, 66, 40, 0], [22, 64, 38, 0], [20, 62, 36, 0]],
-  flat: [[-8, -6, -4, 0], [-16, -18, -8, 0], [-20, -22, -10, 0], [-24, -24, -11, 0], [-27, -25, -11, 0]],
+const GRIPS: Record<Grip, readonly [Thumb, Finger, Finger, Finger, Finger]> = {
+  soft: [[0, 0, 0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]],
+  run: [[10, 14, 16, -4, -14], [20, 34, 16], [20, 34, 16], [18, 34, 16], [16, 34, 16]],
+  fist: [[24, 29, 27, -10, -44], [46, 70, 34], [44, 67, 34], [42, 64, 32], [41, 60, 32]],
+  hook: [[18, 24, 24, -8, -34], [26, 66, 40], [24, 66, 40], [22, 64, 38], [20, 62, 36]],
+  flat: [[-8, -6, -4, 0, 0], [-16, -18, -8], [-20, -22, -10], [-24, -24, -11], [-27, -25, -11]],
 };
+const ANGLES = Object.fromEntries(Object.entries(GRIPS).map(([grip, fingers]) => [grip, new Float32Array(fingers.flat())])) as Record<Grip, Float32Array>;
+/** Où commence chaque doigt dans la liste des angles. */
+const FIRST = [0, 5, 8, 11, 14], COUNT = 17;
 /** Une main se ferme en un dixième de seconde. */
 const CLOSE_MS = 55;
 const RAD = Math.PI / 180;
@@ -24,16 +29,18 @@ const fold = new Quaternion();
 
 /** Une main dont chaque phalange a son os : elle se ferme sur ce qu'elle tient. */
 export class Hand {
-  private readonly joints: { node: TransformNode; rest: Quaternion; finger: number; part: number }[] = [];
-  private readonly bend = new Float32Array(20);
+  private readonly joints: { node: TransformNode; rest: Quaternion; at: number; root: boolean }[] = [];
+  private readonly bend = new Float32Array(COUNT);
   private goal: Grip = 'soft';
   private moving = false;
+  private readonly mirror: number;
 
   constructor(find: (name: string) => TransformNode, side: 'l' | 'r') {
+    this.mirror = side === 'r' ? RAD : -RAD;
     for (let finger = 0; finger < 5; finger++) for (let part = 0; part < 3; part++) {
       const node = find(`finger${finger + 1}-${part + 1}.${side}`);
       node.rotationQuaternion ??= Quaternion.FromEulerVector(node.rotation);
-      this.joints.push({ node, rest: node.rotationQuaternion.clone(), finger, part });
+      this.joints.push({ node, rest: node.rotationQuaternion.clone(), at: FIRST[finger]! + part, root: finger + part === 0 });
     }
   }
 
@@ -49,19 +56,19 @@ export class Hand {
 
   update(dtMs: number): void {
     if (!this.moving) return;
-    const near = 1 - Math.exp(-dtMs / CLOSE_MS), { bend } = this, goal = GRIPS[this.goal];
+    const near = 1 - Math.exp(-dtMs / CLOSE_MS), { bend, mirror } = this, goal = ANGLES[this.goal];
     let far = 0;
-    for (let i = 0; i < 20; i++) {
-      const left = goal[(i / 4) | 0]![i % 4]! - bend[i]!;
+    for (let i = 0; i < COUNT; i++) {
+      const left = goal[i]! - bend[i]!;
       far = Math.max(far, Math.abs(left));
       bend[i]! += left * near;
     }
     if (far < STILL) {
       this.moving = false;
-      for (let i = 0; i < 20; i++) bend[i] = goal[(i / 4) | 0]![i % 4]!;
+      bend.set(goal);
     }
-    for (const { node, rest, finger, part } of this.joints) {
-      Quaternion.RotationYawPitchRollToRef(0, bend[finger * 4 + part]! * RAD, part === 0 ? bend[finger * 4 + 3]! * RAD : 0, fold);
+    for (const { node, rest, at, root } of this.joints) {
+      Quaternion.RotationYawPitchRollToRef(root ? bend[4]! * mirror : 0, bend[at]! * RAD, root ? bend[3]! * mirror : 0, fold);
       rest.multiplyToRef(fold, node.rotationQuaternion!);
     }
   }

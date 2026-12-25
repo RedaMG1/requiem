@@ -186,11 +186,12 @@ export async function createActor(scene: Scene, def: ActorDef, made: Weapon | nu
   const otherHand = find('handslot.l');
   const toHandle = new Matrix();
   const reached = new Vector3();
-  /** L'autre main est sur la poignée : on le lit sur l'image d'avant, sans rien recalculer. */
-  const onHandle = () => {
+  /** Ce que touche l'autre main : la poignée, le plat de la lame, ou rien. On le lit sur l'image d'avant, sans rien recalculer. */
+  const touched = (): Grip => {
     hand.getWorldMatrix().invertToRef(toHandle);
-    Vector3.TransformCoordinatesToRef(otherHand.getAbsolutePosition(), toHandle, reached);
-    return Math.hypot(reached.x, reached.z) < HANDLE && Math.abs(reached.y) < HANDLE_LENGTH;
+    const { x, y, z } = Vector3.TransformCoordinatesToRef(otherHand.getAbsolutePosition(), toHandle, reached);
+    if (Math.hypot(x, z) > HANDLE || y < -HANDLE_LENGTH || y > weapon.tip.y) return 'run';
+    return y < HANDLE_LENGTH ? 'fist' : 'flat';
   };
   /** Torsion et cambrure du haut du buste : elles suivent celles du bas avec un temps de retard. */
   let followTwist = 0;
@@ -225,7 +226,7 @@ export async function createActor(scene: Scene, def: ActorDef, made: Weapon | nu
       if (hands) {
         const armed = weapon.blade.isEnabled(false);
         hands.right.hold(armed ? 'fist' : view.right);
-        hands.left.hold(view.left ?? (armed && onHandle() ? 'fist' : 'soft'));
+        hands.left.hold(view.left ?? (armed ? touched() : 'soft'));
         hands.left.update(dtMs);
         hands.right.update(dtMs);
       }
