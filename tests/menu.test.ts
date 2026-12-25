@@ -3,6 +3,13 @@ import { createMenu } from '../src/ui/menu';
 import type { CombatStart } from '../src/core/combat';
 import { setup } from './helpers';
 
+test('dans l’aventure, c’est le frère qu’on soigne, pas la Duelliste', () => {
+  const { combat } = setup({ hp: { duelist: 20, mage: 20 } });
+  const menu = createMenu(combat, 'brother');
+  menu.quick('heal');
+  expect(menu.view()!.items.map(i => i.label)).toEqual(['Le frère', 'Mage']);
+});
+
 function open(start: CombatStart = {}) {
   const { combat, events } = setup(start);
   const menu = createMenu(combat);

@@ -28,14 +28,31 @@ Les matières sont partagées : partir de `src/map/stone.ts`, `houses.ts`, `trim
 | Où | Dans ce style ? | Ce qui manque |
 | --- | --- | --- |
 | La ville, et les combats dans ses rues | Oui | Des objets provisoires, demandés à Astra |
-| Le prologue | Oui, sur `prologue-dos` | L'avis de Reda |
-| La cathédrale, combat du Veilleur | Pas encore | Colonnes et murs lisses, presque noirs : ni pierre irrégulière, ni sol mouillé, ni ambre. Les règles du combat ne changent pas, seulement le décor |
-| Menus : titre, écran de départ, pause, bilan | Pas encore | Texte sur fond noir ou voilé, boutons clairs et plats. Rien de la ville : ni pierre, ni bois, ni lanterne |
-| Affichage pendant un combat | Pas encore | Barres et liste d'actions à plat. Il dit encore « Duelliste » quand c'est le frère qui se bat |
+| Le prologue | Oui | L'avis de Reda |
+| La cathédrale, combat du Veilleur | Oui, sur `direction-artistique` | L'avis de Reda. Les règles du combat n'ont pas changé |
+| Menus : titre, écran de départ, pause, bilan | Oui, sur `direction-artistique` | L'avis de Reda |
+| Affichage pendant un combat, dans la ville et dans le prologue | Oui, sur `direction-artistique` | L'avis de Reda. L'emblème du frère, une lanterne, est provisoire |
 | Le Colosse, la Mage | Pas encore | Costumes de cérémonie, armure lisse. À côté du frère, ils semblent venir d'un autre jeu. Nouveaux modèles à demander à Astra |
 | Le Veilleur, les veilleurs errants | À décider | Velours, or et cire. C'est voulu : ils sont l'étrange dans ce monde. À confirmer par Reda |
 
-Reda a demandé la liste, pas de tout refaire d'un coup. Ordre conseillé : la cathédrale, puis les menus et l'affichage, puis les personnages.
+Il reste les personnages : c'est Astra qui les fait.
+
+### Les menus et l'affichage
+
+**Ce qui est choisi s'allume comme une fenêtre.** C'est la seule règle. Le reste est du chêne, du fer, ou du verre éteint.
+
+| Élément | Matière |
+| --- | --- |
+| Écran de départ, chargement | Le mur de la ville, éclairé par une lanterne posée au pied des mots |
+| Grands titres | Feuille d'or, éclairée d'en bas. Éteinte après une défaite |
+| Bouton, ordre, réponse | Une poutre. Choisie : un carreau d'ambre serti de plomb |
+| Panneau de pause, de bilan, de réglage | Des planches cerclées de fer, un clou à chaque coin |
+| Touche du clavier | Une petite plaque de fer. La bonne défense s'allume dans la couleur de son cercle |
+| Barre de vie | Un vitrail : la vie perdue, ce sont des carreaux qui s'éteignent |
+| Ordre des tours | Une fenêtre en ogive par personnage. Celle de qui joue est allumée |
+| Ordre impossible | La fenêtre reste éteinte |
+
+Tout est dans `src/ui/style.css`, partagé par les deux pages et par le prologue. Un nouvel écran prend `beam`, `beam lit`, `board`, `wall` et `gilt`, sans peindre autre chose.
 
 ## Couleurs qui ont un sens
 

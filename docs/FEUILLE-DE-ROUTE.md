@@ -27,6 +27,7 @@ Mise à jour le 25/12/2026.
 - [x] Façades et matières de la ville refaites, herbes, lierre, et dix veilleuses à découvrir. Branche `batiments`, qui réunit aussi la carte agrandie et les sons
 - [x] Le prologue refait dans le style de la ville : on marche soi-même, caméra dans le dos, dialogues plus profonds mais provisoires. Branche `prologue-dos`
 - [x] Le Veilleur d'Astra, dans la cathédrale et dans le prologue, avec les gestes et les règles d'avant. Branche `veilleur-astra`
+- [x] La cathédrale, les menus et l'affichage de combat dans le style de la ville. Le frère porte son nom dans les combats. Branche `direction-artistique`, qui réunit tout
 - [ ] **En cours : l'avis de Reda**, puis entrée dans `main`
 
 `essai-map` garde l'ancien essai de carte, avec la Duelliste.
@@ -43,7 +44,7 @@ Mise à jour le 25/12/2026.
 
 ## Ensuite
 
-**Tout le jeu dans la même direction artistique**, celle de la ville. La liste de ce qui n'y est pas encore est dans `DIRECTION-ARTISTIQUE.md` : la cathédrale, les menus, l'affichage du combat, le Colosse et la Mage.
+**Le Colosse et la Mage dans le style de la ville.** C'est le dernier morceau qui n'y est pas. Nouveaux modèles à demander à Astra. Voir `DIRECTION-ARTISTIQUE.md`.
 
 3. **La suite de l'histoire :** la rencontre avec le Colosse et la Mage.
 4. **Une tranche d'aventure complète :** vingt minutes qui donnent envie de la suite.
@@ -74,7 +75,7 @@ Mise à jour le 25/12/2026.
 | 25/12 | Plus de carte, plus d'ennemis, une marche et un sprint plus rapides. Fait sur la branche `map-agrandie` |
 | 25/12 | Texturer les bâtiments et ajouter un peu de contenu. Fait sur la branche `batiments` |
 | 25/12 | Le prologue se marche, caméra dans le dos, sans gros plan, dans le style de la ville. Fait sur la branche `prologue-dos` |
-| 25/12 | Tout le jeu dans une seule direction artistique : celle de la ville repeinte |
+| 25/12 | Tout le jeu dans une seule direction artistique : celle de la ville repeinte. La cathédrale, les menus et l'affichage sont faits sur la branche `direction-artistique` |
 | 25/12 | Des dialogues plus profonds dans le prologue, mis dans le jeu en version provisoire : Reda les retravaillera |
 | 25/12 | Attaques plus fluides, plus réalistes, plus belles. Des petits sons partout |
 | 25/12 | Une conversation par sujet, des agents plus légers pour les petites tâches, pas de vidéo sans demande |

@@ -78,7 +78,7 @@ h1, h2 { font: 400 1em/1.05 var(--fell); }
 .menu small { color: var(--dim); font-size: .85em; }
 .menu button[data-selected] {
   translate: 12px 0; font-weight: 700; color: var(--ink); text-shadow: 0 1px 0 #ffe9bd99;
-  background: linear-gradient(90deg, #f3b56000, #f3b560d6 var(--key, 22%)), var(--lead) 0 0 / 1.6em 100%, var(--pane-lit);
+  background: linear-gradient(90deg, #f3b56000, #f3b560d6 var(--key, 15%)), var(--lead) 0 0 / 1.6em 100%, var(--pane-lit);
   box-shadow: inset 0 0 0 1px #ffe9bd55, 0 0 0 1px #17100d, 0 0 0 3px #3a373e, 0 0 0 4px #0a0706, 0 0 28px #ea9a4870;
 }
 .menu button[data-selected] small { color: #40230f; font-weight: 700; }
@@ -86,7 +86,7 @@ h1, h2 { font: 400 1em/1.05 var(--fell); }
 /* Sans touche écrite devant, le mot commence tout au bord : le verre est clair dès là. */
 .training { --key: 0%; }
 /* Impossible : la fenêtre reste éteinte. */
-.menu button[aria-disabled=true][data-selected] { color: #cfc5b2; text-shadow: 0 1px 2px #000; background: linear-gradient(90deg, #1c242c00, #1c242cd6 22%), var(--lead) 0 0 / 1.6em 100%, linear-gradient(#3a4855, #1a2129); box-shadow: 0 0 0 1px #17100d, 0 0 0 3px #3a373e, 0 0 0 4px #0a0706; }
+.menu button[aria-disabled=true][data-selected] { color: #cfc5b2; text-shadow: 0 1px 2px #000; background: linear-gradient(90deg, #1c242c00, #1c242cd6 15%), var(--lead) 0 0 / 1.6em 100%, linear-gradient(#3a4855, #1a2129); box-shadow: 0 0 0 1px #17100d, 0 0 0 3px #3a373e, 0 0 0 4px #0a0706; }
 .menu button[aria-disabled=true][data-selected] small { color: var(--dim); }
 .menu p { min-height: 1.5em; margin-top: .75em; padding-left: .5em; color: #d8ccb6; }
 .menu p[data-blocked] { color: #ff9a86; }

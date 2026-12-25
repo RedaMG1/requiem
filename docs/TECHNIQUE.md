@@ -59,6 +59,8 @@ Peintes par `node scripts/textures.mjs town`, à partir de `art/paint/town.ts`, 
 
 - **La planche `trim` est la règle.** Tout ce qui est petit y prend une bande : une matière de plus n'ajoute aucun dessin. Une image à part en coûte un par lieu visible, et d'autres pour le reflet et l'ombre. Les bandes sont dans `src/map/trim.ts`.
 - La terre et les feuillages sont ceux du prologue.
+- **La cathédrale est bâtie avec `wall`, `paving` et `trim`** (`src/scene/nave.ts`) : trois dessins pour toute la pierre et la charpente, un pour les vitraux. Depuis la ville, elle emprunte ces images au lieu de les charger une seconde fois.
+- **Les menus aussi** : `node scripts/ui-skins.mjs` en tire trois petites images déjà éclairées, dans `src/ui/skins` (47 Ko). Elles voyagent dans la feuille de style. À relancer si la ville est repeinte.
 - Les façades ont un hasard à elles : changer une porte ne déplace ni les tombes ni les bougies.
 
 ## Les trois humains
