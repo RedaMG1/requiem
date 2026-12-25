@@ -25,6 +25,8 @@ const CLIPS = {
 const SLIM = { brother: { arm: 0.12, leg: 0.45, clear: 0.13 }, sister: { arm: 0.12, leg: 0.5, clear: 0.24 }, mother: { arm: 0.12, leg: 0.4, clear: 0.2 } };
 /** Les pas d'une figurine lèvent le genou très haut. */
 const CALM = { Walking_A: 0.52, Running_A: 0.8 };
+/** La figurine se tient genoux pliés, même au repos : part du redressement. */
+const STAND = { Idle: 0.8, Interact: 0.6, Use_Item: 0.7, Cheer: 0.5, Block: 0.4, Blocking: 0.4, Walking_A: 0.25 };
 /** Qualité de chaque image : une pente mal compressée se voit tout de suite en lumière rasante. */
 const QUALITY = { color: 88, normal: 88, orm: 80 };
 
@@ -64,7 +66,7 @@ for (const name of only.length ? only : Object.keys(CLIPS)) {
   doc.setLogger(new Logger(Logger.Verbosity.WARN));
   const root = doc.getRoot();
   const fit = fleshOf(root);
-  retarget(await io.read(pack), doc, CLIPS[name], { ...fit, slim: SLIM[name], calm: CALM });
+  retarget(await io.read(pack), doc, CLIPS[name], { ...fit, slim: SLIM[name], calm: CALM, stand: STAND });
   if (name === 'brother') retarget(await io.read('art/duelist.glb'), doc, SWORD, { ...fit, sole: null });
   slimAnimations(root);
   for (const texture of root.listTextures()) {

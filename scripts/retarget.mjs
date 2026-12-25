@@ -120,8 +120,8 @@ function sampler(clip) {
   return { seconds, at };
 }
 
-/** `flesh` et `laid` se règlent pour un corps d'une autre taille, `slim` pour un corps moins large que la figurine, `calm` pour des pas moins outrés : la part du geste gardée, `sole` pour des pieds dont l'os n'a pas la même pente. Recopie les gestes `names` de `from` dans `to` : les rotations telles quelles, et le bassin à la hauteur qui pose le corps au sol. */
-export function retarget(from, to, names, { flesh = FLESH, laid = LAID, slim = null, calm = {}, sole = null } = {}) {
+/** `flesh` et `laid` se règlent pour un corps d'une autre taille, `slim` pour un corps moins large que la figurine, `calm` pour des pas moins outrés : la part du geste gardée, `stand` pour des genoux moins fléchis, `sole` pour des pieds dont l'os n'a pas la même pente. Recopie les gestes `names` de `from` dans `to` : les rotations telles quelles, et le bassin à la hauteur qui pose le corps au sol. */
+export function retarget(from, to, names, { flesh = FLESH, laid = LAID, slim = null, calm = {}, stand = {}, sole = null } = {}) {
   const [old, body] = [from.getRoot(), to.getRoot()];
   const buffer = body.listBuffers()[0];
   const bones = body.listSkins()[0].listJoints().filter(n => !HELPER.test(n.getName()) && named(old, n.getName()));
@@ -138,6 +138,7 @@ export function retarget(from, to, names, { flesh = FLESH, laid = LAID, slim = n
     times.forEach((t, f) => {
       const pose = new Map(bones.map(n => [n, Quaternion.FromArray(at(`${n.getName()}.rotation`, t, named(old, n.getName()).getRotation()))]));
       if (still) for (const [n, q] of pose) pose.set(n, Quaternion.Slerp(Quaternion.FromArray(still(`${n.getName()}.rotation`, 0, named(old, n.getName()).getRotation())), q, calm[name]));
+      for (const leg of name in stand ? limbs : []) for (const n of leg) pose.set(n, Quaternion.Slerp(pose.get(n), Quaternion.FromArray(n.getRotation()), stand[name]));
       for (const s of sole ? ['l', 'r'] : []) {
         const [foot, toes] = [named(body, `foot.${s}`), named(body, `toes.${s}`)];
         pose.set(foot, pose.get(foot).multiply(sole[s]));

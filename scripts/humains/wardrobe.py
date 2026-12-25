@@ -203,7 +203,7 @@ def dress_sister(o):
     g.push(crumple(U, V, 2.5, 2.4, 19, 2.0) * 0.7 * cm * V)
     g = hem_in(g, 0.6 * cm, 2 * cm)
     o.add('skirt', g, skirt_weights(b, g.p.reshape(-1, 3), waist - 2 * cm, 9 * cm, shin=0.45), 1150, (1.9, 0.56), 'wool', sway=sway_from(g), density=0.85)
-    belt(o, waist + 1.2 * cm, 3.4 * cm, 1.9 * cm, 'waist', 90, folds=1)
+    belt(o, waist + 1.2 * cm, 3.4 * cm, 2.9 * cm, 'waist', 90, folds=1)
     pocket(o, 'skirt', 0.415, 0.40, 13, 12, 'pocket')
     # Collants et bottines.
     ankle = b.bone('foot.l')[1]
@@ -317,7 +317,7 @@ def dress_mother(o):
     a.push(np.where((U < 0.001) | (U > 0.999), -1.6 * cm, 0))
     a = hem_in(a, 0.4 * cm, 1.2 * cm)
     o.add('apron', a, skirt_weights(b, a.p.reshape(-1, 3), waist - 3 * cm, 11 * cm, shin=0.72), 540, (0.72, 0.84), 'apron', sway=(smoothstep(0.1, 1.2, a.v) ** 1.4).reshape(-1), density=0.95)
-    belt(o, waist + 1.5 * cm, 5.0 * cm, 3.0 * cm, 'apronband', 110, folds=1)
+    belt(o, waist + 1.5 * cm, 5.0 * cm, 4.0 * cm, 'apronband', 110, folds=1)
     pocket(o, 'apron', 0.70, 0.22, 17, 21, 'linenpocket')
     boots(o, 14, 230, 'shoe', (0.36, 0.34), ease=0.8)
 
