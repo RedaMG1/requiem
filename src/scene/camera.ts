@@ -72,7 +72,8 @@ const SHOTS: Record<Shot, (at: Vector3, boss: Vector3) => Pose> = {
         : { from: v(6.0, 1.9, boss.z + 6.4), to: v(0.2, 2.6, boss.z + 2.0), fov: 0.98 },
   impact: (_, boss) => ({ from: v(4.5, 1.2, boss.z + 8.6), to: v(0.4, 2.9, boss.z + 2.0), fov: 1.02 }),
   requiem: () => ({ from: v(1.5, 2.3, 11.2), to: v(0, 4.1, -4), fov: 0.95 }),
-  broken: (_, boss) => ({ from: boss.add(v(2.5, 1.4, 6.4)), to: boss.add(v(0, 3.0, 0.2)), fov: 0.82 }),
+  // Il est à genoux, accroché à son épée : assez loin pour voir l'homme, la lame et la pierre.
+  broken: (_, boss) => ({ from: boss.add(v(2.35, 1.35, 6.8)), to: boss.add(v(0, 3.05, 0.4)), fov: 0.94 }),
   // Entre la mage et la duelliste : le boss à terre, sous la lumière de la rosace.
   endFar: () => ({ from: v(-1.9, 1.5, 11.8), to: v(-0.3, 4.2, -6), fov: 0.9 }),
   end: () => ({ from: v(-1.9, 2.3, 10.2), to: v(-0.3, 3.1, -6), fov: 0.84 }),

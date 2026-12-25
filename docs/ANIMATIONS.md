@@ -20,7 +20,8 @@ Le chantier en cours. Une attaque réussie se **sent** : on voit le corps se cha
 4. **Le boss encaisse dans le sens de la lame.**
 5. **Rien ne saute d'une image à l'autre.** `tests/director.test.ts` joue des combats entiers et le vérifie. Un nouveau geste s'annonce (`renew`), et arrive toujours en fondu.
 6. **Un choc dure autant pour le joueur au ralenti.** La secousse se compte en temps réel.
-7. **Les gestes du boss se lisent.** On ne touche jamais à l'instant d'un impact pour faire plus joli.
+7. **Les gestes du boss se lisent.** On ne touche jamais à l'instant d'un impact pour faire plus joli. Sa lame est tenue, puis part 0,2 s avant de toucher, toujours pareil.
+8. **On enchaîne par inertie, pas en fondu.** Le nouveau geste joue seul, tout de suite ; le corps part de sa pose et de sa vitesse réelles, et l'écart s'éteint (`ClipPlayer`, dans `pose.ts`).
 
 ## Les attaques des héros
 
@@ -59,6 +60,54 @@ Elle emprunte cinq gestes à l'ancien pack (`Hit_A`, `Death_A`, `Lie_StandUp`, `
 
 **Pour livrer une nouvelle version :** remplacer `art/duelist.glb`, lancer `node scripts/assets.mjs`, puis `npm test`. Les tests vérifient les durées, l'instant et le côté de chaque coup.
 
+## La forge à gestes
+
+`scripts/gestes` fabrique les gestes du Veilleur, du frère et de la petite à partir de **poses clés** : bassin, reins, torse, tête, poing, un point par où passe la lame, main gauche, pieds. La forge plie les bras et les jambes, trace les courbes, fait partir le bassin avant la lame, et choisit la façon la plus naturelle de tenir l'arme sur tout le geste.
+
+| Fichier | Rôle |
+| --- | --- |
+| `veilleur.mjs`, `frere.mjs`, `petite.mjs` | Les poses. **C'est ici qu'on anime** |
+| `corps.mjs` | Les mesures de chaque corps, et les vieux gestes à retirer |
+| `forge.mjs` | Le calcul. Le début du fichier explique ce que dit une pose |
+| `greffe.mjs` | Forge, puis écrit dans `public/assets/*.glb`, sans toucher aux maillages ni aux images |
+| `mesures.mjs` | Distance de la lame à sa cible, bras trop courts, poignets cassés, à-coups |
+| `planche.mjs` | Une planche d'images par geste, de face et de profil |
+| `enjeu.mjs` | Les mêmes instants, dans le vrai jeu |
+
+**Après chaque nouvelle version d'un modèle, ou après avoir fusionné un `.glb` :** `node scripts/gestes/greffe.mjs`. Les gestes se refont aux mesures du nouveau corps. Puis `npm test`.
+
+### Le Veilleur
+
+| Geste | Durée | Coups | Silhouette dès 0,3 s |
+| --- | --- | --- | --- |
+| `Garde` | 3,20 s, en boucle | | Droit, la lame pend à sa droite |
+| `Taillade` | 1,80 s | 0,90 | Lame haute, à droite |
+| `Enchainement` | 3,10 s | 0,80 · 1,30 · 2,20 | Lame haute, à gauche. Puis au ciel, immobile de 1,66 à 1,99 |
+| `Fauche` | 2,30 s | 1,40 | Enroulé et bas |
+| `Saignee` | 2,25 s | 1,35 | Pointe vers nous, main gauche tendue |
+| `Onde` | 1,78 s | 0,88 dans la pierre | Lame au ciel |
+| `Fureur` | 4,93 s | 0,70 · 1,15 · 2,00 · 2,45 · 3,25 · 4,03 dans la pierre | Comme l'enchaînement, plus bas et plus violent |
+| `Couperet` | 2,65 s | 1,75 | Le dernier coup du prologue |
+
+Ce qu'il subit : `Touche` (0,70 s), `Choc` (0,95 s), `Repousse` (1,70 s, sa lame parée), `Brise` (1,90 s, à genoux sur son épée), `Abattu` (2,80 s, en boucle), `Releve` (1,00 s), `Chute` (2,70 s). Et `Colere` (3,00 s, le masque se fend à 0,90 s).
+
+Son branchement est dans `src/scene/bossMoves.ts` : le geste, ses instants, sa distance, et le moment où la caméra suit la lame levée.
+
+### Le frère et la petite
+
+| Qui | Geste | Durée | Coups |
+| --- | --- | --- | --- |
+| Frère | `Garde` | 2,40 s, en boucle | |
+| Frère | `Taille`, `Estocade`, `Danse`, `Contre`, `Parade` | Ceux de la Duelliste | Les mêmes, plus bas et de plus près, avec la lame brisée |
+| Frère | `Assaut` | 1,65 s | 0,56 · 0,80, la nuit du prologue |
+| Petite | `Attente` | 1,60 s, en boucle | |
+| Petite | `CoupHaut` | 1,55 s | 0,62 |
+| Petite | `CoupTravers` | 1,50 s | 0,60 |
+| Petite | `CoupPointe` | 1,50 s | 0,60 |
+| Petite | `CoupBas` | 1,85 s | 0,90 |
+
+Pour le frère, `roughly` (dans `choreography.ts`) retire les pirouettes et réduit les bonds de la Duelliste.
+
 ## Où ça se règle
 
 | Je veux changer… | Fichier |
@@ -67,16 +116,20 @@ Elle emprunte cinq gestes à l'ancien pack (`Hit_A`, `Death_A`, `Lie_StandUp`, `
 | Le trajet, les bonds, les tours, la caméra d'une attaque | `src/scene/choreography.ts` |
 | Les attaques d'un seul tenant de la Duelliste | `WHOLE`, dans le même fichier |
 | Le geste des autres, et la force du buste (`coil` : torsion, `whip` : cambrure, `wind` : temps d'élan) | Les `Move`, dans le même fichier |
-| Les gestes et réactions du boss | `src/scene/director.ts` |
+| Les gestes du boss, du frère et de la petite | `scripts/gestes`, puis `greffe.mjs` |
+| Quel geste pour quelle attaque du boss, et à quelle distance | `src/scene/bossMoves.ts` |
+| Ses déplacements et ses réactions | `src/scene/director.ts` |
 | Arrêts sur image, ralentis, étincelles, sons | `src/scene/spectacle.ts` |
-| La façon dont les gestes se mélangent | `src/scene/pose.ts` |
+| La façon dont les gestes s'enchaînent | `src/scene/pose.ts` |
+| La robe : enroulement, chocs, manches | `src/scene/cloth.ts` |
 
 Pour regarder une attaque précise : `?actor=duelist&ap=6`, `?actor=boss&open=chain`.
 
 ## Qui fait quoi
 
 - **Claude :** le trajet, l'élan du buste, les enchaînements, la caméra, les réactions, les effets.
-- **Astra :** des animations complètes, une par attaque. Sa mission est dans `art/ANIMATIONS.md`, sur la branche `visuels`.
+- **Claude encore :** les gestes du Veilleur, du frère et de la petite, avec la forge.
+- **Astra :** les animations de la Duelliste. Sa mission est dans `art/ANIMATIONS.md`, sur la branche `visuels`.
 
 ## Où on en est
 
@@ -86,5 +139,8 @@ Pour regarder une attaque précise : `?actor=duelist&ap=6`, `?actor=boss&open=ch
 - [x] Buste qui s'arme et se déroule
 - [x] Boss qui encaisse dans le sens du coup
 - [x] La Duelliste d'Astra, avec ses jambes et ses sept animations d'un seul tenant
-- [ ] Les attaques du boss en une seule animation chacune (Astra, mission dans `art/boss/ANIMATIONS.md`)
+- [x] Les attaques et les réactions du boss, forgées d'un seul tenant
+- [x] Des gestes à eux pour le frère et la petite
+- [x] Enchaînements par inertie
+- [ ] Mains gauches ouvertes sur la poignée : les modèles n'ont pas de doigts qui se ferment
 - [ ] Le Colosse et la Mage : leurs robes cachent encore les appuis

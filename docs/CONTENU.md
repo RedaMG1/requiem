@@ -49,7 +49,7 @@ Avant d'en créer un, répondre à trois questions :
 ## Ajouter un coup de boss
 
 1. `src/data/boss.ts` : le nom, le conseil, les impacts et les dégâts.
-2. `src/scene/director.ts` : le geste de chaque impact, dans `BOSS_MOVES`, et la distance dans `BOSS_REACH`.
+2. `scripts/gestes/veilleur.mjs` : son geste, en poses clés, puis `node scripts/gestes/greffe.mjs boss`. `src/scene/bossMoves.ts` : ses instants et sa distance.
 3. `scripts/make-sounds.mjs` : son bruit d'annonce, différent de tous les autres.
 4. `docs/GAMEPLAY.md` : sa ligne dans le tableau. Le test échoue tant qu'elle manque.
 5. `npm run balance`, puis le jouer à l'entraînement, dans les trois niveaux.
