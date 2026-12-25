@@ -108,7 +108,7 @@ export async function createWorld(scene: Scene, noise: Texture, start: { x: numb
       return [() => wicks.remove(id), ...zone.pieces.map(({ mesh }): Step => () => mesh.dispose()), () => zones.delete(id)];
     },
   }, () => performance.now());
-  const forge = createForge((id, data) => streamer.deliver(id, steps(id, data)), () => new ForgeWorker());
+  const forge = createForge((id, data) => { if (streamer.phase(id) === 'asked') streamer.deliver(id, steps(id, data)); }, () => new ForgeWorker());
 
   const visible = (id: ZoneId) => id === here || ZONES[here].shows.includes(id);
   /** Met à jour ce qu'on dessine, ce qui se reflète et ce qui projette une ombre. */

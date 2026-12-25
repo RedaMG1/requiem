@@ -28,6 +28,8 @@ export interface Fight {
   setSound(on: boolean): void;
   /** Un bruit du combat, joué sur la carte. */
   play: Audio['play'];
+  /** Part de musique qu'on entend sur la carte. */
+  presence: Audio['presence'];
   readonly foe: Foe;
   readonly game: Game;
 }
@@ -72,6 +74,7 @@ export async function createFight(canvas: HTMLCanvasElement, engine: Engine, pla
     frame: game.frame,
     sleep: game.sleep,
     play: game.play,
+    presence: game.presence,
     game,
     setSound(on) {
       if (game.view().options.sound !== on) game.toggle('sound');

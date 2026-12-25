@@ -1,6 +1,6 @@
 import { ALTARS, GARDEN, GATE_Z, PLACE, STAIRS, TREE } from '../map/plan';
 import { type Block, type Ground, type Lane, type Rect, rect } from './ground';
-import { BRIDGE, brookZ, GATE, HAMLET, LOOKOUT, OAK, TOMBS, TRAIL, verge, walkAt, wayX } from './land';
+import { BRIDGE, brookZ, GATE, grassAt, HAMLET, LOOKOUT, OAK, onBridge, TOMBS, TRAIL, verge, walkAt, wayX } from './land';
 import type { Link } from './streamer';
 import type { ZoneId } from './types';
 
@@ -138,6 +138,18 @@ export function zoneAt(x: number, z: number, now: ZoneId | null = null): ZoneId 
   for (const id of Object.keys(ZONES) as ZoneId[]) if (holds(id, x, z)) return id;
   return now ?? 'jetty';
 }
+
+/** Ce qu'on a sous les pieds, ici. */
+export function footingAt(x: number, z: number): Footing {
+  if (z < 50) return z < -30 && ((x > 23 && z > -58) || (x > GARDEN.x0 && x < GARDEN.x1 && z > GARDEN.z0 && z < GARDEN.z1)) ? 'grass' : 'stone';
+  const { along, side } = onBridge(x, z);
+  if (Math.abs(along) < BRIDGE.reach && Math.abs(side) < 2.2) return 'stone';
+  if (z < 57) return 'sand';
+  return grassAt(x, z) > 0.55 ? 'grass' : 'earth';
+}
+
+/** Part de musique : la vallée n'a que le vent, la ville a la sienne. */
+export const MUSIC: Readonly<Partial<Record<ZoneId, number>>> = { orchard: 0, hollow: 0, shore: 0.3 };
 
 /** Hauteur du sol, partout. */
 export function groundAt(x: number, z: number): number {

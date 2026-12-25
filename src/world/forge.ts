@@ -57,7 +57,11 @@ export function createForge(deliver: (id: ZoneId, data: ZoneData) => void, start
       }
       return spent;
     },
-    now: makeNow,
+    now(id) {
+      waiting.delete(id);
+      if (current?.id === id) current = null;
+      return makeNow(id);
+    },
     get alone() {
       return worker === null;
     },
