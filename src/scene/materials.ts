@@ -64,22 +64,29 @@ export function addWeave(material: PBRMaterial, weave: Texture, relief = 0.4): v
   material.detailMap.isEnabled = true;
 }
 
+/** Porcelaine des masques, et cire des larmes. */
+export function createWax(scene: Scene, skin: Skin): PBRMaterial {
+  const wax = createMaterial(scene, 'satin', { color: Color3.White(), roughness: 1, metallic: 1, twoSided: true });
+  wear(wax, skin);
+  wax.enableSpecularAntiAliasing = true;
+  return wax;
+}
+
 export function createKit(scene: Scene, skins: Skins): Kit {
   const white = Color3.White();
   const kit: Kit = {
     cloth: createMaterial(scene, 'cloth', { color: white, roughness: 1, metallic: 1, twoSided: true }),
     leather: createMaterial(scene, 'leather', { color: white, roughness: 0.52, twoSided: true }),
     matte: createMaterial(scene, 'matte', { color: white, roughness: 0.92, twoSided: true }),
-    satin: createMaterial(scene, 'satin', { color: white, roughness: 1, metallic: 1, twoSided: true }),
+    satin: createWax(scene, skins.wax),
     iron: createMaterial(scene, 'iron', { color: white, roughness: 1, metallic: 1, twoSided: true }),
   };
   wear(kit.cloth, skins.cloth);
   // Le velours et la laine boivent la lumière : presque aucun reflet, sauf sur les fils de métal.
   kit.cloth.metallicF0Factor = 0.3;
   // De loin, le grain devient plus fin qu'un point de l'écran : sans ça, il scintille.
-  for (const material of [kit.cloth, kit.iron, kit.satin]) material.enableSpecularAntiAliasing = true;
+  for (const material of [kit.cloth, kit.iron]) material.enableSpecularAntiAliasing = true;
   wear(kit.iron, skins.iron);
-  wear(kit.satin, skins.wax);
   kit.leather.bumpTexture = skins.iron.slope;
   addWeave(kit.cloth, skins.weave);
   return kit;

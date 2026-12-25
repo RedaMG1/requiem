@@ -25,9 +25,12 @@ import { createRng } from '../core/rng';
 import { createActor } from '../scene/actor';
 import { createShafts } from '../scene/arena';
 import { frameFov } from '../scene/camera';
+import { wornAlready } from '../scene/costume';
 import { ACTORS, createPipeline } from '../scene/engine';
 import { captureSurroundings, noiseTexture } from '../scene/environment';
+import { createWax } from '../scene/materials';
 import { createQuality, LEVELS, startLevel } from '../scene/quality';
+import { loadSkin, loadWeave } from '../scene/textures';
 import { createHaze, createLights, createSky, createWater, HAZE, WATER_Y } from './nature';
 import { createCut } from './cut';
 import { createFight } from './fight';
@@ -86,6 +89,9 @@ async function main() {
 
   // --- Le personnage ---
   const hero = await createActor(scene, { ...ACTORS.duelist, idle: 'Idle', position: new Vector3(0, 0, 44) }, null);
+  // Le même masque et le même velours qu'en combat. La carte graphique partage ces images entre les deux scènes.
+  const [wax, weave] = await Promise.all([loadSkin(scene, 'wax'), loadWeave(scene, 1)]);
+  const [mask] = wornAlready(scene, hero, createWax(scene, wax), weave).meshes; mask.receiveShadows = true; mask.alwaysSelectAsActiveMesh = true;
   for (const m of hero.weapon.meshes) m.setEnabled(false);
   for (const m of hero.meshes) { m.receiveShadows = true; m.alwaysSelectAsActiveMesh = true; }
   const hand = hero.root.getDescendants(false).find(n => n.name === 'handslot.l');

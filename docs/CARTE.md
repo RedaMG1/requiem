@@ -81,8 +81,8 @@ npx vite build -c vite.map.config.ts && node scripts/pack-map.mjs  # version à 
 
 | Au pire moment | Carte | Combat depuis la carte |
 | --- | --- | --- |
-| Dessins | 87, limite 110 | 78, limite 130 |
-| Triangles | 139 000, limite 200 000 | 137 000, limite 220 000 |
+| Dessins | 88, limite 110 | 81, limite 130 |
+| Triangles | 138 000, limite 200 000 | 136 000, limite 220 000 |
 | Mémoire gagnée | 0,5 Mo en 5 minutes | 0,5 Mo après 60 combats |
 
 Jamais mesuré sur une vraie carte graphique ni sur un téléphone.
