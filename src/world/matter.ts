@@ -87,16 +87,16 @@ void main() {
 }`;
 
 /** Les images du monde : celles de la maison, et deux pour la ville. */
-const SKINS: Partial<Record<MatterId, { file: string; relief: number; twoSided?: boolean; cut?: boolean }>> = {
+const SKINS: Partial<Record<MatterId, { file: string; relief: number; twoSided?: boolean; cut?: boolean; dull?: number }>> = {
   wall: { file: 'house-wall', relief: 1.1, twoSided: true },
   wood: { file: 'house-wood', relief: 1 },
   thatch: { file: 'house-thatch', relief: 1.1, twoSided: true },
   ashlar: { file: 'town-ashlar', relief: 1 },
   tile: { file: 'town-tile', relief: 1.1, twoSided: true },
   slab: { file: 'house-floor', relief: 1 },
-  ground: { file: 'house-ground', relief: 1 },
+  ground: { file: 'house-ground', relief: 1, dull: 0.35 },
   props: { file: 'house-props', relief: 0.8, twoSided: true },
-  foliage: { file: 'house-foliage', relief: 0.6, twoSided: true, cut: true },
+  foliage: { file: 'house-foliage', relief: 0.6, twoSided: true, cut: true, dull: 0.12 },
 };
 
 export interface Matters {
@@ -110,9 +110,11 @@ export interface Matters {
 /** Prépare toutes les matières d'une scène. Dans une deuxième scène du même moteur, les images sont partagées, pas recopiées. */
 export async function createMatters(scene: Scene, noise: Texture): Promise<Matters> {
   const bright = Color3.White().scale(TINT_SCALE);
-  const lit = await Promise.all(Object.entries(SKINS).map(async ([id, { file, relief, twoSided = false, cut = false }]) => {
+  const lit = await Promise.all(Object.entries(SKINS).map(async ([id, { file, relief, twoSided = false, cut = false, dull }]) => {
     const material = createMaterial(scene, `world-${id}`, { color: bright, roughness: 1, metallic: 1, twoSided }), skin = await loadSkin(scene, file);
     wear(material, skin, relief);
+    // Ni l'herbe ni la terre ne brillent : sans ça, un soleil bas les blanchit.
+    if (dull) material.metallicF0Factor = dull;
     for (const texture of [skin.color, skin.slope, skin.surface]) texture.anisotropicFilteringLevel = 8;
     if (cut) {
       skin.color.hasAlpha = true;

@@ -24,7 +24,7 @@ export const SQUARE_HOMES: readonly (Home & { readonly rear: boolean })[] = (() 
   const rng = createRng(2024), R = (a: number, b: number) => a + (b - a) * rng.next();
   return [32, 60, 120, 148, 212, 240, 300, 328].map(deg => {
     const a = (deg * Math.PI) / 180, r = PLACE.r + 4.6;
-    return { ...home(PLACE.x + Math.sin(a) * r, PLACE.z + Math.cos(a) * r, R(7.6, 8.8), 8, R(6.8, 9.8), a + Math.PI, 0.45, R(0.62, 0.85)), rear: deg === 32 || deg === 328 };
+    return { ...home(PLACE.x + Math.sin(a) * r, PLACE.z + Math.cos(a) * r, deg % 60 ? 7.4 : 6.4, 8, R(6.8, 9.8), a + Math.PI, 0.45, R(0.62, 0.85)), rear: deg === 32 || deg === 328 };
   });
 })();
 /** La ville plus loin, jusqu'aux pentes de la cathédrale. */

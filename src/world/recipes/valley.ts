@@ -4,7 +4,7 @@ import { clamp, lerp, type P3, type Shape, smooth, within, wobble } from '../../
 import { rock } from '../../prologue/house/walls';
 import { boulder, bush, dryWall, rail, tree, tuft } from '../flora';
 import type { Kit } from '../kit';
-import { BRIDGE, brookY, brookZ, deckAt, GATE, grassAt, HAMLET, HOME, landAt, LOOKOUT, OAK, offWay, onBridge, TOMBS, verge, wayX } from '../land';
+import { BRIDGE, brookY, brookZ, CART, CHAIR, deckAt, GATE, grassAt, HAMLET, HOME, landAt, LOOKOUT, OAK, offWay, onBridge, TOMBS, verge, wayX, WELL } from '../land';
 import { ruinedHouse } from '../ruin';
 
 /** Largeur du sol détaillé, de part et d'autre. Au-delà, le lointain prend le relais. */
@@ -153,6 +153,9 @@ export function* orchard(kit: Kit): Generator<void, void> {
   pebbles(kit, 306, 224, 120);
   const inYard = (x: number, z: number) => z > front + 0.4 && Math.hypot(x - HOME.x, z - HOME.z) < 9 || (z > front - 0.5 && z < front + 0.7 && Math.abs(x - GATE.x) < 1.3) || Math.hypot(x - tx, z - tz) < 3.4 && x > tx - 1;
   yield* meadow(kit, 324, 222, 5600, inYard);
+  // Autour des tertres, l'herbe a repoussé.
+  const wild = kit.on('foliage', 'grass3', { casts: false });
+  for (let i = 0; i < 420; i++) { const a = wild.random(0, 6.28), r = 3.2 + wild.random() ** 0.8 * 13, x = tx + Math.cos(a) * r, z = tz + Math.sin(a) * r; if (r < 5 && x < tx) continue; const h = wild.random(0.12, 0.3) * (r > 5.5 ? 1.5 : 0.8); tuft(wild, x, landAt(x, z), z, h, h * 1.5, wild.random() < 0.2 ? 'weeds' : r > 5.5 ? 'grassTall' : 'grassShort', straw(wild, x, z)); }
   // Au pied de la clôture, l'herbe n'a pas été coupée.
   const g = kit.on('foliage', 'grass0', { casts: false });
   for (let i = 0; i < 210; i++) { const x = g.random(west, east), z = front + g.random(-0.7, 0.6); if (Math.abs(x - GATE.x) > 1.5) tuft(g, x, landAt(x, z), z, g.random(0.2, 0.42), g.random(0.34, 0.6), g.random() < 0.25 ? 'weeds' : 'grassTall', straw(g, x, z)); }
@@ -231,7 +234,7 @@ function bridge(kit: Kit): void {
 function* hamlet(kit: Kit): Generator<void> {
   for (const [i, { x, z, turn }] of HAMLET.entries()) {
     const y = landAt(x, z) - 0.02, c = Math.cos(turn), s = Math.sin(turn), mirror = i === 1, m = mirror ? -1 : 1, at = (lx: number, ly: number, lz: number): P3 => [x + lx * m * c + lz * s, y + ly, z - lx * m * s + lz * c];
-    yield* ruinedHouse(kit, `home${i}`, { x, y, z, turn, mirror }, i ? 0.86 : 0.94);
+    yield* ruinedHouse(kit, `home${i}`, { x, y, z, turn, mirror, ...(i ? {} : { without: 37 }) }, i ? 0.86 : 0.94);
     // Sur le seuil et les appuis : toutes les bougies qu'ils avaient. Elles n'ont servi à rien.
     const wax = kit.on('props');
     for (let k = 0; k < 15; k++) { const [lx, , lz] = [2.75 + wax.random(-1.5, 1.4), 0, -4.75 - wax.random(0, 1.1)], p = at(lx, 0, lz); dead(kit, [p[0], landAt(p[0], p[2]) - 0.01, p[2]], wax.random(0.7, 1.5)); }
@@ -239,11 +242,11 @@ function* hamlet(kit: Kit): Generator<void> {
     yield;
   }
   // Une chaise dehors, tournée vers la porte. On attendait quelqu'un, ou on montait la garde.
-  chair(kit, 13.1, 157.6, 1.7);
+  chair(kit, CHAIR.x, CHAIR.z, 1.7);
   // La charrette, chargée puis laissée là.
-  cart(kit, 25.6, 153.5, 2.5);
+  cart(kit, CART.x, CART.z, 2.5);
   // Le puits.
-  well(kit, 11.6, 150.6);
+  well(kit, WELL.x, WELL.z);
   // Des bougies jusqu'au bord du chemin, de moins en moins nombreuses, comme si quelqu'un avait marché en les posant.
   const props = kit.on('props');
   for (let k = 0; k < 22; k++) { const t = k / 22, px = lerp(12.6, 17.4, t ** 0.8) + props.random(-0.35, 0.35), pz = lerp(160.6, 141, t) + props.random(-0.4, 0.4); if (Math.abs(offWay(px, pz)) > 0.9) dead(kit, [px, landAt(px, pz) - 0.01, pz], props.random(0.7, 1.35)); }

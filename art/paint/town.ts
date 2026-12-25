@@ -16,7 +16,7 @@ function paintAshlar(): Picture {
     const left = list[k]!, right = list[(k + 1) % list.length]! + (k === list.length - 1 ? 1 : 0), a = u < left ? u + 1 : u, id = tone[(r * 7 + k) % 64]!, g = grit(x, y);
     const gap = Math.min(a - left, right - a, v - edges[r]!, edges[r + 1]! - v) + (chips(x, y) - 0.5) * 0.009, joint = step(0.0012, 0.0085, gap), round = step(0.002, 0.024, gap);
     const [near] = pits(x, y), hole = (1 - step(0.04, 0.05 + 0.2 * chips(x, y), near)) * step(0.56, 0.74, wide(x + 0.3, y)) * 0.6, run = step(0.5, 0.85, drip(x, y));
-    const warm: Rgb = [0.55, 0.49, 0.405], cold: Rgb = [0.46, 0.45, 0.435], rock = dim(mix(warm, cold, step(0.25, 0.75, (id * 3.3) % 1)), (0.74 + id * 0.3 + (g - 0.5) * 0.3 + (wide(x, y) - 0.5) * 0.42 + (veins(x, y) - 0.5) * 0.12) * (1 - run * 0.2) * (1 - hole * 0.35));
+    const warm: Rgb = [0.53, 0.485, 0.415], cold: Rgb = [0.485, 0.462, 0.42], rock = dim(mix(warm, cold, step(0.25, 0.75, (id * 3.3) % 1)), (0.8 + id * 0.19 + (g - 0.5) * 0.3 + (wide(x, y) - 0.5) * 0.42 + (veins(x, y) - 0.5) * 0.12) * (1 - run * 0.2) * (1 - hole * 0.35));
     set(p, i, mix(dim([0.4, 0.36, 0.3], 0.62 + g * 0.5), rock, joint), joint * 3.4 + round * 4.6 + slant[(r * 5 + k) % 64]! * (a - left) * 14 * joint + g * 2 + chips(x, y) * 2.6 + wide(x, y) * 5 - hole * 3, 0.93 - joint * 0.06 + run * 0.02);
   }), 7, 0.18, 0.6);
 }

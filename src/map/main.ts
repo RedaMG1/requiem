@@ -378,7 +378,7 @@ export async function createMap(engine, { touch, sharp, tell, ended, from = 'orc
     if (amount > 0) view.trail(smoothDamp(follow.yaw, clamp(wrap(face.value - Math.PI - yaw), -1.2, 1.2) * 0.75, 0.5, dt) * dt); else smoothDamp(follow.yaw, 0, 0.25, dt);
     smoothDamp(follow.x, pos.x, 0.09, dt); smoothDamp(follow.z, pos.z, 0.09, dt); smoothDamp(follow.y, pos.y, 0.2, dt); smoothDamp(follow.wide, smoothstep(3.2, 6, moved), 0.4, dt);
     const cy = Math.cos(pitch), ex = Math.sin(yaw) * cy, ez = Math.cos(yaw) * cy, ey = Math.sin(pitch), sx = Math.cos(yaw) * 0.55, sz = -Math.sin(yaw) * 0.55;
-    const tx = follow.x.value, ty = follow.y.value + 2.25, tz = follow.z.value, reach = clear(tx, tz, ex, ez, far + 0.4 * follow.wide.value);
+    const tx = follow.x.value, ty = follow.y.value + 2.25, tz = follow.z.value, reach = clear(tx + sx, tz + sz, ex, ez, far + 0.4 * follow.wide.value);
     // Un mur approche : elle avance vite. La place revient : elle recule lentement.
     smoothDamp(follow.dist, reach, reach < follow.dist.value ? 0.07 : 0.55, dt);
     const dist = follow.dist.value * (1 - punch * 0.12), e = intro * intro * (3 - 2 * intro);

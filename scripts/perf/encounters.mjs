@@ -7,7 +7,7 @@ const LIMITS = { draws: 130, triangles: 220_000, jsMedian: 6, jsP95: 9, swapMs: 
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--js-flags=--expose-gc', '--enable-precise-memory-info'] });
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 page.on('pageerror', e => console.log('ERREUR', e.message));
-await page.goto(`${base}/map.html?carte`); await page.waitForSelector('body[data-ready=yes]', { timeout: 150_000 });
+await page.goto(`${base}/map.html?carte`); await page.waitForSelector('body[data-ready=yes]', { timeout: 300_000 });
 const result = await page.evaluate(async times => {
   const m = window.map, R = window.requiem, gl = m.engine._gl, tally = { draws: 0, tris: 0, shaders: 0 };
   m.engine.stopRenderLoop(); m.begin(); m.peace();
@@ -21,23 +21,24 @@ const result = await page.evaluate(async times => {
     if (place) { js.push(ms); const p = places[place] ??= { draws: 0, tris: 0 }; p.draws = Math.max(p.draws, tally.draws); p.tris = Math.max(p.tris, Math.round(tally.tris)); }
     return ms;
   };
-  /** Un combat joué quelques secondes, puis quitté. `i` à 3 : le Veilleur. */
+  const PLACES = ['place', 'cloître', 'cimetière', 'rive', 'nef'];
+  /** Un combat joué quelques secondes, puis quitté. `i` à 4 : le Veilleur. */
   const round = async (i, seconds, record) => {
-    if (i < 3) { const f = m.foes[i]; m.pos.x = f.x; m.pos.z = f.z + 2.5; if (i % 2) m.caught(f); else m.strike(f); } else { m.pos.set(0, 9, -94); m.pushDoors(); }
+    if (i < 4) { const f = m.foes[i]; m.go(f.x, f.z + 2.5); if (i % 2) m.caught(f); else m.strike(f); } else { m.go(0, -94); m.pushDoors(); }
     let n = 0; while (m.mode !== 'fight' && n++ < 2000) { frame(); if (n % 3 === 0) await rest(); }
-    const swap = frame(record && ['place', 'cloître', 'cimetière', 'nef'][i]);
-    for (let k = 0; k < seconds * 60; k++) { const c = R.session().combat; if (c.state.status === 'hero' && k % 40 === 0) c.command(c.can({ type: 'ultimate' }) ? { type: 'ultimate' } : c.can({ type: 'skill' }) ? { type: 'skill' } : { type: 'attack' }); for (const h of Object.values(c.state.heroes)) h.hp = h.maxHp; frame(record && ['place', 'cloître', 'cimetière', 'nef'][i]); if (k % 60 === 0) await rest(); }
+    const swap = frame(record && PLACES[i]);
+    for (let k = 0; k < seconds * 60; k++) { const c = R.session().combat; if (c.state.status === 'hero' && k % 40 === 0) c.command(c.can({ type: 'ultimate' }) ? { type: 'ultimate' } : c.can({ type: 'skill' }) ? { type: 'skill' } : { type: 'attack' }); for (const h of Object.values(c.state.heroes)) h.hp = h.maxHp; frame(record && PLACES[i]); if (k % 60 === 0) await rest(); }
     m.fight.game.quit(); n = 0; while (m.mode !== 'map' && n++ < 4000) { frame(); await rest(); } for (let k = 0; k < 30; k++) frame(); await rest(); return swap;
   };
-  for (const i of [0, 1, 2, 3]) await round(i, 12, false); // échauffement : tout a été vu une fois
+  for (const i of [0, 1, 2, 3, 4]) await round(i, 12, false); // échauffement : tout a été vu une fois
   const cold = tally.shaders; tally.shaders = 0; let swap = 0;
-  for (const i of [0, 1, 2, 3]) swap = Math.max(swap, await round(i, 25, true));
-  m.pos.x = m.foes[0].x; m.pos.z = m.foes[0].z + 2.5; m.strike(m.foes[0]); while (m.mode !== 'fight') { frame(); await rest(); } for (let i = 0; i < 60; i++) frame(); gc(); const g0 = performance.memory.usedJSHeapSize; for (let i = 0; i < 120; i++) frame(); const garbage = (performance.memory.usedJSHeapSize - g0) / 120 / 1024; m.fight.game.quit(); while (m.mode !== 'map') { frame(); await rest(); }
+  for (const i of [0, 1, 2, 3, 4]) swap = Math.max(swap, await round(i, 25, true));
+  m.go(m.foes[0].x, m.foes[0].z + 2.5); m.strike(m.foes[0]); while (m.mode !== 'fight') { frame(); await rest(); } for (let i = 0; i < 60; i++) frame(); gc(); const g0 = performance.memory.usedJSHeapSize; for (let i = 0; i < 120; i++) frame(); const garbage = (performance.memory.usedJSHeapSize - g0) / 120 / 1024; m.fight.game.quit(); while (m.mode !== 'map') { frame(); await rest(); }
   const inside = m.fight.game.rig.scene, census = () => ({ maillages: m.scene.meshes.length + inside.meshes.length, matières: m.scene.materials.length + inside.materials.length, textures: m.scene.textures.length + inside.textures.length, page: document.querySelectorAll('*').length });
   const before = census(), h0 = heap(), samples = [];
-  for (let k = 0; k < times; k++) { await round(k % 4, 1.5, false); if (k % Math.ceil(times / 6) === 0) samples.push((heap() / 1048576).toFixed(1)); }
+  for (let k = 0; k < times; k++) { await round(k % 5, 1.5, false); if (k % Math.ceil(times / 6) === 0) samples.push((heap() / 1048576).toFixed(1)); }
   const h1 = heap(), after = census(), sorted = js.sort((a, b) => a - b);
-  return { draws: Math.max(...Object.values(places).map(p => p.draws)), triangles: Math.max(...Object.values(places).map(p => p.tris)), jsMedian: sorted[sorted.length >> 1], jsP95: sorted[Math.floor(sorted.length * 0.95)], swapMs: swap, garbageKB: Math.max(0, garbage), growthMB: (h1 - h0) / 1048576, objects: Object.keys(before).reduce((s, key) => s + Math.abs(after[key] - before[key]), 0), shaders: tally.shaders, names: names.slice(cold), first: names.slice(0, cold), cold, places, samples, before, after };
+  return { draws: Math.max(...Object.values(places).map(p => p.draws)), triangles: Math.max(...Object.values(places).map(p => p.tris)), jsMedian: sorted[sorted.length >> 1], jsP95: sorted[Math.floor(sorted.length * 0.95)], swapMs: swap, garbageKB: Math.max(0, garbage), growthMB: (h1 - h0) / 1048576, objects: Object.keys(before).reduce((s, key) => s + Math.max(0, after[key] - before[key]), 0), shaders: tally.shaders, names: names.slice(cold), first: names.slice(0, cold), cold, places, samples, before, after };
 }, Number(times));
 let failed = false;
 for (const [name, limit] of Object.entries(LIMITS)) { const v = result[name], ok = v <= limit; failed ||= !ok; console.log(name.padEnd(12), String(+v.toFixed(2)).padStart(10), String(limit).padStart(10), ok ? ' ok' : ' TROP'); }

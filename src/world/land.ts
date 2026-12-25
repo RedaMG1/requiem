@@ -77,6 +77,8 @@ export const HAMLET = [
   { x: 6.2, z: 160.5, turn: -1.42 },
   { x: 33.4, z: 146, turn: 1.95 },
 ] as const;
+/** Ce qui traîne dans le hameau, et qu'on contourne. */
+export const WELL = { x: 9.4, z: 142.5 } as const, CART = { x: 26.4, z: 153.5 } as const, CHAIR = { x: 13.1, z: 157.6 } as const;
 /** Le grand chêne mort, au bord du chemin. */
 export const OAK = { x: 11.8, z: 119.5 } as const;
 

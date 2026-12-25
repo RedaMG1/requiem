@@ -1,6 +1,6 @@
 import { ALTARS, GARDEN, GATE_Z, PLACE, STAIRS, TREE } from '../map/plan';
 import { type Block, type Ground, type Lane, type Rect, rect } from './ground';
-import { BRIDGE, brookZ, GATE, grassAt, HAMLET, LOOKOUT, OAK, onBridge, TOMBS, TRAIL, verge, walkAt, wayX } from './land';
+import { BRIDGE, brookZ, CART, CHAIR, GATE, grassAt, HAMLET, LOOKOUT, OAK, onBridge, TOMBS, TRAIL, verge, walkAt, wayX, WELL } from './land';
 import type { Link } from './streamer';
 import type { ZoneId } from './types';
 
@@ -70,7 +70,7 @@ export const ZONES: Readonly<Record<ZoneId, ZoneSpec>> = {
     id: 'hollow', name: 'La vallée',
     bounds: [rect(-200, 200, 128, 222)],
     neighbours: ['orchard', 'shore'], sees: ['minster'], shows: ['orchard', 'shore'], casts: [], mirror: false,
-    areas: lanes(226, 122), blocks: homes, air: [rect(-200, 200, 122, 226)],
+    areas: lanes(226, 122), blocks: [...homes, { ...WELL, r: 1.15, low: true }, { ...CART, r: 1.2, low: true }, { ...CHAIR, r: 0.45, low: true }], air: [rect(-200, 200, 122, 226)],
     ambience: { ...COUNTRY, wind: 0.55, birds: 0.3, crickets: 0.15, leaves: 0.4, creaks: 0.6, water: { x: BRIDGE.x, z: brookZ(BRIDGE.x), reach: 34, lapping: false } },
   }),
   shore: zone({

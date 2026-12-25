@@ -76,7 +76,7 @@ export class Field {
 
   /** La caméra peut se tenir là : ni dans une maison, ni dans un mur. */
   open(x: number, z: number): boolean {
-    if (this.#reach(x, z) <= -0.7 && !this.#air.some(a => within(a, x, z))) return false;
+    if (this.#reach(x, z) <= 0.05 && !this.#air.some(a => within(a, x, z))) return false;
     for (const b of this.#blocks) if (!b.low && !b.gate && outside(b, x, z) < -0.05) return false;
     return true;
   }

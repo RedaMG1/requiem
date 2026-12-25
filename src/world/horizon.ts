@@ -17,7 +17,7 @@ import { ZONE_IDS, type ZoneId } from './types';
 /** Relief au loin. Il passe un peu sous le sol détaillé : on ne voit jamais les deux. */
 export function farLand(x: number, z: number): number {
   const wide = Math.abs(x), away = Math.hypot(x, z + 60), hills = smooth(150, 420, Math.hypot(x, (z - 60) * 0.8)) * (30 + wobble(x * 0.0065, 3, z * 0.0065) * 34);
-  if (z > 40) return landAt(clamp(x, -110, 110), z) + (wide > 110 ? hills : hills * 0.3) - (wide < 58 && z < 368 ? 1.1 : 0.12);
+  if (z > 40) return landAt(clamp(x, -110, 110), z) + (wide > 110 ? hills : hills * 0.3) - 0.12;
   // La rive nord : la ville est sur une avancée, le lac l'entoure, les collines ferment l'horizon.
   const cape = 1 - smooth(76, 104, wide), lake = -3.4 + 3.1 * cape * smooth(4, -2, z);
   return lake + smooth(118, 210, away) * 7 + hills * smooth(95, 230, away) - (cape > 0.5 && z < 0 ? 0.35 : 0);
@@ -34,11 +34,20 @@ export function buildHorizon(): Shape {
   const flat = () => [group, 0] as const;
   // --- Le relief ---
   const cx = 0, cz = 110;
-  shape.patch(72, 26, (u, v) => { const a = u * Math.PI * 2, r = 6 + v ** 1.55 * 640, x = cx + Math.sin(a) * r, z = cz + Math.cos(a) * r; return [x, farLand(x, z), z]; }, flat, (_, __, [x, , z]) => {
-    const plot = wobble(Math.floor(x / 27 + wobble(x * 0.02, 1, z * 0.02) * 1.4) * 3.7 + 0.5, 1.5, Math.floor(z / 36 + wobble(x * 0.02, 5, z * 0.02)) * 2.9 + 0.5), wood = smooth(-0.05, 0.4, wobble(x * 0.017, 8, z * 0.017)) * smooth(60, 170, Math.hypot(x, z - 180));
-    const fade = 0.5 * smooth(60, 190, Math.abs(x)), raw: P3 = plot > 0.25 ? [0.21, 0.165, 0.09] : plot > -0.15 ? [0.135, 0.145, 0.065] : [0.12, 0.1, 0.06], field: P3 = [lerp(raw[0], 0.145, fade), lerp(raw[1], 0.14, fade), lerp(raw[2], 0.07, fade)], k = 0.9 + wobble(x * 0.1, 2, z * 0.1) * 0.2;
+  const field = (x: number, z: number): { tint: P3 } => {
+    const plot = wobble(Math.floor(x / 27 + wobble(x * 0.02, 1, z * 0.02) * 1.4) * 3.7 + 0.5, 1.5, Math.floor(z / 36 + wobble(x * 0.02, 5, z * 0.02)) * 2.9 + 0.5), wood = smooth(-0.05, 0.4, wobble(x * 0.017, 8, z * 0.017)) * smooth(90, 210, Math.hypot(x, z - 180));
+    const near = 1 - smooth(70, 190, Math.abs(x)), fade = Math.max(0.5 * smooth(60, 190, Math.abs(x)), near * 0.75), raw: P3 = plot > 0.25 ? [0.21, 0.165, 0.09] : plot > -0.15 ? [0.135, 0.145, 0.065] : [0.12, 0.1, 0.06], field: P3 = [lerp(raw[0], 0.145, fade), lerp(raw[1], 0.14, fade), lerp(raw[2], 0.07, fade)], k = (0.9 + wobble(x * 0.1, 2, z * 0.1) * 0.2) * (1 + near * 0.75);
     return { tint: [lerp(field[0], 0.045, wood) * k, lerp(field[1], 0.05, wood) * k, lerp(field[2], 0.024, wood) * k] };
-  });
+  };
+  const spin = (u: number, v: number): readonly [number, number] => { const a = u * Math.PI * 2, r = 6 + v ** 1.55 * 640; return [cx + Math.sin(a) * r, cz + Math.cos(a) * r]; };
+  /** Le fond de la vallée se fait par zone : il s'efface sous le sol détaillé. Le reste passe dessous, au bord. */
+  const inside = (x: number, z: number, margin: number) => Math.abs(x) < 60 - margin && z > 50 + margin && z < 366 - margin;
+  shape.patch(72, 26, (u, v) => { const [x, z] = spin(u, v); return [x, farLand(x, z) - (inside(x, z, 0) ? 5 : 0), z]; }, flat, (_, __, [x, , z]) => field(x, z), (u, v) => !inside(...spin(u, v), 6));
+  for (const [id, z0, z1] of [['orchard', 372, 222], ['hollow', 222, 128], ['shore', 128, 40]] as const) {
+    group = rank(id);
+    shape.patch(12, Math.round((z0 - z1) / 9), (u, v) => { const x = (u * 2 - 1) * 64, z = lerp(z0, z1, v); return [x, landAt(x, z) - 0.05, z]; }, flat, (_, __, [x, , z]) => field(x, z));
+  }
+  group = 0;
 
   const box = (x: number, y: number, z: number, w: number, h: number, d: number, tint: P3, turn = 0) => {
     const c = Math.cos(turn), s = Math.sin(turn), at = (i: number, j: number, k: number): P3 => { const lx = (i * w) / 2, lz = (k * d) / 2; return [x + lx * c + lz * s, y + (j ? h : 0), z - lx * s + lz * c]; }, look = { tint }, uv = [flat(), flat(), flat(), flat()] as const;
