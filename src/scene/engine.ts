@@ -18,7 +18,7 @@ import { createCameraRig, type CameraRig } from './camera';
 import { CANDLE_COUNT, createCandles, createCrown, type CandleField, type Crown } from './candles';
 import { asIs, createCostume, CROWN, wornAlready, type Costume } from './costume';
 import { captureSurroundings, createMist, createWetFloor, noiseTexture } from './environment';
-import type { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
+import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 import { createKit, loadSkins } from './materials';
 import { LEVELS } from './quality';
 import { createWeapon } from './weapons';
@@ -102,6 +102,9 @@ export const ACTORS: Record<ActorId, ActorDef> = {
   },
 };
 
+/** Ses habits sont sombres : dans la nef et dans la nuit, il prend un peu plus de lumière que les autres, directe puis ambiante. */
+const LIT = [1.7, 1.8] as const;
+
 /** Qui tient la première place : la Duelliste du premier combat, ou le frère, dans l'aventure. Les mêmes gestes pour les deux. */
 export type Lead = 'duelist' | 'brother';
 export const LEADS: Record<Lead, ActorDef> = {
@@ -173,6 +176,7 @@ export async function createScene(canvas: HTMLCanvasElement, shared?: Engine, le
     const actors = Object.fromEntries(ids.map((id, i) => [id, views[i]!])) as Record<ActorId, ActorView>;
 
     const costumes = Object.fromEntries(ids.map(id => [id, id === 'duelist' ? (lead === 'brother' ? asIs(actors[id]) : wornAlready(scene, actors[id], kit.satin, skins.weave)) : createCostume(scene, id, actors[id], kit)])) as Record<ActorId, Costume>;
+    if (lead === 'brother') for (const { material } of actors.duelist.meshes) if (material instanceof PBRMaterial) [material.directIntensity, material.environmentIntensity] = LIT;
     const crown = createCrown(scene, actors.boss.head, CROWN, 1.25);
     const candles = createCandles(scene, candleSpots(CANDLE_COUNT, rng), rng);
     for (const mesh of ids.flatMap(id => costumes[id].silhouette)) arena.shadows.addShadowCaster(mesh, false);
@@ -189,7 +193,7 @@ export async function createScene(canvas: HTMLCanvasElement, shared?: Engine, le
     /** Le visage, un peu au-dessus de la base du cou. */
     const faceOf = (id: ActorId) => actors[id].head.getAbsolutePosition().add(new Vector3(0, 0.35 * ACTORS[id].scale, 0));
     const watchedBy = (id: ActorId) => (gaze[id] ? faceOf(gaze[id]) : null);
-    const camera = createCameraRig(scene, id => homes[id], () => actors.boss.root.position.clone());
+    const camera = createCameraRig(scene, id => homes[id], () => actors.boss.root.position.clone(), lead === 'brother');
     scene.activeCamera = camera.camera;
     // Avant la prise de vue : la chaîne d'image change les programmes de toutes les matières.
     const wet = createWetFloor(scene, noise, reflected);
