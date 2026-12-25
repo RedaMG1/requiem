@@ -27,7 +27,7 @@ export type SoundId = (typeof SOUND_IDS)[number];
  * Combien de versions existent d'un même coup : `hit`, `hit-2`, `hit-3`…
  * Les annonces du boss n'en ont qu'une : on doit pouvoir se défendre les yeux fermés.
  */
-const VERSIONS: Partial<Record<SoundId, number>> = {};
+const VERSIONS: Partial<Record<SoundId, number>> = { parry: 3, dodge: 3, jump: 3, hit: 3, swing: 3, swingHeavy: 3, slash: 3, stab: 3, cleave: 3, spark: 3, cast: 3 };
 const versionsOf = (id: SoundId): readonly string[] => Array.from({ length: VERSIONS[id] ?? 1 }, (_, i) => (i === 0 ? id : `${id}-${i + 1}`));
 
 export type FoleyId = keyof typeof FOLEY | 'step';
