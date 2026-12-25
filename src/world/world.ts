@@ -80,6 +80,8 @@ const swap = (list: AbstractMesh[], next: readonly AbstractMesh[]) => {
 export async function createWorld(scene: Scene, noise: Texture, start: { x: number; z: number }) {
   const matters = await createMatters(scene, noise), horizon = createHorizon(scene), lake = createLake(scene, noise), sky = createSky(scene, noise), life = createLife(scene), wicks = new Wicks(scene), weather = new Weather();
   // La lune n'éclaire pas la cathédrale : une lueur rasante la dessine à contre-jour.
+  // Sans ça, libérer un seul maillage vide aussi les listes de dessin de toute la scène, à rebâtir à l'image suivante.
+  scene.blockfreeActiveMeshesAndRenderingGroups = true;
   const zones = new Map<ZoneId, Loaded>(), samples: Mesh[] = [];
   let lights: Lights | null = null, here: ZoneId = zoneAt(start.x, start.z), stale = true, average = 1;
 

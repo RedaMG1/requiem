@@ -17,7 +17,7 @@ Un navigateur n'a ni disque rapide, ni mémoire à volonté : un téléphone fer
 
 | | Avant | Maintenant |
 | --- | --- | --- |
-| Mémoire graphique, 1 280 × 720 | 359 Mo | 147 Mo |
+| Mémoire graphique, 1 280 × 720 | 359 Mo | 146 Mo |
 | Même chose, en qualité téléphone | pas mesuré | 101 Mo |
 | Zones | 6, toutes bâties d'un coup | 11, chargées en marchant |
 
@@ -27,8 +27,8 @@ Un navigateur n'a ni disque rapide, ni mémoire à volonté : un téléphone fer
 | --- | --- |
 | Images KTX2 ([comparaison](https://discourse.threejs.org/t/webp-vs-ktx2-for-web-textures/58651), [guide](https://www.donmccurdy.com/2024/02/11/web-texture-formats/)) | Même gain en mémoire que le tassage, avec un décodeur et un outil en plus. Pas essayé ici |
 | Un fichier 3D par zone, dans un `AssetContainer` ([forum Babylon](https://forum.babylonjs.com/t/additive-scene-management/38695)) | Nos décors sont faits par le code : l'atelier rend directement ce que la carte graphique attend. À reprendre pour un lieu modelé à la main |
-| Fabriquer la zone sur le fil du jeu | Gardé en secours, si l'hébergeur interdit un deuxième fil |
-| Libérer une zone d'un coup ([connu pour bloquer](https://forum.babylonjs.com/t/disposing-everything-in-a-large-scene-takes-a-very-long-time/49906)) | On défait aussi par étapes, six secondes après être parti |
+| Fabriquer la zone sur le fil du jeu | Des images jusqu'à 52 ms, contre 11 avec l'atelier. Gardé en secours, si l'hébergeur interdit un deuxième fil |
+| Libérer une zone d'un coup ([connu pour bloquer](https://forum.babylonjs.com/t/disposing-everything-in-a-large-scene-takes-a-very-long-time/49906)) | On défait aussi par étapes, six secondes après être parti, sans laisser le moteur vider ses listes de dessin |
 
 **Trois pièges trouvés en mesurant :** vider la liste des ombres avant de la remplir fait revérifier toutes les matières (20 ms) ; changer l'exposition aussi, à chaque image ; et le reflet de l'eau a ses propres programmes, à préparer avec les autres (97 ms sinon).
 

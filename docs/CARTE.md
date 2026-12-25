@@ -94,7 +94,23 @@ node scripts/perf/encounters.mjs http://localhost:5301 # les combats, puis 60 al
 npx vite build -c vite.map.config.ts && node scripts/pack-map.mjs  # version à partager
 ```
 
-@@MESURES@@
+| Zone, au pire moment | Dessins | Triangles | Calcul médian | 99 % des images | Image la plus longue |
+| --- | --- | --- | --- | --- | --- |
+| Vallée, le haut | 62 | 133 000 | 1,8 ms | 2,8 ms | 11,2 ms |
+| Vallée, le creux | 85 | 195 000 | 2,0 ms | 3,6 ms | 9,0 ms |
+| Vallée, la rive | 89 | 181 000 | 2,6 ms | 4,7 ms | 9,9 ms |
+| La jetée | 80 | 163 000 | 2,4 ms | 4,0 ms | 5,4 ms |
+| La ruelle | 91 | 174 000 | 2,6 ms | 4,0 ms | 5,3 ms |
+| La place | 96 | 149 000 | 2,0 ms | 4,1 ms | 6,0 ms |
+| Le cloître | 69 | 106 000 | 1,8 ms | 2,9 ms | 3,7 ms |
+| Le cimetière | 73 | 111 000 | 1,8 ms | 2,8 ms | 3,7 ms |
+| L'escalier et le parvis | 67 | 121 000 | 2,0 ms | 3,2 ms | 4,5 ms |
+| **Limite** | **110** | **200 000** | **5,9 ms** | | **12 ms** |
+
+- **Programmes graphiques préparés en marchant :** aucun, dès le premier passage.
+- **Mémoire graphique :** 146 Mo sur PC (limite 180), 101 Mo en qualité téléphone (limite 110).
+- **Après 50 allers-retours entre la vallée et la place :** 0,5 Mo de plus dans le navigateur, rien de plus sur la carte graphique.
+- **Combats :** 98 dessins et 158 000 triangles au pire, sur la rive (limites 130 et 220 000).
 
 Jamais mesuré sur une vraie carte graphique ni sur un téléphone.
 
