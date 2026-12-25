@@ -9,15 +9,17 @@ export interface BossMove {
   sides: readonly number[];
   /** Distance entre lui et sa proie au départ du coup, à la longueur de sa lame. 0 : il frappe de sa place. */
   reach: number;
+  /** Moment où il lève sa lame au ciel, en ms : la caméra la suit. */
+  high?: number;
 }
 
 export const BOSS_MOVES: Record<BossAttackId, BossMove> = {
   slash: { clip: 'Taillade', contacts: [0.9], sides: [1], reach: 5.3 },
-  chain: { clip: 'Enchainement', contacts: [0.8, 1.3, 2.2], sides: [-1, 1, 0], reach: 5.3 },
-  wave: { clip: 'Onde', contacts: [0.88], sides: [0], reach: 0 },
+  chain: { clip: 'Enchainement', contacts: [0.8, 1.3, 2.2], sides: [-1, 1, 0], reach: 5.3, high: 1360 },
+  wave: { clip: 'Onde', contacts: [0.88], sides: [0], reach: 0, high: 0 },
   sweep: { clip: 'Fauche', contacts: [1.4], sides: [1], reach: 5 },
   pierce: { clip: 'Saignee', contacts: [1.35], sides: [0], reach: 6.9 },
-  fury: { clip: 'Fureur', contacts: [0.7, 1.15, 2, 2.45, 3.25, 4.03], sides: [-1, 1, -1, 1, 0, 0], reach: 5.3 },
+  fury: { clip: 'Fureur', contacts: [0.7, 1.15, 2, 2.45, 3.25, 4.03], sides: [-1, 1, -1, 1, 0, 0], reach: 5.3, high: 2560 },
 };
 /** Il se jette en avant de cette distance dans chaque coup. */
 export const LUNGE = 0.45;

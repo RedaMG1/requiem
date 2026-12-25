@@ -112,6 +112,38 @@ test('un geste posé image par image : on le recale sans fondu, sauf si on annon
   }
   expect(angleOf(spine)).toBeCloseTo(0);
 });
+test('le corps garde sa vitesse en changeant de geste, puis arrive sans à-coup', () => {
+  // Le bras tourne à un radian par seconde ; le geste suivant le veut immobile, au départ.
+  const still = () => clip('still', [[spine, 'rotationQuaternion', Animation.ANIMATIONTYPE_QUATERNION, turned(0), turned(0)]]);
+  const { bones, clips } = bakeClips([strike(), still()]);
+  const mixer = new ClipPlayer(clips, new Pose(bones));
+  mixer.push('strike', { seconds: 0, speed: 1, loop: false, manual: false }, 0);
+  for (let t = 0; t < 500; t += 10) mixer.update(10);
+  const angles = [angleOf(spine)];
+  mixer.push('still', { seconds: 0, speed: 1, loop: true, manual: false }, 200);
+  for (let t = 0; t < 400; t += 10) {
+    mixer.update(10);
+    angles.push(angleOf(spine));
+  }
+  // Un fondu reculerait tout de suite : lui continue d'abord dans son élan.
+  expect(angles[1]! - angles[0]!).toBeGreaterThan(0.004);
+  const steps = angles.slice(1).map((a, i) => a - angles[i]!);
+  for (let i = 1; i < steps.length; i++) expect(Math.abs(steps[i]! - steps[i - 1]!)).toBeLessThan(0.008);
+  expect(angles.at(-1)).toBeCloseTo(0, 5);
+});
+test('interrompue en plein milieu, une transition repart de là où elle en est', () => {
+  const { bones, clips } = bakeClips([strike(), idle()]);
+  const mixer = new ClipPlayer(clips, new Pose(bones));
+  mixer.push('strike', { seconds: 1, speed: 1, loop: false, manual: false }, 0);
+  mixer.update(10);
+  let last = angleOf(spine);
+  for (let i = 0; i < 60; i++) {
+    if (i % 7 === 0) mixer.push(i % 14 ? 'strike' : 'idle', { seconds: 0, speed: 1, loop: false, manual: false }, 90);
+    mixer.update(10);
+    expect(Math.abs(angleOf(spine) - last)).toBeLessThan(0.19);
+    last = angleOf(spine);
+  }
+});
 test('les gestes d’origine ne servent plus : rien ne tourne en double', () => {
   const groups = [strike(), idle()];
   bakeClips(groups);

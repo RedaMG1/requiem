@@ -328,11 +328,15 @@ export function createDirector(rig: SceneRig, combat: Combat, reduced: () => boo
     const from = actor('boss').root.position.clone();
     const prey = rig.homes[target];
     const goal = attack === 'wave' ? home : new Vector3(prey.x * 0.95, 0, prey.z - move.reach * rig.stature);
-    let left = false;
+    let left = false, high = move.high ?? Infinity;
     bend('boss', 0, 0);
     run('boss', planned.at(-1)! + 900, t => {
       const rebound = reboundAt(now() - current.parriedAt);
       const alone = t - (current.slamAlone - BOSS_MOVES.wave.contacts[0]! * 1000);
+      if ((t >= high && t < current.quitAt) || (alone >= 0 && high < Infinity)) {
+        high = Infinity;
+        rig.camera.blend('bossHigh', target, 420);
+      }
       if (alone >= 0) actor('boss').setClipTime(BOSS_MOVES.wave.clip, alone / 1000, 180);
       else if (t < current.quitAt) actor('boss').setClipTime(move.clip, Math.max(0, wholeSecond(t, planned, move) - rebound * REBOUND_SEC), 140);
       else if (!left) {

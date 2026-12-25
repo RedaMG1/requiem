@@ -3,7 +3,7 @@ import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { Scene } from '@babylonjs/core/scene';
 import type { ActorId } from '../core/types';
 
-export type Shot = 'title' | 'introFar' | 'introNear' | 'heroMenu' | 'heroAttack' | 'finisher' | 'draw' | 'lunge' | 'charge' | 'bossTurn' | 'counter' | 'together' | 'ultimate' | 'impact' | 'broken' | 'enrage' | 'requiem' | 'endFar' | 'end';
+export type Shot = 'title' | 'introFar' | 'introNear' | 'heroMenu' | 'heroAttack' | 'finisher' | 'draw' | 'lunge' | 'charge' | 'bossTurn' | 'bossHigh' | 'counter' | 'together' | 'ultimate' | 'impact' | 'broken' | 'enrage' | 'requiem' | 'endFar' | 'end';
 
 export interface CameraRig {
   readonly camera: TargetCamera;
@@ -53,6 +53,8 @@ const SHOTS: Record<Shot, (at: Vector3, boss: Vector3) => Pose> = {
   // Bélier : il fonce vers nous.
   charge: (at, boss) => ({ from: v(at.x * 0.1 - 0.2, 0.95, boss.z + 3.5), to: at.add(v(-0.5, 1.7, 0)), fov: 0.9 }),
   bossTurn: at => ({ from: v(at.x * 0.55 + 0.9, 2.6, at.z + 6.9), to: v(at.x * 0.68 - 0.1, 3.05, -1.2), fov: 0.88 }),
+  // Il lève sa lame au ciel : plus bas, et tourné vers le haut, pour la suivre là-haut sans perdre celui qu'il vise.
+  bossHigh: at => ({ from: v(at.x * 0.55 + 0.9, 1.95, at.z + 7.1), to: v(at.x * 0.68 - 0.1, 3.95, -1.2), fov: 1.0 }),
   // Contre : au ras du sol, derrière l'épaule du héros, du côté où aucun allié ne cache la vue.
   counter: (_, boss) => {
     const side = boss.x > 1 ? -1 : 1;
