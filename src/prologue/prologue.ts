@@ -59,6 +59,8 @@ export async function createPrologue(canvas: HTMLCanvasElement, engine: Engine, 
   const reduced = () => options().reduced;
   const lens = createLens(scene, reduced);
   scene.activeCamera = lens.camera;
+  // Avant les décors : la chaîne d'image change les programmes de toutes les matières.
+  const pipeline = createPipeline(scene);
 
   const [house, giant, brother, sister, mother] = await Promise.all([
     createHouse(scene), createGiant(scene), createHuman(scene, 'brother'), createHuman(scene, 'sister'), createHuman(scene, 'mother'),
@@ -75,7 +77,6 @@ export async function createPrologue(canvas: HTMLCanvasElement, engine: Engine, 
   house.cast(giant.casters);
   const impacts = createImpacts(scene);
   const ring = createTimingRing(scene);
-  const pipeline = createPipeline(scene);
 
   const ui = createUi(place);
   const sound = createSounds(!options().sound);

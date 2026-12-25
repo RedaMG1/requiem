@@ -129,7 +129,7 @@ async function fight(stage: Stage): Promise<void> {
   const way = post.position.subtract(home.position).normalize();
   const right = new Vector3(-way.z, 0, way.x);
   /** Bas, derrière lui : la silhouette entière du Veilleur, et assez de lui pour lire ses gestes. */
-  const wide = { eye: home.position.subtract(way.scale(3.1)).addInPlace(right.scale(1.15)).addInPlaceFromFloats(0, 1.85, 0), at: home.position.add(way.scale(3.4)).addInPlaceFromFloats(0, 2.95, 0), fov: 0.98 };
+  const wide = { eye: home.position.subtract(way.scale(4.1)).addInPlace(right.scale(1.5)).addInPlaceFromFloats(0, 2.1, 0), at: home.position.add(way.scale(3.4)).addInPlaceFromFloats(0, 2.75, 0), fov: 0.95 };
   const close = { eye: post.position.subtract(way.scale(6.2)).addInPlace(right.scale(-3.1)).addInPlaceFromFloats(0, 1.25, 0), at: post.position.subtract(way.scale(1.8)).addInPlaceFromFloats(0, 2.7, 0), fov: 0.98 };
 
   brother.give('sword');
@@ -137,6 +137,8 @@ async function fight(stage: Stage): Promise<void> {
   brother.feel('anger', 400);
   void stage.turn('brother', post.position, 200);
   ui.setCinema(false);
+  // La caméra recule au-delà du mur du fond : il ne doit pas la gêner.
+  stage.house.setCut(['south']);
   lens.cut(wide);
   sound.loop('music1', 0.42, 1600);
   let own = 1, foe = 1;
@@ -213,6 +215,7 @@ async function fight(stage: Stage): Promise<void> {
   void stage.over(620, k => Vector3.LerpToRef(home.position, fall, 1 - (1 - k) ** 2, brother.root.position));
   ui.pads(false);
   ui.vitals(null);
+  stage.house.setCut([]);
   await stage.wait(900);
   ui.setCinema(true);
   brother.play('Idle', { loop: true, fadeMs: 420 });
