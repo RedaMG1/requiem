@@ -86,7 +86,7 @@ async function tellPrologue(engine: Engine, from: SceneId | null) {
   const prologue = await createPrologue(canvas, engine, $('story'), $('stick'), options);
   if (import.meta.env.MODE === 'test') Object.assign(window, { prologue, engine });
   document.body.dataset.ready = 'prologue';
-  const pick = await choose(touch ? 'Mets le son. Touche les boutons pour te défendre.' : 'Mets le son. F pour parer, D pour esquiver, Espace pour sauter.', 'Commencer', saves.story() || from ? undefined : 'Passer le prologue');
+  const pick = await choose(touch ? 'Mets le son. Pouce gauche pour marcher, à fond pour courir. Pouce droit pour regarder.' : 'Mets le son. ZQSD ou les flèches pour marcher, Maj pour courir, la souris pour regarder.', 'Commencer', saves.story() || from ? undefined : 'Passer le prologue');
   if (pick === 'main') {
     prologue.unlock();
     veil.classList.add('clear');

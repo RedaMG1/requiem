@@ -1,6 +1,6 @@
 # Prologue
 
-Le début du jeu, écrit par Reda. Sur la branche `prologue`, à valider avant d'entrer dans `main`.
+Le début du jeu, écrit par Reda. Refait le 25/12/2026 sur la branche `prologue-dos` : même style que la ville, on marche soi-même, caméra dans le dos. À valider avant d'entrer dans `main`. L'ancienne version, filmée comme au cinéma, reste sur `batiments`.
 
 ## Ce qui se passe
 
@@ -8,11 +8,21 @@ Le joueur est **le frère**. Sa petite sœur lui apprend à se battre avec un b�
 
 | Scène | Lieu | Ce qu'on joue |
 | --- | --- | --- |
-| 1. Le jour | La cour, derrière la maison | La petite attaque : on apprend la parade, l'esquive et le saut |
-| 2. Le soir | À table | On répond à sa question. La réponse est gardée |
-| 3. La nuit | La maison, toit arraché | Seul contre le Veilleur. Même parfait, l'épée se brise sur une parade |
-| 4. Le choix | Au même endroit | Le Veilleur cite la réponse du repas, et la repose |
-| 5. L'aube | Les ruines | La mère vivante, ou sa tombe. Puis le titre |
+| 1. La cour | Derrière la maison | On rejoint la petite, elle attaque : la parade, l'esquive, le saut. Puis on la suit, ou on file à la porte |
+| 2. La maison | À table, puis au lit | On s'assoit, on répond à sa question (la réponse est gardée), on la porte jusqu'à son lit |
+| 3. La nuit | La maison, toit arraché | On va à la porte, puis seul contre le Veilleur. Même parfait, l'épée se brise sur une parade |
+| 4. Le choix | Au même endroit | Le Veilleur cite la réponse du repas. **On choisit en courant** vers l'une ou vers l'autre |
+| 5. L'aube | Les ruines | On ramasse le bâton, on parle à la mère ou on reste devant sa tombe, on sort par le portillon. Puis le titre |
+
+Il part en fredonnant l'air de sa sœur. Sa voix se casse. **REQUIEM**
+
+## La caméra et la marche
+
+- **Toujours dans le dos.** Aucun gros plan. Pendant un dialogue, elle tourne un peu autour du frère (`stage.orbit`), sans le quitter.
+- **Elle reste dans la pièce.** Un mur, un meuble ou quelqu'un entre elle et lui s'efface ou la fait approcher (`wallsBefore`, `shun`).
+- **La même marche qu'en ville :** `src/map/drive.ts`, `walker.ts`, `chase.ts`. Un réglage changé là-bas change ici aussi.
+- **Au ralenti,** le corps ralentit, pas le regard.
+- **Au téléphone,** toucher l'écran sert à marcher et à regarder : cela ne choisit jamais personne.
 
 ## Les répliques de Reda
 
@@ -115,13 +125,16 @@ La violence se devine, elle ne se montre pas : ni sang, ni coup visible sur la m
 - **Tout ce qui bouge** partage un squelette, un os par morceau. Les trajets sont dans `tear.ts`.
 - **Lumière et couleurs de chaque heure :** `moods.ts`. Quatre lumières, toujours les mêmes : changer d'heure ne prépare aucun programme.
 - **Matières :** `node scripts/textures.mjs house`, à partir de `art/paint/house.ts`.
+- **La rue autour** (`house/court.ts`) : maisons voisines, pavés, mur et portillon, avec les matières de la ville. Son budget est à part.
 - **Voir et mesurer :** `src/dev/house.html` avec `npx vite`, `node scripts/house-shots.mjs`, `node scripts/perf/house.mjs`.
 
-| Par image, sans les ombres | Limite | Aujourd'hui |
+| Limites, vérifiées par `tests/house.test.ts` | La maison | La rue autour |
 | --- | --- | --- |
-| Triangles | 45 000 | 44 990 |
-| Dessins | 34 | 24 |
-| Matières | 12 | 10 |
+| Triangles | 45 000 | 13 000 |
+| Dessins | 34 | 12 |
+| Matières | 12 | 5 de plus |
+
+En jeu, les deux ensemble : 53 100 triangles et 32 dessins.
 
 ## Dans le code
 
@@ -132,24 +145,33 @@ Tout est dans `src/prologue`. `map.html` est la page du jeu : titre, prologue, p
 | `script.ts` | Toutes les répliques. C'est ici qu'on change un texte |
 | `scenes/*.ts` | Une fonction par scène, qui se lit comme un scénario |
 | `flow.ts`, `stage.ts` | Le temps de l'histoire, et les ordres : marcher, dire, regarder, tendre la main |
+| `stroll.ts` | La marche : où l'on peut aller, à quelle allure, ce qui cache la vue |
 | `lens.ts`, `shots.ts` | La caméra et les cadres |
+| `footing.ts` | L'ombre sous les pieds, pour tout le monde en un seul dessin |
 | `duel.ts`, `exchange.ts` | Parer, esquiver, sauter. Mêmes fenêtres que le grand combat. La leçon est toujours au niveau Histoire |
 | `streaks.ts`, `impacts.ts` | Traînées des lames, éclairs, poussière |
 | `sound.ts` | Sons et musiques, fabriqués par `scripts/make-prologue-sounds.mjs` |
 
 - **Aller droit à une scène :** `map.html?scene=day`, `evening`, `night`, `choice` ou `dawn`. `map.html?carte` : droit à la carte.
-- **Tout se joue au clavier :** F parer, D esquiver, Espace sauter, flèches ou chiffres pour répondre, Entrée pour passer une réplique, Échap pour la pause. Le choix de la nuit ne se passe pas.
-- **Mesurer :** `node scripts/perf/prologue.mjs <adresse> [tours]`.
+- **Tout se joue au clavier :** ZQSD ou flèches pour marcher, Maj pour courir, F parer, D esquiver, Espace sauter, chiffres pour répondre à table, Entrée pour passer une réplique, Échap pour la pause. Le choix de la nuit ne se passe pas.
+- **Le photographier :** `node scripts/prologue-shots.mjs <dossier> <scène> <instants>`. Le frère joue tout seul (`scripts/prologue-alone.mjs`).
+- **Mesurer :** `node scripts/perf/prologue.mjs <adresse> [tours] [scènes]`.
 
-| Par image, au pire | Limite |
-| --- | --- |
-| Dessins | 110 |
-| Triangles | 200 000 |
-| Calcul, médiane | 6 ms |
-| Mémoire jetée, médiane | 150 Ko |
-| Programmes graphiques créés en jouant | 0 |
+| Par image, au pire | Limite | Avant | Maintenant |
+| --- | --- | --- | --- |
+| Dessins | 110 | 87 | 107, la nuit |
+| Triangles | 200 000 | 166 000 | 178 000, la nuit |
+| Calcul, médiane | 6 ms | 1,6 ms | 1,2 ms |
+| Mémoire jetée, moyenne | 150 Ko | 126 Ko | 110 Ko |
+| Programmes graphiques créés en jouant | 0 | 0 | 0 |
+
+**La nuit est presque pleine :** trois dessins de marge. Un objet de plus dans la maison doit rejoindre une matière qui existe.
+
+**À ne pas refaire :** écrire deux fois par image la même expression du visage, ou passer par `updateVerticesData` à chaque image. Babylon vérifie alors toute la matière, à chaque fois.
 
 ## Reste à trouver
 
+- Les répliques provisoires, que Reda va retravailler.
+- Provisoire, à remplacer par des modèles d'Astra : la lanterne, le panier, le séchoir à bougies.
 - Pourquoi le Veilleur emporte la petite au lieu de la tuer.
 - Ce que sait la mère, qui ferme les volets et allume une bougie tous les soirs.

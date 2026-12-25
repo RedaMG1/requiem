@@ -25,6 +25,7 @@ Mise à jour le 25/12/2026.
 - [x] La première carte, après le prologue. Voir `CARTE.md`
 - [x] Carte agrandie, sur la branche `map-agrandie` : cinq lieux et six veilleurs de plus, marche et sprint plus rapides
 - [x] Façades et matières de la ville refaites, herbes, lierre, et dix veilleuses à découvrir. Branche `batiments`, qui réunit aussi la carte agrandie et les sons
+- [x] Le prologue refait dans le style de la ville : on marche soi-même, caméra dans le dos, dialogues plus profonds mais provisoires. Branche `prologue-dos`
 - [ ] **En cours : l'avis de Reda**, puis entrée dans `main`
 
 `essai-map` garde l'ancien essai de carte, avec la Duelliste.
@@ -32,6 +33,7 @@ Mise à jour le 25/12/2026.
 ## En attente d'une réponse
 
 - **L'histoire :** les cinq questions de `HISTOIRE.md`.
+- **Le prologue :** les répliques provisoires, que Reda va retravailler dans `src/prologue/script.ts`, et deux idées à confirmer. Voir `PROLOGUE.md`.
 - **Bug de caméra dans le combat :** elle traverse le Colosse pendant une fraction de seconde quand son tour suit une rupture, et quand il porte le dernier coup. Correction proposée, pas encore acceptée.
 - **Soins :** l'équipe est soignée avant chaque combat. Ou garder les blessures ?
 - **Objets de la ville par Astra :** étals, barques, puits, enseignes, tombes, veilleuse. Le message est prêt. En attendant, des formes simples.
@@ -39,6 +41,8 @@ Mise à jour le 25/12/2026.
 - **Vraies images par seconde :** à lire sur le PC et le téléphone de Reda, avec la touche T. Ici, aucune carte graphique ne permet de les mesurer.
 
 ## Ensuite
+
+**Tout le jeu dans la même direction artistique**, celle de la ville. La liste de ce qui n'y est pas encore est dans `DIRECTION-ARTISTIQUE.md` : la cathédrale, les menus, l'affichage du combat, le Colosse et la Mage.
 
 3. **La suite de l'histoire :** la rencontre avec le Colosse et la Mage.
 4. **Une tranche d'aventure complète :** vingt minutes qui donnent envie de la suite.
@@ -68,6 +72,9 @@ Mise à jour le 25/12/2026.
 | 25/12 | Retour à la première carte. La carte en zones est mise de côté, sur la branche `prologue-zones` |
 | 25/12 | Plus de carte, plus d'ennemis, une marche et un sprint plus rapides. Fait sur la branche `map-agrandie` |
 | 25/12 | Texturer les bâtiments et ajouter un peu de contenu. Fait sur la branche `batiments` |
+| 25/12 | Le prologue se marche, caméra dans le dos, sans gros plan, dans le style de la ville. Fait sur la branche `prologue-dos` |
+| 25/12 | Tout le jeu dans une seule direction artistique : celle de la ville repeinte |
+| 25/12 | Des dialogues plus profonds dans le prologue, mis dans le jeu en version provisoire : Reda les retravaillera |
 | 25/12 | Attaques plus fluides, plus réalistes, plus belles. Des petits sons partout |
 | 25/12 | Une conversation par sujet, des agents plus légers pour les petites tâches, pas de vidéo sans demande |
 
