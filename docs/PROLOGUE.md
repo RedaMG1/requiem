@@ -157,15 +157,15 @@ Tout est dans `src/prologue`. `map.html` est la page du jeu : titre, prologue, p
 - **Le photographier :** `node scripts/prologue-shots.mjs <dossier> <scène> <instants>`. Le frère joue tout seul (`scripts/prologue-alone.mjs`).
 - **Mesurer :** `node scripts/perf/prologue.mjs <adresse> [tours] [scènes]`.
 
-| Par image, au pire | Limite | Avant | Maintenant |
+| Par image, au pire | Limite | Avant le Veilleur d'Astra | Avec lui |
 | --- | --- | --- | --- |
-| Dessins | 110 | 87 | 107, la nuit |
-| Triangles | 200 000 | 166 000 | 178 000, la nuit |
-| Calcul, médiane | 6 ms | 1,6 ms | 1,2 ms |
-| Mémoire jetée, moyenne | 150 Ko | 126 Ko | 110 Ko |
+| Dessins | 110 | 107 | 94, la nuit |
+| Triangles | 200 000 | 178 000 | 170 000, la nuit |
+| Calcul, médiane | 6 ms | 2,1 ms | 1,9 ms |
+| Mémoire jetée, moyenne | 150 Ko | 107 Ko | 103 Ko |
 | Programmes graphiques créés en jouant | 0 | 0 | 0 |
 
-**La nuit est presque pleine :** trois dessins de marge. Un objet de plus dans la maison doit rejoindre une matière qui existe.
+**La nuit reste la scène la plus chargée :** seize dessins de marge, gagnés avec le Veilleur d'Astra, fait de moins de morceaux. Un objet de plus dans la maison doit quand même rejoindre une matière qui existe.
 
 **À ne pas refaire :** écrire deux fois par image la même expression du visage, ou passer par `updateVerticesData` à chaque image. Babylon vérifie alors toute la matière, à chaque fois.
 

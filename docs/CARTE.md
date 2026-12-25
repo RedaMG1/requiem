@@ -107,13 +107,13 @@ npx vite build -c vite.map.config.ts && node scripts/pack-map.mjs  # version à 
 
 | Au pire moment | Carte | Combat depuis la carte |
 | --- | --- | --- |
-| Dessins | 101, limite 110 (98 avant les façades) | 88, limite 130 |
-| Triangles | 173 000, limite 200 000 (144 000 avant) | 142 000, limite 220 000 |
+| Dessins | 101, limite 110 (98 avant les façades) | 87, limite 130 |
+| Triangles | 173 000, limite 200 000 (144 000 avant) | 140 000, limite 220 000 |
 | Mémoire gagnée | 0,2 Mo en 2 tours complets | 0,1 Mo après 10 combats |
 
 Jamais mesuré sur une vraie carte graphique ni sur un téléphone.
 
-**À surveiller :** sur 12 marches mesurées, 2 ont préparé un programme graphique en route, au lieu de zéro. Un à-coup possible, une seule fois par partie. Cause pas encore trouvée.
+**À surveiller :** sur 20 marches mesurées, 3 ont préparé un programme graphique en route, au lieu de zéro. Un à-coup possible, une seule fois par partie. Cause pas encore trouvée.
 
 **Manque connu :** à la manette, on marche et on regarde, mais le bouton pour agir n'est pas encore branché.
 
