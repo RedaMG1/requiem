@@ -55,18 +55,18 @@ Robe noire, et une **lanterne de fer à la place de la tête**. La flamme dit le
 Ils frappent à 60 % de la force du Veilleur et ne se mettent jamais en colère.
 
 1. **Ronde** à 1,1 m/s, avec une pause à chaque borne.
-2. **Il la remarque** : il voit à 9 m devant lui, et entend courir à 4,6 m, même dans son dos. Pas à travers les murs. Un « ! » s'affiche.
-3. **Il hésite** 0,75 s, puis poursuit à 4,5 m/s. Elle court plus vite que lui.
-4. **Il renonce** si elle quitte son quartier ou s'il la perd de vue, cherche un instant, et reprend sa ronde.
+2. **Il le remarque** : il voit à 9 m devant lui, et entend courir à 4,6 m, même dans son dos. Pas à travers les murs. Un « ! » s'affiche.
+3. **Il hésite** 0,75 s, puis poursuit à 4,5 m/s. Le frère court plus vite que lui.
+4. **Il renonce** si le frère quitte son quartier ou s'il le perd de vue, cherche un instant, et reprend sa ronde.
 
 ## Entrer en combat
 
 | Façon | Qui commence | Avantage |
 | --- | --- | --- |
-| Frapper dans le dos, à 3,8 m ou moins | La Duelliste | Rupture à 45, 3 PA pour elle, 1 pour les autres |
-| Frapper après avoir été vue | La Duelliste | Rupture à 15, 1 PA chacun |
+| Frapper dans le dos, à 3,8 m ou moins | Le frère | Rupture à 45, 3 PA pour lui, 1 pour les autres |
+| Frapper après avoir été vu | Le frère | Rupture à 15, 1 PA chacun |
 | Se faire attraper | Le veilleur | Aucun |
-| Pousser les portes de la cathédrale | La Duelliste | Aucun. C'est le Veilleur, avec son ouverture |
+| Pousser les portes de la cathédrale | Le frère | Aucun. C'est le Veilleur, avec son ouverture |
 
 Contre un veilleur errant, l'image se fend comme sous une lame, dorée ou rouge selon qui frappe. On se bat dehors, près de là où on l'a croisé : la grève, la place, le cloître ou le cimetière.
 

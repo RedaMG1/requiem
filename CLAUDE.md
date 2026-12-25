@@ -23,6 +23,7 @@ Cette page suffit pour démarrer. **N'ouvre que le document du sujet**, jamais t
 | Histoire | `docs/HISTOIRE.md` |
 | Ce qui existe, ajouter un ennemi ou un coup | `docs/CONTENU.md` |
 | Lumière, couleurs, silhouettes, caméra | `docs/DIRECTION-ARTISTIQUE.md` |
+| Comment les zones se chargent, leurs limites | `docs/ZONES.md` |
 | Code, limites de performance, branches | `docs/TECHNIQUE.md` |
 
 `docs/superpowers` est une archive : ne pas la lire.
