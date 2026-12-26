@@ -6,7 +6,7 @@
 
 **Le frère s'appelle Arthas. Il est souriant** (Reda, 26/12). Son sourire est la première chose qu'on voit de lui.
 
-**Décidé avec Reda :** les scènes 1 à 5, et 9 à 15. Les scènes 16 et 17 partent d'un choix de Reda, à relire ensemble. **Brouillon de Claude, pas encore vu ensemble :** les scènes 6, 7 et 8.
+**Décidé avec Reda :** les scènes 1 à 5, et 9 à 15. Les scènes 16 à 18 partent d'un choix de Reda, à relire ensemble. **Brouillon de Claude, pas encore vu ensemble :** les scènes 6, 7 et 8.
 
 # Le matin, construit avec Reda
 
@@ -338,6 +338,24 @@ On est encore dans le prologue, et toujours dans le village (Reda, 26/12).
 
 *Le fil s'arrête. Il n'est pas cassé. Il est coupé, net.*
 
+## 18. Les lanternes (choisi par Reda, scène écrite par Claude)
+
+*Là où le fil est coupé, une lanterne est posée par terre, éteinte. Plus loin, une autre. Puis une autre.*
+
+*Toutes les lanternes du village sont là, en ligne, au milieu de la rue. Comme si chacun avait posé la sienne en partant.*
+
+*[Tu les suis, une par une.] Elles sont froides.*
+
+*Tout au bout, la dernière brûle encore. Il y a du fil autour de l'anse, pour ne pas se brûler les doigts.*
+
+*C'est celle de la maison.*
+
+*[Tu la prends.] Celle-là ne lui fait pas mal.*
+
+**ARTHAS :** J'arrive.
+
+*L'épée dans une main, la lanterne dans l'autre. Il n'a plus de main libre.*
+
 ## Ce qui peut revenir plus tard
 
 Propositions de Claude, pas encore validées par Reda.
@@ -346,6 +364,7 @@ Propositions de Claude, pas encore validées par Reda.
 - **« Pas aujourd'hui » :** elle est emportée la nuit même. Il ne lui a jamais dit la vérité sur le cheval.
 - **Les bottes :** il part avec. On les voit s'user pendant tout le jeu, et plus personne ne les recoud.
 - **Le fil :** il le garde autour de la main, comme un pansement. C'est tout ce qui lui reste de sa mère, et il s'use.
+- **« J'ai deux bras » :** « Et ton épée, tu la tiens avec quoi ? » Avec l'épée et la lanterne, il n'a plus de main pour personne. Un jour, il devra poser l'une des deux.
 - **L'araignée :** au milieu du jeu, il en écrase une sans baisser les yeux. Personne n'en parle.
 - **Le pain :** le soir, il laisse à l'inconnu le pain qui manquait le matin. Plus tard, quelqu'un lui en demande, et il garde le sien.
 - **La touche pour frapper :** elle ne marche pas ce soir-là. Plus tard, quelqu'un d'autre est à genoux, et elle marche.
@@ -373,7 +392,7 @@ Proposition de Claude, à valider : l'objectif est écrit comme Arthas se le dir
 
 ## Pas décidé
 
-- Le fil mène Arthas à un autre indice (Reda, 26/12). Lequel : à choisir.
+- Où mène la ligne de lanternes, et qui les a posées.
 - Où sont passés les gens du village. Tout le monde a disparu la même nuit (Reda, 26/12).
 - L'homme épargné est un inconnu (Reda, 26/12). Arthas le laisse partir parce qu'il a faim : pour lui, avoir faim, c'est pas bien (Reda). Après le dîner, Arthas l'aperçoit par la fenêtre qui s'enfuit de la maison. Il l'ignore et ferme la porte (Reda). Reste à décider : ce qu'il y faisait, et son lien avec l'homme au masque et avec le Veilleur.
 - Le père les a abandonnés en laissant un coffre fermé (Reda, 26/12). Le coffre disparaît la nuit du feu. Ce qu'il y a dedans : à décider plus tard, Reda ne le veut pas encore.
