@@ -6,7 +6,7 @@
 
 **Le frère s'appelle Arthas. Il est souriant** (Reda, 26/12). Son sourire est la première chose qu'on voit de lui.
 
-**Décidé avec Reda :** les scènes 1 à 5, et 9 à 15. Les scènes 16 à 22 partent d'un choix de Reda, à relire ensemble. **Brouillon de Claude, pas encore vu ensemble :** les scènes 6, 7 et 8.
+**Décidé avec Reda :** les scènes 1 à 5, et 9 à 15. Les scènes 16 à 23 partent d'un choix de Reda, à relire ensemble. **Brouillon de Claude, pas encore vu ensemble :** les scènes 6, 7 et 8.
 
 # Le matin, construit avec Reda
 
@@ -412,7 +412,9 @@ On est toujours dans le village. C'est une vieille cathédrale de village (Reda,
 
 ## 22. Le même homme (choisi par Reda, scène écrite par Claude)
 
-*C'est l'inconnu. Il frappe en pleurant.*
+*C'est l'inconnu. Des petites bougies brûlent au-dessus de sa tête (idée de Reda). Rien ne les tient.*
+
+*Il frappe en pleurant.*
 
 **L'INCONNU :** Fallait pas venir.
 
@@ -427,7 +429,20 @@ On est toujours dans le village. C'est une vieille cathédrale de village (Reda,
 
 *Arthas ne sourit pas.*
 
-*[La touche pour frapper s'affiche. Cette fois, l'épée peut descendre.]*
+## 23. Il l'épargne (idée de Reda, scène écrite par Claude)
+
+*[Une fois le combat gagné, la scène se joue toute seule.]*
+
+*L'inconnu ferme les yeux. Au-dessus de lui, les petites bougies tremblent.*
+
+**L'INCONNU :** Vas-y.
+
+*Arthas regarde le mur. Les deux petits pieds nus y sont encore.*
+
+*Il baisse l'épée.*
+
+**L'INCONNU :** Pourquoi ?
+**ARTHAS :** C'est pas pour toi.
 
 ## Ce qui peut revenir plus tard
 
@@ -439,6 +454,7 @@ Propositions de Claude, pas encore validées par Reda.
 - **Le fil :** il le garde autour de la main, comme un pansement. C'est tout ce qui lui reste de sa mère, et il s'use.
 - **« Trouve la lanterne » :** l'homme au masque la cherche, et il ne la trouve pas. La mère l'a cachée au bout d'un fil que seul son fils peut reconnaître. En la prenant, Arthas fait peut-être ce que cet homme attendait.
 - **Montrer la lanterne avant le feu,** dans une scène du soir, pour que le joueur la reconnaisse.
+- **Les petites bougies :** dans le jeu, le Veilleur en porte onze. L'inconnu est peut-être en train de devenir comme lui. Pendant le combat, elles pourraient montrer la vie qui lui reste.
 - **« J'ai deux bras » :** « Et ton épée, tu la tiens avec quoi ? » Avec l'épée et la lanterne, il n'a plus de main pour personne. Un jour, il devra poser l'une des deux.
 - **L'araignée :** au milieu du jeu, il en écrase une sans baisser les yeux. Personne n'en parle.
 - **Le pain :** le soir, il laisse à l'inconnu le pain qui manquait le matin. Plus tard, quelqu'un lui en demande, et il garde le sien.
@@ -467,7 +483,7 @@ Proposition de Claude, à valider : l'objectif est écrit comme Arthas se le dir
 
 ## Pas décidé
 
-- Ce qu'Arthas fait de l'inconnu, à genoux pour la deuxième fois.
+- Ce que fait l'inconnu une fois épargné, et ce que veulent dire les bougies au-dessus de sa tête.
 - Où est passée la petite, qui venait de répondre.
 - La cathédrale du village n'est pas la grande cathédrale du Veilleur, celle du jeu d'aujourd'hui (lecture de Claude, à confirmer). Il faudrait alors un décor de plus.
 - Pourquoi l'homme au masque veut qu'il trouve la lanterne.
