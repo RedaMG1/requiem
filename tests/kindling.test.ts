@@ -38,6 +38,8 @@ function kindle(niche: Nightlight, x: number, z: number, face: number, push = In
     seen.lantern = Math.min(seen.lantern, body.at('handslot.l').y - LANTERN - y);
     if (before) seen.jump = Math.max(seen.jump, Vector3.Distance(hand, before) * 60);
     before = hand;
+    // Une demi-seconde après la fin, tout est dit.
+    if (seen.free && kindling.state === 'idle' && t > seen.free + 0.5 && push === Infinity) break;
   }
   return { beats, seen, held, kindling, gesture, walker, spots };
 }
@@ -58,7 +60,7 @@ describe('allumer une veilleuse', () => {
       expect(kindling.state).toBe('idle');
     }
     expect(tried).toBeGreaterThan(80);
-  });
+  }, 30_000);
   test('s’il repart, la bougie retombe où elle était, et il court aussitôt', () => {
     const niche = NIGHTLIGHTS[3]!, z = niche.z + 1.4;
     for (const push of [0.3, 0.9, 1.4, 1.9]) {

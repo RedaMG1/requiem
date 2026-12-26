@@ -45,7 +45,7 @@ interface Leg extends Footfall {
 /** Au-delà de `far`, la jambe ne suit plus : le pied posé cède, à `give` mètres par seconde au plus. Jamais d'un coup. À l'arrêt, `still` lui laisse le temps de faire un pas. */
 const STRETCH = { far: 0.5, still: 0.72, give: 5, turn: 1 };
 /** Allure sous laquelle il ne marche plus, une fois la touche lâchée : le pied en l'air va droit à sa place, et l'autre le rejoint. */
-const REST = 2.3;
+const REST = 3;
 /** À l'arrêt, un pied se replace s'il est à plus de cette distance de sa place, ou plus tourné que ça. */
 const RESTLESS = { far: 0.1, turn: 0.42 };
 const FADE_S = 0.055;
