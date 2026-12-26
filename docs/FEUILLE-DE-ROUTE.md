@@ -35,6 +35,7 @@ Mise à jour le 26/12/2026.
 - [x] Des gestes plus souples en ville : marche, course, départs, virages et arrêts refaits, lanterne qui a son poids, veilleuse ramassée et allumée à la main, portes de la cathédrale poussées. Branche `gestes-souples`, partie de `rendu-film`. Voir `ANIMATIONS.md`
 - [x] Le pack de sons : de vrais enregistrements pour les bruits de la ville, accordés aux nouveaux gestes, et tout rangé par dossiers pour le PC de Reda. Branche `sons-et-voix`, partie de `gestes-souples`. Voir la partie Son de `DIRECTION-ARTISTIQUE.md`
 - [x] Coups, parades et esquives en vrai acier dans tous les combats, Veilleur compris. Reda l'a accepté le 26/12, après avoir pu les comparer. Ses annonces n'ont pas changé. Branche `sons-et-voix`
+- [x] Un bouton « Mission » en ville, touche J : il rappelle l'objectif et les flammes déjà allumées. Textes dans un seul fichier, `src/data/mission.ts`. Branche `mission`, partie de `sons-et-voix`. Voir `CARTE.md`
 - [ ] Le Colosse, la Mage et le veilleur errant dans ce rendu : modèles demandés à Astra, message prêt
 - [ ] **En cours : l'avis de Reda**, puis entrée dans `main`
 
@@ -93,6 +94,7 @@ Mise à jour le 26/12/2026.
 | 26/12 | Ordre de la suite : ce rendu, puis des gestes plus souples, puis les sons et les voix |
 | 26/12 | Marche, course et ramassage plus souples, dans le jeu et pas dans le prologue. Fait sur la branche `gestes-souples` |
 | 26/12 | Oui aux coups d'épée en vrai acier, dans tous les combats, Veilleur compris |
+| 26/12 | Un bouton « Mission » qui rappelle l'objectif. Fait sur la branche `mission` |
 | 26/12 | Le pack de sons rangé par dossiers dans `assets\sounds`, sur le PC de Reda. Des voix réalistes pour les dialogues |
 
 ## Questions ouvertes

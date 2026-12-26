@@ -24,6 +24,7 @@ La place relie le cloître et le cimetière. Au nord : **la grille** → **le gr
 | Sprinter | Maj | Pouce gauche à fond |
 | Regarder | La souris, après un clic. La molette zoome | Pouce droit |
 | Agir | F, E ou clic gauche | Bouton rond |
+| Relire sa mission | J, ou Select à la manette | Bouton « Mission » |
 | Pause et vitesse de la souris | Échap, seul moment où le curseur se montre | |
 | Plan vu de dessus, pour le développement | M | Bouton « Plan » |
 
@@ -75,6 +76,18 @@ La liste est dans `src/map/nightlights.ts` : une ligne par veilleuse. `tests/nig
 
 **Le geste (26/12).** Une des trois bougies est tombée au pied de la niche. Il met un genou à terre, la ramasse, l'allume à sa lanterne et la remet en place. Deux secondes environ, une fois devant. Pousser une direction l'interrompt tout de suite : la bougie retombe où elle était. Les veilleurs continuent leur ronde pendant ce temps. Si on ne touche pas à la souris, la caméra s'approche et passe un peu sur sa droite.
 
+## La mission
+
+Demandée par Reda le 26/12 : un bouton qui rappelle l'objectif. J ouvre un panneau en haut à gauche, J le referme. Le jeu ne s'arrête pas, et le panneau suit la partie : le but, l'étape en cours, et les flammes déjà allumées. Il ne dit jamais la suite. Pendant un combat, il se cache.
+
+| Étape | Elle commence |
+| --- | --- |
+| Aller vers la cathédrale | Au départ |
+| Allumer les flammes | Devant la grille fermée, ou à la première flamme |
+| Monter et pousser les portes | Quand la grille s'ouvre |
+
+**Changer les textes :** tout est dans `src/data/mission.ts`. `goal` est le but, `steps` les étapes, chacune avec son texte et sa condition de fin. Aucun autre fichier à toucher. Le but actuel, « Rejoins la cathédrale », est celui de la carte d'aujourd'hui : l'histoire le remplacera. Proposé par la conversation de l'histoire, pas encore validé par Reda : « Retrouver maman et la petite ».
+
 ## Dans le code
 
 Tout est dans `src/map`.
@@ -94,6 +107,7 @@ Tout est dans `src/map`.
 | `lamp.ts`, `pendulum.ts` | La lanterne et son poids |
 | `sway.ts`, `smooth.ts`, `glide.ts` | Robe, amortis, trajets en un temps donné |
 | `view.ts` | Souris, doigt, manette |
+| `mission.ts` | Le panneau de mission. Ses textes sont dans `src/data/mission.ts` |
 | `watcher.ts` | Ce que fait un veilleur. Que des nombres, donc facile à tester |
 | `fight.tsx`, `stage.ts`, `cut.ts` | Le combat dans la carte, les décors du dehors, la coupe |
 | `main.ts` | Assemble le tout |
@@ -129,4 +143,5 @@ Jamais mesuré sur une vraie carte graphique ni sur un téléphone.
 - Les dix veilleuses : on garde, on enlève, ou elles prennent un sens dans l'histoire ?
 - Quatre flammes pour ouvrir la grille, ou deux comme avant ?
 - Soigner l'équipe avant chaque combat, ou garder les blessures ?
+- L'objectif de la mission : lequel, une fois le nouveau début dans le jeu ?
 - Où s'ennuie-t-on, et où a-t-on envie d'aller voir ?

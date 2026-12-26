@@ -23,6 +23,8 @@ import { createHaze, createLights, createSky, createWater, HAZE, WATER_Y } from 
 import { createCut } from './cut';
 import { createFight } from './fight';
 import { AREAS, areaAt, isSeen, seesWater } from './areas';
+import { MISSION } from '../data/mission';
+import { createMission } from './mission';
 import { ALTARS, ceilingAt, FOES, GARDEN, GATE_Z, groundAt, isLow, ORCHARD, PLACE, sightline, slide, treadAt, TREE, walkable, ZONES } from './plan';
 import { PANES, TOWN } from './glow';
 import { createStages } from './stage';
@@ -135,14 +137,17 @@ export async function createMap(engine, { touch, sharp, tell, ended }) {
   setQuality(quality.level);
 
   // --- Commandes ---
-  const view = createView(canvas, touch), drive = createDrive(canvas, $('stick'), view, { active: () => mode === 'map', click: () => act() }), { keys } = drive;
-  addEventListener('keydown', e => { if (mode !== 'map' || e.repeat) return; if (e.code === 'KeyM') togglePlan(); if (e.code === 'KeyF' || e.code === 'KeyE') act(); });
+  const view = createView(canvas, touch), drive = createDrive(canvas, $('stick'), view, { active: () => mode === 'map', click: () => act(), pad: { 8: () => { if (playing) mission.toggle(); } } }), { keys } = drive;
+  addEventListener('keydown', e => { if (mode !== 'map' || e.repeat) return; if (e.code === 'KeyM') togglePlan(); if (e.code === 'KeyJ' && playing && !e.ctrlKey && !e.metaKey) mission.toggle(); if (e.code === 'KeyF' || e.code === 'KeyE') act(); });
 
   // --- Ce que le joueur lit ---
   let sayUntil = 0, placeUntil = 0, shownPlace = '', time = 0;
   const say = (text, s = 4) => { $('say').textContent = text; $('say').style.opacity = 1; sayUntil = time + s; };
   const announce = name => { if (!name || name === shownPlace) return; shownPlace = name; $('place').textContent = name; $('place').style.opacity = 1; placeUntil = time + 2.6; };
   const sound = createSound(); // Il choisit aussi la musique, jouée par le combat.
+
+  // --- Le rappel de mission : J, le bouton, ou Select à la manette ---
+  const mission = createMission($('mission'), $('missionBtn'), ALTARS.map(a => a.where));
 
   // --- Le plan de dev : la même carte, vue de dessus ---
   const plan = $('plan'), pen = plan.getContext('2d'), scale = 2.35, PX = x => 176 + x * scale, PZ = z => 254 + z * scale;
@@ -184,7 +189,7 @@ export async function createMap(engine, { touch, sharp, tell, ended }) {
   const cut = createCut($('cut'), still);
   let fight = null;
   const reset = () => {
-    gesture.drop(); kindling.forget(); kindled = null; walker.place(START.x, START.z, Math.PI); view.reset(); chase.snap(pos); intro = 0; held = 0; gateOpen = 0; Object.assign(state, { flames: ALTARS.map(() => false), gate: false, ended: false, told: false, warned: false }); cine = null; world.portal.setEnabled(false);
+    gesture.drop(); kindling.forget(); kindled = null; walker.place(START.x, START.z, Math.PI); view.reset(); chase.snap(pos); intro = 0; held = 0; gateOpen = 0; Object.assign(state, { flames: ALTARS.map(() => false), gate: false, ended: false, told: false, warned: false }); cine = null; world.portal.setEnabled(false); mission.close();
     lights.reset(); altars.reset(); NIGHTLIGHTS.forEach((_, k) => wake(k, 0)); shownPlace = '';
     for (const f of foes) { f.dead = false; calm(f); f.look.root.setEnabled(true); f.look.root.scaling.setAll(1); }
     for (const l of world.leaves) l.rotation.y = 0;
@@ -403,7 +408,7 @@ export async function createMap(engine, { touch, sharp, tell, ended }) {
     moon.position.set(pos.x - moon.direction.x * 45, pos.y - moon.direction.y * 45, pos.z - moon.direction.z * 45);
 
     sky.update(camera.position, time); enterArea(areaAt(pos.x, pos.z)); const sea = seesWater(pos.x, pos.z, Math.cos(view.yaw) < 0.35); water.enable(sea || intro < 1); if (sea || intro < 1) water.update(camera.position, time); haze.update(camera.position, time); shine(0.15, time * 1000);
-    floating.update(dt, time); lights.update(dt, time); altars.update(dt, time); drawPlan();
+    floating.update(dt, time); lights.update(dt, time); altars.update(dt, time); mission.follow(state); drawPlan();
   };
   const mark = new Vector3(), SCREEN = new Viewport(0, 0, 1, 1), front = new Vector3(), ahead3 = () => aim.subtractToRef(camera.position, front);
   /** Les trois bougies allumées les plus proches, assez éloignées l'une de l'autre. Sans rien jeter en mémoire. */
@@ -434,8 +439,8 @@ export async function createMap(engine, { touch, sharp, tell, ended }) {
   /** À appeler dans le clic ou l'appui qui fait entrer : le navigateur n'autorise le son et la souris qu'à ce moment-là. */
   const begin = quiet => {
     if (state.ended) reset(); void sound.start().then(() => mute(quiet)); void view.capture(); last = performance.now(); playing = true; $('tools').hidden = false; canvas.focus();
-    setTimeout(() => say('Rejoins la cathédrale.', 5), 6800);
-    setTimeout(() => say(touch ? 'Pouce gauche pour marcher, à fond pour courir. Pouce droit pour regarder.' : 'ZQSD ou flèches pour marcher, Maj pour sprinter. La souris pour regarder.', 7), 12_500);
+    setTimeout(() => say(`${MISSION.goal}.`, 5), 6800);
+    setTimeout(() => say(touch ? 'Pouce gauche pour marcher, à fond pour courir. Pouce droit pour regarder.' : 'ZQSD ou flèches pour marcher, Maj pour sprinter. La souris pour regarder. J pour relire ta mission.', 7), 12_500);
   };
   // À la souris, Échap met en pause : le curseur revient, et on règle sa vitesse.
   const pause = on => { paused = on; sound.soften(on); $('rest').hidden = !on; if (!on) { last = performance.now(); quality.settle(); } };
@@ -445,8 +450,9 @@ export async function createMap(engine, { touch, sharp, tell, ended }) {
   canvas.addEventListener('click', () => { if (playing && !touch && mode === 'map') void view.capture(); });
   $('act').addEventListener('click', act);
   $('planBtn').addEventListener('click', togglePlan);
+  $('missionBtn').addEventListener('click', () => mission.toggle());
   let silent = false; const mute = off => { silent = off; sound.mute(off); fight.setSound(!off); $('soundBtn').setAttribute('aria-pressed', !off); $('soundBtn').textContent = off ? 'Son coupé' : 'Son'; };
   $('soundBtn').addEventListener('click', () => mute(!silent));
-  if (import.meta.env.MODE === 'test') Object.assign(window, { map: { get mode() { return mode; }, get cine() { return cine; }, act, possible, strike, caught, pushDoors, peace: () => { safe = 1e9; }, war: () => { safe = 0; }, fight, cut, backToMap, get paused() { return paused; }, engine, scene, camera, update, pos, state, foes, hero, view, look: v => view.look(v[0], v[1]), face: h => { face.value = h; face.speed = 0; }, keys, gait, vx, vz, quality, setQuality, frame, begin: () => { playing = true; intro = 1; }, intro: v => { playing = true; intro = v; }, snap: () => { for (let i = 0; i < 40; i++) update(0.05); } } });
+  if (import.meta.env.MODE === 'test') Object.assign(window, { map: { get mode() { return mode; }, get cine() { return cine; }, act, possible, strike, caught, pushDoors, peace: () => { safe = 1e9; }, war: () => { safe = 0; }, fight, cut, backToMap, get paused() { return paused; }, mission, engine, scene, camera, update, pos, state, foes, hero, view, look: v => view.look(v[0], v[1]), face: h => { face.value = h; face.speed = 0; }, keys, gait, vx, vz, quality, setQuality, frame, begin: () => { playing = true; intro = 1; }, intro: v => { playing = true; intro = v; }, snap: () => { for (let i = 0; i < 40; i++) update(0.05); } } });
   return { begin, frame, resize: () => quality.settle(), sleep(on) { fight.sleep(on); if (on) sound.pause(); else { sound.resume(); quality.settle(); } } };
 }

@@ -19,11 +19,12 @@ export interface Drive {
 
 /**
  * La marche, au clavier, au pouce ou à la manette, la même en ville et dans le prologue. Pouce gauche pour marcher, pouce droit pour regarder.
- * `active` : le joueur dirige en ce moment. `click` : le bouton de la souris, une fois qu'elle est capturée.
+ * `active` : le joueur dirige en ce moment. `click` : le bouton de la souris, une fois qu'elle est capturée. `pad` : ce que fait un bouton de la manette, par son numéro, au moment de l'appui.
  */
-export function createDrive(canvas: HTMLElement, box: HTMLElement, view: ReturnType<typeof createView>, { active, click }: { active(): boolean; click?(): void }): Drive {
+export function createDrive(canvas: HTMLElement, box: HTMLElement, view: ReturnType<typeof createView>, { active, click, pad: actions = {} }: { active(): boolean; click?(): void; pad?: Record<number, () => void> }): Drive {
   const keys = new Set<string>(), knob = box.firstElementChild as HTMLElement, listening = new AbortController(), { signal } = listening;
   const push: Push = { x: 0, y: 0, run: false, amount: 0 };
+  const buttons = Object.keys(actions).map(Number), down = new Set<number>();
   let thumb: number | null = null, ox = 0, oy = 0, sx = 0, sy = 0;
   const letGo = () => { thumb = null; sx = sy = 0; knob.style.transform = ''; box.style.cssText = ''; };
   const clear = () => { keys.clear(); letGo(); };
@@ -59,6 +60,10 @@ export function createDrive(canvas: HTMLElement, box: HTMLElement, view: ReturnT
         push.x += dead(pad.axes[0]); push.y -= dead(pad.axes[1]);
         view.spin(dead(pad.axes[2]) * dt * 2.7, dead(pad.axes[3]) * dt * 1.7);
         push.run ||= Boolean(pad.buttons[7]?.pressed || pad.buttons[10]?.pressed);
+        for (const index of buttons) {
+          if (!pad.buttons[index]?.pressed) down.delete(index);
+          else if (!down.has(index)) { down.add(index); if (active()) actions[index]!(); }
+        }
       }
       push.amount = Math.min(1, Math.hypot(push.x, push.y));
       if (push.amount < 0.1) push.amount = 0;
