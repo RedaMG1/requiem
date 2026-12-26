@@ -5,12 +5,17 @@ import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
 import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight';
 import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import { CreateGround } from '@babylonjs/core/Meshes/Builders/groundBuilder';
 import type { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 import { MeshoptCompression } from '@babylonjs/core/Meshes/Compression/meshoptCompression';
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { Scene } from '@babylonjs/core/scene';
+import { Gesture } from '../map/gesture';
+import { Kindling } from '../map/kindling';
 import { createLamp } from '../map/lamp';
+import { createLights } from '../map/nature';
+import { FALLEN, fallen } from '../map/nightlights';
 import { Walker } from '../map/walker';
 import { createActor, type ActorView } from '../scene/actor';
 import { createCostume, type Costume } from '../scene/costume';
@@ -28,6 +33,8 @@ interface Sheet {
   phases?: number[];
   /** En ville : un trajet, `[instant, route en degrés, allure]`, vu aux instants de `times`. Le sol porte alors un trait tous les 50 cm : un pied posé ne doit pas bouger d'une case à l'autre. */
   route?: [number, number, number][];
+  /** En ville : un geste, vu aux instants de `times`. `kindle` : ramasser et allumer une bougie. `door` : pousser une porte. */
+  task?: 'kindle' | 'door';
   /** En combat : le geste, et ses instants. */
   clip?: string;
   times?: number[];
@@ -88,6 +95,15 @@ const walker = new Walker(town.root, flat);
 const lamp = await createLamp(scene, createMaterial(scene, 'iron', { color: rgb(0.2, 0.19, 0.18), roughness: 0.5 }), createMaterial(scene, 'fire', { color: rgb(1, 0.6, 0.2), roughness: 1 }));
 const lampHand = node(town, 'handslot.l');
 
+// Une niche comme celles de la ville (`shrine`, dans `world.ts`), ouverte vers le frère.
+const niche = { x: 0, z: 0, a: 0 }, spots = fallen(niche, 0), vector = ({ x, y, z }: { x: number; y: number; z: number }) => new Vector3(x, y, z);
+const stone = createMaterial(scene, 'stone', { color: rgb(0.42, 0.4, 0.37), roughness: 1 });
+const block = (x: number, y: number, z: number, width: number, height: number, depth: number) => { const box = CreateBox('block', { width, height, depth }, scene); box.position.set(x, y + height / 2, z); box.material = stone; return box; };
+const shrine = [block(0, -0.1, 0, 0.92, 0.28, 0.62), block(0, 0.18, 0, 0.74, 0.62, 0.46), block(0, 0.8, 0.02, 0.86, 0.1, 0.56), block(-0.33, 0.9, 0, 0.13, 0.66, 0.44), block(0.33, 0.9, 0, 0.13, 0.66, 0.44), block(0, 0.9, -0.18, 0.56, 0.66, 0.08), block(0, 1.56, 0, 0.9, 0.12, 0.56)];
+const wall = [block(0, 0, -0.1, 4, 3.4, 0.2)];
+const lights = createLights(scene, [{ x: 0, y: 0.9, z: 0.06, lit: false, size: 0.62, pool: 0.02 }, { x: -0.16, y: 0.9, z: 0.1, lit: false, size: 0.42, pool: 0.02 }, { ...spots.home, lit: false, size: 0.48, tall: FALLEN.tall, wide: FALLEN.wide, pool: 0.02, lies: spots.lies, along: spots.along }], 'dev');
+const gesture = new Gesture(walker), kindling = new Kindling(walker, gesture, node(town, 'handslot.r'), lamp.glow);
+
 /** Le fait marcher à cette allure jusqu'à l'instant du pas voulu. */
 function walk(speed: number, phase: number): void {
   const dt = 1 / 120;
@@ -118,6 +134,32 @@ function follow(route: [number, number, number][], until: number): void {
   }
 }
 
+/** Joue ce geste depuis le début, jusqu'à cet instant. Comme dans `main.ts`. */
+function perform(task: 'kindle' | 'door', until: number): void {
+  const dt = 1 / 60, wish = { course: 0, want: 0, run: false, yaw: 0, turn: undefined as number | undefined };
+  gesture.end(0.001);
+  kindling.state = 'idle';
+  lights.reset();
+  if (task === 'kindle') { walker.place(0.5, 1.9, Math.PI + 0.3); kindling.start(niche, { home: vector(spots.home), lies: vector(spots.lies), along: vector(spots.along), tall: FALLEN.tall }); }
+  else walker.place(0, 3, Math.PI);
+  for (let t = 0; t < until - 1e-6; t += dt) {
+    wish.want = 0;
+    if (task === 'kindle') kindling.steer(dt, false, wish);
+    const moved = walker.move(dt, wish), beat = kindling.update(dt);
+    if (beat === 'light') lights.light(2);
+    if (beat === 'rest') { lights.move(2, kindling.base, kindling.axis); lights.light(0); lights.light(1); }
+    town.right = gesture.grip ?? (moved > 2.6 ? 'run' : 'soft');
+    town.update(dt * 1000, null);
+    gesture.lead(dt);
+    walker.stride(dt);
+    gesture.apply(dt);
+    kindling.follow();
+    if (kindling.moves) lights.move(2, kindling.base, kindling.axis);
+    lamp.hang(lampHand, walker, dt);
+    lights.update(dt, t);
+  }
+}
+
 /** Une seconde de jeu dans la même pose : comme une image après l'autre, chaque main lit où est l'épée. */
 function settle(body: ActorView, costume?: Costume): void {
   const bones = body.root.getDescendants(false) as TransformNode[];
@@ -128,7 +170,7 @@ function settle(body: ActorView, costume?: Costume): void {
   }
 }
 
-function sheet({ who, route, speeds = [0], phases = [0], clip = 'Garde', times = [0], views = [0, 90, 180], shot = 'full', pitch = 4, tile = [230, 300] }: Sheet): string {
+function sheet({ who, route, task, speeds = [0], phases = [0], clip = 'Garde', times = [0], views = [0, 90, 180], shot = 'full', pitch = 4, tile = [230, 300] }: Sheet): string {
   const body = cast[who], [w, h] = tile;
   for (const one of Object.values(cast)) one.root.setEnabled(one === body);
   // Les habits ne sont pas accrochés au corps : chacun garde les siens.
@@ -136,7 +178,12 @@ function sheet({ who, route, speeds = [0], phases = [0], clip = 'Garde', times =
   lamp.root.setEnabled(who === 'town');
   engine.setSize(w, h);
   for (const line of ruler) line.setEnabled(Boolean(route));
-  const cells: { label: string; pose: () => void }[] = route
+  for (const part of shrine) part.setEnabled(task === 'kindle');
+  for (const part of wall) part.setEnabled(task === 'door');
+  for (const part of [lights.wax, lights.flame, lights.pool]) part.setEnabled(task === 'kindle');
+  const cells: { label: string; pose: () => void }[] = task
+    ? times.map(time => ({ label: `${time.toFixed(2)} s`, pose: () => perform(task, time) }))
+    : route
     ? times.map(time => ({ label: `${time.toFixed(2)} s`, pose: () => follow(route, time) }))
     : who === 'town'
     ? speeds.flatMap(speed => (speed === 0 ? [0] : phases).map(phase => ({ label: `${speed} m/s ${phase.toFixed(2)}`, pose: () => walk(speed, phase) })))

@@ -27,6 +27,16 @@ export const NIGHTLIGHTS: readonly Nightlight[] = [
 /** Distance à laquelle on peut l'allumer. */
 export const REACH = 2.1;
 
+/** Une de ses trois bougies est tombée. Hauteur et épaisseur, en mètres : elle doit tenir dans une main. */
+export const FALLEN = { tall: 0.27, wide: 0.42 } as const;
+type Spot = { readonly x: number; readonly y: number; readonly z: number };
+/** Sa place dans la niche, là où elle est tombée, et vers où pointe sa mèche. `y` : le sol à cet endroit. */
+export function fallen({ x, z, a }: Pick<Nightlight, 'x' | 'z' | 'a'>, y: number): { home: Spot; lies: Spot; along: Spot } {
+  const c = Math.cos(a), s = Math.sin(a), at = (u: number, out: number, up: number): Spot => ({ x: x + u * c + out * s, y: y + up, z: z - u * s + out * c });
+  const turn = a + 0.35;
+  return { home: at(0.17, 0.08, 0.9), lies: at(0.37, 0.85, 0.038), along: { x: -Math.sin(turn), y: 0, z: -Math.cos(turn) } };
+}
+
 /** Rang de la veilleuse la plus proche d'un point. */
 export function nearest(x: number, z: number): number {
   let best = 0, near = Infinity;

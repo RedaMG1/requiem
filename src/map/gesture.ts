@@ -19,7 +19,7 @@ const TORSO = { hips: 1.33, parts: [[0.222, 0.38], [0.306, 0.72], [0.205, 1]], a
 const STOOP = {
   stand: { drop: 0.06, bow: 0.75, back: 0.08, tilt: 0.06 },
   lunge: { drop: 0.2, bow: 0.95, back: -0.12, tilt: 0.08 },
-  kneel: { drop: 0.64, bow: 0.98, back: 0.05, tilt: 0.3 },
+  kneel: { drop: 0.89, bow: 1.12, back: 0.14, tilt: 0.45 },
 } as const satisfies Record<StanceId, Pick<Bearing, 'drop' | 'bow' | 'back' | 'tilt'>>;
 
 /** Part de la posture qu'il faut, de 0 à 1, pour que la main droite atteigne ce point sans se tendre tout à fait. `ahead`, `up` : le point, devant ses pieds et au-dessus d'eux. */
@@ -37,7 +37,7 @@ export function stoopFor(stance: StanceId, ahead: number, up: number, right: num
 }
 
 const UP = new Vector3(0, 1, 0);
-const goal = new Vector3(), was = new Vector3(), axis = new Vector3(), had = new Vector3(), slot = new Vector3(), spot = new Vector3();
+const goal = new Vector3(), was = new Vector3(), axis = new Vector3(), had = new Vector3(), slot = new Vector3(), spot = new Vector3(), elbow = new Vector3();
 
 /** Une main qu'on mène d'un endroit à l'autre. Entre deux endroits, elle passe par une courbe, pas par une ligne droite. */
 class Lead {
@@ -50,7 +50,7 @@ class Lead {
   private arc = 0;
   private axisOn = new Glide();
 
-  constructor(private readonly limb: Limb, private readonly hand: TransformNode, private readonly slot: TransformNode, private readonly chain: readonly TransformNode[]) {}
+  constructor(private readonly side: number, private readonly limb: Limb, private readonly hand: TransformNode, private readonly slot: TransformNode, private readonly chain: readonly TransformNode[]) {}
 
   /** Va là. `arc` : de combien elle passe au-dessus du chemin le plus court. */
   go(place: Place, seconds: number, arc = 0): void {
@@ -65,9 +65,16 @@ class Lead {
     this.to = place;
     this.arc = arc;
   }
+  /** Revient à la marche. Elle reste d'abord près du corps : s'il part, elle ne traîne pas derrière. */
   free(seconds: number): void {
+    if (this.to && this.busy) { this.to = { at: this.seen.clone(), body: true, axis: this.seenAxis.clone() }; this.way.set(1); }
     this.amount.go(0, seconds);
     this.axisOn.go(0, seconds * 0.7);
+  }
+  drop(): void {
+    this.amount.set(0);
+    this.axisOn.set(0);
+    this.to = null;
   }
   get busy(): boolean { return this.amount.value > 1e-3 || this.amount.goal > 0; }
 
@@ -93,10 +100,12 @@ class Lead {
     for (const node of this.chain) node.computeWorldMatrix(true);
     slot.copyFrom(this.slot.getAbsolutePosition());
     Vector3.LerpToRef(slot, goal, amount.value, goal);
-    // Le bras, puis la main, deux fois : tourner la main déplace un peu ce qu'elle tient.
-    for (let i = 0; i < 2; i++) {
+    out(ELBOW, elbow);
+    elbow.x += c * OUTWARD * this.side; elbow.z -= s * OUTWARD * this.side;
+    // Le bras, puis la main, trois fois : tourner la main déplace un peu ce qu'elle tient.
+    for (let i = 0; i < 3; i++) {
       spot.copyFrom(goal).subtractInPlace(this.slot.getAbsolutePosition()).addInPlace(limb.wrist.getAbsolutePosition());
-      reachFor(limb, spot, 1);
+      reachFor(limb, spot, 1, elbow, amount.value);
       this.hand.computeWorldMatrix(true); this.slot.computeWorldMatrix(true);
       if (this.axisOn.value > 0) {
         had.copyFrom(UP).applyRotationQuaternionInPlace(this.slot.absoluteRotationQuaternion);
@@ -112,6 +121,8 @@ class Lead {
 }
 /** Ce qu'un poignet peut tourner, en radians. */
 const WRIST = 1.25;
+/** Quand il tend la main, son coude pend, un peu en arrière et vers l'extérieur. */
+const ELBOW = new Vector3(0, -0.8, -0.45), OUTWARD = 0.42;
 
 /**
  * Un geste posé par-dessus la marche : se baisser, tendre la main, pousser. Il ne connaît aucun objet : on lui donne un point, il plie ce qu'il faut pour l'atteindre.
@@ -134,7 +145,7 @@ export class Gesture {
     const lead = (side: 'l' | 'r') => {
       const chain: TransformNode[] = [], hand = find(`hand.${side}`), slotNode = find(`handslot.${side}`);
       for (let n: TransformNode | null = slotNode; n; n = n.parent as TransformNode | null) chain.unshift(n);
-      return new Lead(findLimb(root, side), hand, slotNode, chain);
+      return new Lead(side === 'l' ? 1 : -1, findLimb(root, side), hand, slotNode, chain);
     };
     this.right = lead('r');
     this.left = lead('l');
@@ -165,6 +176,15 @@ export class Gesture {
     this.left.free(seconds);
     this.watch(null, seconds);
     this.grip = null;
+  }
+
+  /** Oublie tout geste, tout de suite : on l'a déplacé, ou l'écran est caché. */
+  drop(): void {
+    for (const part of Object.values(this.body)) part.set(0);
+    this.right.drop();
+    this.left.drop();
+    this.watched = this.grip = null;
+    this.walker.gait.steps.stance = 'stand';
   }
 
   /** Avant la marche : ce que le bassin, le buste et la tête doivent faire. */

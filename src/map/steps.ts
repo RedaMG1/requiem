@@ -38,6 +38,8 @@ interface Leg extends Footfall {
   ry: number; rp: number;
   /** Avancée d'un pas d'ajustement, de 0 à 1. */
   t: number;
+  /** Ce qu'il a à monter ou à descendre pendant ce pas. */
+  climb: number;
 }
 
 /** Au-delà, la jambe ne suit plus : le pied posé doit céder. */
@@ -77,7 +79,7 @@ export class Steps {
     this.feet.forEach((foot, i) => {
       Object.assign(foot, leg());
       this.rest(ride, i, foot);
-      foot.y = tread(foot.x, foot.z);
+      foot.y = foot.ey = tread(foot.x, foot.z);
       foot.ax = foot.x; foot.az = foot.z; foot.aa = ride.yaw;
     });
   }
@@ -151,15 +153,21 @@ export class Steps {
         foot.load = smoothstep(0, 0.12, t) * (1 - smoothstep(0.86, 1, t));
       } else {
         const s = this.swinging(i, speed);
-        if (foot.down) { foot.down = false; foot.ex = foot.ax - foot.x; foot.ez = foot.az - foot.z; foot.ea = foot.yaw; }
+        const leaves = foot.down;
+        if (leaves) { foot.down = false; foot.ex = foot.ax - foot.x; foot.ez = foot.az - foot.z; foot.ea = foot.yaw; }
         // En l'air, il rejoint la foulée ; et il vise dès maintenant la marche où il va se poser.
         const fade = catching(s), left = (1 - s) * (1 - duty) * cycle, goes = at.z * this.tall, lands = footAt(duty * 0.02, speed / this.tall, this.at).z * this.tall;
         foot.x += foot.ex * fade;
         foot.z += foot.ez * fade;
         foot.yaw = foot.ea * fade;
-        const next = tread(foot.x + Math.sin(heading) * (lands - goes + speed * left), foot.z + Math.cos(heading) * (lands - goes + speed * left)), climb = next - foot.ey;
-        // Pour monter, il se lève tôt ; pour descendre, il attend d'avoir passé le bord.
-        foot.y = foot.ey + climb * (climb > 0 ? smoothstep(0, 0.55, s) : smoothstep(0.3, 1, s)) + up * this.tall;
+        const next = tread(foot.x + Math.sin(heading) * (lands - goes + speed * left), foot.z + Math.cos(heading) * (lands - goes + speed * left));
+        // La marche visée peut changer en route, s'il accélère : le pied s'y fait en douceur.
+        foot.climb += (next - foot.ey - foot.climb) * (leaves ? 1 : 1 - Math.exp(-dt / 0.04));
+        // Pour monter, il se lève d'abord, puis il avance : sinon il traverserait le coin de la marche. Pour descendre, il attend d'avoir passé le bord.
+        const { climb } = foot, wait = smoothstep(0.03, 0.15, climb) * (1 - smoothstep(0.04, 0.5, s));
+        foot.x += (foot.ax - foot.x) * wait;
+        foot.z += (foot.az - foot.z) * wait;
+        foot.y = foot.ey + climb * (climb > 0 ? smoothstep(0, 0.36, s) : smoothstep(0.3, 1, s)) + up * this.tall;
         foot.load = 0;
       }
       foot.y += foot.ry;
@@ -228,5 +236,5 @@ export class Steps {
 }
 
 function leg(): Leg {
-  return { x: 0, y: 0, z: 0, pitch: 0, yaw: 0, down: true, load: 1, ax: 0, az: 0, aa: 0, ex: 0, ez: 0, ea: 0, ey: 0, ry: 0, rp: 0, t: 0 };
+  return { x: 0, y: 0, z: 0, pitch: 0, yaw: 0, down: true, load: 1, ax: 0, az: 0, aa: 0, ex: 0, ez: 0, ea: 0, ey: 0, ry: 0, rp: 0, t: 0, climb: 0 };
 }

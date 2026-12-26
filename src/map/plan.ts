@@ -44,7 +44,7 @@ export const CANAL = zone(25, 33, -27.5, 14);
 const LOW: Zone[] = [GARDEN, CANAL];
 export const TREE = { x: 0, z: -44, r: 1.9 };
 export const GATE_Z = -61;
-export const STAIRS = { z0: -65, z1: -86, top: 9 };
+export const STAIRS = { z0: -65, z1: -86, top: 9, steps: 24 };
 
 /** Les flammes à allumer pour ouvrir la grille, et comment on les nomme. En ajouter une ici suffit. */
 export const ALTARS = [
@@ -137,6 +137,12 @@ export function groundAt(x: number, z: number): number {
     return 0;
   }
   return Math.min(1, (STAIRS.z0 - z) / (STAIRS.z0 - STAIRS.z1)) * STAIRS.top;
+}
+
+/** Le dessus exact de ce qu'on foule. `groundAt` monte l'escalier comme une rampe, pour le corps et la caméra ; un pied, lui, se pose sur une marche. */
+export function treadAt(x: number, z: number): number {
+  const { z0, z1, top, steps } = STAIRS;
+  return z >= z0 || z <= z1 ? groundAt(x, z) : (Math.ceil(((z0 - z) / (z0 - z1)) * steps) * top) / steps;
 }
 
 /** Hauteur sous la charpente des halles. Ailleurs, le ciel. */

@@ -182,7 +182,7 @@ export class Gait {
     const rise = this.legs[0]!.shin.position.length() + this.legs[0]!.foot.position.length(), stand = (STANCES.stand[0].z - STANCES.stand[1].z) / 2 * tall;
     // La figurine attendait genoux pliés : debout, il se tient droit.
     hips.position.y += Math.sqrt((rise * STRAIGHT) ** 2 - stand ** 2) + (ball.up + ball.sole) - hip.y;
-    hips.position.y += this.footing.value - b.drop + tall * (on * mix(-0.03, mix(-0.075, -0.1, dash), run) + on * bob * mix(0.026, mix(-0.058, -0.05, dash), run) + 0.004 * puff);
+    hips.position.y += this.footing.value - b.drop + tall * (on * mix(-0.044, mix(-0.075, -0.1, dash), run) + on * bob * mix(0.026, mix(-0.058, -0.05, dash), run) + 0.004 * puff);
     hips.position.x += tall * (on * mid * mix(0.04, 0.014, run) + shift * 0.03 - bank * 0.4);
     hips.position.z += tall * (lean * 0.42 + on * mix(0.01, 0.05, run) - b.back);
     this.turn(hips, on * -0.13 * wave + b.twist * 0.25, on * mix(0.02, 0.1, run) + dash * 0.08 + lean * 0.42 + b.bow * 0.38, on * mid * mix(0.05, 0.075, run) + shift * 0.028 + bank * 0.55 + b.tilt * 0.3);

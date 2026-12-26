@@ -40,13 +40,13 @@ export class Chase {
     this.x.value = x; this.y.value = y; this.z.value = z;
   }
 
-  /** `far` : son recul, en unités. `close` : de 0 à 1, elle se resserre sous un choc. */
-  update(dt: number, { pos, face }: Walker, moved: number, moving: boolean, look: Look, far: number, close = 0): void {
+  /** `far` : son recul, en unités. `close` : de 0 à 1, elle se resserre sous un choc. `low` : de combien elle descend, quand il s'agenouille. */
+  update(dt: number, { pos, face }: Walker, moved: number, moving: boolean, look: Look, far: number, close = 0, low = 0): void {
     const { yaw, pitch } = look, { space } = this;
     if (moving) look.trail(smoothDamp(this.yaw, clamp(wrap(face.value - Math.PI - yaw), -1.2, 1.2) * 0.75, 0.5, dt) * dt); else smoothDamp(this.yaw, 0, 0.25, dt);
     smoothDamp(this.x, pos.x, 0.09, dt); smoothDamp(this.z, pos.z, 0.09, dt); smoothDamp(this.y, pos.y, 0.2, dt); smoothDamp(this.wide, smoothstep(4.4, 8.2, moved), 0.4, dt);
     const cy = Math.cos(pitch), ex = Math.sin(yaw) * cy, ez = Math.cos(yaw) * cy, ey = Math.sin(pitch);
-    const tx = this.x.value, ty = this.y.value + 2.25, tz = this.z.value, reach = this.clear(tx, tz, ex, ez, far + 0.4 * this.wide.value);
+    const tx = this.x.value, ty = this.y.value + 2.25 - low, tz = this.z.value, reach = this.clear(tx, tz, ex, ez, far + 0.4 * this.wide.value);
     // Un mur approche : elle avance vite. La place revient : elle recule lentement.
     smoothDamp(this.dist, reach, reach < this.dist.value ? 0.07 : 0.55, dt);
     const dist = this.dist.value * (1 - close * 0.12), px = tx + ex * dist, pz = tz + ez * dist, ox = Math.cos(yaw) * 0.55, oz = -Math.sin(yaw) * 0.55;

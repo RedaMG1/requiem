@@ -92,21 +92,33 @@ export function createLights(scene, spots, name) {
   const fm = glowMaterial(scene, `flame${name}`, FLAME_VERTEX, FLAME_FRAGMENT), pm = glowMaterial(scene, `pool${name}`, POOL_VERTEX, POOL_FRAGMENT);
   fm.setFloat('size', 1.25); flame.material = fm; pool.material = pm;
   const W = new Float32Array(count * 16), F = new Float32Array(count * 16), P = new Float32Array(count * 16), life = new Float32Array(count), phase = new Float32Array(count), goal = new Float32Array(count);
+  const dims = new Float32Array(count * 3), up = new Vector3(0, 1, 0), axis = new Vector3(), centre = new Vector3(), size = new Vector3(), spin = new Quaternion(), still = Quaternion.Identity(), M = new Matrix();
+  /** Pose une bougie : le pied là, la mèche dans ce sens. */
+  const put = (i, x, y, z, ax = 0, ay = 1, az = 0) => {
+    const [h, w, reach] = [dims[i * 3], dims[i * 3 + 1], dims[i * 3 + 2]], s = spots[i];
+    axis.set(ax, ay, az); Quaternion.FromUnitVectorsToRef(up, axis, spin);
+    Matrix.ComposeToRef(size.set(w, h, w), spin, centre.set(x + ax * h / 2, y + ay * h / 2, z + az * h / 2), M); M.copyToArray(W, i * 16);
+    Matrix.TranslationToRef(x + ax * h, y + ay * h, z + az * h, M); M.copyToArray(F, i * 16);
+    Matrix.ComposeToRef(size.set(reach, 1, reach), still, centre.set(x + ax * h, (s.pool ?? s.y) + 0.05 + (i % 40) * 0.0012, z + az * h), M); M.copyToArray(P, i * 16);
+  };
+  const home = i => { const { x, y, z, lies, along } = spots[i]; if (lies) put(i, lies.x, lies.y, lies.z, along.x, along.y, along.z); else put(i, x, y, z); };
   spots.forEach((s, i) => {
-    const h = (0.22 + rng.next() * 0.3) * s.size, w = (0.85 + rng.next() * 0.4) * s.size, reach = (3.4 + rng.next() * 1.4) * s.size;
-    Matrix.Compose(new Vector3(w, h, w), Quaternion.Identity(), new Vector3(s.x, s.y + h / 2, s.z)).copyToArray(W, i * 16);
-    Matrix.Translation(s.x, s.y + h, s.z).copyToArray(F, i * 16);
-    Matrix.Compose(new Vector3(reach, 1, reach), Quaternion.Identity(), new Vector3(s.x, (s.pool ?? s.y) + 0.05 + (i % 40) * 0.0012, s.z)).copyToArray(P, i * 16);
+    const tall = 0.22 + rng.next() * 0.3, wide = 0.85 + rng.next() * 0.4;
+    dims[i * 3] = s.tall ?? tall * s.size; dims[i * 3 + 1] = s.wide ?? wide * s.size; dims[i * 3 + 2] = (3.4 + rng.next() * 1.4) * s.size;
+    home(i);
     phase[i] = rng.next(); life[i] = goal[i] = s.lit ? 1 : 0;
   });
-  for (const [mesh, mat, free] of [[wax, W, false], [flame, F, true], [pool, P, true]]) { mesh.thinInstanceSetBuffer('matrix', mat, 16, true); mesh.alwaysSelectAsActiveMesh = true; mesh.isPickable = false; if (free) { mesh.thinInstanceSetBuffer('life', life, 1, false); mesh.thinInstanceSetBuffer('phase', phase, 1, true); } }
-  let dirty = false; const right = new Vector3();
+  for (const [mesh, mat, free] of [[wax, W, false], [flame, F, true], [pool, P, true]]) { mesh.thinInstanceSetBuffer('matrix', mat, 16, !spots.some(s => s.lies)); mesh.alwaysSelectAsActiveMesh = true; mesh.isPickable = false; if (free) { mesh.thinInstanceSetBuffer('life', life, 1, false); mesh.thinInstanceSetBuffer('phase', phase, 1, true); } }
+  let dirty = false, moved = false; const right = new Vector3();
   return {
     wax, flame, pool, spots, life,
+    /** Tient cette bougie : le pied là, la mèche dans ce sens. */
+    move(i, { x, y, z }, { x: ax, y: ay, z: az }) { put(i, x, y, z, ax, ay, az); moved = true; },
     light(i) { if (goal[i]) return false; goal[i] = 1; return true; },
-    reset() { spots.forEach((s, i) => { life[i] = goal[i] = s.lit ? 1 : 0; }); dirty = true; },
+    reset() { spots.forEach((s, i) => { life[i] = goal[i] = s.lit ? 1 : 0; if (s.lies) { home(i); moved = true; } }); dirty = true; },
     update(dt, t) {
       for (let i = 0; i < count; i++) if (life[i] < goal[i]) { life[i] = Math.min(1, life[i] + dt * 2.4); dirty = true; }
+      if (moved) { for (const mesh of [wax, flame, pool]) mesh.thinInstanceBufferUpdated('matrix'); moved = false; }
       if (dirty) { flame.thinInstanceBufferUpdated('life'); pool.thinInstanceBufferUpdated('life'); dirty = false; }
       fm.setFloat('time', t * 1000); scene.activeCamera.getDirectionToRef(Vector3.RightReadOnly, right); fm.setVector3('cameraRight', right); pm.setFloat('time', t * 1000);
     },

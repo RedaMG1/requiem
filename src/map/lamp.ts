@@ -44,7 +44,7 @@ export async function createLamp(scene: Scene, iron: Material, fire: Material): 
   const meshes = [part('Fer', iron), part('Flamme', fire)] as const;
   const glow = new Vector3(), axis = new Vector3(), tilt = new Quaternion(), turned = new Quaternion();
   root.rotationQuaternion = new Quaternion();
-  const weight = new Pendulum(0.42, 1.5, 0.85), twist: Spring = { value: 0, speed: 0 };
+  const weight = new Pendulum(0.42, 3.4, 0.6), twist: Spring = { value: 0, speed: 0 };
   return {
     root, meshes, glow,
     hang(hand, { face, gait }, dt) {

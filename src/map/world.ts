@@ -20,7 +20,7 @@ import { ALTARS, GARDEN, groundAt, PLACE, STAIRS } from './plan';
 import { createWarmth } from './glow';
 import { createGrowth, isClear } from './growth';
 import { createHouses } from './houses';
-import { NIGHTLIGHTS, nearest } from './nightlights';
+import { FALLEN, fallen, NIGHTLIGHTS, nearest } from './nightlights';
 import { createQuarters } from './quarters';
 import { lend, plainMaterial } from './stone';
 
@@ -49,7 +49,10 @@ export function createWorld(scene, stuff, fight = false) {
     put(0, 0, -0.1, 0.92, 0.28, 0.62, cut, 0.8); put(0, 0, 0.18, 0.74, 0.62, 0.46, wall, 0.95); put(0, 0.02, 0.8, 0.86, 0.1, 0.56, cut, 1.05);
     for (const e of [-1, 1]) put(e * 0.33, 0, 0.9, 0.13, 0.66, 0.44, cut, 0.95); put(0, -0.18, 0.9, 0.56, 0.66, 0.08, wall, 0.7); put(0, 0, 1.56, 0.9, 0.12, 0.56, cut, 1);
     b.roof(x, y + 1.68, z, 0.96, 0.4, 0.6, wall, 0.95, a);
-    for (const [u, out, size] of [[0, 0.06, 0.62], [-0.16, 0.1, 0.42], [0.17, 0.02, 0.48]]) { const [px, pz] = at(u, out); candles.push({ x: px, y: y + 0.9, z: pz, lit: false, size, pool: y + 0.02, find }); }
+    for (const [u, out, size] of [[0, 0.06, 0.62], [-0.16, 0.1, 0.42]]) { const [px, pz] = at(u, out); candles.push({ x: px, y: y + 0.9, z: pz, lit: false, size, pool: y + 0.02, find }); }
+    // La troisième est tombée au pied de la niche : c'est elle qu'on ramasse. Voir `kindling.ts`.
+    const { home, lies, along } = fallen({ x, z, a }, y);
+    candles.push({ ...home, lit: false, size: 0.48, tall: FALLEN.tall, wide: FALLEN.wide, pool: y + 0.02, find, lies, along });
   });
 
   // --- Sol, quai et jetée ---
@@ -195,7 +198,7 @@ export function createWorld(scene, stuff, fight = false) {
     b.box(s * 24, 0, -92, 33, STAIRS.top - 0.06, 60, wall, 0.62);
   }
   b.arch(-5.1, GATE, 5.1, GATE, 6.4, 3.2, 0.36, wall, 1.05);
-  for (let i = 0; i < 24; i++) b.box(0, -0.4, STAIRS.z0 - (i + 0.5) * 21 / 24, 13, (i + 1) * STAIRS.top / 24 + 0.4, 21 / 24 + 0.02, paving, i % 2 ? 1.05 : 0.9, 0, 0, 5.5);
+  for (let i = 0, { steps, z0, z1, top } = STAIRS, deep = (z0 - z1) / steps; i < steps; i++) b.box(0, -0.4, z0 - (i + 0.5) * deep, 13, (i + 1) * top / steps + 0.4, deep + 0.02, paving, i % 2 ? 1.05 : 0.9, 0, 0, 5.5);
   b.box(0, 0, -103, 40, STAIRS.top, 34, paving, 1, 0, 0, 5.5);
   // Le parvis continue de chaque côté, derrière un garde-corps.
   for (const s of [-1, 1]) { b.box(s * 30, STAIRS.top - 0.05, -92, 22, 0.06, 60, paving, 0.8, 0, 0, 5.5); b.box(s * 14, STAIRS.top - 0.05, -78, 12, 0.06, 16.4, paving, 0.8, 0, 0, 5.5); b.box(s * 16.8, STAIRS.top, -91.6, 0.5, 1, 13.8, wall, 0.95); b.box(s * 16.8, STAIRS.top + 1, -91.6, 0.68, 0.14, 14, wall, 1.1); b.box(s * 12.4, STAIRS.top, -84.5, 9.2, 1, 0.5, wall, 0.95); b.box(s * 12.4, STAIRS.top + 1, -84.5, 9.4, 0.14, 0.68, wall, 1.1); }

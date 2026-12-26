@@ -265,6 +265,8 @@ export function createSound() {
       hiss(0.3, 0.4, 1800, 0.7);
       shot(caught ? 'caught' : 'first', { volume: 0.7 });
     },
+    /** Un geste ample : son habit bouge avec lui. */
+    cloth() { shot('cloth', { volume: 0.32 }); },
     candle() {
       if (!ctx || ctx.currentTime - chimed < 0.07) return;
       chimed = ctx.currentTime;

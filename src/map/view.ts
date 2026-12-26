@@ -72,6 +72,8 @@ export function createView(canvas: HTMLCanvasElement, touch: boolean) {
     spin(dx: number, dy: number) { if (dx || dy) add(dx, dy); },
     /** La caméra revient doucement derrière elle, mais jamais contre la main du joueur, et jamais à la souris. */
     trail(step: number) { if (mode === 'none' && still > 1.4) toYaw += step * Math.min(1, (still - 1.4) / 1.2); },
+    /** Un petit mouvement de caméra pendant un geste. Dès que le joueur regarde ailleurs, elle le laisse faire. */
+    drift(step: number) { if (still > 0.35) toYaw += step; },
     look(y: number, p: number) { toYaw = yaw.value = y; toPitch = pitch.value = p; yaw.speed = pitch.speed = 0; },
     reset() { this.look(0, PITCH.start); toZoom = 1; still = CALM; },
     update(dt: number) {

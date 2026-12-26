@@ -34,8 +34,8 @@ export function turnTo(bone: TransformNode, from: Vector3, to: Vector3, amount: 
   if (angle > 1e-4) swing(bone, amount * Math.min(1, most / angle));
 }
 
-/** Tend un bras vers un point du monde, par-dessus son geste. `amount` : 0 n'y touche pas, 1 y va tout à fait. */
-export function reachFor({ shoulder, elbow, wrist }: Limb, target: Vector3, amount: number): void {
+/** Tend un bras vers un point du monde, par-dessus son geste. `amount` : 0 n'y touche pas, 1 y va tout à fait. `out` : vers où sort le coude, dans le monde, et de combien on y tient, de 0 à 1 ; sans lui, il garde son côté. */
+export function reachFor({ shoulder, elbow, wrist }: Limb, target: Vector3, amount: number, out?: Vector3, firm = 0): void {
   if (amount <= 0) return;
   shoulder.computeWorldMatrix(true);
   s.copyFrom(shoulder.getAbsolutePosition());
@@ -50,8 +50,9 @@ export function reachFor({ shoulder, elbow, wrist }: Limb, target: Vector3, amou
   if (far < 1e-4) return;
   const d = Math.min(Math.max(far, Math.abs(upper - lower) + 1e-3), (upper + lower) * 0.998);
   way.scaleInPlace(1 / far);
-  // Le coude garde le côté où il pliait déjà.
+  // Le coude garde le côté où il pliait déjà, sauf si on lui en donne un.
   e.subtractToRef(s, bend);
+  if (out) bend.scaleInPlace((1 - firm) / upper).addInPlaceFromFloats(out.x * firm, out.y * firm, out.z * firm);
   way.scaleToRef(Vector3.Dot(bend, way), knee);
   bend.subtractInPlace(knee);
   if (bend.lengthSquared() < 1e-6) bend.set(0, -1, 0);
