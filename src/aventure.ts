@@ -77,8 +77,8 @@ async function run() {
   const known = saves.story();
   let straight = asked.has('carte');
   if (!straight) {
-    // Le prologue déjà vu, on peut reprendre sur la jetée sans même le charger.
-    if (known && !scene) straight = (await choose('Tu es en route vers la cathédrale.', 'Continuer', 'Revoir le prologue')) === 'main';
+    // Le jeu commence en ville, sans même charger le prologue : Reda l'a mis de côté le 26/12, le temps de travailler le reste. Il se voit sur demande.
+    if (!scene) straight = (await choose(known ? 'Tu es en route vers la cathédrale.' : 'Mets le son.', known ? 'Continuer' : 'Commencer', known ? 'Revoir le prologue' : 'Voir le prologue')) === 'main';
     if (!straight) await tellPrologue(engine, scene);
   }
   await enterMap(engine, sharp, straight);

@@ -14,7 +14,7 @@ Cette page suffit pour démarrer. **N'ouvre que le document du sujet**, jamais t
 - **Une seule direction artistique** pour tout le jeu, celle de la ville : la règle et ce qui n'y est pas encore sont dans `docs/DIRECTION-ARTISTIQUE.md`.
 - **Le Veilleur d'Astra** : sur la branche `veilleur-astra`, partie de `prologue-dos`. Nouveau corps, mêmes gestes, mêmes règles. La lanterne du frère est aussi d'Astra. À valider par Reda.
 - **Tout dans le style de la ville** : sur la branche `direction-artistique`, **la plus à jour**, qui réunit les deux d'avant. La cathédrale, les menus et l'affichage de combat. Le 25/12 au soir : bras et mains refaits (doigts qui se ferment sur l'épée, la lanterne, la hampe), curseur caché hors des menus. À valider par Reda. **Avant `main` :** rejouer tous les essais et mesurer la fluidité, ce que Reda a fait sauter le 25/12.
-- **Le prologue attend**, demande de Reda du 25/12 : on travaille sur le jeu, ville et combats. N'y toucher que si un changement le casse.
+- **Le prologue attend**, demande de Reda du 25/12 : rappelée le 26/12 : on travaille sur le jeu, ville et combats. N'y toucher que si un changement le casse. L'écran de départ va droit en ville ; « Voir le prologue » est le second bouton (`src/aventure.ts`).
 - **Carte en zones** (vallée, ville refaite) : Reda a préféré revenir à la première carte, le 25/12. Elle est mise de côté sur la branche `prologue-zones`. Ne pas la reprendre sans sa demande.
 - **Histoire** : le prologue est écrit. La suite ne l'est pas : ne rien inventer, poser les questions de `docs/HISTOIRE.md`.
 - **En attente** : le détail est dans `docs/FEUILLE-DE-ROUTE.md`.
