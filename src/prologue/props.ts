@@ -61,7 +61,7 @@ export function createProps(scene: Scene): Props {
     mesh.setEnabled(false);
     return mesh;
   };
-  const OAK = rgb(0.42, 0.27, 0.14), DARK = rgb(0.2, 0.12, 0.06), LEATHER = rgb(0.15, 0.085, 0.05), RED = rgb(0.5, 0.035, 0.03), CLAY = rgb(0.34, 0.16, 0.08), CRUST = rgb(0.5, 0.28, 0.1), LINEN = rgb(0.62, 0.55, 0.42), IRON = rgb(0.13, 0.13, 0.14), STEEL = rgb(0.42, 0.42, 0.45), SOOT = rgb(0.03, 0.026, 0.024), WAX = rgb(0.72, 0.62, 0.44), DUST = rgb(0.045, 0.045, 0.05);
+  const OAK = rgb(0.27, 0.14, 0.055), DARK = rgb(0.2, 0.12, 0.06), LEATHER = rgb(0.15, 0.085, 0.05), RED = rgb(0.5, 0.035, 0.03), CLAY = rgb(0.34, 0.16, 0.08), CRUST = rgb(0.3, 0.13, 0.035), LINEN = rgb(0.62, 0.55, 0.42), IRON = rgb(0.13, 0.13, 0.14), STEEL = rgb(0.42, 0.42, 0.45), SOOT = rgb(0.03, 0.026, 0.024), WAX = rgb(0.72, 0.62, 0.44), DUST = rgb(0.045, 0.045, 0.05);
 
   // Un cheval taillé au couteau, long comme une main. `legs` : ses pattes en place.
   const horse = (legs: readonly number[]) => [
@@ -92,7 +92,7 @@ export function createProps(scene: Scene): Props {
     bowl: merge('bowl', dish()), bowl2: merge('bowl2', dish()), bowl3: merge('bowl3', dish()), bowl4: merge('bowl4', dish()),
     trap: merge('trap', [finish(CreateCylinder('prop', { height: 0.14, diameterBottom: 0.37, diameterTop: 0.18, tessellation: 14 }, scene), [0, 0.07, 0], CLAY)]),
     sheet: merge('sheet', [block([0, 0.006, 0], [0.44, 0.006, 0.4], LINEN)]),
-    loaf: merge('loaf', [ball([0, 0.1, 0], [0.34, 0.2, 0.52], CRUST, [0, 0, 0], 8), ...[-0.13, 0, 0.13].map(z => block([0, 0.2, z], [0.2, 0.012, 0.03], rgb(0.72, 0.54, 0.3), [0, 0.5, 0]))]),
+    loaf: merge('loaf', [ball([0, 0.1, 0], [0.34, 0.2, 0.52], CRUST, [0, 0, 0], 8), ...[-0.13, 0, 0.13].map(z => block([0, 0.2, z], [0.2, 0.012, 0.03], rgb(0.5, 0.32, 0.14), [0, 0.5, 0]))]),
     rag: merge('rag', [ball([0, 0.02, 0], [0.24, 0.07, 0.2], LINEN, [0, 0.4, 0], 5), ball([0.06, 0.03, 0.03], [0.14, 0.07, 0.14], rgb(0.5, 0.44, 0.34), [0, 0, 0], 4)]),
     hammer: merge('hammer', [rod([0, 0.1, 0], 0.46, 0.036, 0.03, OAK), block([0, 0.33, 0], [0.07, 0.075, 0.2], IRON)]),
     /** Son épée, pendue au clou. Dans sa main, c'est celle de son modèle. */

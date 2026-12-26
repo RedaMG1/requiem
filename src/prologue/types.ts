@@ -54,6 +54,10 @@ export interface House {
   setShutters(closed: number): void;
   /** Bougie de la table : 0 éteinte, 1 pleine flamme. */
   setCandle(flame: number): void;
+  /** Là où est la bougie allumée : le bout de sa mèche. `null` : sur la table. */
+  setWick(at: Vector3 | null): void;
+  /** Le couvert du matin est sur la table, ou elle est débarrassée. */
+  setTable(laid: boolean): void;
   /** La lumière de la petite flamme qu'on porte. `null` : aucune. Le point est relu à chaque image. */
   setLantern(at: Vector3 | null): void;
   /** Une grande lumière de feu, à cet endroit. `null` : celle de l'heure. */

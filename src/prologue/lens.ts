@@ -1,6 +1,7 @@
 import { TargetCamera } from '@babylonjs/core/Cameras/targetCamera';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { Scene } from '@babylonjs/core/scene';
+import { wrap } from '../map/smooth';
 import { frameFov } from '../scene/camera';
 
 /** Un cadre : d'où l'on regarde, quoi, et avec quel angle. */
@@ -17,8 +18,8 @@ export interface Lens {
   cut(frame: Frame, push?: number): void;
   /** Glisse vers ce cadre. */
   glide(frame: Frame, ms: number, push?: number): void;
-  /** Cadre recalculé à chaque image, pour suivre quelqu'un. */
-  follow(track: (out: Frame) => void, ms?: number): void;
+  /** Cadre recalculé à chaque image, pour suivre quelqu'un. `around` : elle fait le tour de lui pour y venir, sans lui passer au travers. */
+  follow(track: (out: Frame) => void, ms?: number, around?: Vector3): void;
   /** S'arrête où elle est. */
   stay(): void;
   shake(power: number): void;
@@ -46,6 +47,7 @@ export function createLens(scene: Scene, calm: () => boolean): Lens {
   const now = frame();
   const aim = new Vector3();
   let track: ((out: Frame) => void) | null = null;
+  let pivot: Vector3 | null = null;
   let progress = 1;
   let duration = 1;
   let push = 0;
@@ -59,7 +61,7 @@ export function createLens(scene: Scene, calm: () => boolean): Lens {
   const aimFor = (next: Frame, ms: number, speed: number) => {
     copy(now, from);
     copy(next, to);
-    track = null;
+    track = pivot = null;
     progress = ms <= 0 ? 1 : 0;
     duration = Math.max(1, ms);
     push = speed;
@@ -70,9 +72,10 @@ export function createLens(scene: Scene, calm: () => boolean): Lens {
     camera,
     cut: (next, speed = 0) => aimFor(next, 0, speed),
     glide: (next, ms, speed = 0) => aimFor(next, ms, speed),
-    follow(next, ms = 0) {
+    follow(next, ms = 0, around) {
       copy(now, from);
       track = next;
+      pivot = around ?? null;
       progress = ms <= 0 ? 1 : 0;
       duration = Math.max(1, ms);
       push = pushed = 0;
@@ -102,6 +105,11 @@ export function createLens(scene: Scene, calm: () => boolean): Lens {
       const t = ease(progress);
       pushed += (push * dtMs) / 1000;
       Vector3.LerpToRef(from.eye, to.eye, t, now.eye);
+      if (pivot && progress < 1) {
+        const ax = from.eye.x - pivot.x, az = from.eye.z - pivot.z, bx = to.eye.x - pivot.x, bz = to.eye.z - pivot.z, a = Math.atan2(ax, az), turn = wrap(Math.atan2(bx, bz) - a) * t, far = Math.hypot(ax, az) * (1 - t) + Math.hypot(bx, bz) * t;
+        now.eye.x = pivot.x + Math.sin(a + turn) * far;
+        now.eye.z = pivot.z + Math.cos(a + turn) * far;
+      }
       Vector3.LerpToRef(from.at, to.at, t, now.at);
       now.fov = from.fov + (to.fov - from.fov) * t;
       if (progress >= 1) copy(to, now);

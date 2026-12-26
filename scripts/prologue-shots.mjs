@@ -22,8 +22,10 @@ try {
     const P = window.prologue, gl = window.engine._gl, real = {};
     window.engine.stopRenderLoop();
     for (const name of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) real[name] = gl[name].bind(gl);
+    let idle = 0;
+    // Sans dessiner, une image sur huit suffit à faire vivre les étincelles.
     const render = P.scene.render.bind(P.scene);
-    window.draw = on => { for (const name in real) gl[name] = on ? real[name] : () => {}; P.scene.render = on ? render : () => {}; };
+    window.draw = on => { for (const name in real) gl[name] = on ? real[name] : () => {}; P.scene.render = on ? render : () => { if (++idle % 8 === 0) render(); }; };
     window.at = performance.now(); window.spent = 0;
     document.getElementById('veil').style.display = 'none';
     P.stage.answers.saved = saved;

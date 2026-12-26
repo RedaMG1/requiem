@@ -70,6 +70,9 @@ export interface Homestead extends House {
   readonly surroundings: Map<Mood, BaseTexture>;
 }
 
+/** Le bout de la mèche, sur la table. */
+const WICK = new Vector3(CANDLE.x, CANDLE.y - 0.02, CANDLE.z);
+
 /** Bâtit le décor avec des matières déjà prêtes. */
 export function assemble(scene: Scene, matter: Matter): Homestead {
   const noise = noiseTexture(scene), wreckage = new Wreckage(scene), meshes: Mesh[] = [];
@@ -123,7 +126,7 @@ export function assemble(scene: Scene, matter: Matter): Homestead {
   const surroundings = new Map<Mood, BaseTexture>();
   const eye = new Vector3(), right = new Vector3(), up = new Vector3(), toStar = new Vector3(), halo = new Vector3();
   const color = (into: Color3, tone: P3) => into.set(tone[0], tone[1], tone[2]);
-  const uniform = { sunlit: new Vector3(), fogged: new Vector3(), wick: new Vector3(CANDLE.x, CANDLE.y - 0.02, CANDLE.z) };
+  const uniform = { sunlit: new Vector3(), fogged: new Vector3(), wick: WICK.clone() };
   let lantern: Vector3 | null = null;
   /** La mèche prend en moins d'une seconde. */
   let kindled = 0;
@@ -160,6 +163,8 @@ export function assemble(scene: Scene, matter: Matter): Homestead {
     wreckage.swing(ruined ? 0.35 : 0);
     wreckage.chamber(0);
     wreckage.chest(next !== 'fire' && next !== 'dawn');
+    wreckage.table(next === 'morning');
+    uniform.wick.copyFrom(WICK);
     for (const mesh of outside) mesh.setEnabled(!sacred);
     for (const mesh of inside) mesh.setEnabled(sacred);
     furniture.setEnabled(indoors);
@@ -261,7 +266,8 @@ export function assemble(scene: Scene, matter: Matter): Homestead {
       color(candle.diffuse, early ? DAY_TINT : DUSK_TINT);
       candle.intensity = fill * (early ? 12 : mood === 'evening' ? 17 * (1 - wreckage.closed) : 0);
     } else {
-      candle.position.set(CANDLE.x + Math.sin(t * 5.1) * 0.012 * flame, CANDLE.y + 0.24, CANDLE.z);
+      const { x, y, z } = uniform.wick;
+      candle.position.set(x + Math.sin(t * 5.1) * 0.012 * flame, y + 0.26, z);
       color(candle.diffuse, WARM);
       candle.intensity = 11.5 * burning;
     }
@@ -344,6 +350,14 @@ export function assemble(scene: Scene, matter: Matter): Homestead {
     },
     setShutters: closed => wreckage.shut(closed),
     setCandle: setFlame,
+    setWick(at) {
+      uniform.wick.copyFrom(at ?? WICK);
+      // Le soir, c'est elle qui dessine les ombres.
+      if (hour.star.reach > 0) return;
+      star.position.set(uniform.wick.x, uniform.wick.y + 0.32, uniform.wick.z);
+      star.forceProjectionMatrixCompute();
+    },
+    setTable: laid => wreckage.table(laid),
     setLantern(at) {
       if (!at || !lantern) kindled = 0;
       lantern = at;

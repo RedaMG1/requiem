@@ -84,6 +84,7 @@ export class Wreckage {
   readonly #scratch = { move: new Vector3(), size: new Vector3(), turn: new Quaternion(), pivot: new Matrix(), step: new Matrix(), hold: new Matrix() };
   readonly #shutterHolds = [northBone(WINDOW.x - WINDOW.half, 2), northBone(WINDOW.x + WINDOW.half, 2)] as const;
   #progress = 0;
+  #laid = true;
   #shut = 0;
   #door = 0;
 
@@ -110,6 +111,7 @@ export class Wreckage {
   pose(progress: number): void {
     this.#progress = clamp(progress);
     for (const [index, motion] of this.#motions) this.#solve(index, motion, this.#progress);
+    if (!this.#laid) this.#matrices[bone('plates')]!.setTranslationFromFloats(0, -9, 0);
     this.#hinges();
     this.#send();
   }
@@ -138,6 +140,12 @@ export class Wreckage {
   chest(there: boolean): void {
     this.#matrices[bone('chest')]!.setTranslationFromFloats(0, there ? 0 : -9, 0);
     this.#send();
+  }
+
+  /** Le couvert du matin sur la table, ou rien. */
+  table(laid: boolean): void {
+    this.#laid = laid;
+    this.pose(this.#progress);
   }
 
   #solve(index: number, { pivot, keys, lifted }: Motion, p: number): void {

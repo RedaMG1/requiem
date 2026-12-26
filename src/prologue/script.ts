@@ -323,6 +323,8 @@ export const SIDES: Record<Saved, string> = { mother: 'Maman', sister: 'Lisa' };
 export const NOTES = {
   fingers: 'Le bout de ses doigts est piqué. Elle aussi a veillé cette nuit, de l’autre côté du mur.',
   neighbour: 'Le vieux voisin te regarde par sa fenêtre. Puis le rideau retombe.',
+  /** Dans le noir, pendant qu'il dort. */
+  knock: 'Trois petits coups, très doucement.',
   chest: 'Le coffre n’est plus là.',
   door: 'Tu l’avais fermée.',
   soup: 'La soupe fume encore.',

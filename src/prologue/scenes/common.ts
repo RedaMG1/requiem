@@ -16,6 +16,8 @@ export const road = (x: number, z: number) => new Vector3(x, courtAt(x, z), z);
 
 /** Assis à table, vu de derrière son épaule : Lisa en face, leur mère à gauche, la bougie entre eux. */
 export const TABLE_VIEW = frameOf([-3.35, 2.2, 0.72], [0.55, 1.42, -0.95], 0.8);
+/** Le même repas, d'un peu plus à droite : on voit aussi leur mère, assise à gauche. */
+export const SUPPER_VIEW = frameOf([-3.05, 2.25, 1.5], [0.3, 1.36, -0.92], 0.82);
 /** Au bord du lit : lui de dos, Lisa qui dort. */
 export const BED_VIEW = frameOf([-1.15, 2.3, 3.0], [-3.75, 1.2, 1.35], 0.82);
 /** Téléphone debout : de plus loin, et vers l'oreiller. */
@@ -74,12 +76,17 @@ export function face(stage: Stage, one: HumanId, other: HumanId): void {
 
 /** De quel côté de son dos, en radians : au plus près de l'axe, tant qu'un mur ne l'en empêche pas. */
 const SIDES = [0.42, -0.42, 0.75, -0.75, 1.1, -1.1, 1.45, -1.45];
-/** Dans le dos d'Arthas, vers quelqu'un ou quelque chose : lui d'un côté de l'image, l'autre en face. Elle choisit seule son côté, et ne traverse aucun mur. */
-export function overShoulder(stage: Stage, target: Vector3, ms = 1200, { far = 3, up = 2.3, lift = 1.5, fov = 0.84, side = 0 }: { far?: number; up?: number; lift?: number; fov?: number; side?: -1 | 0 | 1 } = {}): void {
+/**
+ * Dans le dos d'Arthas, vers quelqu'un ou quelque chose : lui d'un côté de l'image, l'autre en face. Elle choisit seule son côté, et ne traverse aucun mur.
+ * `wide` : au moins cet angle, quand l'autre est à genoux et qu'Arthas le cacherait.
+ */
+export function overShoulder(stage: Stage, target: Vector3, ms = 1200, { far = 3, up = 2.3, lift = 1.5, fov = 0.84, side = 0, wide = 0 }: { far?: number; up?: number; lift?: number; fov?: number; side?: -1 | 0 | 1; wide?: number } = {}): void {
   const he = stage.cast.brother.root.position, dx = target.x - he.x, dz = target.z - he.z, gap = Math.max(0.01, Math.hypot(dx, dz));
+  // Tout près l'un de l'autre, il cacherait celui à qui il parle.
+  const apart = Math.max(wide, gap < 2.2 && side === 0 ? 0.7 : 0);
   let best = -Infinity, ex = 0, ez = 0;
   for (const turn of SIDES) {
-    if (side !== 0 && Math.sign(turn) !== side) continue;
+    if ((side !== 0 && Math.sign(turn) !== side) || Math.abs(turn) < apart) continue;
     // Le côté le plus dégagé, vu de lui, en restant derrière lui.
     const c = Math.cos(turn), s = Math.sin(turn), x = (-dx * c - dz * s) / gap, z = (-dz * c + dx * s) / gap, room = stage.stroll.sight(he, x, z, far), score = room / far - Math.abs(turn) * 0.16;
     if (score > best) { best = score; ex = x * room; ez = z * room; }
@@ -90,5 +97,5 @@ export function overShoulder(stage: Stage, target: Vector3, ms = 1200, { far = 3
     out.fov = fov;
     eye.set(he.x + ex, he.y + up, he.z + ez);
     aim.set(he.x + ax, he.y + lift, he.z + az);
-  }, ms);
+  }, ms, he);
 }
