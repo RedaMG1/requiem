@@ -118,6 +118,7 @@ Les fichiers du jeu sont dans `public/audio`. Leur catalogue en français est `s
 - **Son écho est celui d'un vrai lieu** : `echo` (option `wet`). La nef calculée (`reverb`, option `mix`) reste pour la musique : elle chante, et change une chouette en flûte.
 - **Même force pour toutes les versions d'un bruit** : option `loud`, en dB ressentis. Au pas -33, en course -29, étoffe -27, air d'un lieu -22 à -27.
 - **Un choc commence à la première milliseconde du fichier.** Le jeu le lance à l'instant du contact ; l'air fendu, lui, part 150 ms avant. Un enregistrement a presque toujours un petit silence au début : le couper avec `from`.
+- **Un plafond à la sortie** (`src/audio/ceiling.ts`) : plusieurs lames au même instant dépassaient ce que les haut-parleurs acceptent, et grésillaient. Les pointes sont arrondies, le reste ne change pas. Mesuré sur 45 s de combat : 23 dépassements avant, aucun après, même force moyenne.
 
 ### Musique
 

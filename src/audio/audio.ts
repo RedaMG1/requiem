@@ -1,3 +1,4 @@
+import { toSpeakers } from './ceiling';
 import { createDeck, decode } from './deck';
 import { THEMES, type ThemeId } from './themes';
 import { createShuffle, STEPS, type Surface } from './versions';
@@ -137,7 +138,7 @@ export function createAudio(first: ThemeId | null = 'watcher'): Audio {
       limiter.threshold.value = -8;
       limiter.ratio.value = 8;
       limiter.attack.value = 0.002;
-      limiter.connect(ctx.destination);
+      toSpeakers(ctx, limiter);
       const output = ctx.createGain();
       output.gain.value = muted ? 0 : 1;
       output.connect(limiter);

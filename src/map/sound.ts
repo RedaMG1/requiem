@@ -1,4 +1,5 @@
 import type { Score } from '../audio/audio';
+import { toSpeakers } from '../audio/ceiling';
 import { createDeck, decode } from '../audio/deck';
 import type { ThemeId } from '../audio/themes';
 import { createShuffle, PUSHES, RUNS, STEPS, type Surface } from '../audio/versions';
@@ -255,7 +256,7 @@ export function createSound() {
       limiter.threshold.value = -8;
       limiter.ratio.value = 8;
       limiter.attack.value = 0.002;
-      limiter.connect(ctx.destination);
+      toSpeakers(ctx, limiter);
       out = ctx.createGain();
       out.gain.value = level();
       out.connect(limiter);
