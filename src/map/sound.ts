@@ -12,7 +12,7 @@ import type { Watcher } from './watcher';
 
 /** Les petits sons du corps en marche. */
 const BODY = {
-  cloth: ['p-cloth1', 'p-cloth2', 'p-cloth3'],
+  cloth: ['m-cloth1', 'm-cloth2', 'm-cloth3'],
   cape: ['m-cape1', 'm-cape2', 'm-cape3'],
   lantern: ['m-lantern1', 'm-lantern2', 'm-lantern3'],
   breath: ['m-breath1', 'm-breath2', 'm-breath3'],
@@ -31,7 +31,7 @@ const ACTS = {
   lift: { files: ['m-wax1', 'm-wax2'], volume: 0.7 },
   light: { files: ['m-wick1', 'm-wick2'], volume: 0.8 },
   rest: { files: ['m-set1', 'm-set2'], volume: 0.8 },
-  rise: { files: ['p-cloth1', 'p-cloth2', 'p-cloth3'], volume: 0.4 },
+  rise: { files: ['m-cloth1', 'm-cloth2', 'm-cloth3'], volume: 0.8 },
   drop: { files: ['m-drop'], volume: 0.8 },
   windows: { files: ['m-windows'], volume: 0.8 },
   // Les flammes, la grille, les portes de la cathédrale.
@@ -39,7 +39,7 @@ const ACTS = {
   locked: { files: ['m-locked'], volume: 0.7 },
   gate: { files: ['m-gate'], volume: 1 },
   palm: { files: ['m-palm'], volume: 0.8 },
-  heave: { files: ['p-heave1', 'p-heave2'], volume: 0.5 },
+  heave: { files: ['m-heave1', 'm-heave2'], volume: 0.7 },
   doors: { files: ['m-doors'], volume: 1 },
   // Un veilleur errant : il l'a vue, il renonce, il fond.
   noticed: { files: ['m-noticed'], volume: 0.9 },
@@ -187,7 +187,8 @@ export function createSound() {
 
   /** Un pied se pose : à plat et lourd en course, sur le talon au pas, à peine pour un petit pas sur place. Puis sa pointe pousse. */
   const tread = ({ pace, landed, fell, rose, swing }: Hearing) => {
-    const force = Math.min(1, 0.32 + pace * 0.085), pan = (side: Side) => (side ? 0.1 : -0.1), runs = running(pace) > 0.5;
+    // Aucun pas n'appuie comme le précédent.
+    const force = Math.min(1, 0.32 + pace * 0.085) * (0.86 + 0.24 * Math.random()), pan = (side: Side) => (side ? 0.1 : -0.1), runs = running(pace) > 0.5;
     if (rose >= 0 && runs) shot(`push-${floor}`, { volume: 0.7 * force, pan: pan(rose), echo: echoes * 0.4 });
     if (fell < 0) return;
     if (!landed) return shot(floor, { volume: 0.2 + pace * 0.05, rate: 1.08, pan: pan(fell), echo: echoes * 0.2 });

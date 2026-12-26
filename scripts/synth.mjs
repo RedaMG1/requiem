@@ -1,8 +1,9 @@
-// Les briques des sons du jeu : lames, cloches, souffles, voix, cordes, réverbération. Aucun fichier externe, aucune licence.
+// Les briques des sons du jeu : lames, cloches, souffles, voix, cordes, réverbération, et de vrais enregistrements libres de droits (`art/sounds/SOURCES.md`).
 import { spawnSync } from 'node:child_process';
 
 export const RATE = 44100;
-export const OUT = 'public/audio';
+/** Où vont les sons : le jeu, ou un autre dossier pour un essai qu'on écoute avant de choisir. */
+export const OUT = process.env.SONS_DIR ?? 'public/audio';
 export const TAU = Math.PI * 2;
 
 let seed = 1791;
@@ -60,6 +61,60 @@ export function crunch(out, at, seconds, cutoff, volume) {
   let y = 0;
   const a = 1 - Math.exp((-TAU * cutoff) / RATE);
   add(out, at, seconds, (t, p) => (y += a * (noise() - y)) * volume * decay(t, seconds * 0.25) * (1 - p));
+}
+
+// --- Les vrais enregistrements ---
+
+const takes = new Map();
+/** Un enregistrement de `art/sounds`, sur un seul canal. Son grondement sous 35 Hz est retiré : il ne s'entend pas et mange le volume. */
+function take(file) {
+  if (!takes.has(file)) {
+    const run = spawnSync('ffmpeg', ['-loglevel', 'error', '-i', `art/sounds/${file}.mp3`, '-af', 'highpass=f=35', '-f', 'f32le', '-ar', RATE, '-ac', 1, 'pipe:1'], { maxBuffer: 1 << 28 });
+    if (run.status !== 0) throw new Error(`${file} : ${run.stderr}`);
+    takes.set(file, new Float32Array(run.stdout.buffer.slice(run.stdout.byteOffset, run.stdout.byteOffset + run.stdout.byteLength)));
+  }
+  return takes.get(file);
+}
+/** Ne garde que ce qui est entre deux hauteurs, en Hz : un son lointain ou étouffé perd ses aigus, un petit objet n'a pas de grave. */
+function tame(x, [above, below]) {
+  for (const [hz, high] of [[above, true], [below, false]]) {
+    if (!hz || hz >= RATE / 2.2) continue;
+    const w = (TAU * hz) / RATE, k = Math.cos(w), a = Math.sin(w) / Math.SQRT2, n = 1 + a;
+    const b0 = (high ? 1 + k : 1 - k) / 2 / n, b1 = (high ? -(1 + k) : 1 - k) / n, a1 = (-2 * k) / n, a2 = (1 - a) / n;
+    let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+    for (let i = 0; i < x.length; i++) {
+      const y = b0 * x[i] + b1 * x1 + b0 * x2 - a1 * y1 - a2 * y2;
+      x2 = x1; x1 = x[i]; y2 = y1; y1 = y;
+      x[i] = y;
+    }
+  }
+  return x;
+}
+/**
+ * Pose un enregistrement dans `out`. `rate` : plus lent, donc plus grave et plus gros, sous 1. `from`, `seconds` : le passage gardé, compté dans l'enregistrement.
+ * `cut` : [au-dessus de, au-dessous de] en Hz. `volume` : le sommet du passage, quel que soit l'enregistrement.
+ */
+export function lay(out, at, file, volume, { rate = 1, from = 0, seconds = Infinity, cut = [0, 0], rise = 0.002, fall = 0.03, shape } = {}) {
+  const source = take(file), first = Math.floor(from * RATE);
+  const kept = Math.min(source.length - first - 1, Math.floor(seconds * RATE));
+  if (kept <= 0) throw new Error(`${file} : rien à partir de ${from} s`);
+  const x = new Float32Array(Math.floor(kept / rate));
+  for (let i = 0; i < x.length; i++) {
+    const p = first + i * rate, k = Math.floor(p);
+    x[i] = source[k] + ((source[k + 1] ?? 0) - source[k]) * (p - k);
+  }
+  tame(x, cut);
+  let top = 1e-9;
+  for (const v of x) top = Math.max(top, Math.abs(v));
+  const long = x.length / RATE;
+  add(out, at, long, (t, p) => (x[Math.min(x.length - 1, Math.round(t * RATE))] / top) * volume * (shape ? shape(p) : 1) * Math.min(1, t / rise) * Math.min(1, (long - t) / fall));
+  return long;
+}
+/** Un enregistrement qui dure : des passages tirés au hasard, fondus les uns dans les autres, sans jamais s'arrêter. */
+export function bed(out, at, seconds, file, volume, { piece = 4, rate = 1, ...options } = {}) {
+  const count = Math.max(2, Math.round((seconds * 2) / piece)), long = (seconds / count) * 2, room = take(file).length / RATE - long * rate - 0.01;
+  if (room < 0) throw new Error(`${file} : trop court pour des passages de ${long} s`);
+  for (let i = 0; i < count; i++) lay(out, at + (i * long) / 2, file, volume, { ...options, rate, from: random() * room, seconds: long * rate, shape: p => Math.sin(Math.PI * p) });
 }
 
 /** Voix de chœur sur « ah » : harmoniques pesées par des formants, vibrato, trois chanteurs. */
@@ -126,10 +181,82 @@ export function reverb(dry, { mix = 0.3, time = 2.6, dampen = 0.35 } = {}) {
   return [left, right];
 }
 
-export function save(name, channels, { peak = 0.89, fade = 0.02, quality = 4 } = {}) {
+/** Transformée de Fourier sur place, taille puissance de deux. */
+function fft(re, im, back) {
+  const n = re.length;
+  for (let i = 1, j = 0; i < n; i++) {
+    let bit = n >> 1;
+    for (; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit;
+    if (i < j) { [re[i], re[j]] = [re[j], re[i]]; [im[i], im[j]] = [im[j], im[i]]; }
+  }
+  for (let size = 2; size <= n; size *= 2) {
+    const half = size / 2, turn = ((back ? 1 : -1) * TAU) / size;
+    for (let k = 0; k < half; k++) {
+      const c = Math.cos(turn * k), s = Math.sin(turn * k);
+      for (let a = k; a < n; a += size) {
+        const b = a + half, x = re[b] * c - im[b] * s, y = re[b] * s + im[b] * c;
+        re[b] = re[a] - x; im[b] = im[a] - y; re[a] += x; im[a] += y;
+      }
+    }
+  }
+  if (back) for (let i = 0; i < n; i++) { re[i] /= n; im[i] /= n; }
+}
+/**
+ * L'écho d'un vrai lieu : des milliers de retours serrés qui s'éteignent et s'assombrissent. Pour les bruits : la nef de `reverb` chante, et fait d'une chouette une flûte.
+ * `wet` : la force de l'écho face au son direct, de 0 à 1.
+ */
+export function echo(dry, { wet = 0.2, time = 1.2, dark = 4200 } = {}) {
+  const tail = Math.ceil(time * RATE), size = 2 ** Math.ceil(Math.log2(dry.length + tail));
+  const re = new Float64Array(size), im = new Float64Array(size), drawn = drawFrom();
+  re.set(dry);
+  fft(re, im, false);
+  const sides = [0, 1].map(side => {
+    redraw(4099 + side);
+    const hr = new Float64Array(size), hi = new Float64Array(size);
+    let y = 0, energy = 0;
+    for (let i = 0; i < tail; i++) {
+      const t = i / RATE, p = i / tail, a = 1 - Math.exp((-TAU * dark * (1 - 0.8 * p)) / RATE);
+      y += a * (noise() - y);
+      hr[i] = t < 0.007 ? 0 : (y / Math.sqrt(a)) * Math.exp((-6.9 * t) / time) * Math.min(1, (t - 0.007) / 0.02);
+      energy += hr[i] ** 2;
+    }
+    fft(hr, hi, false);
+    const r = new Float64Array(size), j = new Float64Array(size), gain = wet / Math.sqrt(energy);
+    for (let i = 0; i < size; i++) { r[i] = (re[i] * hr[i] - im[i] * hi[i]) * gain; j[i] = (re[i] * hi[i] + im[i] * hr[i]) * gain; }
+    fft(r, j, true);
+    return Float32Array.from(dry, (v, i) => v + r[i]);
+  });
+  redraw(drawn);
+  return sides;
+}
+
+/** Force ressentie d'un son, en dB : son dixième de seconde le plus fort, pesé comme l'oreille, qui entend mal les graves (courbe A). */
+function strength(channels) {
+  const length = channels[0].length, size = 2 ** Math.ceil(Math.log2(length)), re = new Float64Array(size), im = new Float64Array(size);
+  for (const c of channels) for (let i = 0; i < length; i++) re[i] += c[i] / channels.length;
+  fft(re, im, false);
+  for (let i = 0; i < size; i++) {
+    const f2 = ((Math.min(i, size - i) * RATE) / size) ** 2;
+    const weight = (1.2589 * 12194 ** 2 * f2 * f2) / ((f2 + 20.6 ** 2) * Math.sqrt((f2 + 107.7 ** 2) * (f2 + 737.9 ** 2)) * (f2 + 12194 ** 2));
+    re[i] *= weight; im[i] *= weight;
+  }
+  fft(re, im, true);
+  const span = Math.round(RATE / 10);
+  let top = 1e-12;
+  for (let at = 0; at < Math.max(1, length - span / 2); at += span >> 2) {
+    let sum = 0;
+    for (let i = at; i < Math.min(length, at + span); i++) sum += re[i] ** 2;
+    top = Math.max(top, sum / span);
+  }
+  return 10 * Math.log10(top);
+}
+/** `peak` : le sommet du son. `loud` : plutôt sa force ressentie, en dB, pour que toutes les versions d'un même bruit s'entendent pareil ; `peak` reste alors un plafond. */
+export function save(name, channels, { peak = 0.89, loud, fade = 0.02, quality = 4 } = {}) {
   const length = channels[0].length;
   let max = 1e-9;
   for (const c of channels) for (const v of c) max = Math.max(max, Math.abs(v));
+  if (loud !== undefined) peak = Math.min(peak, max * 10 ** ((loud - strength(channels)) / 20));
   const pcm = new Float32Array(length * channels.length);
   const tail = fade * RATE;
   for (let i = 0; i < length; i++) {
@@ -139,12 +266,12 @@ export function save(name, channels, { peak = 0.89, fade = 0.02, quality = 4 } =
   const run = spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'f32le', '-ar', RATE, '-ac', channels.length, '-i', 'pipe:0', '-fflags', '+bitexact', '-flags:a', '+bitexact', '-c:a', 'libvorbis', '-q:a', quality, `${OUT}/${name}.ogg`], { input: Buffer.from(pcm.buffer) });
   if (run.status !== 0) throw new Error(`ffmpeg : ${run.stderr}`);
 }
-/** Son court : `draw` remplit un canal, puis passage dans la nef. `spot` : un seul canal, pour un son que le jeu place à gauche ou à droite. */
-export function sound(name, seconds, draw, { mix = 0.22, time = 1.6, peak = 0.8, spot = false } = {}) {
+/** Son court : `draw` remplit un canal, puis passage dans la nef, ou dans un vrai lieu si `wet` est donné. `spot` : un seul canal, pour un son que le jeu place à gauche ou à droite. */
+export function sound(name, seconds, draw, { mix = 0.22, wet, time = 1.6, peak = 0.8, loud, spot = false } = {}) {
   const out = buffer(seconds);
   draw(out);
-  const [left, right] = reverb(out, { mix, time });
-  save(name, spot ? [left.map((v, i) => (v + right[i]) / 2)] : [left, right], { peak });
+  const [left, right] = wet === undefined ? reverb(out, { mix, time }) : echo(out, { wet, time });
+  save(name, spot ? [left.map((v, i) => (v + right[i]) / 2)] : [left, right], { peak, loud });
 }
 
 /** Une recette par nom. Chaque son part du même tirage : on peut en refaire un seul sans changer les autres. */
@@ -223,7 +350,7 @@ export function pluck(out, at, midi, volume, { ring = 0.9965, soft = 0.45, secon
   });
 }
 /** Une boucle rendue deux fois : on garde la seconde, qui contient déjà la fin de la première. */
-export function cycle(name, seconds, draw, { peak = 0.7, mix = 0.3, time = 1.8, quality = 3 } = {}) {
+export function cycle(name, seconds, draw, { peak = 0.7, loud, mix = 0.3, wet, time = 1.8, quality = 3 } = {}) {
   const length = Math.round(seconds * RATE) / RATE;
   const out = buffer(length * 2 + 0.01);
   const drawn = drawFrom();
@@ -232,7 +359,7 @@ export function cycle(name, seconds, draw, { peak = 0.7, mix = 0.3, time = 1.8, 
     draw(out, pass * length);
   }
   const start = Math.round(length * RATE);
-  save(name, reverb(out, { mix, time }).map(c => c.slice(start, start + Math.round(length * RATE))), { peak, fade: 0, quality });
+  save(name, (wet === undefined ? reverb(out, { mix, time }) : echo(out, { wet, time })).map(c => c.slice(start, start + Math.round(length * RATE))), { peak, loud, fade: 0, quality });
 }
 /** Bruit continu, dont la couleur bouge lentement et retombe sur ses pieds : `f(p)` rend [fréquence, volume]. */
 export function wash(out, at, seconds, f, q = 0.8) {

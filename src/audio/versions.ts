@@ -13,7 +13,7 @@ export function createShuffle(random: () => number = Math.random) {
 
 /** Les sols. Chacun a ses pas, les mêmes en marchant sur la carte et en combat. */
 export const STEPS = {
-  stone: ['p-stone1', 'p-stone2', 'p-stone3', 'm-stone1', 'm-stone2', 'm-stone3', 'm-stone4'],
+  stone: ['m-stone1', 'm-stone2', 'm-stone3', 'm-stone4', 'm-stone5'],
   wet: ['m-wet1', 'm-wet2', 'm-wet3', 'm-wet4'],
   wood: ['m-wood1', 'm-wood2', 'm-wood3', 'm-wood4'],
   grass: ['m-grass1', 'm-grass2', 'm-grass3', 'm-grass4'],
