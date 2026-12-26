@@ -12,7 +12,7 @@ import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { createRng } from '../core/rng';
 import { createWaxMaterial, FLAME_FRAGMENT, FLAME_VERTEX, glowMaterial, POOL_FRAGMENT, POOL_VERTEX } from '../scene/candles';
 
-export const HAZE = [0.034, 0.047, 0.07];
+export const HAZE = [0.03, 0.055, 0.105];
 export const WATER_Y = -0.9;
 const VERT = `precision highp float; attribute vec3 position; uniform mat4 world; uniform mat4 viewProjection; varying vec3 vWorld;
 void main() { vec4 p = world * vec4(position, 1.0); vWorld = p.xyz; gl_Position = viewProjection * p; }`;
@@ -23,13 +23,13 @@ export function createSky(scene, noise) {
   const m = new ShaderMaterial('sky', scene, { vertexSource: VERT, fragmentSource: `precision highp float; varying vec3 vWorld; uniform sampler2D noise; uniform vec3 eye; uniform float time;
 void main() {
   vec3 d = normalize(vWorld - eye); float h = max(d.y, 0.0);
-  vec3 c = mix(vec3(${HAZE.join(',')}), vec3(0.006, 0.009, 0.018), pow(h, 0.5));
+  vec3 c = mix(vec3(${HAZE.join(',')}), vec3(0.007, 0.016, 0.045), pow(h, 0.5));
   vec3 aim = normalize(vec3(0.0, 0.26, -1.0)); float halo = max(dot(d, aim), 0.0);
   vec2 p = d.xz / (d.y + 0.22) * 0.09; float a = texture2D(noise, p + time * 0.0011).r; float b = texture2D(noise, p * 2.7 - time * 0.0016).g;
   float cloud = smoothstep(0.42, 0.95, a * 0.62 + b * 0.5);
   float lit = pow(halo, 9.0);
-  c += vec3(0.075, 0.105, 0.15) * pow(halo, 26.0) * 0.9 + vec3(0.05, 0.07, 0.1) * lit;
-  c += cloud * (vec3(0.016, 0.021, 0.03) + vec3(0.13, 0.17, 0.23) * lit) * smoothstep(0.02, 0.2, d.y);
+  c += vec3(0.07, 0.115, 0.19) * pow(halo, 26.0) * 0.9 + vec3(0.045, 0.075, 0.125) * lit;
+  c += cloud * (vec3(0.026, 0.042, 0.075) + vec3(0.13, 0.19, 0.28) * lit) * smoothstep(0.02, 0.2, d.y);
   vec2 g = floor(d.xz / (d.y + 0.35) * 460.0); float s = fract(sin(dot(g, vec2(12.98, 78.23))) * 43758.5);
   c += vec3(0.6, 0.7, 0.85) * step(0.9982, s) * (1.0 - cloud) * smoothstep(0.12, 0.5, d.y) * (0.5 + 0.5 * sin(time * 2.0 + s * 900.0));
   gl_FragColor = vec4(c, 1.0); }` }, { attributes: ['position'], uniforms: ['world', 'viewProjection', 'eye', 'time'], samplers: ['noise'] });

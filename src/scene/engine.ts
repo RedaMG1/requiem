@@ -19,6 +19,7 @@ import { createCameraRig, type CameraRig } from './camera';
 import { CANDLE_COUNT, createCandles, createCrown, type CandleField, type Crown } from './candles';
 import { asIs, createCostume, wornAlready, type Costume } from './costume';
 import { captureSurroundings, createMist, createWetFloor, noiseTexture } from './environment';
+import { type Air, breathe, createAir, GRADE } from './film';
 import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 import { createKit, loadSkins } from './materials';
 import { loadMasonry, type Masonry } from './nave';
@@ -56,6 +57,8 @@ export interface SceneRig {
   setOpponent(hooded: boolean): void;
   readonly engine: Engine;
   readonly scene: Scene;
+  /** La lueur qui baigne la scène. La carte y ajoute celle de ses fenêtres. */
+  readonly air: Air;
   readonly actors: Record<ActorId, ActorView>;
   readonly costumes: Record<ActorId, Costume>;
   readonly candles: CandleField;
@@ -124,8 +127,8 @@ const NAVE_STAGE = { mood: NAVE };
 export function createPipeline(scene: Scene): DefaultRenderingPipeline {
   const pipeline = new DefaultRenderingPipeline('image', true, scene, scene.cameras);
   pipeline.bloomEnabled = true;
-  pipeline.bloomThreshold = 0.62;
-  pipeline.bloomWeight = 0.42;
+  pipeline.bloomThreshold = GRADE.bloomThreshold;
+  pipeline.bloomWeight = GRADE.bloomWeight;
   pipeline.bloomKernel = 72;
   pipeline.bloomScale = 0.5;
   pipeline.grainEnabled = true;
@@ -135,15 +138,15 @@ export function createPipeline(scene: Scene): DefaultRenderingPipeline {
   image.toneMappingEnabled = true;
   image.toneMappingType = ImageProcessingConfiguration.TONEMAPPING_ACES;
   image.exposure = 1.45;
-  image.contrast = 1.22;
+  image.contrast = GRADE.contrast;
   image.vignetteEnabled = true;
-  image.vignetteWeight = 3.2;
+  image.vignetteWeight = GRADE.vignette;
   image.vignetteColor = new Color4(0, 0, 0, 0);
   image.vignetteBlendMode = ImageProcessingConfiguration.VIGNETTEMODE_MULTIPLY;
   const curves = new ColorCurves();
-  curves.globalSaturation = -22;
-  curves.shadowsHue = 15;
-  curves.shadowsDensity = 40;
+  curves.globalSaturation = GRADE.saturation;
+  curves.shadowsHue = GRADE.shadowsHue;
+  curves.shadowsDensity = GRADE.shadowsDensity;
   image.colorCurvesEnabled = true;
   image.colorCurves = curves;
   return pipeline;
@@ -194,6 +197,9 @@ export async function createScene(canvas: HTMLCanvasElement, shared?: Engine, le
       mesh.receiveShadows = true;
       mesh.alwaysSelectAsActiveMesh = true;
     }
+    // La lanterne de l'adversaire baigne la scène : sa robe, les nôtres, le sol et les murs.
+    const air = createAir(); air.flame = 22;
+    breathe([...ids.flatMap(id => [...actors[id].meshes, ...costumes[id].meshes]), ...arena.stones].map(mesh => mesh.material), air);
     const noise = noiseTexture(scene);
     const mist = createMist(scene, noise);
     const reflected = [...arena.backdrop, candles.flames, candles.wax, crown.flames, actors.boss.weapon.blade, ...ids.flatMap(id => costumes[id].silhouette)];
@@ -258,13 +264,14 @@ export async function createScene(canvas: HTMLCanvasElement, shared?: Engine, le
       dawn += Math.sign(wantedDawn - dawn) * Math.min(Math.abs(wantedDawn - dawn), dtMs / DAWN_MS);
       arena.update(glow, dawn, nowMs);
       mist.update(glow, nowMs);
+      air.lamp.copyFrom(watcher.skull.getAbsolutePosition());
       if (stage) stage.update(camera.camera.position, nowMs);
       else wet.update();
       // Pendant l'attente d'un coup, les bords s'assombrissent et la couleur se retire. Un choc éclaire tout.
       const { tension, jolt } = camera;
-      image.vignetteWeight = 3.2 + 3.4 * tension;
+      image.vignetteWeight = GRADE.vignette + 3.4 * tension;
       image.exposure = ((stage?.mood ?? NAVE).exposure + 0.45 * jolt * jolt) * brightness;
-      if (image.colorCurves) image.colorCurves.globalSaturation = -22 - 40 * tension;
+      if (image.colorCurves) image.colorCurves.globalSaturation = GRADE.saturation - 50 * tension;
     };
     const project = (id: ActorId) => {
       const point = actors[id].head.getAbsolutePosition().add(new Vector3(0, id === 'boss' ? -0.6 : 0.5, 0));
@@ -311,7 +318,7 @@ export async function createScene(canvas: HTMLCanvasElement, shared?: Engine, le
     // Ces matières ne changent plus : inutile de les revérifier à chaque image. L'acier du boss, lui, chauffe.
     for (const material of [...Object.values(kit), ...arena.stones.map(m => m.material), candles.wax.material]) material?.freeze();
     return {
-      lead, engine, scene, actors, gaze, costumes, candles, crown, camera, homes, project, aimPoint, reset, update,
+      lead, engine, scene, air, actors, gaze, costumes, candles, crown, camera, homes, project, aimPoint, reset, update,
       facing: id => ACTORS[id].facing,
       setQuality, setStage, setOpponent,
       get stature() {

@@ -7,7 +7,7 @@ import type { ActorView } from './actor';
 import { createCostume, type Costume } from './costume';
 import type { Kit } from './materials';
 import { createSkirt } from './skirt';
-import { calmSheen } from './sheen';
+import { soften } from './film';
 
 /** Vu des lampes et du sol mouillé, jamais de la caméra. */
 const UNSEEN = 0x10000000;
@@ -46,9 +46,10 @@ export function createVeilleur(scene: Scene, actor: ActorView, kit: Kit, { wande
   material.enableSpecularAntiAliasing = true;
   // Sans son velours autour, ses mains pâles prendraient toute la lumière : elles brilleraient dans la nuit.
   const pale = material.clone('Mains');
-  [pale.directIntensity, pale.environmentIntensity] = [0.8, 0.9];
+  [pale.directIntensity, pale.environmentIntensity] = [0.7, 0.9];
+  pale.albedoColor.scaleInPlace(0.5); // et sa propre lanterne est juste au-dessus
   hands.material = pale;
-  for (const one of [material, pale]) calmSheen(one);
+  for (const one of [material, pale]) soften(one);
   // Le corps allégé ne sert qu'aux ombres et aux reflets.
   shade.layerMask = UNSEEN;
 

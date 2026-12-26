@@ -1,7 +1,7 @@
 import type { Material } from '@babylonjs/core/Materials/material';
 import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
-import { calmSheen } from './sheen';
+import { soften } from './film';
 
 /** Part de reflet gardée, par matière. Une laine et un cheveu renvoient peu, surtout en lumière rasante ; l'acier, lui, n'est pas concerné. */
 const SHINE: Readonly<Record<string, number>> = { Corps: 0.3, Cheveux: 0.22 };
@@ -18,7 +18,7 @@ export function dressHuman(meshes: readonly AbstractMesh[]): void {
     seen.add(material);
     material.maxSimultaneousLights = 6;
     material.metallicF0Factor = SHINE[material.name] ?? 1;
-    calmSheen(material);
+    soften(material);
     if (material.name === 'Cheveux') {
       // Les mèches gardent la lumière du volume qu'elles couvrent, vues des deux côtés.
       material.backFaceCulling = false;

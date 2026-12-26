@@ -24,6 +24,7 @@ import { createCut } from './cut';
 import { createFight } from './fight';
 import { AREAS, areaAt, isSeen, seesWater } from './areas';
 import { ALTARS, ceilingAt, FOES, GARDEN, GATE_Z, groundAt, isLow, ORCHARD, PLACE, sightline, slide, TREE, walkable, ZONES } from './plan';
+import { SHEET } from './glow';
 import { createStages } from './stage';
 import { canStrike, createWatcher, farthest, isAmbush, stepWatcher } from './watcher';
 import { Chase } from './chase';
@@ -37,6 +38,7 @@ import { createSound } from './sound';
 import { createDrive } from './drive';
 import { createView } from './view';
 import { loadTown, plainMaterial } from './stone';
+import { breathe, createAir } from '../scene/film';
 import { Walker } from './walker';
 import { createWanderer, createWorld } from './world';
 
@@ -52,8 +54,8 @@ export async function createMap(engine, { touch, sharp, tell, ended }) {
   const camera = new TargetCamera('camera', new Vector3(0, 9, 62), scene); camera.minZ = 0.15; camera.maxZ = 800;
 
   // --- Lumières : la rosace, froide ; les flammes, chaudes ---
-  const ambient = new HemisphericLight('ambient', new Vector3(0, 1, 0), scene); ambient.diffuse = new Color3(0.34, 0.42, 0.58); ambient.groundColor = new Color3(0.1, 0.085, 0.09); ambient.specular = Color3.Black(); ambient.intensity = 0.95;
-  const moon = new DirectionalLight('moon', new Vector3(0.16, -0.5, 1).normalize(), scene); moon.diffuse = new Color3(0.52, 0.7, 0.95); moon.intensity = 2.3; moon.autoUpdateExtends = false; moon.autoCalcShadowZBounds = false;
+  const ambient = new HemisphericLight('ambient', new Vector3(0, 1, 0), scene); ambient.diffuse = new Color3(0.24, 0.4, 0.72); ambient.groundColor = new Color3(0.16, 0.1, 0.09); ambient.specular = Color3.Black(); ambient.intensity = 1.15;
+  const moon = new DirectionalLight('moon', new Vector3(0.16, -0.5, 1).normalize(), scene); moon.diffuse = new Color3(0.42, 0.62, 1); moon.intensity = 1.6; moon.autoUpdateExtends = false; moon.autoCalcShadowZBounds = false;
   Object.assign(moon, { orthoLeft: -20, orthoRight: 20, orthoTop: 20, orthoBottom: -20, shadowMinZ: 1, shadowMaxZ: 90 });
   const lantern = new PointLight('lantern', new Vector3(), scene); lantern.diffuse = new Color3(...FLAME.color); lantern.range = FLAME.range;
   const glows = [0, 1, 2].map(i => { const l = new PointLight(`glow${i}`, new Vector3(0, -50, 0), scene); l.diffuse = new Color3(1, 0.47, 0.17); l.range = 13; l.intensity = 0; return l; });
@@ -99,9 +101,12 @@ export async function createMap(engine, { touch, sharp, tell, ended }) {
   const shadows = new ShadowGenerator(1024, moon); shadows.usePercentageCloserFiltering = true; shadows.bias = 0.004; shadows.normalBias = 0.03; shadows.darkness = 0.25;
   for (const m of [...world.casters, ...hero.meshes.slice(0, -1), ...foes.flatMap(f => f.look.parts)]) shadows.addShadowCaster(m, false);
 
+  const air = createAir(world.stuff.warmth.texture, SHEET.metres); Object.assign(air, { x: SHEET.x, z: SHEET.z, panes: 3.6, flame: 11 });
+  breathe(scene.materials.filter(m => !/^(window|lampfire|lantern-fire|lamp-iron)$/.test(m.name)), air);
+
   scene.activeCamera = camera;
   const pipeline = createPipeline(scene);
-  pipeline.imageProcessing.exposure = 1.95; pipeline.imageProcessing.vignetteWeight = 2.6;
+  pipeline.imageProcessing.exposure = 1.95; pipeline.imageProcessing.vignetteWeight = 1.3;
   await captureSurroundings(scene, [sky.dome, ...world.meshes]).catch(e => console.warn('reflets', e));
   scene.environmentIntensity = 0.8;
 
@@ -295,7 +300,7 @@ export async function createMap(engine, { touch, sharp, tell, ended }) {
     if (gesture) handover.ease(dt); else walker.stride(dt, moved);
     sway.update(dt, vx.value, vz.value, gait.phase, moved);
     // La lanterne pend de sa main, avec un léger balancement.
-    lamp.hang(hand, walker, moved); lantern.position.copyFrom(lamp.glow); lantern.intensity = FLAME.power * flicker(time);
+    lamp.hang(hand, walker, moved); lantern.position.copyFrom(lamp.glow); air.lamp.copyFrom(lamp.glow); air.feet.copyFrom(hero.root.position); lantern.intensity = FLAME.power * 0.28 * flicker(time); air.flame = 11 * flicker(time);
 
     // Les bougies s'allument à son passage.
     if (playing) for (let i = 0; i < lights.spots.length; i++) { const q = lights.spots[i]; if (q.find !== undefined) continue; const r = q.z < -84 ? 13 : q.z < -64 ? 7.6 : q.y > 2.5 ? 7 : 4.6; if ((q.x - pos.x) ** 2 + (q.z - pos.z) ** 2 < r * r && lights.light(i)) sound.candle(); }

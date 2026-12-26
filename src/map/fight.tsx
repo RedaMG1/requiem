@@ -1,10 +1,9 @@
 import type { Engine } from '@babylonjs/core/Engines/engine';
-import type { Scene } from '@babylonjs/core/scene';
 import { createRoot } from 'react-dom/client';
 import { WANDERERS, WATCHER, type Foe } from '../data/foes';
 import type { Audio } from '../audio/audio';
 import { createGame, type Encounter, type Game, type Host } from '../game';
-import type { Stage } from '../scene/engine';
+import type { SceneRig, Stage } from '../scene/engine';
 import type { Masonry } from '../scene/nave';
 import { Interface } from '../ui/App';
 import { PLACES, surfaceAt } from './ambience';
@@ -36,7 +35,7 @@ export interface Fight {
 }
 
 /** Prépare le combat pendant le chargement de la carte, sur le même moteur, pour qu'il n'y ait plus rien à attendre ensuite. */
-export async function createFight(canvas: HTMLCanvasElement, engine: Engine, town: Masonry, place: HTMLElement, stagesFor: (scene: Scene) => Record<Ground, Stage>, onLeave: Host['leave']): Promise<Fight> {
+export async function createFight(canvas: HTMLCanvasElement, engine: Engine, town: Masonry, place: HTMLElement, stagesFor: (rig: SceneRig) => Record<Ground, Stage>, onLeave: Host['leave']): Promise<Fight> {
   const root = createRoot(place);
   const game = await createGame(canvas, {
     engine,
@@ -48,7 +47,7 @@ export async function createFight(canvas: HTMLCanvasElement, engine: Engine, tow
     },
   });
   const { rig } = game;
-  const stages = stagesFor(rig.scene);
+  const stages = stagesFor(rig);
   // Une image de chaque décor, avec son adversaire : les programmes sont prêts avant le premier combat.
   for (const stage of [...Object.values(stages), null]) {
     rig.setStage(stage);

@@ -17,6 +17,7 @@ import { createRoseWindow } from '../scene/arena';
 import { lanternHead } from '../scene/costume';
 import { Builder } from './build';
 import { ALTARS, GARDEN, groundAt, PLACE, STAIRS } from './plan';
+import { createWarmth } from './glow';
 import { createGrowth, isClear } from './growth';
 import { createHouses } from './houses';
 import { NIGHTLIGHTS, nearest } from './nightlights';
@@ -39,8 +40,8 @@ export function createWorld(scene, stuff, fight = false) {
   const candles = [];
   const candle = (x, y, z, lit = false, size = 1, pool = null) => candles.push({ x, y, z, lit, size, pool });
   const cluster = (x, y, z, n, spread, lit = false) => { for (let i = 0; i < n; i++) { const a = R(0, 6.28), r = Math.sqrt(rng.next()) * spread; candle(x + Math.cos(a) * r, y, z + Math.sin(a) * r, lit, R(0.7, 1.35)); } };
-  const sleepers = [], growth = createGrowth(scene, leaf);
-  const finish = (b, shadow = true) => { shrine(b); const out = b.build(); meshes.push(...out); sleepers.push(...b.sleepers); if (shadow) casters.push(...out.filter(m => m.material !== leaf)); return out; };
+  const sleepers = [], panes = [], growth = createGrowth(scene, leaf);
+  const finish = (b, shadow = true) => { shrine(b); const out = b.build(); meshes.push(...out); sleepers.push(...b.sleepers); panes.push(...b.panes); if (shadow) casters.push(...out.filter(m => m.material !== leaf)); return out; };
   /** La veilleuse de ce lieu, s'il en a une : une borne creusée d'une niche. Forme provisoire, à remplacer par le modèle d'Astra. */
   const shrine = b => NIGHTLIGHTS.forEach(({ x, z, a, group }, find) => {
     if (group !== b.name) return;
@@ -252,14 +253,15 @@ export function createWorld(scene, stuff, fight = false) {
   });
 
   if (fight) for (const m of meshes) if (m.name.startsWith('quay-')) m.dispose();
+  if (!fight) stuff.warmth = createWarmth(scene, [...panes, { x: 0, y: Y + 2, z: F + 2, nx: 0, nz: 1, area: 4 }]);
   // Chaque fenêtre éteinte attend la veilleuse la plus proche. La carte et le combat s'allument ensemble : ils partagent `stuff`.
-  stuff.wakers.push(createWaker(sleepers.filter(({ mesh }) => !mesh.isDisposed())));
-  return { meshes: meshes.filter(m => !m.isDisposed()), casters, candles, rose, leaves, minster, portal, stuff, materials: { wall, iron, wood }, kinds: { glow, slate, paving, wall } };
+  stuff.wakers.push(createWaker(sleepers.filter(({ mesh }) => !mesh.isDisposed()), fight ? null : stuff.warmth));
+  return { meshes: meshes.filter(m => !m.isDisposed()), casters, candles, panes, rose, leaves, minster, portal, stuff, materials: { wall, iron, wood }, kinds: { glow, slate, paving, wall } };
 }
 const GATE = -61;
 
 /** Rend `(veilleuse, part)` : ses fenêtres s'allument de proche en proche quand `part` va de 0 à 1. */
-function createWaker(sleepers) {
+function createWaker(sleepers, warmth) {
   const groups = sleepers.map(({ mesh, windows }) => {
     const full = Float32Array.from(mesh.getVerticesData('position')), now = full.slice();
     const hide = ({ start, count }) => { for (let i = 0; i < count; i++) now[start + i] = full[start + i % 3]; };
@@ -269,11 +271,13 @@ function createWaker(sleepers) {
   });
   const reach = NIGHTLIGHTS.map((_, k) => Math.max(1, ...groups.flatMap(g => g.windows.filter(w => w.find === k).map(w => w.far))));
   return (k, share) => {
+    let any = false;
     for (const { mesh, windows, full, now, hide } of groups) {
       let changed = false;
-      for (const w of windows) { const on = share > 0 && w.find === k ? w.far <= share * reach[k] : w.find === k ? false : w.on; if (on === w.on) continue; w.on = on; changed = true; if (on) now.set(full.subarray(w.start, w.start + w.count), w.start); else hide(w); }
-      if (changed) mesh.updateVerticesData(VertexBuffer.PositionKind, now, false);
+      for (const w of windows) { const on = share > 0 && w.find === k ? w.far <= share * reach[k] : w.find === k ? false : w.on; if (on === w.on) continue; w.on = on; changed = true; warmth?.change(w.light, on); if (on) now.set(full.subarray(w.start, w.start + w.count), w.start); else hide(w); }
+      if (changed) { mesh.updateVerticesData(VertexBuffer.PositionKind, now, false); any = true; }
     }
+    if (any) warmth?.refresh();
   };
 }
 

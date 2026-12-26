@@ -93,6 +93,7 @@ export class Builder {
     m.setIndices(m.getIndices().filter((_, i, all) => n[all[i - i % 3] * 3 + 2] > 0.5)); // seule la face vers la rue se voit
     for (let i = 0; i < p.length / 3; i++) { uv[i * 2] = (column + 0.5 + p[i * 3] / w * 0.97) / PANES.columns; uv[i * 2 + 1] = 1 - (row + 0.5 - p[i * 3 + 1] / h * 0.97) / PANES.rows; }
     m.setVerticesData('uv', uv); m.position.set(x, y + h / 2, z); m.rotation.y = turn;
+    m.light = { x, y: y + h / 2, z, nx: Math.sin(turn), nz: Math.cos(turn), area: w * h };
     return this.add(m, material, 1, 4, turn, true);
   }
   /** Fût ou flèche : `sides` à 4 pour une pyramide, à 8 pour un clocher. */
@@ -145,10 +146,12 @@ export class Builder {
   }
   /** Les fenêtres éteintes que l'on peut rallumer : où elles sont dans le maillage, et de quoi les faire apparaître. */
   sleepers = [];
+  /** Les fenêtres éclairées dès le début : elles réchauffent la rue, voir `glow.ts`. */
+  panes = [];
   build() {
     return [...this.groups].map(([material, parts]) => {
       const asleep = []; let start = 0;
-      for (const part of parts) { const count = part.getTotalVertices() * 3; if (part.asleep) asleep.push({ ...part.asleep, start, count }); start += count; }
+      for (const part of parts) { const count = part.getTotalVertices() * 3; if (part.asleep) asleep.push({ ...part.asleep, light: part.light, start, count }); else if (part.light) this.panes.push(part.light); start += count; }
       const mesh = parts.length > 1 ? Mesh.MergeMeshes(parts, true, true) : parts[0];
       mesh.name = `${this.name}-${material.name}`; mesh.group = this.name; mesh.material = material; mesh.isPickable = false; mesh.receiveShadows = true; mesh.freezeWorldMatrix(); mesh.doNotSyncBoundingInfo = true;
       if (asleep.length) this.sleepers.push({ mesh, windows: asleep });
