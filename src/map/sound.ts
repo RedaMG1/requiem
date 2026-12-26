@@ -60,8 +60,8 @@ const DWELL_S = 5;
 const SONG_S = 62, REST_S = 34;
 /** Jusqu'où l'on entend un veilleur. */
 const NEAR_M = 15;
-/** Une lanterne qui penche plus que `quiet` se fait entendre ; plus que `hard`, c'est qu'il freine ou tourne court. De 0 à 1. */
-const TILT = { quiet: 0.45, hard: 0.83 };
+/** Une lanterne qui penche plus que `quiet` se fait entendre ; plus que `hard`, c'est qu'il freine ou tourne court. De 0 à 1. Mesuré : 0,45 au plus en marchant droit, 0,56 en courant, plus de 0,8 au départ et à l'arrêt. */
+const TILT = { quiet: 0.62, hard: 0.83 };
 /** Ce que perd un bruit avec la distance : à `half` mètres, la moitié. */
 const FAR = { half: 14, least: 0.22 };
 const FADE_S = 3;

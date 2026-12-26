@@ -28,6 +28,6 @@ Les pas, les gestes, la mer, le vent, les bêtes et les portes sont mélangés p
 | Bruits divers | Contributeurs d'OpenGameArt et de Freesound | CC0 |
 | earshot (https://github.com/Leonxlnx/earshot), d'après des enregistrements du domaine public, surtout de BigSoundBank | Leon Lin | MIT |
 
-earshot demande que cette mention suive le jeu : Copyright (c) 2026 Leon Lin. Licence MIT, texte complet dans `art/sounds/SOURCES.md`.
+earshot demande que cette mention suive le jeu : Copyright (c) 2026 Leon Lin. Licence MIT, texte complet livré avec le jeu dans `public/licences/earshot.txt`.
 
 Bibliothèques : Babylon.js (Apache 2.0), React (MIT), meshoptimizer (MIT).
