@@ -26,11 +26,12 @@ Ce qu'elle aime chez lui, c'est sa **douceur**. Elle lui vient de leur mère : �
 - **L'homme au masque.** La nuit, la maison brûle. Un homme dont on ne voit que le sourire pose un couteau sur la gorge d'Arthas, lui reproche de ne pas avoir choisi, et disparaît. Le coffre aussi.
 - **La maison vide.** Arthas court partout et ne trouve personne, ni sa mère ni la petite. C'est là que le jeu commence.
 - **Les deux premières missions.** On est encore dans le prologue, toujours dans le village. D'abord récupérer son arme, puis chercher sa famille. L'épée est restée dans la maison brûlée : il retourne dans les cendres et la reprend encore brûlante, avec sa main coupée.
+- **Le fil de sa mère.** Elle l'a noué au portail et déroulé en partant, le même fil que pour les bottes. Il le suit dans le village. Au bout, il est coupé.
 
 ## Questions pour Reda
 
 1. Qui est l'homme au masque ? Quel lien avec l'inconnu, et avec le Veilleur ?
-2. Qu'est-ce qui montre à Arthas où chercher sa famille ? Puis la première rencontre.
+2. Que trouve Arthas là où le fil est coupé ? Puis la première rencontre.
 3. Qui sont le Colosse et la Mage ? Un nom, un manque, un secret chacun.
 4. Les choix durs du joueur.
 5. La toute fin.

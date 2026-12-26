@@ -6,7 +6,7 @@
 
 **Le frère s'appelle Arthas. Il est souriant** (Reda, 26/12). Son sourire est la première chose qu'on voit de lui.
 
-**Décidé avec Reda :** les scènes 1 à 5, et 9 à 15. La scène 16 part d'un choix de Reda, à relire ensemble. **Brouillon de Claude, pas encore vu ensemble :** les scènes 6, 7 et 8.
+**Décidé avec Reda :** les scènes 1 à 5, et 9 à 15. Les scènes 16 et 17 partent d'un choix de Reda, à relire ensemble. **Brouillon de Claude, pas encore vu ensemble :** les scènes 6, 7 et 8.
 
 # Le matin, construit avec Reda
 
@@ -310,6 +310,24 @@ On est encore dans le prologue, et toujours dans le village (Reda, 26/12).
 
 *[Première mission terminée.]*
 
+## 17. Le fil (choisi par Reda, scène écrite par Claude)
+
+*[Tu sors de la cour.] Quelque chose brille au portail. On dirait un fil d'araignée.*
+
+*Il lève la main pour l'écarter. Il s'arrête. Il regarde ses bottes.*
+
+*C'est le même fil.*
+
+*Il est noué au portail, bien serré, et il part dans la rue.*
+
+*[Tu suis le fil dans le village. En marchant, tu l'enroules autour de ta main brûlée.]*
+
+*À chaque coin de rue, il y a un nœud. Elle a pris le temps de les faire.*
+
+*Plus loin, les nœuds sont moins serrés. Puis il n'y en a plus.*
+
+*Le fil s'arrête. Il n'est pas cassé. Il est coupé, net.*
+
 ## Ce qui peut revenir plus tard
 
 Propositions de Claude, pas encore validées par Reda.
@@ -317,6 +335,7 @@ Propositions de Claude, pas encore validées par Reda.
 - **« C'est comme ça qu'on guérit » :** à la fin, c'est lui qui est cassé. Elle se couche contre lui, ou elle ne le fait pas.
 - **« Pas aujourd'hui » :** elle est emportée la nuit même. Il ne lui a jamais dit la vérité sur le cheval.
 - **Les bottes :** il part avec. On les voit s'user pendant tout le jeu, et plus personne ne les recoud.
+- **Le fil :** il le garde autour de la main, comme un pansement. C'est tout ce qui lui reste de sa mère, et il s'use.
 - **L'araignée :** au milieu du jeu, il en écrase une sans baisser les yeux. Personne n'en parle.
 - **Le pain :** le soir, il laisse à l'inconnu le pain qui manquait le matin. Plus tard, quelqu'un lui en demande, et il garde le sien.
 - **La touche pour frapper :** elle ne marche pas ce soir-là. Plus tard, quelqu'un d'autre est à genoux, et elle marche.
@@ -344,7 +363,7 @@ Proposition de Claude, à valider : l'objectif est écrit comme Arthas se le dir
 
 ## Pas décidé
 
-- Ce qui montre à Arthas où chercher sa famille, une fois l'épée reprise.
+- Ce qu'Arthas trouve là où le fil est coupé.
 - L'homme épargné est un inconnu (Reda, 26/12). Arthas le laisse partir parce qu'il a faim : pour lui, avoir faim, c'est pas bien (Reda). Après le dîner, Arthas l'aperçoit par la fenêtre qui s'enfuit de la maison. Il l'ignore et ferme la porte (Reda). Reste à décider : ce qu'il y faisait, et son lien avec l'homme au masque et avec le Veilleur.
 - Le père les a abandonnés en laissant un coffre fermé (Reda, 26/12). Le coffre disparaît la nuit du feu. Ce qu'il y a dedans : à décider plus tard, Reda ne le veut pas encore.
 
