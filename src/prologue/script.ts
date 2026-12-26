@@ -330,6 +330,7 @@ export const NOTES = {
   soup: 'La soupe fume encore.',
   candlestick: 'La bougie de la fenêtre.',
   thread: 'C’est le même fil que sur tes bottes.',
+  ajar: 'Elle a toujours été fermée.',
   pews: 'Une bougie éteinte à chaque place.',
   hers: 'Deux petits pieds nus, serrés contre le mur.',
   boots: 'Elles sont pieds nus.',

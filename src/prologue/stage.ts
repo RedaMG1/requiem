@@ -85,6 +85,8 @@ export interface Stage {
   lead(who: HumanId, path: readonly Vector3[], options?: { speed?: number; gap?: number }): Promise<void>;
   /** Quelqu'un le suit, dans ses pas, à cette distance. Rend de quoi l'arrêter. */
   tail(who: HumanId, gap: number): () => void;
+  /** Son épée à la ceinture, ou dans sa main. */
+  sheathe(on: boolean): void;
   /** La bougie de l'autel : dans sa main gauche, ou là où elle est. */
   light(held: boolean): void;
   /** S'assied à cette place, ou se relève devant elle. La petite ne sait que rester assise. */
@@ -494,6 +496,11 @@ export function createStage(kit: Pick<Stage, 'flow' | 'clock' | 'tempo' | 'ui' |
       for (const side of ['left', 'right'] as const) stage.reach('brother', side, null, 500);
       stage.slump('brother', 0, 700);
     },
+    sheathe(on) {
+      cast.brother.give(on ? null : 'sword');
+      if (on) kit.props.hand('blade', backs.brother.hips, BELT, { tilt: Math.PI + 0.42, roll: 0.12 });
+      else kit.props.show('blade', null);
+    },
     light(on) {
       held = on;
       cast.brother.carry(on);
@@ -622,6 +629,8 @@ export function forgive<T>(going: Promise<T>): Promise<T> {
   return going;
 }
 
+/** Le passant de sa ceinture, à gauche. */
+const BELT = new Vector3(0.36, 0.12, 0.06);
 /** Du siège au milieu du bassin, assis, pour quelqu'un de 2,6 unités. */
 const SITTING = 0.2;
 

@@ -209,8 +209,9 @@ export async function createPrologue(canvas: HTMLCanvasElement, engine: Engine, 
     if (paused) return;
     tempo.update(realNow);
     update(clock.tick(realNow), real);
-    scene.render();
+    // Avant de dessiner : changer la finesse efface l'écran, et on verrait une image noire.
     if (playing && quality.frame(realNow, duel.idle)) setQuality(quality.level);
+    scene.render();
     meter.update(realNow);
   };
 

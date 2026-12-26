@@ -433,8 +433,9 @@ export async function createMap(engine, { touch, sharp, tell, ended }) {
     if (mode === 'fight') return fight.frame(now);
     // Un écran n'affiche pas ses images à la microseconde près : on lisse la durée, sinon le mouvement tremble.
     smoothDt = ms > 120 ? 1 / 60 : mix(smoothDt, clamp(ms / 1000, 0.002, 0.05), 0.25);
-    if (!paused) update(smoothDt); scene.render();
+    // Avant de dessiner : changer la finesse efface l'écran, et on verrait une image noire.
     if (playing && !paused && mode === 'map' && quality.frame(now, true)) setQuality(quality.level);
+    if (!paused) update(smoothDt); scene.render();
   };
   /** À appeler dans le clic ou l'appui qui fait entrer : le navigateur n'autorise le son et la souris qu'à ce moment-là. */
   const begin = quiet => {

@@ -47,7 +47,7 @@ void main() {
   if (vKind.x < 0.5) {
     vec2 p = vec2(vUV.x, vUV.y * 0.5 + 0.5); float t = time * 0.55 + vKind.z * 9.0;
     float n = texture2D(noise, vec2(p.x * 0.34 + vKind.z * 3.0, p.y * 0.42 - t)).r * 0.65 + texture2D(noise, vec2(p.x * 0.8 - vKind.z, p.y * 0.9 - t * 1.7)).r * 0.35;
-    float shape = 1.0 - abs(p.x) / max(0.06, 0.92 * sqrt(p.y + 0.05) * pow(1.0 - p.y, 0.62) * 1.7), body = smoothstep(0.0, 0.55, shape + (n - 0.55) * 1.5 - p.y * 0.35) * smoothstep(0.0, 0.05, p.y) * (1.0 - smoothstep(0.86, 1.0, p.y));
+    float shape = 1.0 - abs(p.x) / max(0.06, 0.92 * sqrt(max(p.y + 0.05, 0.0)) * pow(max(1.0 - p.y, 0.0), 0.62) * 1.7), body = smoothstep(0.0, 0.55, shape + (n - 0.55) * 1.5 - p.y * 0.35) * smoothstep(0.0, 0.05, p.y) * (1.0 - smoothstep(0.86, 1.0, p.y));
     if (body < 0.004) discard; float heat = clamp(body * 1.25 - p.y * 0.72 + n * 0.22, 0.0, 1.0);
     vec3 color = mix(vec3(0.62, 0.05, 0.008), mix(vec3(1.35, 0.3, 0.035), vec3(1.9, 0.92, 0.24), smoothstep(0.62, 1.0, heat)), smoothstep(0.08, 0.7, heat));
     float a = body * vTint.a; gl_FragColor = vec4(color * a, a * 0.42); return;
