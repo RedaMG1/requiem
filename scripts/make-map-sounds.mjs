@@ -184,6 +184,10 @@ make('halls', name => cycle(name, 15, (o, at) => {
   for (const [t, from, r, v] of [[1.8, 0.2, 0.36, 0.08], [7.9, 2.12, 0.45, 0.07], [12, 0.6, 0.4, 0.05]]) lay(o, at + t, 'door-creak', v, { rate: r, from, seconds: 0.6, cut: [70, 1600], rise: 0.3, fall: 0.5 });
   for (const [t, from] of [[4.4, 1.4], [10.7, 2.78]]) lay(o, at + t, 'drip-4', 0.12, { from, seconds: 0.2, rate: 0.7, cut: [200, 6000] });
 }, { peak: 0.6, loud: -27, wet: 0.45, time: 2.6, quality: 1 }));
+// Le vent de la nuit, dans les rues et sur la jetée.
+make('wind', name => cycle(name, 14, (o, at) => { bed(o, at, 14, 'wind-window', 0.42, { piece: 5, rate: 0.9, cut: [60, 1500] }); bed(o, at, 14, 'wind-mountain', 0.16, { piece: 4.6, cut: [200, 3000] }); }, { peak: 0.6, loud: -22, wet: 0.1, time: 1.2, quality: 1 }));
+// Les derniers grillons de l'automne, loin dans l'herbe.
+make('crickets', name => cycle(name, 11, (o, at) => bed(o, at, 11, 'night-crickets', 0.4, { piece: 4.4, cut: [900, 7000] }), { peak: 0.5, loud: -28, wet: 0.2, time: 1, quality: 1 }));
 // Le verger, le cloître : de vraies feuilles, remuées par bouffées.
 make('leaves', name => cycle(name, 14, (o, at) => {
   wash(o, at, 14, p => [420 + 120 * Math.sin(TAU * p), 0.09 + 0.06 * Math.sin(TAU * p) ** 2], 0.7);
@@ -240,6 +244,9 @@ for (const i of [1, 2]) {
   make(`rubble${i}`, name => spot(name, 2, o => { lay(o, 0, `ice-${i === 1 ? 2 : 1}`, 0.6, { rate: 0.9, cut: [180, 5000], fall: 0.3 }); let t = 0.1; for (let n = 0; n < 7 + 3 * i; n++) { t += 0.04 + random() * 0.13; lay(o, t, `impactMining_00${n % 5}`, 0.4 * (1 - n / 18), { rate: 0.9 + random() * 0.5, seconds: 0.2, cut: [350, 6000], fall: 0.05 }); } }, { wet: 0.38, time: 1.6, peak: 0.6, loud: -28 }));
   // Une enseigne de fer qui balance.
   make(`sign${i}`, name => spot(name, 2.4, o => { lay(o, 0, 'creak2', 0.4, { rate: 0.78 + 0.08 * i, seconds: 0.42, cut: [300, 6000], rise: 0.05, fall: 0.2 }); lay(o, 1, 'gate-4', 0.3, { rate: 0.9 + 0.1 * i, from: 0.1, seconds: 0.7, cut: [400, 6000], rise: 0.1, fall: 0.3 }); lay(o, 0.68, 'metalPot2', 0.22, { rate: 0.8 + 0.08 * i, seconds: 0.35, cut: [250, 6000], fall: 0.2 }); }, { wet: 0.26, time: 1.6, peak: 0.6, loud: -26 }));
+  // Une bouffée dans les feuilles mortes ; un volet mal fermé qui bat.
+  make(`rustle${i}`, name => spot(name, 2.4, o => { lay(o, 0, `leaves-${i * 2}`, 0.6, { rate: 0.85, cut: [500, 9000], rise: 0.3, fall: 0.6 }); lay(o, 0.5, `leaves-${i * 2 + 1}`, 0.4, { rate: 0.8, cut: [500, 8000], rise: 0.25, fall: 0.5 }); }, { wet: 0.12, time: 0.9, peak: 0.6, loud: -28 }));
+  make(`shutter${i}`, name => spot(name, 2.2, o => { lay(o, 0, 'door-creak', 0.2, { rate: 0.95, from: 2.12, seconds: 0.55, cut: [200, 4500], rise: 0.08, fall: 0.2 }); for (const [t, v] of i === 1 ? [[0.6, 1], [0.78, 0.4]] : [[0.5, 0.7], [1.2, 0.9], [1.34, 0.3]]) { lay(o, t, `impactPlank_medium_00${i}`, 0.6 * v, { rate: 0.7, cut: [80, 4000] }); lay(o, t, `impactWood_heavy_00${i}`, 0.35 * v, { rate: 0.85, cut: [60, 2500] }); } }, { wet: 0.26, time: 1.4, peak: 0.6, loud: -26 }));
   // Des voix derrière les portes : un accord, à peine.
   make(`choir${i}`, name => spot(name, 7, o => { for (const m of i === 1 ? [50, 57, 65] : [46, 53, 62]) voice(o, 0, 5.2, m, 0.3, { rise: 2, fall: 2.4, dark: 0.7 }); }, { mix: 0.85, time: 4.5, peak: 0.2 }));
 }

@@ -1,6 +1,6 @@
 # Crédits
 
-Les modèles 3D sont sous licence CC0 (domaine public), les polices sous SIL Open Font License 1.1. Le reste (costumes, masques, matières, armes, murs, dalles, vitraux, effets, sons, musique) est fabriqué par le code du projet.
+Les modèles 3D sont sous licence CC0 (domaine public), les polices sous SIL Open Font License 1.1. Le reste (costumes, masques, matières, armes, murs, dalles, vitraux, effets, musique) est fabriqué par le code du projet. Les bruits de la ville viennent de vrais enregistrements libres de droits, voir plus bas.
 
 | Fichiers | Auteur | Source |
 | --- | --- | --- |
@@ -17,5 +17,17 @@ Les modèles 3D sont sous licence CC0 (domaine public), les polices sous SIL Ope
 Les habits, les cheveux, la peau et les objets des trois humains sont fabriqués par `scripts/humains`. Leurs visages sont inventés.
 
 `scripts/assets.mjs` télécharge les modèles, n'en garde que ces parties et les compresse dans `public/assets`. Les polices viennent des paquets `@fontsource`.
+
+## Bruits
+
+Les pas, les gestes, la mer, le vent, les bêtes et les portes sont mélangés par `scripts/make-map-sounds.mjs` à partir d'enregistrements gardés dans `art/sounds`. La liste complète, avec chaque auteur, est dans `art/sounds/SOURCES.md`.
+
+| Bruits | Auteurs | Licence |
+| --- | --- | --- |
+| Impact Sounds, RPG Audio | Kenney (https://kenney.nl) | CC0 |
+| Bruits divers | Contributeurs d'OpenGameArt et de Freesound | CC0 |
+| earshot (https://github.com/Leonxlnx/earshot), d'après des enregistrements du domaine public, surtout de BigSoundBank | Leon Lin | MIT |
+
+earshot demande que cette mention suive le jeu : Copyright (c) 2026 Leon Lin. Licence MIT, texte complet dans `art/sounds/SOURCES.md`.
 
 Bibliothèques : Babylon.js (Apache 2.0), React (MIT), meshoptimizer (MIT).

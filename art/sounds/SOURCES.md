@@ -11,7 +11,7 @@ N'ajouter ici que du CC0 ou du MIT, avec sa ligne. Jamais de « usage non commer
 
 https://kenney.nl/assets/impact-sounds et https://kenney.nl/assets/rpg-audio
 
-`cloth1`, `cloth3`, `cloth4`, `creak2`, `creak3`, `drawKnife2`, `footstep00`, `footstep05`, `footstep07`, `footstep08`, `handleSmallLeather`, `handleSmallLeather2`, `impactGeneric_light_000`, `impactGeneric_light_001`, `impactGeneric_light_002`, `impactGeneric_light_003`, `impactGeneric_light_004`, `impactMetal_heavy_001`, `impactMetal_heavy_003`, `impactMetal_light_000`, `impactMetal_medium_000`, `impactMetal_medium_002`, `impactMetal_medium_003`, `impactMining_000`, `impactMining_001`, `impactMining_002`, `impactMining_003`, `impactMining_004`, `impactPlate_heavy_000`, `impactSoft_heavy_001`, `impactSoft_medium_001`, `impactSoft_medium_002`, `impactSoft_medium_003`, `impactWood_heavy_000`, `impactWood_heavy_001`, `impactWood_heavy_002`, `impactWood_heavy_003`, `impactWood_heavy_004`, `knifeSlice`, `knifeSlice2`, `metalLatch`, `metalPot2`, `metalPot3`.
+`cloth1`, `cloth3`, `cloth4`, `creak2`, `creak3`, `drawKnife2`, `footstep00`, `footstep05`, `footstep07`, `footstep08`, `handleSmallLeather`, `handleSmallLeather2`, `impactGeneric_light_000`, `impactGeneric_light_001`, `impactGeneric_light_002`, `impactGeneric_light_003`, `impactGeneric_light_004`, `impactMetal_heavy_001`, `impactMetal_heavy_003`, `impactMetal_light_000`, `impactMetal_medium_000`, `impactMetal_medium_002`, `impactMetal_medium_003`, `impactMining_000`, `impactMining_001`, `impactMining_002`, `impactMining_003`, `impactMining_004`, `impactPlank_medium_001`, `impactPlank_medium_002`, `impactPlate_heavy_000`, `impactSoft_heavy_001`, `impactSoft_medium_001`, `impactSoft_medium_002`, `impactSoft_medium_003`, `impactWood_heavy_000`, `impactWood_heavy_001`, `impactWood_heavy_002`, `impactWood_heavy_003`, `impactWood_heavy_004`, `knifeSlice`, `knifeSlice2`, `metalLatch`, `metalPot2`, `metalPot3`.
 
 ## OpenGameArt (CC0)
 
@@ -95,6 +95,7 @@ https://github.com/Leonxlnx/earshot, repris du paquet npm `@storytype/sounds-ear
 | `land-wood` | [Jumping on wooden pontoon #1](https://bigsoundbank.com/jumping-on-wooden-pontoon-1-s1841.html), BigSoundBank ; [Jumping on wooden pontoon #2](https://bigsoundbank.com/jumping-on-wooden-pontoon-2-s1842.html), BigSoundBank |
 | `leather-grab` | [rpg-audio/dropLeather](https://kenney.nl/assets/rpg-audio), Kenney (kenney.nl) |
 | `match-light` | [Match #1](https://bigsoundbank.com/match-s0004.html), BigSoundBank |
+| `night-crickets` | [Campaign at Night #4](https://bigsoundbank.com/campaign-at-night-4-s1880.html), Joseph Sardin (BigSoundBank.com) |
 | `punch-body` | [Punch #2](https://bigsoundbank.com/punches-s0444.html), BigSoundBank ; [Punch #5](https://bigsoundbank.com/punch-5-s2460.html), BigSoundBank ; [Punch #4](https://bigsoundbank.com/punch-4-s2459.html), BigSoundBank ; [Punch #6](https://bigsoundbank.com/punch-6-s2461.html), BigSoundBank ; et 2 autres |
 | `shield-block` | calculé par earshot |
 | `sigh-person` | [Sigh by the Mouth](https://bigsoundbank.com/sigh-by-the-mouth-s1405.html), BigSoundBank |

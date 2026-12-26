@@ -107,7 +107,17 @@ Limites d'un modèle : 13 000 triangles, 2 matières, textures 1 024, fichier de
 
 Du métal, de la pierre, du souffle. Chaque coup du boss a son bruit d'annonce : on doit pouvoir se défendre les yeux fermés.
 
-Tout est fabriqué par nos scripts, sans aucun fichier venu d'ailleurs. Les fichiers sont dans `public/audio`.
+Depuis le 26/12/2026, deux familles :
+
+- **Les bruits de la ville** (pas, étoffe, mer, vent, bêtes, portes, bougies) viennent de **vrais enregistrements libres de droits**, gardés dans `art/sounds`, que `scripts/make-map-sounds.mjs` coupe, ralentit et mélange. Chacun a sa ligne et son auteur dans `art/sounds/SOURCES.md`. N'y ajouter que du CC0 ou du MIT.
+- **La musique, les chœurs, le combat et le prologue** sont calculés par nos scripts.
+
+Les fichiers du jeu sont dans `public/audio`. Leur catalogue en français est `scripts/sounds.list.mjs`.
+
+- **Un vrai bruit se mélange peu.** Une prise principale, une seconde très discrète. Empilées, elles sonnent comme une batterie.
+- **Son écho est celui d'un vrai lieu** : `echo` (option `wet`). La nef calculée (`reverb`, option `mix`) reste pour la musique : elle chante, et change une chouette en flûte.
+- **Même force pour toutes les versions d'un bruit** : option `loud`, en dB ressentis. Au pas -33, en course -29, étoffe -27, air d'un lieu -22 à -27.
+- **À écouter par Reda :** `scripts/make-steel-sounds.mjs` propose des coups en vrai acier. Ils ne sont pas dans le jeu : le combat ne change pas sans son accord.
 
 ### Musique
 
@@ -126,8 +136,10 @@ Tout est en ré mineur, autour des quatre notes de l'air de la petite (fa mi fa 
 
 ### Petits sons
 
-- **Les pas** suivent le sol : pierre, pierre mouillée, planches, herbe. Les murs les renvoient plus ou moins, surtout sous les halles.
-- **Le corps :** étoffe en marchant, cape en courant, anse de la lanterne, souffle après quelques secondes de sprint, semelle qui dérape quand il s'arrête net.
+- **Les pas** suivent le sol : pierre, pierre mouillée, planches, herbe. Les murs les renvoient plus ou moins, surtout sous les halles. Le son part quand le pied touche vraiment (`fell` dans `src/map/steps.ts`), même pour un petit pas sur place ; en course, le pied tombe à plat, puis la pointe pousse (`rose`).
+- **Le corps :** étoffe en marchant, cape en courant, souffle après quelques secondes de sprint. La lanterne grince au bout de son balancement, donc au départ, à l'arrêt et dans les virages ; la semelle racle quand il freine.
+- **Les gestes, les portes, les veilleurs** : la table `ACTS` de `src/map/sound.ts`. Un geste nouveau : une ligne, puis `sound.act('son nom')` à l'instant où cela se voit. Allumer une veilleuse a sept sons, un par moment du geste.
+- **En pause**, tout s'éloigne sans s'arrêter.
 - **Chaque lieu a son air** (mer, canal, charpente, feuilles, ruines, orgue derrière les portes) et des bruits rares au loin : cordages, chouette, corbeau, goutte, cloche de bouée.
 - **Un veilleur s'entend à 15 m**, à gauche ou à droite.
 - **Jamais deux fois de suite le même fichier.** Les coups fréquents ont trois versions. Les annonces du boss n'en ont qu'une, exprès.
@@ -142,7 +154,9 @@ Une musique décodée pèse environ 10 Mo pour 30 secondes et par couche. On ne 
 | --- | --- |
 | L'air, l'écho et la musique d'un lieu | Une ligne dans `src/map/ambience.ts`. Sans elle, le code ne compile pas |
 | Un morceau | `scripts/make-themes.mjs`, puis une ligne dans `src/audio/themes.ts` |
-| Un bruit de la carte | `scripts/make-map-sounds.mjs`, puis `ambience.ts` ou `src/map/sound.ts` |
+| Un bruit de la carte | `scripts/make-map-sounds.mjs`, puis `ambience.ts` ou `src/map/sound.ts`, et sa ligne dans `scripts/sounds.list.mjs` |
+| Un enregistrement | Le mp3 dans `art/sounds` et sa ligne dans `SOURCES.md` : d'où il vient, qui l'a fait, sa licence |
+| Refaire les dossiers pour le PC de Reda | `node scripts/pack-sounds.mjs dossier` |
 
 ## À ne pas faire
 

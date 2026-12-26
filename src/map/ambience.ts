@@ -8,7 +8,7 @@ import { BRIDGES, CANAL } from './plan';
 /** L'air d'un lieu : des boucles, chargées seulement quand on s'en approche. */
 export const LOOPS = {
   sea: ['m-sea'], canal: ['m-canal'], halls: ['m-halls'], leaves: ['m-leaves'], ruins: ['m-ruins'], nave: ['m-nave'],
-  wind: ['p-wind'], crickets: ['p-crickets'],
+  wind: ['m-wind'], crickets: ['m-crickets'],
   /** Celles-ci suivent les veilleurs, pas les lieux. */
   watcher: ['m-watcher'], hunt: ['m-hunt'],
 } as const;
@@ -28,8 +28,8 @@ export const ACCENTS = {
   choir: { files: ['m-choir1', 'm-choir2'], volume: 0.6 },
   gull: { files: ['m-gull'], volume: 0.5 },
   buoy: { files: ['m-buoy'], volume: 0.6 },
-  rustle: { files: ['p-leaves'], volume: 0.6 },
-  shutter: { files: ['p-shutter'], volume: 0.12 },
+  rustle: { files: ['m-rustle1', 'm-rustle2'], volume: 0.6 },
+  shutter: { files: ['m-shutter1', 'm-shutter2'], volume: 0.4 },
 } as const;
 export type AccentId = keyof typeof ACCENTS;
 
