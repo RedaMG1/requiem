@@ -6,7 +6,7 @@
 
 **Le frère s'appelle Arthas. Il est souriant** (Reda, 26/12). Son sourire est la première chose qu'on voit de lui.
 
-**Décidé avec Reda :** les scènes 1 à 5, et 9 à 15. Les scènes 16 à 21 partent d'un choix de Reda, à relire ensemble. **Brouillon de Claude, pas encore vu ensemble :** les scènes 6, 7 et 8.
+**Décidé avec Reda :** les scènes 1 à 5, et 9 à 15. Les scènes 16 à 22 partent d'un choix de Reda, à relire ensemble. **Brouillon de Claude, pas encore vu ensemble :** les scènes 6, 7 et 8.
 
 # Le matin, construit avec Reda
 
@@ -410,6 +410,25 @@ On est toujours dans le village. C'est une vieille cathédrale de village (Reda,
 
 *[Il se retourne. On l'attaque : le combat commence.]*
 
+## 22. Le même homme (choisi par Reda, scène écrite par Claude)
+
+*C'est l'inconnu. Il frappe en pleurant.*
+
+**L'INCONNU :** Fallait pas venir.
+
+*[Combat. Ta dernière parade lui fait lâcher son couteau. Il tombe à genoux, ton épée contre sa gorge. Exactement comme ce soir, derrière la maison.]*
+
+*Un pain tombe de sa veste. Ce n'est pas le leur. Il est tout frais.*
+
+**ARTHAS :** Elles sont où ?
+**L'INCONNU :** Il m'a promis à manger.
+**ARTHAS :** Elles sont où ?
+**L'INCONNU :** J'avais faim.
+
+*Arthas ne sourit pas.*
+
+*[La touche pour frapper s'affiche. Cette fois, l'épée peut descendre.]*
+
 ## Ce qui peut revenir plus tard
 
 Propositions de Claude, pas encore validées par Reda.
@@ -448,7 +467,8 @@ Proposition de Claude, à valider : l'objectif est écrit comme Arthas se le dir
 
 ## Pas décidé
 
-- Qui attaque Arthas dans la chambre aux pas, et où est passée la petite, qui venait de répondre.
+- Ce qu'Arthas fait de l'inconnu, à genoux pour la deuxième fois.
+- Où est passée la petite, qui venait de répondre.
 - La cathédrale du village n'est pas la grande cathédrale du Veilleur, celle du jeu d'aujourd'hui (lecture de Claude, à confirmer). Il faudrait alors un décor de plus.
 - Pourquoi l'homme au masque veut qu'il trouve la lanterne.
 - Où sont passés les gens du village. Tout le monde a disparu la même nuit (Reda, 26/12).

@@ -30,12 +30,12 @@ Ce qu'elle aime chez lui, c'est sa **douceur**. Elle lui vient de leur mère : �
 - **Le village vide.** Les portes sont ouvertes, les soupes encore chaudes. Tout le monde a disparu, pas seulement sa famille.
 - **La lanterne.** « Trouve la lanterne », dit l'homme au masque avant de disparaître. Arthas la prend dans cette maison, et c'est grâce à elle qu'il trouve l'endroit où sa famille est enfermée : sous sa lumière, les pas de cette nuit réapparaissent. Ceux de la petite sautent un pavé sur deux.
 - **Sous la vieille cathédrale du village.** Tous les pas du village y entrent, aucun n'en ressort. Derrière l'autel, un escalier descend : c'est là que sa famille était enfermée.
-- **La chambre aux pas.** En bas, une chambre pleine de pas, et personne. Puis Arthas se fait attaquer. C'est la lanterne qu'il porte dans le jeu.
+- **La chambre aux pas.** En bas, une chambre pleine de pas, et personne. Puis Arthas se fait attaquer par l'inconnu qu'il a épargné : on lui a promis à manger. Il finit encore à genoux, et cette fois l'épée peut descendre. C'est la lanterne qu'il porte dans le jeu.
 
 ## Questions pour Reda
 
 1. Qui est l'homme au masque ? Quel lien avec l'inconnu, et avec le Veilleur ?
-2. Qui attaque Arthas dans la chambre aux pas ? Pourquoi l'homme au masque veut-il qu'Arthas trouve la lanterne ? Où sont passés les gens du village ? Puis la première rencontre.
+2. Que fait Arthas de l'inconnu, à genoux pour la deuxième fois ? Pourquoi l'homme au masque veut-il qu'Arthas trouve la lanterne ? Où sont passés les gens du village ? Puis la première rencontre.
 3. Qui sont le Colosse et la Mage ? Un nom, un manque, un secret chacun.
 4. Les choix durs du joueur.
 5. La toute fin.
