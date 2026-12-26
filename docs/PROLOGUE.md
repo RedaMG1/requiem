@@ -1,5 +1,7 @@
 # Prologue
 
+**À remplacer.** Cette page décrit le prologue joué aujourd'hui. Reda a réécrit le début le 26/12/2026 : voir `SCENES-DU-DEBUT.md`. Ne pas le changer dans le jeu avant sa demande.
+
 Le début du jeu, écrit par Reda. Refait le 25/12/2026 sur la branche `prologue-dos` : même style que la ville, on marche soi-même, caméra dans le dos. À valider avant d'entrer dans `main`. L'ancienne version, filmée comme au cinéma, reste sur `batiments`.
 
 ## Ce qui se passe

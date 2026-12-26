@@ -42,7 +42,7 @@ Mise à jour le 26/12/2026.
 
 ## En attente d'une réponse
 
-- **L'histoire :** les cinq questions de `HISTOIRE.md`.
+- **L'histoire :** les cinq questions de `HISTOIRE.md`, une par une. Le nouveau début est écrit, dans `SCENES-DU-DEBUT.md`.
 - **Le prologue :** les répliques provisoires, que Reda va retravailler dans `src/prologue/script.ts`, et deux idées à confirmer. Voir `PROLOGUE.md`.
 - **Voix des dialogues :** outils comparés (https://claude.ai/artifact/BDRuciujKXwDE2GeWH4Etc) et court essai fait, le 26/12. Conseil : ElevenLabs. Reda choisit l'outil et ouvre lui-même le compte. On n'enregistre qu'une fois les dialogues du prologue arrêtés.
 - **Bug de caméra dans le combat :** elle traverse le Colosse pendant une fraction de seconde quand son tour suit une rupture, et quand il porte le dernier coup. Correction proposée, pas encore acceptée.
@@ -94,6 +94,8 @@ Mise à jour le 26/12/2026.
 | 26/12 | Marche, course et ramassage plus souples, dans le jeu et pas dans le prologue. Fait sur la branche `gestes-souples` |
 | 26/12 | Oui aux coups d'épée en vrai acier, dans tous les combats, Veilleur compris |
 | 26/12 | Le pack de sons rangé par dossiers dans `assets\sounds`, sur le PC de Reda. Des voix réalistes pour les dialogues |
+| 26/12 | L'histoire reprise depuis le début. Le héros s'appelle Pala, et le jeu parle de devenir quelqu'un d'autre. Voir `HISTOIRE.md` |
+| 26/12 | Un bouton Mission rappelle l'objectif à tout moment. À faire avec le gameplay |
 
 ## Questions ouvertes
 
