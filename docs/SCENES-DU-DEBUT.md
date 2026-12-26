@@ -256,7 +256,11 @@
 
 ## 14. La maison vide (décidé avec Reda)
 
-*L'homme recule d'un pas. La fumée se referme sur lui. Il n'est plus là.*
+*L'homme recule d'un pas.*
+
+**L'HOMME AU MASQUE :** Trouve la lanterne.
+
+*La fumée se referme sur lui. Il n'est plus là.*
 
 *[Tu peux enfin te lever. Tu cours. Le feu ferme les passages l'un après l'autre.]*
 
@@ -336,25 +340,25 @@ On est encore dans le prologue, et toujours dans le village (Reda, 26/12).
 
 *Plus loin, les nœuds sont moins serrés. Puis il n'y en a plus.*
 
-*Le fil s'arrête. Il n'est pas cassé. Il est coupé, net.*
+*Le fil quitte la rue et passe sous la porte d'une maison.*
 
-## 18. Les lanternes (choisi par Reda, scène écrite par Claude)
+## 18. La lanterne (idée de Reda, scène écrite par Claude)
 
-*Là où le fil est coupé, une lanterne est posée par terre, éteinte. Plus loin, une autre. Puis une autre.*
+*[Tu pousses la porte.] Il n'y a personne. Au fond, une petite lumière.*
 
-*Toutes les lanternes du village sont là, en ligne, au milieu de la rue. Comme si chacun avait posé la sienne en partant.*
+*La bobine est par terre, vide. À côté, une lanterne brûle.*
 
-*[Tu les suis, une par une.] Elles sont froides.*
+*Il y a du fil autour de l'anse, pour ne pas se brûler les doigts. C'est la leur.*
 
-*Tout au bout, la dernière brûle encore. Il y a du fil autour de l'anse, pour ne pas se brûler les doigts.*
+*« Trouve la lanterne. » Arthas n'a pas envie d'obéir à cet homme.*
 
-*C'est celle de la maison.*
-
-*[Tu la prends.] Celle-là ne lui fait pas mal.*
+*[Tu la prends quand même.] Celle-là ne lui fait pas mal.*
 
 **ARTHAS :** J'arrive.
 
 *L'épée dans une main, la lanterne dans l'autre. Il n'a plus de main libre.*
+
+Décidé par Reda (26/12) : c'est grâce à cette lanterne qu'Arthas trouve l'endroit où sa famille est enfermée.
 
 ## Ce qui peut revenir plus tard
 
@@ -364,6 +368,8 @@ Propositions de Claude, pas encore validées par Reda.
 - **« Pas aujourd'hui » :** elle est emportée la nuit même. Il ne lui a jamais dit la vérité sur le cheval.
 - **Les bottes :** il part avec. On les voit s'user pendant tout le jeu, et plus personne ne les recoud.
 - **Le fil :** il le garde autour de la main, comme un pansement. C'est tout ce qui lui reste de sa mère, et il s'use.
+- **« Trouve la lanterne » :** l'homme au masque la cherche, et il ne la trouve pas. La mère l'a cachée au bout d'un fil que seul son fils peut reconnaître. En la prenant, Arthas fait peut-être ce que cet homme attendait.
+- **Montrer la lanterne avant le feu,** dans une scène du soir, pour que le joueur la reconnaisse.
 - **« J'ai deux bras » :** « Et ton épée, tu la tiens avec quoi ? » Avec l'épée et la lanterne, il n'a plus de main pour personne. Un jour, il devra poser l'une des deux.
 - **L'araignée :** au milieu du jeu, il en écrase une sans baisser les yeux. Personne n'en parle.
 - **Le pain :** le soir, il laisse à l'inconnu le pain qui manquait le matin. Plus tard, quelqu'un lui en demande, et il garde le sien.
@@ -392,13 +398,15 @@ Proposition de Claude, à valider : l'objectif est écrit comme Arthas se le dir
 
 ## Pas décidé
 
-- Où mène la ligne de lanternes, et qui les a posées.
+- Comment la lanterne montre l'endroit à Arthas, et où sa famille est enfermée.
+- Pourquoi l'homme au masque veut qu'il trouve la lanterne.
 - Où sont passés les gens du village. Tout le monde a disparu la même nuit (Reda, 26/12).
 - L'homme épargné est un inconnu (Reda, 26/12). Arthas le laisse partir parce qu'il a faim : pour lui, avoir faim, c'est pas bien (Reda). Après le dîner, Arthas l'aperçoit par la fenêtre qui s'enfuit de la maison. Il l'ignore et ferme la porte (Reda). Reste à décider : ce qu'il y faisait, et son lien avec l'homme au masque et avec le Veilleur.
 - Le père les a abandonnés en laissant un coffre fermé (Reda, 26/12). Le coffre disparaît la nuit du feu. Ce qu'il y a dedans : à décider plus tard, Reda ne le veut pas encore.
 
 ## Mis de côté
 
+- Le fil coupé et la ligne de lanternes éteintes dans la rue : remplacés par la maison où mène la bobine (idée de Reda, 26/12).
 - Le réveil à la couverture : remplacé par le cheval de bois, choix de Reda.
 - Le combat au bâton avec la petite : retiré par Reda le 26/12. On apprend à se battre contre le voleur.
 - L'arrivée du Veilleur au portail, guidé par l'inconnu, et l'aube avec les mains lavées dans le bol : remplacées par le feu et l'homme au masque (idée de Reda, 26/12). La réplique « J'aurais dû le tuer » peut resservir.

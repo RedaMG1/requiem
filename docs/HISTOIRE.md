@@ -26,14 +26,14 @@ Ce qu'elle aime chez lui, c'est sa **douceur**. Elle lui vient de leur mère : �
 - **L'homme au masque.** La nuit, la maison brûle. Un homme dont on ne voit que le sourire pose un couteau sur la gorge d'Arthas, lui reproche de ne pas avoir choisi, et disparaît. Le coffre aussi.
 - **La maison vide.** Arthas court partout et ne trouve personne, ni sa mère ni la petite. C'est là que le jeu commence.
 - **Les deux premières missions.** On est encore dans le prologue, toujours dans le village. D'abord récupérer son arme, puis chercher sa famille. L'épée est restée dans la maison brûlée : il retourne dans les cendres et la reprend encore brûlante, avec sa main coupée.
-- **Le fil de sa mère.** Elle l'a noué au portail et déroulé en partant, le même fil que pour les bottes. Il le suit dans le village. Au bout, il est coupé, et un autre indice l'attend : les lanternes.
+- **Le fil de sa mère.** Elle l'a noué au portail et déroulé en partant, le même fil que pour les bottes. Il le suit dans le village. Il le mène dans une maison, où la bobine est posée à côté d'une lanterne.
 - **Le village vide.** Les portes sont ouvertes, les soupes encore chaudes. Tout le monde a disparu, pas seulement sa famille.
-- **Les lanternes.** Toutes celles du village sont posées en ligne, éteintes. Celle de la maison brûle encore. Arthas la prend : c'est la lanterne qu'il porte dans le jeu.
+- **La lanterne.** « Trouve la lanterne », dit l'homme au masque avant de disparaître. Arthas la prend dans cette maison, et c'est grâce à elle qu'il trouve l'endroit où sa famille est enfermée. C'est la lanterne qu'il porte dans le jeu.
 
 ## Questions pour Reda
 
 1. Qui est l'homme au masque ? Quel lien avec l'inconnu, et avec le Veilleur ?
-2. Où mène la ligne de lanternes ? Où sont passés les gens du village ? Puis la première rencontre.
+2. Comment la lanterne montre-t-elle l'endroit, et pourquoi l'homme au masque veut-il qu'il la trouve ? Où sont passés les gens du village ? Puis la première rencontre.
 3. Qui sont le Colosse et la Mage ? Un nom, un manque, un secret chacun.
 4. Les choix durs du joueur.
 5. La toute fin.
