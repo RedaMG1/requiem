@@ -86,7 +86,9 @@ Demandée par Reda le 26/12 : un bouton qui rappelle l'objectif. J ouvre un pann
 | Allumer les flammes | Devant la grille fermée, ou à la première flamme |
 | Monter et pousser les portes | Quand la grille s'ouvre |
 
-**Changer les textes :** tout est dans `src/data/mission.ts`. `goal` est le but, `steps` les étapes, chacune avec son texte et sa condition de fin. Aucun autre fichier à toucher. Le but actuel, « Rejoins la cathédrale », est celui de la carte d'aujourd'hui : l'histoire le remplacera. Proposé par la conversation de l'histoire, pas encore validé par Reda : « Retrouver maman et la petite ».
+**Changer les textes :** tout est dans `src/data/mission.ts`. `goal` est le but, `steps` les étapes, chacune avec son texte et sa condition de fin. Aucun autre fichier à toucher. Le but actuel, « Rejoins la cathédrale », est celui de la carte d'aujourd'hui.
+
+**Décidé par Reda le 26/12, pour le nouveau début :** au village, encore dans le prologue, la première mission est de récupérer son arme, la suivante de chercher sa famille. À mettre en même temps que ce début, pas avant : aujourd'hui, le jeu n'a ni arme à reprendre ni famille à chercher. `mission.ts` ne connaît qu'un but à la fois : il faudra alors une liste de missions, chacune avec ses étapes.
 
 ## Dans le code
 
@@ -143,5 +145,4 @@ Jamais mesuré sur une vraie carte graphique ni sur un téléphone.
 - Les dix veilleuses : on garde, on enlève, ou elles prennent un sens dans l'histoire ?
 - Quatre flammes pour ouvrir la grille, ou deux comme avant ?
 - Soigner l'équipe avant chaque combat, ou garder les blessures ?
-- L'objectif de la mission : lequel, une fois le nouveau début dans le jeu ?
 - Où s'ennuie-t-on, et où a-t-on envie d'aller voir ?
