@@ -6,7 +6,7 @@
 
 **Le frère s'appelle Arthas. Il est souriant** (Reda, 26/12). Son sourire est la première chose qu'on voit de lui.
 
-**Décidé avec Reda :** les scènes 1 à 5, et 9 à 15. Les scènes 16 à 19 partent d'un choix de Reda, à relire ensemble. **Brouillon de Claude, pas encore vu ensemble :** les scènes 6, 7 et 8.
+**Décidé avec Reda :** les scènes 1 à 5, et 9 à 15. Les scènes 16 à 20 partent d'un choix de Reda, à relire ensemble. **Brouillon de Claude, pas encore vu ensemble :** les scènes 6, 7 et 8.
 
 # Le matin, construit avec Reda
 
@@ -376,6 +376,24 @@ Décidé par Reda (26/12) : c'est grâce à cette lanterne qu'Arthas trouve l'en
 
 *Une rue plus loin, les petits pas ne sautent plus.*
 
+## 20. La cathédrale (lieu choisi par Reda, scène écrite par Claude)
+
+*Tout le village est monté là. Les pas couvrent le grand escalier et passent sous les portes.*
+
+*[Tu fais le tour avec la lanterne.] Aucun ne ressort.*
+
+*[Tu pousses les portes.] Des bougies partout, et personne.*
+
+*Les pas traversent la nef et passent derrière l'autel. Là, un escalier descend dans le noir.*
+
+**ARTHAS :** Maman ?
+
+*Sa voix lui revient. Puis, d'en bas, très loin :*
+
+**LA PETITE :** Arthas ?
+
+*Il court. Devant l'escalier, quelqu'un se lève.*
+
 ## Ce qui peut revenir plus tard
 
 Propositions de Claude, pas encore validées par Reda.
@@ -414,7 +432,8 @@ Proposition de Claude, à valider : l'objectif est écrit comme Arthas se le dir
 
 ## Pas décidé
 
-- Où mènent les pas, donc où sa famille est enfermée.
+- Qui garde l'escalier, sous la cathédrale. Le jeu a déjà le combat contre le Veilleur à cet endroit.
+- Ce que veulent dire, dans l'histoire, les quatre flammes qui ouvrent la grille de la cathédrale.
 - Pourquoi l'homme au masque veut qu'il trouve la lanterne.
 - Où sont passés les gens du village. Tout le monde a disparu la même nuit (Reda, 26/12).
 - L'homme épargné est un inconnu (Reda, 26/12). Arthas le laisse partir parce qu'il a faim : pour lui, avoir faim, c'est pas bien (Reda). Après le dîner, Arthas l'aperçoit par la fenêtre qui s'enfuit de la maison. Il l'ignore et ferme la porte (Reda). Reste à décider : ce qu'il y faisait, et son lien avec l'homme au masque et avec le Veilleur.
