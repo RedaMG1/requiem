@@ -10,6 +10,8 @@ import type { Walker } from './walker';
 
 /** La couleur de sa flamme, et sa portée : la même lanterne éclaire la ville et le prologue. */
 export const FLAME = { color: [1, 0.55, 0.24], range: 17, power: 46 } as const;
+/** Elle ne s'écarte pas plus que ça, en radians : l'anse bute. */
+const WIDEST = 0.6;
 /** Du sol au centre de la lanterne posée. */
 const STANDING = 0.64;
 
@@ -23,6 +25,8 @@ export interface Lamp {
   readonly meshes: readonly [AbstractMesh, AbstractMesh];
   /** Là où mettre la lumière. */
   readonly glow: Vector3;
+  /** De combien elle penche : 0, elle pend droit ; 1, l'anse bute. */
+  readonly swing: number;
   /** Pend à cette main, et se balance comme un vrai poids. */
   hang(hand: TransformNode, walker: Walker, dt: number): void;
   /** Posée par terre. */
@@ -44,9 +48,11 @@ export async function createLamp(scene: Scene, iron: Material, fire: Material): 
   const meshes = [part('Fer', iron), part('Flamme', fire)] as const;
   const glow = new Vector3(), axis = new Vector3(), tilt = new Quaternion(), turned = new Quaternion();
   root.rotationQuaternion = new Quaternion();
-  const weight = new Pendulum(0.42, 3.4, 0.6), twist: Spring = { value: 0, speed: 0 };
+  const weight = new Pendulum(0.42, 3.4, WIDEST), twist: Spring = { value: 0, speed: 0 };
+  let swing = 0;
   return {
     root, meshes, glow,
+    get swing() { return swing / WIDEST; },
     hang(hand, { face, gait }, dt) {
       gait.lamp = true;
       hand.computeWorldMatrix(true);
@@ -56,7 +62,8 @@ export async function createLamp(scene: Scene, iron: Material, fire: Material): 
       const goal = face.value + Math.PI / 2, far = wrap(goal - twist.value);
       if (Math.abs(far) > 1.4) { twist.value = goal; twist.speed = 0; } else twist.value = goal - far;
       swingTo(twist, goal, 13, 0.32, dt);
-      Quaternion.RotationAxisToRef(axis.set(-way.z, 0, way.x), Math.asin(Math.min(1, Math.hypot(way.x, way.z))), tilt);
+      swing = Math.asin(Math.min(1, Math.hypot(way.x, way.z)));
+      Quaternion.RotationAxisToRef(axis.set(-way.z, 0, way.x), swing, tilt);
       Quaternion.RotationYawPitchRollToRef(twist.value, 0, 0, turned);
       tilt.multiplyToRef(turned, root.rotationQuaternion!);
       // Elle pend du creux des doigts : c'est de là qu'elle tourne.

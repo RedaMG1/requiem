@@ -51,6 +51,8 @@ const RESTLESS = { far: 0.1, turn: 0.42 };
 const FADE_S = 0.055;
 /** Part de l'écart qui reste à ce moment du vol : il a tout rattrapé avant de se poser. */
 const catching = (s: number) => 1 - smoothstep(0, 0.88, s);
+/** Le pied gauche, le droit, ou aucun. */
+export type Side = -1 | 0 | 1;
 /** Un pied de rang pair est à gauche. */
 const SIDES = [1, -1] as const;
 
@@ -64,6 +66,9 @@ export class Steps {
   striding = false;
   /** Un pied vient de toucher le sol, à cette image. */
   landed = false;
+  /** Le pied qui vient de se poser, et celui qui vient de quitter le sol, à cette image : 0 à gauche, 1 à droite, -1 pour aucun. Les petits pas sur place comptent aussi. */
+  fell: Side = -1;
+  rose: Side = -1;
   stance: StanceId = 'stand';
   readonly feet: readonly [Leg, Leg] = [leg(), leg()];
   private readonly at: Foot = { z: 0, y: 0, pitch: 0, planted: true };
@@ -86,6 +91,7 @@ export class Steps {
 
   update(dt: number, ride: Ride, tread: Tread): void {
     this.landed = false;
+    this.fell = this.rose = -1;
     const { speed, going } = ride;
     if (this.striding ? !going && speed < REST : going || speed > REST) this.change(ride, tread);
     if (this.striding) this.stride(dt, ride, tread); else this.settle(dt, ride, tread);
@@ -154,7 +160,7 @@ export class Steps {
       } else {
         const s = this.swinging(i, speed);
         const leaves = foot.down;
-        if (leaves) { foot.down = false; foot.ex = foot.ax - foot.x; foot.ez = foot.az - foot.z; foot.ea = foot.yaw; }
+        if (leaves) { foot.down = false; this.rose = i as Side; foot.ex = foot.ax - foot.x; foot.ez = foot.az - foot.z; foot.ea = foot.yaw; }
         // En l'air, il rejoint la foulée ; et il vise dès maintenant la marche où il va se poser.
         const fade = catching(s), left = (1 - s) * (1 - duty) * cycle, goes = at.z * this.tall, lands = footAt(duty * 0.02, speed / this.tall, this.at).z * this.tall;
         foot.x += foot.ex * fade;
@@ -188,7 +194,7 @@ export class Steps {
     if (free) {
       const off = (foot: Leg) => (foot.down ? Math.max(Math.hypot(foot.ex, foot.ez) / RESTLESS.far, Math.abs(foot.yaw) / RESTLESS.turn) : 0), a = off(feet[0]), b = off(feet[1]);
       const worst = feet[a >= b ? 0 : 1];
-      if (Math.max(a, b) > 1) { worst.down = false; worst.t = 0; worst.ea = worst.yaw; worst.rp = 0; worst.ey = worst.y; free = false; this.rest(ride, a >= b ? 0 : 1, worst); }
+      if (Math.max(a, b) > 1) { worst.down = false; this.rose = a >= b ? 0 : 1; worst.t = 0; worst.ea = worst.yaw; worst.rp = 0; worst.ey = worst.y; free = false; this.rest(ride, a >= b ? 0 : 1, worst); }
     }
     feet.forEach((foot, i) => {
       const goal = STANCES[this.stance][i]!.pitch;
@@ -223,6 +229,7 @@ export class Steps {
     foot.ry = clamp(foot.y - ground, -0.08, 0.08);
     foot.ey = ground;
     this.landed ||= speed > 0.5;
+    this.fell = foot === this.feet[0] ? 0 : 1;
   }
   /** Cloué au sol. Trop loin du corps, il finit par céder un peu. */
   private hold(foot: Leg, yaw: number, most: number, dt: number): void {

@@ -19,3 +19,9 @@ export const STEPS = {
   grass: ['m-grass1', 'm-grass2', 'm-grass3', 'm-grass4'],
 } as const;
 export type Surface = keyof typeof STEPS;
+
+/** Les mêmes sols en courant, dehors : le pied tombe presque à plat, puis pousse. Le combat garde `STEPS`. */
+const three = <K extends string>(name: K) => [`m-${name}1`, `m-${name}2`, `m-${name}3`] as const;
+export const RUNS = { stone: three('runStone'), wet: three('runWet'), wood: three('runWood'), grass: three('runGrass') } as const satisfies Record<Surface, readonly string[]>;
+/** La pointe du pied qui quitte le sol. */
+export const PUSHES = { stone: ['m-pushStone1', 'm-pushStone2'], wet: ['m-pushWet1', 'm-pushWet2'], wood: ['m-pushWood1', 'm-pushWood2'], grass: ['m-pushGrass1', 'm-pushGrass2'] } as const satisfies Record<Surface, readonly string[]>;

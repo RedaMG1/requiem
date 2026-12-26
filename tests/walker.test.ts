@@ -78,6 +78,27 @@ test('posé en hauteur, il est debout tout de suite', () => {
   high.forEach((f, i) => expect(f.hips.y - 9).toBeCloseTo(low[i]!.hips.y, 3));
 });
 
+test('chaque appui s’annonce une fois, un pied après l’autre, jusqu’aux petits pas de l’arrêt', () => {
+  body.reset();
+  const walker = new Walker(body.root, FLAT), said: string[] = [];
+  walker.place(0, 0, 0);
+  for (let i = 0; i < 60 * 4; i++) {
+    const want = i > 18 && i < 130 ? SPEED.jog : 0;
+    body.reset();
+    walker.move(1 / 60, { course: 0, want, run: false, yaw: Math.PI });
+    walker.stride(1 / 60);
+    const { fell, rose, landed, feet } = walker.gait.steps;
+    if (rose !== -1) { said.push(`lève ${rose}`); expect(feet[rose].down).toBe(false); }
+    if (fell !== -1) { said.push(`pose ${fell}${landed ? '' : ' doucement'}`); expect(feet[fell].down).toBe(true); }
+  }
+  // Autant de pieds levés que de pieds posés, et jamais deux fois le même de suite.
+  const down = said.filter(s => s.startsWith('pose')).map(s => s[5]), up = said.filter(s => s.startsWith('lève'));
+  expect(down.length).toBe(up.length);
+  expect(down.length).toBeGreaterThan(5);
+  down.slice(1).forEach((side, i) => expect(side).not.toBe(down[i]));
+  expect(said.at(-1)).toMatch(/doucement/);
+});
+
 describe('l’escalier de la cathédrale', () => {
   test('un pied se pose sur le dessus d’une marche ; le corps, lui, suit la pente', () => {
     const deep = (STAIRS.z0 - STAIRS.z1) / STAIRS.steps, tall = STAIRS.top / STAIRS.steps;

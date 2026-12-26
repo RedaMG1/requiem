@@ -1,12 +1,14 @@
 import type { Score } from '../audio/audio';
 import { createDeck, decode } from '../audio/deck';
 import type { ThemeId } from '../audio/themes';
-import { createShuffle, STEPS } from '../audio/versions';
+import { createShuffle, PUSHES, RUNS, STEPS, type Surface } from '../audio/versions';
 import { ACCENTS, LOOPS, PLACES, surfaceAt, type AccentId, type LoopId } from './ambience';
 import type { Area } from './areas';
+import type { Side } from './steps';
+import { running } from './stride';
 import type { Watcher } from './watcher';
 
-/** Les sons de la carte : ses pas, l'air de chaque lieu, les veilleurs qui rôdent, et le choix de la musique. */
+/** Les sons de la carte : ses pas, ses gestes, l'air de chaque lieu, les veilleurs qui rôdent, et le choix de la musique. */
 
 /** Les petits sons du corps en marche. */
 const BODY = {
@@ -14,11 +16,40 @@ const BODY = {
   cape: ['m-cape1', 'm-cape2', 'm-cape3'],
   lantern: ['m-lantern1', 'm-lantern2', 'm-lantern3'],
   breath: ['m-breath1', 'm-breath2', 'm-breath3'],
-  skid: ['m-skid'],
+  brake: ['m-brake1', 'm-brake2'],
   first: ['m-first'],
   caught: ['m-caught'],
 } as const;
-const SHOTS: Readonly<Record<string, readonly string[]>> = { ...STEPS, ...BODY, ...Object.fromEntries(Object.entries(ACCENTS).map(([id, { files }]) => [id, files])) };
+/**
+ * Ce qu'on entend quand il se sert de ses mains, quand une porte cède, quand un veilleur réagit. `ground` : le sol répond aussi, selon ce qu'il foule.
+ * Un nouveau geste, un nouvel objet : une ligne ici, puis `sound.act('son nom')` à l'instant où cela se voit.
+ */
+const ACTS = {
+  // Allumer une veilleuse : les instants de `kindling.ts`.
+  kneel: { files: ['m-kneel1', 'm-kneel2'], volume: 0.6 },
+  knee: { files: ['m-knee1', 'm-knee2'], volume: 0.7, ground: 0.3 },
+  lift: { files: ['m-wax1', 'm-wax2'], volume: 0.7 },
+  light: { files: ['m-wick1', 'm-wick2'], volume: 0.8 },
+  rest: { files: ['m-set1', 'm-set2'], volume: 0.8 },
+  rise: { files: ['p-cloth1', 'p-cloth2', 'p-cloth3'], volume: 0.4 },
+  drop: { files: ['m-drop'], volume: 0.8 },
+  windows: { files: ['m-windows'], volume: 0.8 },
+  // Les flammes, la grille, les portes de la cathédrale.
+  altar: { files: ['m-altar'], volume: 0.9 },
+  locked: { files: ['m-locked'], volume: 0.7 },
+  gate: { files: ['m-gate'], volume: 1 },
+  palm: { files: ['m-palm'], volume: 0.8 },
+  heave: { files: ['p-heave1', 'p-heave2'], volume: 0.5 },
+  doors: { files: ['m-doors'], volume: 1 },
+  // Un veilleur errant : il l'a vue, il renonce, il fond.
+  noticed: { files: ['m-noticed'], volume: 0.9 },
+  lost: { files: ['m-lost'], volume: 0.8 },
+  melt: { files: ['m-melt'], volume: 0.9 },
+} as const satisfies Record<string, { files: readonly string[]; volume: number; ground?: number }>;
+export type ActId = keyof typeof ACTS;
+const named = (prefix: string, from: Readonly<Record<string, readonly string[]>>) => Object.fromEntries(Object.entries(from).map(([id, files]) => [prefix + id, files]));
+const filesOf = (from: Readonly<Record<string, { files: readonly string[] }>>) => Object.fromEntries(Object.entries(from).map(([id, { files }]) => [id, files]));
+const SHOTS: Readonly<Record<string, readonly string[]>> = { ...STEPS, ...named('run-', RUNS), ...named('push-', PUSHES), ...BODY, ...named('act-', filesOf(ACTS)), ...filesOf(ACCENTS) };
 /** Tout ce que la carte peut jouer, pour vérifier que rien ne manque. */
 export const MAP_SOUNDS: readonly string[] = [...Object.values(SHOTS), ...Object.values(LOOPS)].flat();
 
@@ -29,6 +60,10 @@ const DWELL_S = 5;
 const SONG_S = 62, REST_S = 34;
 /** Jusqu'où l'on entend un veilleur. */
 const NEAR_M = 15;
+/** Une lanterne qui penche plus que `quiet` se fait entendre ; plus que `hard`, c'est qu'il freine ou tourne court. De 0 à 1. */
+const TILT = { quiet: 0.45, hard: 0.83 };
+/** Ce que perd un bruit avec la distance : à `half` mètres, la moitié. */
+const FAR = { half: 14, least: 0.22 };
 const FADE_S = 3;
 
 export interface Hearing {
@@ -38,8 +73,13 @@ export interface Hearing {
   yaw: number;
   /** Allure, en m/s. */
   pace: number;
-  /** Un pied vient de se poser. */
+  /** Un pied vient de se poser, en route. */
   landed: boolean;
+  /** Lequel s'est posé, lequel a quitté le sol, même pour un petit pas sur place. */
+  fell: Side;
+  rose: Side;
+  /** De combien la lanterne penche, de 0 à 1. */
+  swing: number;
   area: Area;
   foes: readonly Watcher[];
 }
@@ -48,7 +88,8 @@ interface Shot { volume?: number; rate?: number; pan?: number; echo?: number }
 export function createSound() {
   let ctx: AudioContext | null = null;
   let out: GainNode, walls: GainNode, from: StereoPannerNode, noise: AudioBuffer;
-  let quiet = false;
+  let quiet = false, soft = false;
+  const level = () => (quiet ? 0 : soft ? VOLUME * 0.35 : VOLUME);
   let score: Score | null = null;
   const buffers = new Map<string, AudioBuffer>();
   const deck = createDeck<LoopId>(id => LOOPS[id]);
@@ -65,7 +106,9 @@ export function createSound() {
   // --- Ce qui se souvient d'un moment à l'autre ---
   let area: Area | null = null;
   let theme: ThemeId | null = null;
-  let dwell = 0, hush = 6, foot = 0, effort = 0, breathe = 0, top = 0, prowl = -1, chased = false, chimed = 0, sung = 0;
+  let dwell = 0, hush = 6, effort = 0, breathe = 0, top = 0, prowl = -1, chased = false, chimed = 0, sung = 0;
+  let hung = 0, swinging = false, squeak = 0;
+  let ear: Pick<Hearing, 'x' | 'z' | 'yaw'> = { x: 0, z: 0, yaw: 0 }, floor: Surface = 'stone', echoes = 0;
 
   /** Un son déjà chargé. `echo` : combien les murs le renvoient. */
   const shot = (id: string, { volume = 1, rate = 1, pan = 0, echo = 0 }: Shot = {}) => {
@@ -114,10 +157,15 @@ export function createSound() {
     source.start(0, Math.random());
     source.stop(ctx.currentTime + decay + 0.1);
   };
+  /** De quel côté est ce point, vu de la caméra, et à quelle distance. */
+  const toward = (x: number, z: number) => {
+    const dx = x - ear.x, dz = z - ear.z, far = Math.hypot(dx, dz);
+    return { far, side: (dx * Math.cos(ear.yaw) - dz * Math.sin(ear.yaw)) / Math.max(far, 1) };
+  };
   /** Une cloche au loin : une note de l'accord de la nuit, sonnée une à trois fois. */
-  const bell = () => {
+  const bell = (delay = 0) => {
     const root = [1, 1, 0.75, 0.667][Math.floor(Math.random() * 4)]!, strokes = 1 + Math.floor(Math.random() * 3);
-    for (let i = 0; i < strokes; i++) for (const [hz, peak, decay] of [[98, 0.16, 7], [196.6, 0.09, 5], [235, 0.07, 4], [294, 0.05, 3], [392, 0.03, 2.4]] as const) tone(hz * root, peak * (1 - i * 0.25), decay, 'sine', 0.004, i * 2.3);
+    for (let i = 0; i < strokes; i++) for (const [hz, peak, decay] of [[98, 0.16, 7], [196.6, 0.09, 5], [235, 0.07, 4], [294, 0.05, 3], [392, 0.03, 2.4]] as const) tone(hz * root, peak * (1 - i * 0.25), decay, 'sine', 0.004, delay + i * 2.3);
   };
 
   /** L'air du lieu, plus ou moins fort. */
@@ -137,21 +185,38 @@ export function createSound() {
     score?.music(on ? 1 : 0);
   };
 
-  const walk = (dt: number, { x, z, pace, landed }: Hearing, { echo }: (typeof PLACES)[Area]) => {
+  /** Un pied se pose : à plat et lourd en course, sur le talon au pas, à peine pour un petit pas sur place. Puis sa pointe pousse. */
+  const tread = ({ pace, landed, fell, rose, swing }: Hearing) => {
+    const force = Math.min(1, 0.32 + pace * 0.085), pan = (side: Side) => (side ? 0.1 : -0.1), runs = running(pace) > 0.5;
+    if (rose >= 0 && runs) shot(`push-${floor}`, { volume: 0.7 * force, pan: pan(rose), echo: echoes * 0.4 });
+    if (fell < 0) return;
+    if (!landed) return shot(floor, { volume: 0.2 + pace * 0.05, rate: 1.08, pan: pan(fell), echo: echoes * 0.2 });
+    shot(runs ? `run-${floor}` : floor, { volume: force, rate: 1.04 - force * 0.07, pan: pan(fell), echo: echoes * force });
+    // Il freine ou tourne court : le pied qui encaisse racle un peu le sol.
+    if (swing > TILT.hard && top - pace > 0.35) {
+      shot('brake', { volume: Math.min(0.9, 0.25 + top * 0.08), pan: pan(fell), echo: echoes });
+      top = pace;
+    }
+    if (pace > 5.5) shot('cape', { volume: 0.5 * force });
+    else if (fell) shot('cloth', { volume: 0.3 * force });
+  };
+  /** L'anse grince au bout de son balancement : au départ, à l'arrêt, dans un virage. À allure égale, la lanterne pend droit et se tait. */
+  const dangle = (dt: number, swing: number) => {
+    const peak = hung, turned = swinging && swing < hung;
+    if (swing !== hung) swinging = swing > hung;
+    hung = swing;
+    squeak -= dt;
+    if (!turned || peak < TILT.quiet || squeak > 0) return;
+    squeak = 0.3;
+    const share = (peak - TILT.quiet) / (1 - TILT.quiet);
+    shot('lantern', { volume: 0.25 + 0.5 * share, rate: 1.06 - 0.1 * share, pan: -0.25, echo: echoes * 0.3 });
+  };
+  const walk = (dt: number, hearing: Hearing) => {
+    const { pace } = hearing;
     effort = Math.min(1, Math.max(0, effort + (pace > 6 ? dt / 7 : -dt / 5)));
-    top = Math.max(pace, top - dt * 9);
-    if (top > 7 && pace < 2.4) {
-      top = 0;
-      shot('skid', { volume: 0.7, echo });
-    }
-    if (landed) {
-      foot++;
-      const force = Math.min(1, 0.32 + pace * 0.085), side = foot % 2 ? 0.1 : -0.1;
-      shot(surfaceAt(x, z), { volume: force, rate: 1.04 - force * 0.07, pan: side, echo: echo * force });
-      if (pace > 5.5) shot('cape', { volume: 0.5 * force });
-      else if (foot % 2) shot('cloth', { volume: 0.3 * force });
-      if (Math.random() < 0.22 + pace * 0.03) shot('lantern', { volume: 0.55 * force, pan: -0.25 });
-    }
+    top = Math.max(pace, top - dt * 5);
+    tread(hearing);
+    dangle(dt, hearing.swing);
     breathe -= dt;
     if (effort > 0.42 && breathe <= 0) {
       breathe = pace > 6 ? 1.05 : 1.35;
@@ -167,15 +232,13 @@ export function createSound() {
     shot(id, { volume: ACCENTS[id].volume * (0.45 + 0.55 * Math.random()), pan: Math.random() * 1.6 - 0.8, echo: echo * 0.5 });
   };
   /** Le veilleur le plus proche s'entend, à gauche ou à droite. */
-  const listenFor = ({ x, z, yaw, foes }: Hearing) => {
+  const listenFor = (foes: Hearing['foes']) => {
     let near = NEAR_M, side = 0, hunted = false;
     for (const foe of foes) {
       if (foe.dead) continue;
       hunted ||= foe.mood === 'alert' || foe.mood === 'chase';
-      const dx = foe.x - x, dz = foe.z - z, d = Math.hypot(dx, dz);
-      if (d >= near) continue;
-      near = d;
-      side = (dx * Math.cos(yaw) - dz * Math.sin(yaw)) / Math.max(d, 1);
+      const at = toward(foe.x, foe.z);
+      if (at.far < near) ({ far: near, side } = at);
     }
     if (ctx) from.pan.setTargetAtTime(side * 0.8, ctx.currentTime, 0.08);
     prowling(((1 - near / NEAR_M) ** 1.5) * 0.8, 0.4);
@@ -193,7 +256,7 @@ export function createSound() {
       limiter.attack.value = 0.002;
       limiter.connect(ctx.destination);
       out = ctx.createGain();
-      out.gain.value = quiet ? 0 : VOLUME;
+      out.gain.value = level();
       out.connect(limiter);
       const size = ctx.sampleRate;
       noise = ctx.createBuffer(1, size * 2, size);
@@ -221,7 +284,7 @@ export function createSound() {
     },
     mute(on: boolean) {
       quiet = on;
-      if (ctx) out.gain.setTargetAtTime(on ? 0 : VOLUME, ctx.currentTime, 0.02);
+      if (ctx) out.gain.setTargetAtTime(level(), ctx.currentTime, 0.02);
     },
     pause() {
       void ctx?.suspend();
@@ -233,6 +296,9 @@ export function createSound() {
     update(dt: number, hearing: Hearing) {
       if (!ctx) return;
       const place = PLACES[hearing.area];
+      ear = hearing;
+      floor = surfaceAt(hearing.x, hearing.z);
+      echoes = place.echo;
       if (hearing.area !== area) {
         area = hearing.area;
         dwell = 0;
@@ -247,9 +313,9 @@ export function createSound() {
       }
       sung = (sung + dt) % (SONG_S + REST_S);
       if (!chased) score?.music(theme !== 'watcher' && sung > SONG_S ? 2 : 0);
-      walk(dt, hearing, place);
+      walk(dt, hearing);
       surroundings(dt, place);
-      listenFor(hearing);
+      listenFor(hearing.foes);
     },
     /** Un combat prend l'écran. Dehors, on entend encore le lieu ; dans la nef, plus rien. */
     battle(inside: boolean) {
@@ -265,8 +331,19 @@ export function createSound() {
       hiss(0.3, 0.4, 1800, 0.7);
       shot(caught ? 'caught' : 'first', { volume: 0.7 });
     },
-    /** Un geste ample : son habit bouge avec lui. */
-    cloth() { shot('cloth', { volume: 0.32 }); },
+    /** Un geste, une porte, un veilleur qui réagit. `from` : d'où cela vient, si ce n'est pas de lui. */
+    act(id: ActId, from?: { readonly x: number; readonly z: number }) {
+      const { volume, ground }: { volume: number; ground?: number } = ACTS[id];
+      const { far, side } = from ? toward(from.x, from.z) : { far: 0, side: 0 };
+      shot(`act-${id}`, { volume: volume * Math.max(FAR.least, 1 / (1 + far / FAR.half)), pan: side * 0.7, echo: Math.min(0.6, echoes * 0.6 + far * 0.012) });
+      if (ground) shot(floor, { volume: ground, rate: 0.82 });
+    },
+    /** L'écran de pause : tout s'éloigne, rien ne s'arrête. */
+    soften(on: boolean) {
+      soft = on;
+      if (ctx) out.gain.setTargetAtTime(level(), ctx.currentTime, 0.12);
+      score?.muffle(on);
+    },
     candle() {
       if (!ctx || ctx.currentTime - chimed < 0.07) return;
       chimed = ctx.currentTime;
@@ -274,15 +351,6 @@ export function createSound() {
       tone(hz, 0.05, 1.3);
       tone(hz * 2.01, 0.018, 0.8);
       hiss(0.03, 0.2, 2600);
-    },
-    flame() {
-      [261.6, 392, 523.3, 783.9].forEach((hz, i) => tone(hz, 0.1, 2.4, 'triangle', 0.02, i * 0.09));
-      hiss(0.14, 0.8, 900, 0.6);
-    },
-    gate() {
-      tone(58, 0.35, 1.8, 'sawtooth', 0.05);
-      hiss(0.2, 1.4, 320, 0.8);
-      bell();
     },
     bell,
   };

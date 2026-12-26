@@ -216,7 +216,7 @@ export async function createMap(engine, { touch, sharp, tell, ended }) {
   function kindle(k) { kindled = k; kindling.start(NIGHTLIGHTS[k], strays[k]); }
   /** Une veilleuse de plus : ses bougies prennent, puis les fenêtres du quartier. */
   function glowing(k) {
-    lights.spots.forEach((q, i) => { if (q.find === k) lights.light(i); }); sound.flame(); punch = 0.35; wake(k, 0.001);
+    lights.spots.forEach((q, i) => { if (q.find === k) lights.light(i); }); sound.act('windows'); punch = 0.35; wake(k, 0.001);
     const lit = state.nightlights.filter(Boolean).length; say(tally(lit), lit === NIGHTLIGHTS.length ? 7 : 4.5); if (lit === NIGHTLIGHTS.length) sound.bell();
   }
   const enterCine = next => { kindling.stop(0.12); mode = 'cine'; if (next.kind !== 'door') handover.keep(); cine = { t: 0, slow: 1, ...next }; showOffer(null); $('spot').hidden = true; spotted = null; drive.clear(); };
@@ -244,10 +244,10 @@ export async function createMap(engine, { touch, sharp, tell, ended }) {
       if (pos.z > DOOR.stop + 0.2 && c.t > 0.4 && c.late < 2.5) { c.late += dt; c.t = 0.4; }
       // La paume d'abord, puis tout le poids du corps : le battant cède, et sa main le suit.
       if (!c.reached && c.t > 0.42) { c.reached = true; gesture.grip = 'flat'; gesture.watch(c.palm, 0.4); gesture.pose('lunge', 0.55, 0.55, 0.25); gesture.right.go({ at: c.palm }, 0.5); }
-      if (!c.leant && c.t > 0.92) { c.leant = true; gesture.pose('lunge', 1, 0.7, 0.32); }
+      if (!c.leant && c.t > 0.92) { c.leant = true; gesture.pose('lunge', 1, 0.7, 0.32); sound.act('palm'); sound.act('heave'); }
       if (!c.freed && c.t > 1.65) { c.freed = true; gesture.end(0.7); }
       const k = smoothstep(1.0, 2.9, c.t); c.palm.x = Math.max(0.34, 0.37 + 2.15 * k); world.portal.setEnabled(k > 0); world.portal.scaling.x = 0.5 + 4.3 * k; world.portal.material.emissiveColor.set(3.4 + 5 * k, 2.1 + 3.6 * k, 1.05 + 2.2 * k);
-      if (!c.wide && c.t > 1.0) { c.wide = true; sound.gate(); fight.play('crack', { volume: 0.35, rate: 0.6 }); }
+      if (!c.wide && c.t > 1.0) { c.wide = true; sound.act('doors'); }
       view.look(view.yaw + wrap(-view.yaw) * Math.min(1, dt * 2.4), mix(view.pitch, 0.02, Math.min(1, dt * 2)));
       if (c.t >= c.end - 0.75 && !c.veiled) { c.veiled = true; void cut.shade(1, 700, '#ffe3b4').then(() => startFight(() => fight.watcher()).then(() => cut.shade(0, 1300))); }
       return;
@@ -268,7 +268,7 @@ export async function createMap(engine, { touch, sharp, tell, ended }) {
   /** Ce que ses mains font cette image, et ce que cela change autour de lui. */
   const handle = dt => {
     const beat = kindling.update(dt);
-    if (beat === 'lift') sound.cloth();
+    if (beat) sound.act(beat);
     if (beat === 'light') { lights.light(strays[kindled].index); sound.candle(); }
     if (beat === 'rest') { lights.move(strays[kindled].index, kindling.base, kindling.axis); glowing(kindled); }
   };
@@ -304,7 +304,7 @@ export async function createMap(engine, { touch, sharp, tell, ended }) {
   
   const AWAY = { x: 0, z: 90, pace: 0 }, seesThrough = (x0, z0, x1, z1) => sightline(x0, z0, x1, z1, state.gate);
   /** Ce que la carte donne à entendre, une fois par image. */
-  const hearing = { x: 0, z: 0, yaw: 0, pace: 0, landed: false, area: 'jetty', foes };
+  const hearing = { x: 0, z: 0, yaw: 0, pace: 0, landed: false, fell: -1, rose: -1, swing: 0, area: 'jetty', foes };
   const update = real => {
     if (cine) playCine(real);
     if (mode === 'fight') return;
@@ -336,26 +336,26 @@ export async function createMap(engine, { touch, sharp, tell, ended }) {
     if (playing) for (let i = 0; i < lights.spots.length; i++) { const q = lights.spots[i]; if (q.find !== undefined) continue; const r = q.z < -84 ? 13 : q.z < -64 ? 7.6 : q.y > 2.5 ? 7 : 4.6; if ((q.x - pos.x) ** 2 + (q.z - pos.z) ** 2 < r * r && lights.light(i)) sound.candle(); }
     ALTARS.forEach(({ x, z }, i) => {
       if (state.flames[i] || Math.hypot(x - pos.x, z - pos.z) > 3.7) return;
-      state.flames[i] = true; altars.light(i); sound.flame(); punch = 0.6;
-      if (state.flames.every(Boolean)) { state.gate = true; sound.gate(); say('Toutes les flammes brûlent. Au nord de la place, la grille s’ouvre.', 6); } else say(`Une flamme brûle. Il en manque ${missing()}.`, 6);
+      state.flames[i] = true; altars.light(i); sound.act('altar'); punch = 0.6;
+      if (state.flames.every(Boolean)) { state.gate = true; sound.act('gate', { x: 0, z: GATE_Z }); sound.bell(3.4); say('Toutes les flammes brûlent. Au nord de la place, la grille s’ouvre.', 6); } else say(`Une flamme brûle. Il en manque ${missing()}.`, 6);
     });
     for (let k = 0; k < NIGHTLIGHTS.length; k++) { const share = state.nightlights[k]; if (share > 0 && share < 1) wake(k, Math.min(1, share + dt / 2.8)); }
     if (state.gate) { gateOpen = Math.min(1, gateOpen + dt / 3.2); const e = gateOpen * gateOpen * (3 - 2 * gateOpen); world.leaves.forEach((l, i) => { l.rotation.y = (i ? 1 : -1) * e * 1.75; }); }
-    if (!state.gate && !state.told && Math.abs(pos.x) < 5 && Math.abs(pos.z - GATE_Z) < 2.6) { state.told = true; say(`Fermée. Il manque une flamme ${missing()}.`, 7); }
+    if (!state.gate && !state.told && Math.abs(pos.x) < 5 && Math.abs(pos.z - GATE_Z) < 2.6) { state.told = true; sound.act('locked'); say(`Fermée. Il manque une flamme ${missing()}.`, 7); }
 
     // Veilleurs errants : ronde, doute, poursuite. La lanterne dit leur humeur.
     const prey = { x: pos.x, z: pos.z, pace: moved };
     foes.forEach((f, i) => {
       const { root, fire } = f.look;
-      if (f.dead) { if (!root.isEnabled()) return; f.gone += dt; const k = smoothstep(0.5, 2.3, f.gone); root.position.set(f.x, groundAt(f.x, f.z) - 0.1 * k, f.z); root.scaling.set(1 + 0.25 * k, Math.max(0.03, 1 - k), 1 + 0.25 * k); fire.emissiveColor.set(3.2 * (1 - k), 1.3 * (1 - k), 0.35 * (1 - k)); if (f.gone > 3.6) root.setEnabled(false); return; }
+      if (f.dead) { if (!root.isEnabled()) return; if (f.gone <= 0.4 && f.gone + dt > 0.4) sound.act('melt', f); f.gone += dt; const k = smoothstep(0.5, 2.3, f.gone); root.position.set(f.x, groundAt(f.x, f.z) - 0.1 * k, f.z); root.scaling.set(1 + 0.25 * k, Math.max(0.03, 1 - k), 1 + 0.25 * k); fire.emissiveColor.set(3.2 * (1 - k), 1.3 * (1 - k), 0.35 * (1 - k)); if (f.gone > 3.6) root.setEnabled(false); return; }
       const d = Math.hypot(f.x - pos.x, f.z - pos.z), mine = cine?.foe === f;
       // Trop loin, ou derrière trop de murs : il continue sa ronde, mais on ne le dessine pas.
       const seen = d < 42 && isSeen(f.area, AREAS[area || 'jetty'].see); if (root.isEnabled() !== seen) root.setEnabled(seen);
       const shade = seen && d < 24; if (f.shade !== shade) { f.shade = shade; castShadows(); }
       if (!cine && playing && safe === 0 && intro === 1) {
         const said = d < 30 ? stepWatcher(f, prey, f.home, dt, seesThrough) : stepWatcher(f, AWAY, f.home, dt, seesThrough);
-        if (said === 'noticed') { spotted = f; spotUntil = time + 1.1; fight.play('windupPierce', { volume: 0.5 }); }
-        if (said === 'lost') fight.play('snuff', { volume: 0.5 });
+        if (said === 'noticed') { spotted = f; spotUntil = time + 1.1; sound.act('noticed', f); }
+        if (said === 'lost') sound.act('lost', f);
         if (said === 'caught') caught(f);
         if (d < 15 && !state.warned && f.mood === 'calm') { state.warned = true; say('Un veilleur. Près de lui, ne sprinte pas : il t’entendrait. S’il te voit, il frappe le premier.', 7); }
       } else if (!cine && !playing) stepWatcher(f, AWAY, f.home, dt, seesThrough);
@@ -366,7 +366,7 @@ export async function createMap(engine, { touch, sharp, tell, ended }) {
       root.position.set(f.x + Math.sin(f.a) * step, groundAt(f.x, f.z) + 0.06 + 0.07 * Math.sin(time * 1.7 + i * 2) + (f.mood === 'alert' ? 0.16 * Math.sin(Math.PI * Math.min(1, f.since / 0.3)) : 0), f.z + Math.cos(f.a) * step);
       root.rotation.set((f.mood === 'chase' ? 0.17 : 0.03) + reel, f.a, 0.02 * Math.sin(time * 1.3));
     });
-    if (playing && !struck) { hearing.x = pos.x; hearing.z = pos.z; hearing.yaw = yaw; hearing.pace = moved; hearing.landed = gait.landed; hearing.area = areaAt(pos.x, pos.z); sound.update(dt, hearing); }
+    if (playing && !struck) { hearing.x = pos.x; hearing.z = pos.z; hearing.yaw = yaw; hearing.pace = moved; hearing.landed = gait.landed; hearing.fell = gait.steps.fell; hearing.rose = gait.steps.rose; hearing.swing = lamp.swing; hearing.area = areaAt(pos.x, pos.z); sound.update(dt, hearing); }
     showOffer(possible());
     $('flash').style.opacity = punch * 0.8;
 
@@ -438,7 +438,7 @@ export async function createMap(engine, { touch, sharp, tell, ended }) {
     setTimeout(() => say(touch ? 'Pouce gauche pour marcher, à fond pour courir. Pouce droit pour regarder.' : 'ZQSD ou flèches pour marcher, Maj pour sprinter. La souris pour regarder.', 7), 12_500);
   };
   // À la souris, Échap met en pause : le curseur revient, et on règle sa vitesse.
-  const pause = on => { paused = on; $('rest').hidden = !on; if (!on) { last = performance.now(); quality.settle(); } };
+  const pause = on => { paused = on; sound.soften(on); $('rest').hidden = !on; if (!on) { last = performance.now(); quality.settle(); } };
   view.onChange(on => { if (playing && !touch && !state.ended && mode === 'map') pause(!on); });
   $('back').addEventListener('click', () => void view.capture());
   $('speed').value = view.sensitivity; $('speed').addEventListener('input', e => { view.sensitivity = Number(e.target.value); });

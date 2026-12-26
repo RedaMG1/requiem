@@ -17,7 +17,7 @@ function kindle(niche: Nightlight, x: number, z: number, face: number, push = In
   const walker = new Walker(body.root, { ground: groundAt, tread: treadAt, slide: b => slide(b, 0.62, true) });
   walker.place(x, z, face);
   const y = groundAt(niche.x, niche.z), gesture = new Gesture(walker), kindling = new Kindling(walker, gesture, body.find('handslot.r'), new Vector3(niche.x, y + 1, niche.z)), spots = fallen(niche, y);
-  const beats: Record<Exclude<Beat, null>, number> = { lift: 0, light: 0, rest: 0 }, seen = { reach: 0, lantern: Infinity, jump: 0, free: 0, base: new Vector3() };
+  const beats: Record<Beat, number> = { kneel: 0, knee: 0, lift: 0, light: 0, rest: 0, rise: 0, drop: 0 }, order: Beat[] = [], seen = { reach: 0, lantern: Infinity, jump: 0, free: 0, base: new Vector3() };
   kindling.start(niche, { home: at(spots.home), lies: at(spots.lies), along: at(spots.along), tall: FALLEN.tall });
   let before: Vector3 | null = null, held: Vector3 | null = null;
   for (let i = 1; i <= 60 * 5; i++) {
@@ -25,7 +25,7 @@ function kindle(niche: Nightlight, x: number, z: number, face: number, push = In
     if (!kindling.steer(1 / 60, t > push, wish) && !seen.free) seen.free = t;
     walker.move(1 / 60, wish);
     const beat = kindling.update(1 / 60);
-    if (beat) beats[beat] = t;
+    if (beat) { beats[beat] = t; order.push(beat); }
     body.reset();
     gesture.lead(1 / 60);
     walker.stride(1 / 60);
@@ -41,7 +41,7 @@ function kindle(niche: Nightlight, x: number, z: number, face: number, push = In
     // Une demi-seconde après la fin, tout est dit.
     if (seen.free && kindling.state === 'idle' && t > seen.free + 0.5 && push === Infinity) break;
   }
-  return { beats, seen, held, kindling, gesture, walker, spots };
+  return { beats, order, seen, held, kindling, gesture, walker, spots };
 }
 
 describe('allumer une veilleuse', () => {
@@ -51,8 +51,9 @@ describe('allumer une veilleuse', () => {
       const x = niche.x + Math.sin(niche.a + aside) * far, z = niche.z + Math.cos(niche.a + aside) * far;
       if (room(x, z, true) < 0.62 || far >= REACH) continue;
       tried++;
-      const { beats, seen, kindling } = kindle(niche, x, z, niche.a + turn), where = `${niche.group}, à ${far} m, ${aside}`;
+      const { beats, order, seen, kindling } = kindle(niche, x, z, niche.a + turn), where = `${niche.group}, à ${far} m, ${aside}`;
       expect(beats.rest, where).toBeGreaterThan(0);
+      expect(order, `${where} : chaque instant s'annonce, une fois, dans l'ordre`).toEqual(['kneel', 'knee', 'lift', 'light', 'rest', 'rise']);
       expect(seen.free, where).toBeLessThan(3.4);
       expect(seen.reach, `${where} : la main va jusqu'à la bougie`).toBeLessThan(0.04);
       expect(seen.lantern, `${where} : la lanterne ne touche pas le sol`).toBeGreaterThan(0);
@@ -69,6 +70,7 @@ describe('allumer une veilleuse', () => {
       expect(seen.free - push).toBeLessThan(0.05);
       expect(Math.hypot(walker.pos.x - niche.x, walker.pos.z - niche.z)).toBeGreaterThan(3);
       if (beats.lift) expect(Vector3.Distance(kindling.base, at(spots.lies))).toBeLessThan(0.001);
+      expect(beats.drop > 0, 'elle ne retombe que s’il la tenait').toBe(beats.lift > 0);
       expect(kindling.state).toBe('idle');
     }
   });

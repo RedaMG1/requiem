@@ -61,7 +61,7 @@ export interface Audio {
 }
 
 /** Ce dont la carte se sert pour choisir la musique. */
-export type Score = Pick<Audio, 'theme' | 'keep' | 'music' | 'ground'>;
+export type Score = Pick<Audio, 'theme' | 'keep' | 'music' | 'ground' | 'muffle'>;
 
 const MUSIC_VOLUME = 0.5;
 const FADE_S = 1.6;

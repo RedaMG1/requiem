@@ -7,13 +7,16 @@ import type { Walker, Wish } from './walker';
 
 /** La bougie tombée au pied d'une niche : sa place, là où elle est, le sens de sa mèche, sa hauteur. */
 export interface Candle { readonly home: Vector3; readonly lies: Vector3; readonly along: Vector3; readonly tall: number }
-/** Ce qui se passe à cette image. `lift` : il l'a en main. `light` : elle prend à la lanterne. `rest` : elle est dans la niche. */
-export type Beat = 'lift' | 'light' | 'rest' | null;
+/**
+ * Ce qui se passe à cette image. `kneel` : il se baisse. `knee` : son genou touche le sol. `lift` : il a la bougie en main. `light` : elle prend à la lanterne.
+ * `rest` : elle est dans la niche. `rise` : il se relève. `drop` : lâchée en route, elle vient de retomber.
+ */
+export type Beat = 'kneel' | 'knee' | 'lift' | 'light' | 'rest' | 'rise' | 'drop';
 
 /** Où il s'agenouille, devant la niche. */
 const FRONT = 1.22;
 /** Les temps du geste, en secondes, depuis qu'il est en place : il se baisse, la main se ferme, il la lève, elle prend, il la pose, il se relève. */
-export const TIMES = { grab: 0.52, lift: 0.6, lit: 1.12, carry: 1.32, set: 1.76, up: 1.9 } as const;
+export const TIMES = { knee: 0.44, grab: 0.52, lift: 0.6, lit: 1.12, carry: 1.32, set: 1.76, up: 1.9 } as const;
 /** Il renonce s'il n'arrive pas en place. */
 const PATIENCE = 1.6;
 /** Part de la bougie sous sa main. */
@@ -91,8 +94,8 @@ export class Kindling {
   }
 
   /** Avant la marche. Rend ce qui vient de se passer. */
-  update(dt: number): Beat {
-    if (this.state === 'fall') { this.fall(dt); return null; }
+  update(dt: number): Beat | null {
+    if (this.state === 'fall') return this.fall(dt);
     if (this.state !== 'act') return null;
     const { gesture, candle, glow, aim } = this, { home, lies, along, tall } = candle!;
     const before = this.t;
@@ -107,8 +110,10 @@ export class Kindling {
       // La main vient par-dessus : son creux s'arrête un peu plus haut que le milieu de la bougie.
       gesture.right.go({ at: along.scale(tall * HELD).addInPlace(lies).addInPlaceFromFloats(0, 0.02, 0), axis: along }, TIMES.grab, 0.06);
       gesture.grip = 'run';
+      return 'kneel';
     }
     if (past(TIMES.grab - 0.1)) gesture.grip = 'fist';
+    if (past(TIMES.knee)) return 'knee';
     if (past(TIMES.lift)) {
       this.held = true;
       gesture.watch(glow, 0.25);
@@ -131,7 +136,7 @@ export class Kindling {
       gesture.grip = 'run';
       return 'rest';
     }
-    if (past(TIMES.up)) { gesture.end(0.5); this.state = 'idle'; }
+    if (past(TIMES.up)) { gesture.end(0.5); this.state = 'idle'; return 'rise'; }
     return null;
   }
 
@@ -148,14 +153,16 @@ export class Kindling {
     this.axis.normalize();
   }
 
-  private fall(dt: number): void {
+  private fall(dt: number): Beat | null {
     const { from, fromAxis, candle, base, axis } = this, { lies, along } = candle!;
     this.t = Math.min(1, this.t + dt / 0.34);
     const k = smoothstep(0, 1, this.t);
     base.set(mix(from.x, lies.x, k), mix(from.y, lies.y, this.t * this.t), mix(from.z, lies.z, k));
     Vector3.LerpToRef(fromAxis, along, k, axis);
     axis.normalize();
-    if (this.t >= 1) this.state = 'idle';
+    if (this.t < 1) return null;
+    this.state = 'idle';
+    return 'drop';
   }
 }
 
