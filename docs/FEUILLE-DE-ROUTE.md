@@ -32,6 +32,7 @@ Mise à jour le 26/12/2026.
 - [x] Les bras et les mains : doigts qui se ferment sur l'épée, la lanterne et la hampe, bras le long du corps, vraies mains aux veilleurs errants. Le curseur ne se montre que dans les menus. Même branche. Voir `ANIMATIONS.md`
 - [x] Le rendu des deux images de Reda dans la ville, les combats et la cathédrale : fenêtres qui réchauffent la rue, ombres lisibles, matières peintes. Branche `rendu-film`. Voir `DIRECTION-ARTISTIQUE.md`
 - [x] Tous les essais automatiques rejoués et la fluidité mesurée, le 26/12, sur `rendu-film` : 891 et 34 essais passés, toutes les limites tenues
+- [x] Des gestes plus souples en ville : marche, course, départs, virages et arrêts refaits, lanterne qui a son poids, veilleuse ramassée et allumée à la main, portes de la cathédrale poussées. Branche `gestes-souples`, partie de `rendu-film`. Voir `ANIMATIONS.md`
 - [ ] Le Colosse, la Mage et le veilleur errant dans ce rendu : modèles demandés à Astra, message prêt
 - [ ] **En cours : l'avis de Reda**, puis entrée dans `main`
 
@@ -87,6 +88,7 @@ Mise à jour le 26/12/2026.
 | 25/12 | Une conversation par sujet, des agents plus légers pour les petites tâches, pas de vidéo sans demande |
 | 26/12 | Le rendu visé est celui des deux images de Reda, un film d'animation peint. D'abord dans le jeu, pas dans le prologue. Fait sur la branche `rendu-film` |
 | 26/12 | Ordre de la suite : ce rendu, puis des gestes plus souples, puis les sons et les voix |
+| 26/12 | Marche, course et ramassage plus souples, dans le jeu et pas dans le prologue. Fait sur la branche `gestes-souples` |
 
 ## Questions ouvertes
 

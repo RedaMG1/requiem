@@ -52,6 +52,31 @@ Demande de Reda, 25/12/2026 : surveiller surtout les bras et la tenue des objets
 
 `who` : `town`, `brother`, `duelist`, `colossus`, `mage`, `boss`, `wanderer`. `shot` : `right`, `left`, `full`. Les tests `hands`, `reach` et `assets` gardent le sens des doigts, la hauteur des mains et l'écart des bras.
 
+## Se déplacer et se servir de ses mains
+
+Demande de Reda, 26/12/2026 : plus de souplesse pour marcher, courir et ramasser. Tout est calculé à chaque image, par-dessus la pose de repos.
+
+1. **Un pied posé ne bouge plus**, même si le corps freine, tourne ou s'arrête. C'est en l'air qu'il rattrape son retard. À l'arrêt, un pied mal placé fait un petit pas.
+2. **Un pied se pose sur une marche, pas dans la pente** : `treadAt` dans `plan.ts`. Le corps et la caméra, eux, montent sans à-coup.
+3. **En marche, le bassin passe par-dessus la jambe qui porte. En course, il s'enfonce dessus, puis s'envole.**
+4. **Les bras et la lanterne ont leur propre poids** : ils finissent leur mouvement après le corps. À allure égale, la lanterne pend droit.
+5. **Une main va toucher l'objet, l'objet ne vient pas à la main.** On donne un point à `Gesture`, il plie les genoux et le dos juste ce qu'il faut (`stoopFor`).
+6. **Un geste s'interrompt à tout instant**, sans saut, et rend la main au joueur aussitôt.
+
+| Mesuré sur le même trajet | Avant | Maintenant |
+| --- | --- | --- |
+| Glissement des pieds, départ et arrêt au trot | 132 cm | 7 cm |
+| Départ et arrêt au sprint | 122 cm | 7 cm |
+| Demi-tour | 178 cm | 7 cm |
+
+**Ajouter un objet à ramasser :** copier `src/map/kindling.ts`. C'est une suite d'instants et d'endroits (se baisser, saisir, porter, poser), sans calcul d'angles. Il faut un modèle à demander à Astra, assez fin pour tenir dans sa main : 5 cm environ.
+
+Pour regarder un déplacement ou un geste image par image, le sol marqué tous les 50 cm :
+
+`node scripts/tenue.mjs <dossier> '{"a":{"who":"town","route":[[0,0,0],[0.4,0,4],[1.8,0,0]],"times":[0.5,1,1.9,2.2],"views":[90,180]}}'`
+
+`route` : des lignes `[instant, direction en degrés, allure]`. Ou `"task":"kindle"` pour la veilleuse. Les tests `walker`, `kindling`, `pendulum` et `gait` gardent ces règles.
+
 ## Les attaques des héros
 
 En ms depuis le début. En gras, le coup le plus fort, celui qui porte le cercle.

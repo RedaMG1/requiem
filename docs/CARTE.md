@@ -27,7 +27,7 @@ La place relie le cloître et le cimetière. Au nord : **la grille** → **le gr
 | Pause et vitesse de la souris | Échap, seul moment où le curseur se montre | |
 | Plan vu de dessus, pour le développement | M | Bouton « Plan » |
 
-Allure normale 4 m/s, sprint 8,4 m/s (avant le 25/12 : 2,3 et 6,2). Les deux se règlent dans `SPEED`, dans `gait.ts`. La foulée est calculée à chaque image : le pied posé ne glisse jamais. Astra n'est pas nécessaire pour la marche et la course.
+Allure normale 4 m/s, sprint 8,4 m/s (avant le 25/12 : 2,3 et 6,2). Les deux se règlent dans `SPEED`, dans `stride.ts`. La foulée est calculée à chaque image, sans fichier d'animation : Astra n'est pas nécessaire pour marcher, courir ou ramasser. Les règles et les réglages sont dans `ANIMATIONS.md`, partie « Se déplacer et se servir de ses mains ».
 
 ## Les veilleurs errants
 
@@ -73,6 +73,8 @@ Dix petites niches de pierre, une par lieu, un peu à l'écart du chemin. On les
 
 La liste est dans `src/map/nightlights.ts` : une ligne par veilleuse. `tests/nightlights.test.ts` vérifie qu'on peut toutes les atteindre et qu'aucune ne gêne la marche. La borne est une forme provisoire, à remplacer par le modèle d'Astra.
 
+**Le geste (26/12).** Une des trois bougies est tombée au pied de la niche. Il met un genou à terre, la ramasse, l'allume à sa lanterne et la remet en place. Deux secondes environ, une fois devant. Pousser une direction l'interrompt tout de suite : la bougie retombe où elle était. Les veilleurs continuent leur ronde pendant ce temps. Si on ne touche pas à la souris, la caméra s'approche et passe un peu sur sa droite.
+
 ## Dans le code
 
 Tout est dans `src/map`.
@@ -86,7 +88,11 @@ Tout est dans `src/map`.
 | `trim.ts` | La planche des petites matières : bois, fer, verre, toile, pierre de taille |
 | `growth.ts` | Herbes, lierre, linge |
 | `nightlights.ts` | Les veilleuses |
-| `gait.ts`, `sway.ts`, `smooth.ts` | Foulée, robe, amortis |
+| `walker.ts` | Le corps que le joueur dirige : élan, freinage, virages |
+| `stride.ts`, `steps.ts`, `gait.ts` | La foulée, les deux pieds posés dans le monde, puis tout le corps qui les suit |
+| `gesture.ts`, `kindling.ts` | Se baisser et tendre la main vers un point ; allumer une veilleuse |
+| `lamp.ts`, `pendulum.ts` | La lanterne et son poids |
+| `sway.ts`, `smooth.ts`, `glide.ts` | Robe, amortis, trajets en un temps donné |
 | `view.ts` | Souris, doigt, manette |
 | `watcher.ts` | Ce que fait un veilleur. Que des nombres, donc facile à tester |
 | `fight.tsx`, `stage.ts`, `cut.ts` | Le combat dans la carte, les décors du dehors, la coupe |

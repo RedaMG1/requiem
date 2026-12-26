@@ -42,8 +42,8 @@ interface Leg extends Footfall {
   climb: number;
 }
 
-/** Au-delà, la jambe ne suit plus : le pied posé doit céder. */
-const STRETCH = { far: 0.5, turn: 1 };
+/** Au-delà de `far`, la jambe ne suit plus : le pied posé cède, à `give` mètres par seconde au plus. Jamais d'un coup. À l'arrêt, `still` lui laisse le temps de faire un pas. */
+const STRETCH = { far: 0.5, still: 0.72, give: 5, turn: 1 };
 /** Allure sous laquelle il ne marche plus, une fois la touche lâchée : le pied en l'air va droit à sa place, et l'autre le rejoint. */
 const REST = 2.3;
 /** À l'arrêt, un pied se replace s'il est à plus de cette distance de sa place, ou plus tourné que ça. */
@@ -147,7 +147,7 @@ export class Steps {
       this.wane(foot, dt);
       if (at.planted) {
         if (!foot.down) this.land(foot, foot.x, foot.z, yaw + foot.yaw, tread, speed);
-        this.hold(foot, yaw);
+        this.hold(foot, yaw, STRETCH.far, dt);
         foot.y = foot.ey;
         const p = this.phase + i * 0.5, t = (p - Math.floor(p)) / duty;
         foot.load = smoothstep(0, 0.12, t) * (1 - smoothstep(0.86, 1, t));
@@ -177,11 +177,13 @@ export class Steps {
 
   private settle(dt: number, ride: Ride, tread: Tread): void {
     const { feet } = this;
-    let free = feet.every(foot => foot.down || foot.t > 0.62);
+    // Si l'autre pied est resté loin derrière, il n'attend pas que le premier soit posé.
+    const late = feet.some(foot => foot.down && Math.hypot(foot.ex, foot.ez) > 0.4);
+    let free = feet.every(foot => foot.down || foot.t > (late ? 0.4 : 0.62));
     feet.forEach((foot, i) => {
       this.rest(ride, i, foot);
       this.wane(foot, dt);
-      if (foot.down) this.hold(foot, ride.yaw);
+      if (foot.down) this.hold(foot, ride.yaw, STRETCH.still, dt);
     });
     if (free) {
       const off = (foot: Leg) => (foot.down ? Math.max(Math.hypot(foot.ex, foot.ez) / RESTLESS.far, Math.abs(foot.yaw) / RESTLESS.turn) : 0), a = off(feet[0]), b = off(feet[1]);
@@ -223,10 +225,10 @@ export class Steps {
     this.landed ||= speed > 0.5;
   }
   /** Cloué au sol. Trop loin du corps, il finit par céder un peu. */
-  private hold(foot: Leg, yaw: number): void {
+  private hold(foot: Leg, yaw: number, most: number, dt: number): void {
     let dx = foot.ax - foot.x, dz = foot.az - foot.z;
     const far = Math.hypot(dx, dz);
-    if (far > STRETCH.far) { const k = STRETCH.far / far; dx *= k; dz *= k; foot.ax = foot.x + dx; foot.az = foot.z + dz; }
+    if (far > most) { const k = Math.max(most, far - STRETCH.give * dt) / far; dx *= k; dz *= k; foot.ax = foot.x + dx; foot.az = foot.z + dz; }
     foot.ex = dx; foot.ez = dz;
     foot.x = foot.ax; foot.z = foot.az;
     const turned = clamp(wrap(foot.aa - yaw), -STRETCH.turn, STRETCH.turn);
