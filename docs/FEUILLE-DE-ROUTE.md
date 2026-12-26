@@ -94,7 +94,7 @@ Mise à jour le 26/12/2026.
 | 26/12 | Marche, course et ramassage plus souples, dans le jeu et pas dans le prologue. Fait sur la branche `gestes-souples` |
 | 26/12 | Oui aux coups d'épée en vrai acier, dans tous les combats, Veilleur compris |
 | 26/12 | Le pack de sons rangé par dossiers dans `assets\sounds`, sur le PC de Reda. Des voix réalistes pour les dialogues |
-| 26/12 | L'histoire reprise depuis le début. Le héros s'appelle Pala, et le jeu parle de devenir quelqu'un d'autre. Voir `HISTOIRE.md` |
+| 26/12 | L'histoire reprise depuis le début. Le héros s'appelle Arthas, et le jeu parle de devenir quelqu'un d'autre. Voir `HISTOIRE.md` |
 | 26/12 | Un bouton Mission rappelle l'objectif à tout moment. À faire avec le gameplay |
 
 ## Questions ouvertes

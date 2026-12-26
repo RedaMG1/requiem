@@ -11,20 +11,20 @@ Le jeu joue encore l'ancien prologue, décrit dans `PROLOGUE.md`. Les nouvelles 
 
 ## De quoi ça parle
 
-**Devenir quelqu'un d'autre.** Chaque choix dur rapproche Pala de sa petite sœur, et l'éloigne du frère qu'elle connaissait. Quand il la retrouvera, est-ce qu'elle le reconnaîtra ?
+**Devenir quelqu'un d'autre.** Chaque choix dur rapproche Arthas de sa petite sœur, et l'éloigne du frère qu'elle connaissait. Quand il la retrouvera, est-ce qu'elle le reconnaîtra ?
 
 Ce qu'elle aime chez lui, c'est sa **douceur**. Elle lui vient de leur mère : être fort, c'est ne pas avoir besoin de faire mal. C'est ce qu'il va perdre, peu à peu.
 
 ## Ce qui est décidé
 
-- **On joue Pala,** le grand frère. Il est souriant.
+- **On joue Arthas,** le grand frère. Il est souriant.
 - **La petite** croit que ce qui est cassé guérit tout seul, si on reste contre lui toute la nuit.
 - **La mère** répare sans le dire. Elle met encore quatre bols, par habitude.
 - **Le père** les a abandonnés en laissant un coffre fermé. La mère dit qu'elle ne sait pas ce qu'il y a dedans. Reda ne veut pas encore le décider.
-- **L'inconnu** vole un pain. Pala le désarme, puis le laisse partir, parce qu'avoir faim, c'est pas bien. Après le dîner, il le voit s'enfuir de la maison, l'ignore et ferme la porte.
-- **« Les deux. »** C'est ce que Pala répond à table quand la petite demande qui il sauverait, leur mère ou elle.
-- **L'homme au masque.** La nuit, la maison brûle. Un homme dont on ne voit que le sourire pose un couteau sur la gorge de Pala, lui reproche de ne pas avoir choisi, et disparaît. Le coffre aussi.
-- **La maison vide.** Pala court partout et ne trouve personne, ni sa mère ni la petite. C'est là que le jeu commence.
+- **L'inconnu** vole un pain. Arthas le désarme, puis le laisse partir, parce qu'avoir faim, c'est pas bien. Après le dîner, il le voit s'enfuir de la maison, l'ignore et ferme la porte.
+- **« Les deux. »** C'est ce qu'Arthas répond à table quand la petite demande qui il sauverait, leur mère ou elle.
+- **L'homme au masque.** La nuit, la maison brûle. Un homme dont on ne voit que le sourire pose un couteau sur la gorge d'Arthas, lui reproche de ne pas avoir choisi, et disparaît. Le coffre aussi.
+- **La maison vide.** Arthas court partout et ne trouve personne, ni sa mère ni la petite. C'est là que le jeu commence.
 
 ## Questions pour Reda
 

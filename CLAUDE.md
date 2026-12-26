@@ -19,7 +19,7 @@ Cette page suffit pour démarrer. **N'ouvre que le document du sujet**, jamais t
 - **Le pack de sons** (26/12) : sur la branche `sons-et-voix`, **la plus à jour**, partie de `gestes-souples`. Vrais enregistrements libres de droits pour les bruits de la ville, accordés aux nouveaux gestes, et pour les coups d'épée de tous les combats (accord de Reda le 26/12). Règles dans la partie Son de `docs/DIRECTION-ARTISTIQUE.md`. À valider par Reda, à l'oreille. En attente de sa réponse : l'outil pour les voix, voir `docs/FEUILLE-DE-ROUTE.md`.
 - **Le prologue attend**, demande de Reda du 25/12, rappelée le 26/12 : on travaille sur le jeu, ville et combats. N'y toucher que si un changement le casse. L'écran de départ va droit en ville ; « Voir le prologue » est le second bouton (`src/aventure.ts`).
 - **Carte en zones** (vallée, ville refaite) : Reda a préféré revenir à la première carte, le 25/12. Elle est mise de côté sur la branche `prologue-zones`. Ne pas la reprendre sans sa demande.
-- **Histoire** : reprise depuis le début avec Reda, le 26/12. Le nouveau début est écrit dans `docs/SCENES-DU-DEBUT.md`, sur la branche `histoire`, et n'est pas dans le jeu. Le héros s'appelle Pala. Ne rien inventer, poser les questions de `docs/HISTOIRE.md`.
+- **Histoire** : reprise depuis le début avec Reda, le 26/12. Le nouveau début est écrit dans `docs/SCENES-DU-DEBUT.md`, sur la branche `histoire`, et n'est pas dans le jeu. Le héros s'appelle Arthas. Ne rien inventer, poser les questions de `docs/HISTOIRE.md`.
 - **En attente** : le détail est dans `docs/FEUILLE-DE-ROUTE.md`.
 
 ## Quel document ouvrir

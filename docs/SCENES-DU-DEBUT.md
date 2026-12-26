@@ -2,9 +2,9 @@
 
 Écrites par Claude à partir des réponses de Reda. Base de travail, tout peut changer. Rien n'est dans le jeu.
 
-**Le fond, choisi par Reda :** « Becoming someone else ». Chaque choix dur rapproche Pala de sa petite sœur et l'éloigne de celui qu'elle connaissait. Ce qu'elle aime chez lui, c'est sa douceur. Elle lui vient de sa mère. Il la perd parce qu'il a épargné quelqu'un.
+**Le fond, choisi par Reda :** « Becoming someone else ». Chaque choix dur rapproche Arthas de sa petite sœur et l'éloigne de celui qu'elle connaissait. Ce qu'elle aime chez lui, c'est sa douceur. Elle lui vient de sa mère. Il la perd parce qu'il a épargné quelqu'un.
 
-**Le frère s'appelle Pala. Il est souriant** (Reda, 26/12). Son sourire est la première chose qu'on voit de lui.
+**Le frère s'appelle Arthas. Il est souriant** (Reda, 26/12). Son sourire est la première chose qu'on voit de lui.
 
 **Décidé avec Reda :** les scènes 1 à 5, et 9 à 15. **Brouillon de Claude, pas encore vu ensemble :** les scènes 6, 7 et 8.
 
@@ -21,32 +21,32 @@
 *Elle bouge. Il s'arrête.*
 
 **LA PETITE,** endormie : Il a mal ?
-**PALA,** tout bas : Plus maintenant.
+**ARTHAS,** tout bas : Plus maintenant.
 
 ## 2. Le miracle
 
 *Tu t'es endormi sur la table. Quelque chose galope sur ton bras.*
 
 **LA PETITE :** Il remarche !
-**PALA :** Qui ça ?
+**ARTHAS :** Qui ça ?
 **LA PETITE :** Sa patte a guéri. Toute seule.
-**PALA :** Toute seule ?
+**ARTHAS :** Toute seule ?
 **LA PETITE :** J'ai dormi contre lui toute la nuit. C'est comme ça qu'on guérit.
 
 *Il cache ses doigts pleins de colle, et il sourit.*
 
-**PALA :** Il a eu de la chance, alors.
+**ARTHAS :** Il a eu de la chance, alors.
 
 ## 3. Les bottes
 
 *[Tu vas mettre tes bottes, près de la porte.] Le trou est recousu.*
 
-**PALA :** Maman. Mes bottes.
+**ARTHAS :** Maman. Mes bottes.
 
 *La mère ne se retourne pas.*
 
 **LA MÈRE :** Qu'est-ce qu'elles ont ?
-**PALA :** Hier, elles étaient trouées.
+**ARTHAS :** Hier, elles étaient trouées.
 **LA MÈRE :** Elles ont dû guérir.
 **LA PETITE :** Elles ont dormi contre quelqu'un ?
 **LA MÈRE :** Sûrement.
@@ -54,9 +54,9 @@
 *La petite repart au galop vers la cuisine. La mère attend qu'elle soit loin.*
 
 **LA MÈRE :** Un jour, il faudra lui dire.
-**PALA :** Lui dire quoi ?
+**ARTHAS :** Lui dire quoi ?
 **LA MÈRE :** Que ce qui est cassé guérit pas tout seul.
-**PALA :** Pas aujourd'hui.
+**ARTHAS :** Pas aujourd'hui.
 
 *Il remarque le bout de ses doigts : des piqûres d'aiguille. Ils ont veillé tous les deux cette nuit-là, chacun de son côté du mur.*
 
@@ -67,13 +67,13 @@
 *Un cri dans la cuisine. La petite est debout sur une chaise, un balai à la main. Par terre, une araignée.*
 
 **LA PETITE :** Tue-la !
-**PALA :** Elle t'a fait quoi ?
+**ARTHAS :** Elle t'a fait quoi ?
 **LA PETITE :** Elle m'a regardée.
 
 *[Tu poses un bol dessus et tu glisses une feuille dessous. Doucement : trop vite, elle s'échappe.]*
 
 **LA PETITE :** T'as pas peur qu'elle te morde ?
-**PALA :** Si.
+**ARTHAS :** Si.
 **LA PETITE :** Alors pourquoi tu l'écrases pas ?
 
 *La mère répond à sa place, sans se retourner.*
@@ -83,9 +83,9 @@
 *[Tu la portes dehors. La petite te suit, trois pas derrière.]*
 
 **LA PETITE :** Et si elle revient ?
-**PALA :** Je la ressors.
+**ARTHAS :** Je la ressors.
 **LA PETITE :** Et si c'était un loup ?
-**PALA :** Faudrait un plus grand bol.
+**ARTHAS :** Faudrait un plus grand bol.
 
 *Elle rit. Elle prend sa main, la retourne, la regarde.*
 
@@ -95,17 +95,17 @@
 
 *Au fond de la maison, un vieux coffre fermé.*
 
-**LA MÈRE :** Pala, tu peux nettoyer le coffre ?
-**PALA,** en souriant : Comme d'habitude.
+**LA MÈRE :** Arthas, tu peux nettoyer le coffre ?
+**ARTHAS,** en souriant : Comme d'habitude.
 
 *[Tu passes le chiffon sur le bois, puis sur les ferrures. Il y a une serrure, et pas de clé.]*
 
-**PALA :** Un jour, faut que tu me dises ce qu'il y a dedans.
+**ARTHAS :** Un jour, faut que tu me dises ce qu'il y a dedans.
 **LA MÈRE :** Je sais pas. Ton père l'a laissé là avant de nous abandonner.
 
 *Il frotte encore un peu.* (la fin est une proposition de Claude)
 
-**PALA :** Alors pourquoi on le nettoie ?
+**ARTHAS :** Alors pourquoi on le nettoie ?
 **LA MÈRE :** Parce qu'il prend la poussière.
 
 # La suite, brouillon de Claude
@@ -125,13 +125,13 @@
 *La mère étend les draps dans la cour. [Tu prends le panier.]*
 
 **LA MÈRE :** Laisse, j'ai pas cent ans.
-**PALA :** Je m'ennuyais.
+**ARTHAS :** Je m'ennuyais.
 **LA MÈRE :** Menteur.
 
 *Elle lui laisse le panier.*
 
 **LA MÈRE :** À ton âge, j'étais déjà partie de chez moi.
-**PALA :** Je partirai quand elle sera grande.
+**ARTHAS :** Je partirai quand elle sera grande.
 
 *Derrière un drap, deux pieds nus.*
 
@@ -142,7 +142,7 @@
 *La clôture du vieux voisin est tombée. [Tu la redresses et tu la recloues.] Il te regarde faire depuis sa porte, puis il rentre chez lui.*
 
 **LA PETITE :** Il t'a même pas dit merci.
-**PALA :** Il a mal au dos.
+**ARTHAS :** Il a mal au dos.
 **LA PETITE :** À la bouche aussi ?
 
 ## 9. Le soir, derrière la maison (décidé avec Reda)
@@ -157,20 +157,20 @@
 
 *Par terre, l'inconnu a lâché son couteau, mais pas le pain. Il le serre contre lui.*
 
-**PALA :** T'as faim ?
+**ARTHAS :** T'as faim ?
 
-*Il ne répond pas. Pala baisse son épée.*
+*Il ne répond pas. Arthas baisse son épée.*
 
 *Et il lui sourit.*
 
-**PALA :** Garde-le.
+**ARTHAS :** Garde-le.
 
 *L'inconnu regarde la maison, puis la petite. Il s'en va.*
 
 **LA PETITE :** Il nous a volés.
-**PALA :** Il avait faim. C'est pas bien, d'avoir faim.
+**ARTHAS :** Il avait faim. C'est pas bien, d'avoir faim.
 **LA PETITE :** Tu l'aurais tué ?
-**PALA :** Non.
+**ARTHAS :** Non.
 **LA PETITE :** Tant mieux.
 
 ## 10. Le dîner (décidé avec Reda)
@@ -181,50 +181,50 @@
 
 **LA MÈRE :** Où est passé le pain ?
 
-*La petite regarde Pala.*
+*La petite regarde Arthas.*
 
-**PALA :** Quelqu'un avait plus faim que nous.
+**ARTHAS :** Quelqu'un avait plus faim que nous.
 
 *La mère le regarde longtemps. Puis elle lui sert un peu plus de soupe qu'aux autres.*
 
 **LA PETITE :** C'est pas celui de l'araignée, au moins, mon bol ?
 
-*Pala ne répond pas assez vite.*
+*Arthas ne répond pas assez vite.*
 
-**LA PETITE :** Pala !
+**LA PETITE :** Arthas !
 
 *Il éclate de rire. La mère essaie de rester sérieuse, puis elle craque. La petite, vexée, finit par rire plus fort que les deux autres.*
 
 *Ils reprennent leur souffle.*
 
 **LA PETITE :** Si un monstre attaque, tu sauves qui, maman ou moi ?
-**PALA :** Les deux.
+**ARTHAS :** Les deux.
 **LA PETITE :** Tricheur.
-**PALA :** J'ai deux bras.
+**ARTHAS :** J'ai deux bras.
 **LA PETITE :** Et ton épée, tu la tiens avec quoi ?
 
 ## 11. Après le dîner (décidé avec Reda)
 
-*La mère range les bols. Pala passe devant la fenêtre.*
+*La mère range les bols. Arthas passe devant la fenêtre.*
 
 *Dehors, sous la lune, l'inconnu traverse la cour en courant. Il s'enfuit de la maison.*
 
-*Pala l'ignore. La porte est restée ouverte.*
+*Arthas l'ignore. La porte est restée ouverte.*
 
 *[Tu vas la fermer.]*
 
 ## 12. Le coucher (décidé avec Reda)
 
-*Pala s'est coupé la main pendant le combat. Il la cache sous la couverture. La petite la trouve quand même.*
+*Arthas s'est coupé la main pendant le combat. Il la cache sous la couverture. La petite la trouve quand même.*
 
 **LA PETITE :** Montre.
-**PALA :** C'est rien.
+**ARTHAS :** C'est rien.
 **LA PETITE :** Ça saigne, rien ?
 
 *Elle couche le cheval d'un côté, prend la main de l'autre, et s'allonge au milieu.*
 
 **LA PETITE :** Faut que tu restes toute la nuit. Sinon ça marche pas.
-**PALA :** Je reste.
+**ARTHAS :** Je reste.
 
 *[Elle s'endort. Si tu essaies d'enlever ta main, elle la serre plus fort.]*
 
@@ -232,7 +232,7 @@
 
 *Tout le monde dort. Noir.*
 
-*Pala tousse et ouvre les yeux. La pièce est pleine de fumée. Derrière la porte, tout est orange : la maison brûle.*
+*Arthas tousse et ouvre les yeux. La pièce est pleine de fumée. Derrière la porte, tout est orange : la maison brûle.*
 
 *Il veut se lever. Une lame est posée sur sa gorge.*
 
@@ -262,7 +262,7 @@
 
 *Le lit de la petite est vide. Le cheval de bois est tombé par terre.*
 
-**PALA :** Maman !
+**ARTHAS :** Maman !
 
 *La chambre de sa mère. Personne.*
 
@@ -296,18 +296,18 @@ Propositions de Claude, pas encore validées par Reda.
 - **La touche pour frapper :** elle ne marche pas ce soir-là. Plus tard, quelqu'un d'autre est à genoux, et elle marche.
 - **« Alors je grandis pas » :** quand il la retrouve, il regarde d'abord si elle a grandi.
 - **La coupure :** elle devait guérir en une nuit. Elle laisse une marque qu'on voit pendant tout le jeu.
-- **Les deux sourires :** celui de Pala et celui de l'homme au masque. Le jour où ils se ressemblent, il est trop tard.
+- **Les deux sourires :** celui d'Arthas et celui de l'homme au masque. Le jour où ils se ressemblent, il est trop tard.
 - **Son sourire :** il en a pour tout le monde, même pour l'inconnu. Pendant le voyage, il sourit de moins en moins, puis plus du tout.
 - **La porte :** il a vu l'inconnu s'enfuir, il l'a ignoré et il a fermé la porte. La nuit, elle est ouverte. Il est le seul à le savoir.
 - **« Les deux » :** il voulait sauver les deux, et il perd les deux.
-- **Les bols :** dans les cendres, Pala retrouve le quatrième, intact.
+- **Les bols :** dans les cendres, Arthas retrouve le quatrième, intact.
 - **Ses mains :** à la fin, il tend la main à la petite. Elle la regarde longtemps avant de décider.
 
 ## Le bouton Mission (idée de Reda)
 
 Un bouton rappelle l'objectif à tout moment. Sa réalisation est suivie dans la conversation sur le gameplay.
 
-Proposition de Claude, à valider : l'objectif est écrit comme Pala se le dirait, et il change avec lui.
+Proposition de Claude, à valider : l'objectif est écrit comme Arthas se le dirait, et il change avec lui.
 
 1. Au départ : « Retrouver maman et la petite. »
 2. Au milieu : « Retrouver la petite. »
@@ -315,7 +315,7 @@ Proposition de Claude, à valider : l'objectif est écrit comme Pala se le dirai
 
 ## Pas décidé
 
-- L'homme épargné est un inconnu (Reda, 26/12). Pala le laisse partir parce qu'il a faim : pour lui, avoir faim, c'est pas bien (Reda). Après le dîner, Pala l'aperçoit par la fenêtre qui s'enfuit de la maison. Il l'ignore et ferme la porte (Reda). Reste à décider : ce qu'il y faisait, et son lien avec l'homme au masque et avec le Veilleur.
+- L'homme épargné est un inconnu (Reda, 26/12). Arthas le laisse partir parce qu'il a faim : pour lui, avoir faim, c'est pas bien (Reda). Après le dîner, Arthas l'aperçoit par la fenêtre qui s'enfuit de la maison. Il l'ignore et ferme la porte (Reda). Reste à décider : ce qu'il y faisait, et son lien avec l'homme au masque et avec le Veilleur.
 - Le père les a abandonnés en laissant un coffre fermé (Reda, 26/12). Le coffre disparaît la nuit du feu. Ce qu'il y a dedans : à décider plus tard, Reda ne le veut pas encore.
 
 ## Mis de côté
