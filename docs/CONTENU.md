@@ -13,8 +13,7 @@ Ce qui existe, ce qui manque, et comment en ajouter.
 | Lieux | 1 | La cathédrale aux cent bougies |
 | Musiques | 6 morceaux | Le Veilleur (calme, combat, colère), trois promenades, deux combats dehors. Voir la partie Son de `DIRECTION-ARTISTIQUE.md` |
 | Matières de personnages | 4 | Étoffes, acier, porcelaine, trame. Peintes par `scripts/textures.mjs` |
-| Sons du combat | 42, et 22 variantes | Tous fabriqués par `scripts/make-sounds.mjs` |
-| Coups en vrai acier | 27 | Une proposition, pas dans le jeu : `scripts/make-steel-sounds.mjs` |
+| Sons du combat | 42, et 22 variantes | Coups, parades, esquive et garde en vrais enregistrements : `scripts/make-steel-sounds.mjs`. Annonces, magie, menus et musique du Veilleur, calculés : `scripts/make-sounds.mjs` |
 | Modes | 2 | Combat et entraînement |
 | Niveaux | 3 | Histoire, Normal, Maître |
 | Écrans | 5 | Titre, combat, pause, bilan, réglages d'essai |
@@ -29,7 +28,7 @@ Ce qui existe, ce qui manque, et comment en ajouter.
 | Le Veilleur d'Astra | 1 | Nouveau corps, mêmes gestes, mêmes règles. Voir `ANIMATIONS.md` |
 | Zones à explorer | Voir `CARTE.md` | Chargées en marchant |
 | Veilleurs errants | 9 | 2 à 5 coups chacun, et huit décors de combat |
-| Sons du prologue et des corps | 55 | `scripts/make-prologue-sounds.mjs`. Les fichiers commencent par `p-` |
+| Sons du prologue et des corps | 56 | `scripts/make-prologue-sounds.mjs`. Les fichiers commencent par `p-` |
 | Sons de la carte | 111, en 2,8 Mo | De vrais enregistrements libres de droits (`art/sounds`), mélangés par `scripts/make-map-sounds.mjs`. Les fichiers commencent par `m-` |
 
 ## Ce qu'il faudra pour l'aventure

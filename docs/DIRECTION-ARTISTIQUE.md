@@ -109,15 +109,15 @@ Du métal, de la pierre, du souffle. Chaque coup du boss a son bruit d'annonce :
 
 Depuis le 26/12/2026, deux familles :
 
-- **Les bruits de la ville** (pas, étoffe, mer, vent, bêtes, portes, bougies) viennent de **vrais enregistrements libres de droits**, gardés dans `art/sounds`, que `scripts/make-map-sounds.mjs` coupe, ralentit et mélange. Chacun a sa ligne et son auteur dans `art/sounds/SOURCES.md`. N'y ajouter que du CC0 ou du MIT.
-- **La musique, les chœurs, le combat et le prologue** sont calculés par nos scripts.
+- **Les bruits de la ville** (pas, étoffe, mer, vent, bêtes, portes, bougies) et **les coups** (parade, entaille, pointe, choc, lame dans l'air, esquive, garde) viennent de **vrais enregistrements libres de droits**, gardés dans `art/sounds`, que `scripts/make-map-sounds.mjs` et `scripts/make-steel-sounds.mjs` coupent, ralentissent et mélangent. Chacun a sa ligne et son auteur dans `art/sounds/SOURCES.md`. N'y ajouter que du CC0 ou du MIT.
+- **La musique, les chœurs, les annonces du Veilleur, la magie et le prologue** sont calculés par nos scripts.
 
 Les fichiers du jeu sont dans `public/audio`. Leur catalogue en français est `scripts/sounds.list.mjs`.
 
 - **Un vrai bruit se mélange peu.** Une prise principale, une seconde très discrète. Empilées, elles sonnent comme une batterie.
 - **Son écho est celui d'un vrai lieu** : `echo` (option `wet`). La nef calculée (`reverb`, option `mix`) reste pour la musique : elle chante, et change une chouette en flûte.
 - **Même force pour toutes les versions d'un bruit** : option `loud`, en dB ressentis. Au pas -33, en course -29, étoffe -27, air d'un lieu -22 à -27.
-- **À écouter par Reda :** `scripts/make-steel-sounds.mjs` propose des coups en vrai acier. Ils ne sont pas dans le jeu : le combat ne change pas sans son accord.
+- **Un choc commence à la première milliseconde du fichier.** Le jeu le lance à l'instant du contact ; l'air fendu, lui, part 150 ms avant. Un enregistrement a presque toujours un petit silence au début : le couper avec `from`.
 
 ### Musique
 

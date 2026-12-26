@@ -3,7 +3,7 @@ import { readFile } from '../files';
 /** Sons du combat repris ici, puis ceux du prologue. */
 const SHOTS = [
   'parry', 'perfect', 'dodge', 'jump', 'hit', 'snuff', 'slash', 'strike', 'slam', 'crack', 'confirm', 'move', 'windupSlash', 'windupChain', 'windupWave', 'swingHeavy', 'enrage',
-  'p-stick1', 'p-stick2', 'p-stick3', 'p-tap', 'p-whip', 'p-stepGrass', 'p-shutter', 'p-light', 'p-humGirl', 'p-humBrother', 'p-step', 'p-creak', 'p-roof', 'p-break', 'p-grab', 'p-fall', 'p-hush', 'p-whisper', 'p-slip', 'p-dawn', 'p-title',
+  'p-stick1', 'p-stick2', 'p-stick3', 'p-tap', 'p-perfect', 'p-whip', 'p-stepGrass', 'p-shutter', 'p-light', 'p-humGirl', 'p-humBrother', 'p-step', 'p-creak', 'p-roof', 'p-break', 'p-grab', 'p-fall', 'p-hush', 'p-whisper', 'p-slip', 'p-dawn', 'p-title',
   'p-stone1', 'p-stone2', 'p-stone3', 'p-earth1', 'p-earth2', 'p-earth3', 'p-cloth1', 'p-cloth2', 'p-cloth3', 'p-chair', 'p-sigh', 'p-gasp', 'p-draw', 'p-pick', 'p-crown', 'p-ember', 'p-leaves',
 ] as const;
 const LOOPS = ['p-day', 'p-evening', 'p-birds', 'p-crickets', 'p-hearth', 'p-wind', 'p-heart', 'p-table', 'p-panting', 'music1'] as const;

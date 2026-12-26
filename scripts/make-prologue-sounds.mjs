@@ -112,6 +112,13 @@ const wood = (o, t, pitch, v) => { strike(o, t, [[620 * pitch, 1, 0.022], [1180 
 make('stick1', name => sound(name, 0.6, o => wood(o, 0, 1, 0.9), { mix: 0.12, time: 0.5, peak: 0.72 }));
 make('stick2', name => sound(name, 0.6, o => { wood(o, 0, 1.14, 0.9); wood(o, 0.045, 1.05, 0.25); }, { mix: 0.12, time: 0.5, peak: 0.72 }));
 make('stick3', name => sound(name, 0.6, o => wood(o, 0, 0.9, 0.9), { mix: 0.12, time: 0.5, peak: 0.72 }));
+// Une belle parade, bâton contre bâton : les mêmes notes claires qu'à l'épée, sans son acier.
+make('perfect', name => sound(name, 1.9, o => {
+  strike(o, 0, [[1870, 0.8, 0.24], [2954, 1, 0.32], [4127, 0.8, 0.28], [5390, 0.6, 0.2], [7210, 0.45, 0.14], [9480, 0.3, 0.09]], 0.5);
+  crunch(o, 0, 0.06, 9500, 1.2);
+  thump(o, 0, 360, 70, 0.26, 0.9);
+  [74, 81, 86].forEach((m, i) => bell(o, 0.015 + i * 0.02, m, 0.13));
+}, { mix: 0.34, time: 2.2, peak: 0.86 }));
 make('tap', name => sound(name, 0.5, o => { thump(o, 0, 180, 80, 0.12, 0.9); crunch(o, 0, 0.05, 1100, 0.8); }, { mix: 0.1, time: 0.4, peak: 0.5 }));
 make('whip', name => sound(name, 0.4, o => whoosh(o, 0, 0.22, 700, 2300, 0.7, 1.5), { mix: 0.08, time: 0.4, peak: 0.34 }));
 make('stepGrass', name => sound(name, 0.3, o => { crunch(o, 0, 0.09, 2400, 0.7); thump(o, 0, 95, 55, 0.07, 0.6); }, { mix: 0.05, time: 0.3, peak: 0.2 }));

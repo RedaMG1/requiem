@@ -113,7 +113,7 @@ export function createDuel(deps: { clock: Clock; tempo: Tempo; ring: TimingRing;
         if (assault.dust === 'steel') impacts.burst('flash', point);
         defender.fighter.streak?.(200);
         sound.play(assault.clash[clashes++ % assault.clash.length]!, { volume: result.perfect ? 1 : 0.85 });
-        if (result.perfect) sound.play('perfect', { volume: assault.dust === 'steel' ? 0.8 : 0.35 });
+        if (result.perfect) sound.play(assault.dust === 'steel' ? 'perfect' : 'p-perfect', { volume: assault.dust === 'steel' ? 0.8 : 0.35 });
         tempo.hitStop(result.perfect ? 110 : 60);
         lens.punch(result.perfect ? 0.9 : 0.5);
         lens.shake(assault.dust === 'steel' ? 0.32 : 0.12);

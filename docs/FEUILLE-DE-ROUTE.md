@@ -34,6 +34,7 @@ Mise à jour le 26/12/2026.
 - [x] Tous les essais automatiques rejoués et la fluidité mesurée, le 26/12, sur `rendu-film` : 891 et 34 essais passés, toutes les limites tenues
 - [x] Des gestes plus souples en ville : marche, course, départs, virages et arrêts refaits, lanterne qui a son poids, veilleuse ramassée et allumée à la main, portes de la cathédrale poussées. Branche `gestes-souples`, partie de `rendu-film`. Voir `ANIMATIONS.md`
 - [x] Le pack de sons : de vrais enregistrements pour les bruits de la ville, accordés aux nouveaux gestes, et tout rangé par dossiers pour le PC de Reda. Branche `sons-et-voix`, partie de `gestes-souples`. Voir la partie Son de `DIRECTION-ARTISTIQUE.md`
+- [x] Coups, parades et esquives en vrai acier dans tous les combats, Veilleur compris. Reda l'a accepté le 26/12, après avoir pu les comparer. Ses annonces n'ont pas changé. Branche `sons-et-voix`
 - [ ] Le Colosse, la Mage et le veilleur errant dans ce rendu : modèles demandés à Astra, message prêt
 - [ ] **En cours : l'avis de Reda**, puis entrée dans `main`
 
@@ -43,7 +44,6 @@ Mise à jour le 26/12/2026.
 
 - **L'histoire :** les cinq questions de `HISTOIRE.md`.
 - **Le prologue :** les répliques provisoires, que Reda va retravailler dans `src/prologue/script.ts`, et deux idées à confirmer. Voir `PROLOGUE.md`.
-- **Coups d'épée en vrai acier :** proposés dans le dossier 11 du pack, pas dans le jeu. Reda écoute et tranche. S'il dit oui : `SONS_DIR=public/audio node scripts/make-steel-sounds.mjs --dans-le-jeu`, puis retirer ces noms de `make-sounds.mjs`.
 - **Voix des dialogues :** outils comparés (https://claude.ai/artifact/BDRuciujKXwDE2GeWH4Etc) et court essai fait, le 26/12. Conseil : ElevenLabs. Reda choisit l'outil et ouvre lui-même le compte. On n'enregistre qu'une fois les dialogues du prologue arrêtés.
 - **Bug de caméra dans le combat :** elle traverse le Colosse pendant une fraction de seconde quand son tour suit une rupture, et quand il porte le dernier coup. Correction proposée, pas encore acceptée.
 - **Soins :** l'équipe est soignée avant chaque combat. Ou garder les blessures ?
@@ -92,6 +92,7 @@ Mise à jour le 26/12/2026.
 | 26/12 | Le rendu visé est celui des deux images de Reda, un film d'animation peint. D'abord dans le jeu, pas dans le prologue. Fait sur la branche `rendu-film` |
 | 26/12 | Ordre de la suite : ce rendu, puis des gestes plus souples, puis les sons et les voix |
 | 26/12 | Marche, course et ramassage plus souples, dans le jeu et pas dans le prologue. Fait sur la branche `gestes-souples` |
+| 26/12 | Oui aux coups d'épée en vrai acier, dans tous les combats, Veilleur compris |
 | 26/12 | Le pack de sons rangé par dossiers dans `assets\sounds`, sur le PC de Reda. Des voix réalistes pour les dialogues |
 
 ## Questions ouvertes

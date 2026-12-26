@@ -1,4 +1,4 @@
-Bruits de la ville tirés de earshot, par Leon Lin (https://github.com/Leonxlnx/earshot).
+Bruits de la ville et des combats tirés de earshot, par Leon Lin (https://github.com/Leonxlnx/earshot).
 
 MIT License
 

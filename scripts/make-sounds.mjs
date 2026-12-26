@@ -1,4 +1,5 @@
-// Fabrique tous les sons et la musique du jeu, par synthèse. Aucun fichier externe, aucune licence.
+// Fabrique par synthèse les annonces du Veilleur, la magie, les menus et sa musique. Aucun fichier externe, aucune licence.
+// Les coups, les parades et l'esquive viennent de vrais enregistrements : make-steel-sounds.mjs.
 // Usage : node scripts/make-sounds.mjs   (ffmpeg doit être installé). Les autres ont leur recette : make-prologue-sounds.mjs, make-map-sounds.mjs, et make-themes.mjs pour la musique
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, statSync } from 'node:fs';
@@ -7,14 +8,7 @@ import { add, bell, buffer, crunch, drawFrom, OUT, random, RATE, redraw, reverb,
 mkdirSync(OUT, { recursive: true });
 
 // --- Défenses ---
-sound('parry', 1.5, o => {
-  strike(o, 0, [[1870, 0.8, 0.16], [2954, 1, 0.22], [4127, 0.8, 0.19], [5390, 0.55, 0.13], [7210, 0.35, 0.08], [9480, 0.2, 0.05]], 0.5);
-  crunch(o, 0, 0.05, 9000, 1.1);
-  thump(o, 0, 320, 120, 0.12, 0.5);
-}, { mix: 0.34, time: 2.2, peak: 0.9 });
-sound('dodge', 0.6, o => { whoosh(o, 0, 0.36, 500, 2600, 0.9, 1.2); whoosh(o, 0.05, 0.4, 250, 700, 0.5); }, { peak: 0.5 });
 sound('jump', 0.7, o => { whoosh(o, 0, 0.42, 320, 1500, 0.8, 1.1); crunch(o, 0, 0.08, 900, 0.7); }, { peak: 0.5 });
-sound('hit', 0.9, o => { thump(o, 0, 170, 42, 0.42, 1.1); crunch(o, 0, 0.16, 1800, 1.4); strike(o, 0.005, [[410, 0.3, 0.05], [655, 0.2, 0.04]], 0.6); }, { mix: 0.2, peak: 0.92 });
 sound('down', 1.8, o => { thump(o, 0, 120, 34, 0.7, 1); crunch(o, 0, 0.3, 700, 1); crunch(o, 0.24, 0.25, 1400, 0.6); bell(o, 0.1, 38, 0.32); }, { mix: 0.42, time: 3, peak: 0.85 });
 sound('snuff', 0.5, o => whoosh(o, 0, 0.3, 1800, 420, 0.8, 0.9, p => (1 - p) ** 2), { peak: 0.35 });
 
@@ -38,23 +32,16 @@ sound('windupFury', 1.2, o => {
   voice(o, 0, 1, 50, 0.5, { rise: 0.05, fall: 0.5, dark: 0.8 });
   voice(o, 0, 1, 51, 0.4, { rise: 0.05, fall: 0.5, dark: 0.8 });
 }, { mix: 0.36, peak: 0.7 });
-sound('swing', 0.5, o => whoosh(o, 0, 0.3, 380, 2200, 1, 1.5), { mix: 0.14, peak: 0.55 });
-sound('swingHeavy', 0.7, o => { whoosh(o, 0, 0.42, 160, 1100, 1, 1.4); whoosh(o, 0.03, 0.4, 700, 2600, 0.3, 1.4); }, { mix: 0.16, peak: 0.66 });
-sound('slam', 2, o => { thump(o, 0, 130, 30, 0.95, 1.2); crunch(o, 0, 0.45, 1100, 1.4); for (let i = 0; i < 12; i++) crunch(o, 0.06 + random() * 0.5, 0.05, 1500 + random() * 2500, 0.35 * random()); }, { mix: 0.36, time: 2.8, peak: 0.95 });
 sound('crack', 1.4, o => { for (let i = 0; i < 9; i++) { const t = i * 0.028 + random() * 0.03; strike(o, t, [[2100 + random() * 2600, 0.7, 0.025], [4800 + random() * 2500, 0.6, 0.02]], 0.6); crunch(o, t, 0.03, 7000, 0.8); } thump(o, 0, 220, 60, 0.3, 0.8); }, { mix: 0.38, time: 2.6, peak: 0.9 });
 sound('enrage', 3.2, o => { [38, 45, 50, 51, 57].forEach((m, i) => voice(o, 0, 2.8, m, 0.6 - i * 0.05, { rise: 0.5, fall: 0.9, dark: 0.85 })); thump(o, 0.86, 90, 28, 1.2, 1.4); }, { mix: 0.5, time: 3.6, peak: 0.85 });
 
 // --- Les héros ---
-sound('slash', 0.9, o => { crunch(o, 0, 0.09, 5200, 1.2); strike(o, 0, [[1420, 0.5, 0.07], [2660, 0.5, 0.08], [3970, 0.3, 0.05]], 0.5); thump(o, 0, 210, 80, 0.16, 0.7); }, { peak: 0.75 });
-sound('stab', 1.1, o => { [0, 0.07].forEach(t => { crunch(o, t, 0.07, 6500, 1.1); strike(o, t, [[1980, 0.6, 0.12], [3260, 0.6, 0.13], [5010, 0.4, 0.08]], 0.55); }); thump(o, 0.07, 240, 60, 0.28, 1); }, { mix: 0.3, peak: 0.86 });
-sound('cleave', 1.1, o => { thump(o, 0, 160, 48, 0.4, 1.1); crunch(o, 0, 0.16, 2600, 1.4); strike(o, 0, [[720, 0.4, 0.1], [1190, 0.4, 0.1]], 0.5); }, { peak: 0.86 });
 sound('ram', 1.5, o => { thump(o, 0, 190, 36, 0.7, 1.3); crunch(o, 0, 0.26, 2000, 1.5); strike(o, 0, [[310, 0.6, 0.3], [492, 0.5, 0.26], [811, 0.4, 0.2]], 0.6); }, { mix: 0.34, time: 2.4, peak: 0.93 });
 const shimmer = (o, at, count, low, high, step, volume) => { for (let i = 0; i < count; i++) strike(o, at + i * step, [[low * (high / low) ** (i / count) * (1 + random() * 0.03), 0.5, 0.16]], volume); };
 sound('cast', 1, o => { shimmer(o, 0, 12, 620, 2300, 0.026, 0.4); whoosh(o, 0, 0.42, 300, 1900, 0.4, 2, p => p ** 1.6); }, { mix: 0.34, peak: 0.5 });
 sound('castBig', 1.7, o => { shimmer(o, 0, 26, 310, 2900, 0.033, 0.4); whoosh(o, 0, 0.88, 160, 2600, 0.7, 2, p => p ** 2); voice(o, 0, 1, 62, 0.35, { rise: 0.6, fall: 0.2 }); }, { mix: 0.4, time: 2.4, peak: 0.62 });
 sound('spark', 0.9, o => { crunch(o, 0, 0.12, 3600, 1); thump(o, 0, 330, 90, 0.18, 0.7); shimmer(o, 0.01, 8, 2600, 900, 0.018, 0.35); }, { mix: 0.3, peak: 0.7 });
 sound('shatter', 2.2, o => { thump(o, 0, 240, 36, 0.8, 1.2); crunch(o, 0, 0.32, 5200, 1.4); shimmer(o, 0.01, 30, 5200, 1200, 0.014, 0.35); bell(o, 0, 62, 0.35); }, { mix: 0.42, time: 2.8, peak: 0.93 });
-sound('guard', 1, o => { strike(o, 0, [[286, 0.7, 0.24], [451, 0.6, 0.2], [742, 0.5, 0.16], [1330, 0.3, 0.09]], 0.6); thump(o, 0, 140, 60, 0.2, 0.7); }, { mix: 0.3, peak: 0.7 });
 sound('heal', 2, o => { [74, 77, 81].forEach((m, i) => bell(o, i * 0.09, m, 0.3)); }, { mix: 0.45, time: 2.6, peak: 0.5 });
 sound('revive', 2.8, o => { [62, 69, 74, 77].forEach((m, i) => bell(o, i * 0.13, m, 0.3)); [50, 57, 62].forEach(m => voice(o, 0, 2.2, m, 0.32, { rise: 0.7, fall: 0.9 })); }, { mix: 0.5, time: 3, peak: 0.62 });
 sound('counterStart', 1.2, o => { strike(o, 0, [[2380, 0.7, 0.3], [3570, 0.8, 0.34], [4990, 0.5, 0.22]], 0.45); whoosh(o, 0, 0.8, 1600, 260, 0.6, 1.6, p => p ** 1.3 * (1 - p) ** 0.4 * 1.6); }, { mix: 0.4, time: 2.4, peak: 0.66 });
@@ -117,12 +104,6 @@ loop('music2', (when, o) => {
 
 // --- Seconde passe : parade parfaite, frappe juste, rupture, ultimes et nouveaux coups du boss ---
 sound('ready', 0.3, o => { strike(o, 0, [[2640, 0.5, 0.02], [3960, 0.4, 0.016]], 0.6); crunch(o, 0, 0.015, 8000, 0.5); }, { mix: 0.1, time: 0.6, peak: 0.3 });
-sound('perfect', 1.9, o => {
-  strike(o, 0, [[1870, 0.8, 0.24], [2954, 1, 0.32], [4127, 0.8, 0.28], [5390, 0.6, 0.2], [7210, 0.45, 0.14], [9480, 0.3, 0.09]], 0.5);
-  crunch(o, 0, 0.06, 9500, 1.2);
-  thump(o, 0, 360, 70, 0.26, 0.9);
-  [74, 81, 86].forEach((m, i) => bell(o, 0.015 + i * 0.02, m, 0.13));
-}, { mix: 0.34, time: 2.2, peak: 0.86 });
 sound('strike', 1.1, o => { [81, 86].forEach((m, i) => bell(o, i * 0.03, m, 0.4)); crunch(o, 0, 0.05, 8000, 0.8); }, { mix: 0.34, time: 1.8, peak: 0.55 });
 sound('windupSweep', 1.6, o => {
   // Un grand souffle qui tourne, deux fois, de plus en plus près.
@@ -170,22 +151,7 @@ sound('broken', 3, o => {
 // Les annonces du boss n'ont qu'une version : c'est à elles qu'on reconnaît le coup.
 for (const [i, k] of [[2, 0.94], [3, 1.07]]) {
   redraw(4100 + i);
-  sound(`parry-${i}`, 1.5, o => {
-    strike(o, 0, [[1870 * k, 0.8, 0.15], [2954 / k, 1, 0.2], [4127 * k, 0.8, 0.2], [5390, 0.5, 0.13], [7210 * k, 0.35, 0.08], [9480 / k, 0.2, 0.05]], 0.5);
-    crunch(o, 0, 0.05, 9000 * k, 1.1);
-    thump(o, 0, 320 * k, 120, 0.12, 0.5);
-    // Les lames se séparent : un second contact, à peine.
-    strike(o, 0.045 + 0.02 * i, [[2480 * k, 0.4, 0.06], [3920 * k, 0.4, 0.05]], 0.2);
-  }, { mix: 0.34, time: 2.2, peak: 0.9 });
-  sound(`dodge-${i}`, 0.6, o => { whoosh(o, 0, 0.34 + 0.02 * i, 480 * k, 2500 * k, 0.9, 1.2); whoosh(o, 0.06, 0.38, 250 * k, 720, 0.5); crunch(o, 0.24, 0.05, 1500, 0.2); }, { peak: 0.5 });
   sound(`jump-${i}`, 0.7, o => { whoosh(o, 0, 0.42, 320 * k, 1500 * k, 0.8, 1.1); crunch(o, 0, 0.08, 900 * k, 0.7); }, { peak: 0.5 });
-  sound(`hit-${i}`, 0.9, o => { thump(o, 0, 170 * k, 42, 0.42, 1.1); crunch(o, 0, 0.16, 1800 / k, 1.4); crunch(o, 0.05, 0.07, 3400, 0.4); strike(o, 0.005, [[410 * k, 0.3, 0.05], [655 / k, 0.2, 0.04]], 0.6); }, { mix: 0.2, peak: 0.92 });
-  sound(`swing-${i}`, 0.5, o => { whoosh(o, 0, 0.28 + 0.015 * i, 360 * k, 2200 * k, 1, 1.5); whoosh(o, 0.05, 0.16, 3200 * k, 4600, 0.16, 2.4); }, { mix: 0.14, peak: 0.55 });
-  sound(`swingHeavy-${i}`, 0.7, o => { whoosh(o, 0, 0.42, 160 * k, 1100 * k, 1, 1.4); whoosh(o, 0.05, 0.4, 700 / k, 2600 * k, 0.3, 1.4); }, { mix: 0.16, peak: 0.66 });
-  // La lame mord : tantôt l'étoffe, tantôt le fer de la lanterne.
-  sound(`slash-${i}`, 0.9, o => { crunch(o, 0, 0.09, 5200 * k, 1.2); strike(o, 0, [[1420 * k, 0.5, 0.07], [2660 / k, 0.5, 0.08], [3970 * k, 0.3, 0.05]], i === 2 ? 0.3 : 0.6); if (i === 2) whoosh(o, 0.02, 0.2, 2600, 1200, 0.7, 0.8, p => (1 - p) ** 1.5); thump(o, 0, 210 * k, 80, 0.16, 0.8); }, { peak: 0.75 });
-  sound(`stab-${i}`, 1.1, o => { [0, 0.06 + 0.01 * i].forEach(t => { crunch(o, t, 0.07, 6500 * k, 1.1); strike(o, t, [[1980 * k, 0.6, 0.12], [3260 / k, 0.6, 0.13], [5010 * k, 0.4, 0.08]], 0.5); }); thump(o, 0.07, 240 * k, 60, 0.28, 1); }, { mix: 0.3, peak: 0.86 });
-  sound(`cleave-${i}`, 1.1, o => { thump(o, 0, 160 * k, 48, 0.4, 1.1); crunch(o, 0, 0.16, 2600 / k, 1.4); strike(o, 0, [[720 * k, 0.4, 0.1], [1190 / k, 0.4, 0.1]], 0.5); for (let n = 0; n < 4; n++) crunch(o, 0.05 + random() * 0.15, 0.03, 2000 + random() * 2000, 0.3); }, { peak: 0.86 });
   sound(`spark-${i}`, 0.9, o => { crunch(o, 0, 0.12, 3600 * k, 1); thump(o, 0, 330 * k, 90, 0.18, 0.7); shimmer(o, 0.01, 6 + i, 2600 * k, 900 * k, 0.018, 0.35); for (let n = 0; n < 5; n++) crunch(o, 0.08 + random() * 0.25, 0.012, 5000, 0.4 * random()); }, { mix: 0.3, peak: 0.7 });
   sound(`cast-${i}`, 1, o => { shimmer(o, 0, 12, 620 * k, 2300 * k, 0.024 + 0.002 * i, 0.4); whoosh(o, 0, 0.42, 300, 1900 * k, 0.4, 2, p => p ** 1.6); }, { mix: 0.34, peak: 0.5 });
 }

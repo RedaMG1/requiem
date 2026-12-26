@@ -1,6 +1,6 @@
 # Crédits
 
-Les modèles 3D sont sous licence CC0 (domaine public), les polices sous SIL Open Font License 1.1. Le reste (costumes, masques, matières, armes, murs, dalles, vitraux, effets, musique) est fabriqué par le code du projet. Les bruits de la ville viennent de vrais enregistrements libres de droits, voir plus bas.
+Les modèles 3D sont sous licence CC0 (domaine public), les polices sous SIL Open Font License 1.1. Le reste (costumes, masques, matières, armes, murs, dalles, vitraux, effets, musique) est fabriqué par le code du projet. Les bruits de la ville et les coups des combats viennent de vrais enregistrements libres de droits, voir plus bas.
 
 | Fichiers | Auteur | Source |
 | --- | --- | --- |
@@ -20,7 +20,7 @@ Les habits, les cheveux, la peau et les objets des trois humains sont fabriqués
 
 ## Bruits
 
-Les pas, les gestes, la mer, le vent, les bêtes et les portes sont mélangés par `scripts/make-map-sounds.mjs` à partir d'enregistrements gardés dans `art/sounds`. La liste complète, avec chaque auteur, est dans `art/sounds/SOURCES.md`.
+Les pas, les gestes, la mer, le vent, les bêtes et les portes sont mélangés par `scripts/make-map-sounds.mjs`, les coups des combats par `scripts/make-steel-sounds.mjs`, à partir d'enregistrements gardés dans `art/sounds`. La liste complète, avec chaque auteur, est dans `art/sounds/SOURCES.md`.
 
 | Bruits | Auteurs | Licence |
 | --- | --- | --- |
