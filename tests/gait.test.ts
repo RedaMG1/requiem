@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { cycleOf, footAt, reachOf } from '../src/map/gait';
+import { cycleOf, footAt, reachOf } from '../src/map/stride';
 import { smoothDamp } from '../src/map/smooth';
 
 describe('la foulée', () => {

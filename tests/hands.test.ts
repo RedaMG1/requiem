@@ -4,7 +4,8 @@ import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { Scene } from '@babylonjs/core/scene';
 import type { Node } from '@gltf-transform/core';
 import { describe, expect, test } from 'vitest';
-import { Gait, SPEED } from '../src/map/gait';
+import { Gait } from '../src/map/gait';
+import { SPEED } from '../src/map/stride';
 import { Handover } from '../src/map/handover';
 import { createHands, type Grip, type Whose } from '../src/scene/hands';
 import { openModel } from './blade';
@@ -71,14 +72,15 @@ test('un corps sans os aux doigts n’a pas de mains à fermer', async () => exp
 
 describe('les bras, en ville', async () => {
   const { find, place } = await skeleton('brother');
-  const gait = new Gait(find('Rig')), rest = new Map(['hips'].map(name => [name, find(name).position.clone()]));
+  const gait = new Gait(find('Rig')), ride = { x: 0, y: 0, z: 0, yaw: 0, heading: 0, speed: 0, going: false }, rest = new Map(['hips'].map(name => [name, find(name).position.clone()]));
   /** Une image de marche, sur une pose de repos toujours la même. */
   const step = (speed: number, lamp: boolean) => {
     find('hips').position.copyFrom(rest.get('hips')!);
     find('hips').rotationQuaternion!.copyFromFloats(0, 0, 0, 1);
     for (const name of ['spine', 'chest']) find(name).rotationQuaternion!.copyFromFloats(0, 0, 0, 1);
     gait.lamp = lamp;
-    gait.update(1 / 60, speed, 0, 0, 0, () => 0);
+    ride.z += speed / 60;
+    gait.update(1 / 60, Object.assign(ride, { speed, going: speed > 0 }), 0, 0, 0, () => 0);
     return Object.fromEntries(['chest', 'lowerarm.l', 'lowerarm.r', 'handslot.l', 'handslot.r'].map(name => [name, place(name, 'Rig')])) as Record<string, Vector3>;
   };
 

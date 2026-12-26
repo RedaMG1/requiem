@@ -26,6 +26,14 @@ function swing(bone: TransformNode, amount: number): void {
   bone.computeWorldMatrix(true);
 }
 
+/** Tourne cet os pour que `from` pointe vers `to`, sans dépasser `most` radians. */
+export function turnTo(bone: TransformNode, from: Vector3, to: Vector3, amount: number, most: number): void {
+  had.copyFrom(from);
+  want.copyFrom(to);
+  const angle = Math.acos(Math.min(1, Math.max(-1, Vector3.Dot(had, want))));
+  if (angle > 1e-4) swing(bone, amount * Math.min(1, most / angle));
+}
+
 /** Tend un bras vers un point du monde, par-dessus son geste. `amount` : 0 n'y touche pas, 1 y va tout à fait. */
 export function reachFor({ shoulder, elbow, wrist }: Limb, target: Vector3, amount: number): void {
   if (amount <= 0) return;

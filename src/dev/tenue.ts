@@ -6,6 +6,7 @@ import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight';
 import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { CreateGround } from '@babylonjs/core/Meshes/Builders/groundBuilder';
+import type { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 import { MeshoptCompression } from '@babylonjs/core/Meshes/Compression/meshoptCompression';
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { Scene } from '@babylonjs/core/scene';
@@ -25,6 +26,8 @@ interface Sheet {
   speeds?: number[];
   /** Instants du pas, de 0 à 1. */
   phases?: number[];
+  /** En ville : un trajet, `[instant, route en degrés, allure]`, vu aux instants de `times`. Le sol porte alors un trait tous les 50 cm : un pied posé ne doit pas bouger d'une case à l'autre. */
+  route?: [number, number, number][];
   /** En combat : le geste, et ses instants. */
   clip?: string;
   times?: number[];
@@ -53,6 +56,14 @@ sun.intensity = 3;
 sun.diffuse = Color3.White();
 const floor = CreateGround('floor', { width: 400, height: 400 }, scene);
 floor.material = createMaterial(scene, 'floor', { color: rgb(0.5, 0.49, 0.47), roughness: 1 });
+
+const ruler = Array.from({ length: 121 }, (_, i) => {
+  const line = CreateGround('line', { width: 40, height: i % 2 ? 0.02 : 0.05 }, scene);
+  line.position.set(0, 0.004, (i - 40) * 0.5);
+  line.material = floor.material!.clone('line');
+  (line.material as PBRMaterial).albedoColor = rgb(0.2, 0.2, 0.25);
+  return line;
+});
 
 const at = Vector3.Zero();
 const kit = createKit(scene, await loadSkins(scene));
@@ -85,13 +96,26 @@ function walk(speed: number, phase: number): void {
     const before = walker.gait.phase;
     const moved = walker.move(dt, { course: 0, want: speed, run: speed > 6, yaw: Math.PI });
     town.update(dt * 1000, null);
-    walker.stride(dt, moved);
+    walker.stride(dt);
     town.right = moved > 2.6 ? 'run' : 'soft';
-    lamp.hang(lampHand, walker, moved);
+    lamp.hang(lampHand, walker, dt);
     left--;
     if (left <= 0 && (speed === 0 || (before <= phase && walker.gait.phase >= phase) || walker.gait.phase < before && phase < walker.gait.phase)) break;
   }
-  lamp.hang(lampHand, walker, walker.pace.value);
+}
+
+/** Joue ce trajet depuis le début, jusqu'à cet instant. */
+function follow(route: [number, number, number][], until: number): void {
+  const dt = 1 / 60;
+  walker.place(0, 0, 0);
+  for (let t = 0; t < until - 1e-6; t += dt) {
+    const [, course, want] = route.findLast(([at]) => at <= t) ?? [0, 0, 0];
+    const moved = walker.move(dt, { course: (course * Math.PI) / 180, want, run: want > 6, yaw: Math.PI });
+    town.right = moved > 2.6 ? 'run' : 'soft';
+    town.update(dt * 1000, null);
+    walker.stride(dt);
+    lamp.hang(lampHand, walker, dt);
+  }
 }
 
 /** Une seconde de jeu dans la même pose : comme une image après l'autre, chaque main lit où est l'épée. */
@@ -104,14 +128,17 @@ function settle(body: ActorView, costume?: Costume): void {
   }
 }
 
-function sheet({ who, speeds = [0], phases = [0], clip = 'Garde', times = [0], views = [0, 90, 180], shot = 'full', pitch = 4, tile = [230, 300] }: Sheet): string {
+function sheet({ who, route, speeds = [0], phases = [0], clip = 'Garde', times = [0], views = [0, 90, 180], shot = 'full', pitch = 4, tile = [230, 300] }: Sheet): string {
   const body = cast[who], [w, h] = tile;
   for (const one of Object.values(cast)) one.root.setEnabled(one === body);
   // Les habits ne sont pas accrochés au corps : chacun garde les siens.
   for (const [name, costume] of Object.entries(dressed)) if (name !== 'boss' && name !== 'wanderer') for (const mesh of costume.meshes) mesh.setEnabled(name === who);
   lamp.root.setEnabled(who === 'town');
   engine.setSize(w, h);
-  const cells: { label: string; pose: () => void }[] = who === 'town'
+  for (const line of ruler) line.setEnabled(Boolean(route));
+  const cells: { label: string; pose: () => void }[] = route
+    ? times.map(time => ({ label: `${time.toFixed(2)} s`, pose: () => follow(route, time) }))
+    : who === 'town'
     ? speeds.flatMap(speed => (speed === 0 ? [0] : phases).map(phase => ({ label: `${speed} m/s ${phase.toFixed(2)}`, pose: () => walk(speed, phase) })))
     : times.map(time => ({ label: `${clip} ${time.toFixed(2)}`, pose: () => { body.setClipTime(clip, time, 1); settle(body, dressed[who]); } }));
   if (who === 'town') { walker.place(0, 0, 0); town.play('Idle', { loop: true, fadeMs: 0 }); }

@@ -522,7 +522,7 @@ export function createStage(kit: Pick<Stage, 'flow' | 'clock' | 'tempo' | 'ui' |
         const walker = stroll.walkers.brother;
         // Quand l'histoire le dirige, la marche ne sait pas où il regarde.
         if (!stroll.free) walker.face.value = cast.brother.root.rotation.y;
-        lamp.hang(cast.brother.leftHand, walker, stroll.free ? walker.pace.value : 0);
+        lamp.hang(cast.brother.leftHand, walker, dt * 0.001);
       }
       giant.update(dt, nowMs);
       house.update(dt, nowMs);

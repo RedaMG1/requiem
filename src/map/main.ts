@@ -28,7 +28,7 @@ import { PANES, TOWN } from './glow';
 import { createStages } from './stage';
 import { canStrike, createWatcher, farthest, isAmbush, stepWatcher } from './watcher';
 import { Chase } from './chase';
-import { SPEED } from './gait';
+import { SPEED } from './stride';
 import { Handover } from './handover';
 import { createLamp, FLAME, flicker } from './lamp';
 import { NIGHTLIGHTS, REACH, tally } from './nightlights';
@@ -299,10 +299,10 @@ export async function createMap(engine, { touch, sharp, tell, ended }) {
     hero.right = moved > 2.6 ? 'run' : 'soft';
     hero.update(dt * 1000, null);
     // Pendant un geste, c'est l'animation qui tient le corps, pas la marche.
-    if (gesture) handover.ease(dt); else walker.stride(dt, moved);
+    if (gesture) handover.ease(dt); else walker.stride(dt);
     sway.update(dt, vx.value, vz.value, gait.phase, moved);
     // La lanterne pend de sa main, avec un léger balancement.
-    lamp.hang(hand, walker, moved); lantern.position.copyFrom(lamp.glow); air.lamp.copyFrom(lamp.glow); air.feet.copyFrom(hero.root.position); lantern.intensity = FLAME.power * 0.28 * flicker(time); air.flame = 14 * flicker(time);
+    lamp.hang(hand, walker, dt); lantern.position.copyFrom(lamp.glow); air.lamp.copyFrom(lamp.glow); air.feet.copyFrom(hero.root.position); lantern.intensity = FLAME.power * 0.28 * flicker(time); air.flame = 14 * flicker(time);
 
     // Les bougies s'allument à son passage.
     if (playing) for (let i = 0; i < lights.spots.length; i++) { const q = lights.spots[i]; if (q.find !== undefined) continue; const r = q.z < -84 ? 13 : q.z < -64 ? 7.6 : q.y > 2.5 ? 7 : 4.6; if ((q.x - pos.x) ** 2 + (q.z - pos.z) ** 2 < r * r && lights.light(i)) sound.candle(); }

@@ -177,7 +177,7 @@ export function createStroll({ cast, lens, view, drive }: { cast: Record<HumanId
     stride(id, dt) {
       if (dt <= 0 || !((id === 'brother' && free) || led.some(one => one.who === id))) return;
       const walker = walkers[id];
-      walker.stride(dt, moved[id]);
+      walker.stride(dt);
       if (walker.gait.landed) stroll.onStep(id, moved[id]);
     },
     clear() {

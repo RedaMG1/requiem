@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { SPEED } from '../src/map/gait';
+import { SPEED } from '../src/map/stride';
 import { ALTARS, FOES, room, slide, TREE, type Body } from '../src/map/plan';
 import { WANDERERS } from '../src/data/foes';
 

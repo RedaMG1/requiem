@@ -1,9 +1,11 @@
 import type { Material } from '@babylonjs/core/Materials/material';
-import { Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
 import { loadModel } from '../scene/actor';
+import { Pendulum } from './pendulum';
+import { type Spring, swingTo, wrap } from './smooth';
 import type { Walker } from './walker';
 
 /** La couleur de sa flamme, et sa portée : la même lanterne éclaire la ville et le prologue. */
@@ -21,8 +23,8 @@ export interface Lamp {
   readonly meshes: readonly [AbstractMesh, AbstractMesh];
   /** Là où mettre la lumière. */
   readonly glow: Vector3;
-  /** Pend à cette main, avec un léger balancement. */
-  hang(hand: TransformNode, walker: Walker, moved: number): void;
+  /** Pend à cette main, et se balance comme un vrai poids. */
+  hang(hand: TransformNode, walker: Walker, dt: number): void;
   /** Posée par terre. */
   stand(x: number, y: number, z: number, turn: number): void;
 }
@@ -40,22 +42,32 @@ export async function createLamp(scene: Scene, iron: Material, fire: Material): 
     return mesh;
   };
   const meshes = [part('Fer', iron), part('Flamme', fire)] as const;
-  const glow = new Vector3();
+  const glow = new Vector3(), axis = new Vector3(), tilt = new Quaternion(), turned = new Quaternion();
+  root.rotationQuaternion = new Quaternion();
+  const weight = new Pendulum(0.42, 1.5, 0.85), twist: Spring = { value: 0, speed: 0 };
   return {
     root, meshes, glow,
-    hang(hand, { face, lean, bank, gait }, moved) {
+    hang(hand, { face, gait }, dt) {
       gait.lamp = true;
-      const s = Math.sin(face.value), c = Math.cos(face.value), alive = Math.min(1, moved);
       hand.computeWorldMatrix(true);
-      root.position.copyFrom(hand.getAbsolutePosition());
-      root.position.y -= DOWN;
-      // L'anse est dans le sens de la marche, comme les doigts qui la tiennent : la lanterne est donc tournée d'un quart de tour.
-      root.rotation.set(-bank.value * 1.3 - Math.sin(gait.phase * 6.28) * 0.09 * alive, face.value + Math.PI / 2, -lean.value * 1.2 + Math.sin(gait.phase * 12.57) * 0.05 * alive);
-      glow.set(root.position.x + s * 0.35, root.position.y - 0.1, root.position.z + c * 0.35);
+      const { x, y, z } = hand.getAbsolutePosition(), { way } = weight;
+      weight.update(dt, hand.getAbsolutePosition());
+      // L'anse est dans le sens de la marche, comme les doigts qui la tiennent : la lanterne est donc tournée d'un quart de tour. Elle suit le corps avec un peu de retard.
+      const goal = face.value + Math.PI / 2, far = wrap(goal - twist.value);
+      if (Math.abs(far) > 1.4) { twist.value = goal; twist.speed = 0; } else twist.value = goal - far;
+      swingTo(twist, goal, 13, 0.32, dt);
+      Quaternion.RotationAxisToRef(axis.set(-way.z, 0, way.x), Math.asin(Math.min(1, Math.hypot(way.x, way.z))), tilt);
+      Quaternion.RotationYawPitchRollToRef(twist.value, 0, 0, turned);
+      tilt.multiplyToRef(turned, root.rotationQuaternion!);
+      // Elle pend du creux des doigts : c'est de là qu'elle tourne.
+      root.position.set(x + way.x * DOWN, y + way.y * DOWN, z + way.z * DOWN);
+      const s = Math.sin(face.value), c = Math.cos(face.value);
+      glow.set(x + way.x * 0.19 + s * 0.35, y + way.y * 0.19, z + way.z * 0.19 + c * 0.35);
     },
     stand(x, y, z, turn) {
       root.position.set(x, y + STANDING, z);
-      root.rotation.set(0, turn, 0);
+      Quaternion.RotationYawPitchRollToRef(turn, 0, 0, root.rotationQuaternion!);
+      weight.rest();
       glow.set(x, y + 0.75, z);
     },
   };

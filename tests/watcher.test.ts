@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { SPEED } from '../src/map/gait';
+import { SPEED } from '../src/map/stride';
 import { BRIDGES, CANAL, FOES, groundAt, room, sightline } from '../src/map/plan';
 import { canStrike, createWatcher, farthest, isAmbush, PACE, stepWatcher, type Watcher } from '../src/map/watcher';
 
