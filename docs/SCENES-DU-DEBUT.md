@@ -6,7 +6,7 @@
 
 **Le frère s'appelle Arthas. Il est souriant** (Reda, 26/12). Son sourire est la première chose qu'on voit de lui.
 
-**Décidé avec Reda :** les scènes 1 à 5, et 9 à 15. Les scènes 16 à 18 partent d'un choix de Reda, à relire ensemble. **Brouillon de Claude, pas encore vu ensemble :** les scènes 6, 7 et 8.
+**Décidé avec Reda :** les scènes 1 à 5, et 9 à 15. Les scènes 16 à 19 partent d'un choix de Reda, à relire ensemble. **Brouillon de Claude, pas encore vu ensemble :** les scènes 6, 7 et 8.
 
 # Le matin, construit avec Reda
 
@@ -360,6 +360,22 @@ On est encore dans le prologue, et toujours dans le village (Reda, 26/12).
 
 Décidé par Reda (26/12) : c'est grâce à cette lanterne qu'Arthas trouve l'endroit où sa famille est enfermée.
 
+## 19. Les pas (choisi par Reda, scène écrite par Claude)
+
+*[Tu ressors avec la lanterne.] Là où la lumière tombe, des pas apparaissent sur les pavés. Ailleurs, il n'y a rien.*
+
+*Il y en a des centaines. Tout le village est passé là cette nuit, dans le même sens.*
+
+*Au milieu, des petits pieds nus. Ils sautent un pavé sur deux.*
+
+*Arthas sourit. C'est la première fois depuis le feu.*
+
+**ARTHAS :** Elle joue.
+
+*[Tu suis les pas. Tu peux sauter les mêmes pavés qu'elle.]*
+
+*Une rue plus loin, les petits pas ne sautent plus.*
+
 ## Ce qui peut revenir plus tard
 
 Propositions de Claude, pas encore validées par Reda.
@@ -398,7 +414,7 @@ Proposition de Claude, à valider : l'objectif est écrit comme Arthas se le dir
 
 ## Pas décidé
 
-- Comment la lanterne montre l'endroit à Arthas, et où sa famille est enfermée.
+- Où mènent les pas, donc où sa famille est enfermée.
 - Pourquoi l'homme au masque veut qu'il trouve la lanterne.
 - Où sont passés les gens du village. Tout le monde a disparu la même nuit (Reda, 26/12).
 - L'homme épargné est un inconnu (Reda, 26/12). Arthas le laisse partir parce qu'il a faim : pour lui, avoir faim, c'est pas bien (Reda). Après le dîner, Arthas l'aperçoit par la fenêtre qui s'enfuit de la maison. Il l'ignore et ferme la porte (Reda). Reste à décider : ce qu'il y faisait, et son lien avec l'homme au masque et avec le Veilleur.
