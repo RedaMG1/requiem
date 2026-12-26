@@ -310,7 +310,7 @@ On est encore dans le prologue, et toujours dans le village (Reda, 26/12).
 
 *[Première mission terminée.]*
 
-## 17. Le fil (choisi par Reda, scène écrite par Claude)
+## 17. Le fil et le village vide (choisis par Reda, scène écrite par Claude)
 
 *[Tu sors de la cour.] Quelque chose brille au portail. On dirait un fil d'araignée.*
 
@@ -322,7 +322,17 @@ On est encore dans le prologue, et toujours dans le village (Reda, 26/12).
 
 *[Tu suis le fil dans le village. En marchant, tu l'enroules autour de ta main brûlée.]*
 
-*À chaque coin de rue, il y a un nœud. Elle a pris le temps de les faire.*
+*La clôture du vieux voisin tient toujours. Sa porte est grande ouverte.*
+
+**ARTHAS :** Y a quelqu'un ?
+
+*[Tu entres.] Sur la table, la soupe fume encore. La cuillère est dans le bol.*
+
+*La maison d'après, pareil. Et celle d'après.*
+
+*Personne n'est venu pour le feu. Maintenant, il sait pourquoi.*
+
+*[Tu reprends le fil.] À chaque coin de rue, il y a un nœud. Elle a pris le temps de les faire.*
 
 *Plus loin, les nœuds sont moins serrés. Puis il n'y en a plus.*
 
@@ -364,6 +374,7 @@ Proposition de Claude, à valider : l'objectif est écrit comme Arthas se le dir
 ## Pas décidé
 
 - Ce qu'Arthas trouve là où le fil est coupé.
+- Où sont passés les gens du village. Tout le monde a disparu la même nuit (Reda, 26/12).
 - L'homme épargné est un inconnu (Reda, 26/12). Arthas le laisse partir parce qu'il a faim : pour lui, avoir faim, c'est pas bien (Reda). Après le dîner, Arthas l'aperçoit par la fenêtre qui s'enfuit de la maison. Il l'ignore et ferme la porte (Reda). Reste à décider : ce qu'il y faisait, et son lien avec l'homme au masque et avec le Veilleur.
 - Le père les a abandonnés en laissant un coffre fermé (Reda, 26/12). Le coffre disparaît la nuit du feu. Ce qu'il y a dedans : à décider plus tard, Reda ne le veut pas encore.
 
