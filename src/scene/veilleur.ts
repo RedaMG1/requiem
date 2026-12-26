@@ -7,6 +7,7 @@ import type { ActorView } from './actor';
 import { createCostume, type Costume } from './costume';
 import type { Kit } from './materials';
 import { createSkirt } from './skirt';
+import { calmSheen } from './sheen';
 
 /** Vu des lampes et du sol mouillé, jamais de la caméra. */
 const UNSEEN = 0x10000000;
@@ -47,6 +48,7 @@ export function createVeilleur(scene: Scene, actor: ActorView, kit: Kit, { wande
   const pale = material.clone('Mains');
   [pale.directIntensity, pale.environmentIntensity] = [0.8, 0.9];
   hands.material = pale;
+  for (const one of [material, pale]) calmSheen(one);
   // Le corps allégé ne sert qu'aux ombres et aux reflets.
   shade.layerMask = UNSEEN;
 

@@ -8,6 +8,7 @@ import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import type { Scene } from '@babylonjs/core/scene';
 import { loadSkin, loadWeave, wear, type Skin } from './textures';
+import { calmSheen } from './sheen';
 
 export interface Surface {
   color: Color3;
@@ -84,6 +85,7 @@ export function createKit(scene: Scene, skins: Skins): Kit {
   wear(kit.cloth, skins.cloth);
   // Le velours et la laine boivent la lumière : presque aucun reflet, sauf sur les fils de métal.
   kit.cloth.metallicF0Factor = 0.3;
+  calmSheen(kit.cloth);
   // De loin, le grain devient plus fin qu'un point de l'écran : sans ça, il scintille.
   for (const material of [kit.cloth, kit.iron]) material.enableSpecularAntiAliasing = true;
   wear(kit.iron, skins.iron);

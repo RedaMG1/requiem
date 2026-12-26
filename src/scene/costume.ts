@@ -16,6 +16,7 @@ import { faceLines, openEyes, sculptFace } from './face';
 import { Garment, type BodyBones, type Clothes } from './garment';
 import { addWeave, Assembly, createMaterial, hoop, rgb, shadeMesh, type Kit } from './materials';
 import { fold } from './folds';
+import { calmSheen } from './sheen';
 
 export interface Costume {
   readonly meshes: Mesh[];
@@ -45,6 +46,7 @@ export function wornAlready(scene: Scene, { meshes, weapon, head }: ActorView, w
   own.uScale = own.vScale = 26;
   addWeave(velvet, own, 0.35);
   velvet.metallicF0Factor = 0.45;
+  calmSheen(velvet);
   velvet.enableSpecularAntiAliasing = true;
   return {
     meshes: [mask],
