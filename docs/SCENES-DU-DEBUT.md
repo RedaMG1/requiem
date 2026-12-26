@@ -254,7 +254,7 @@
 
 *L'homme recule d'un pas.*
 
-**L'HOMME AU MASQUE :** Quand tu n'auras plus rien, cherche la lumière enfermée.
+**L'HOMME AU MASQUE :** Quand tout aura brûlé, cherche le feu qui ne brûle personne.
 
 *La fumée se referme sur lui. Il n'est plus là.*
 
@@ -346,11 +346,11 @@ On est encore dans le prologue, et toujours dans le village (Reda, 26/12).
 
 *Il y a du fil autour de l'anse, pour ne pas se brûler les doigts. C'est la leur.*
 
-*Une flamme, derrière des petits barreaux. « La lumière enfermée. »*
+*[Tu la prends, avec ta main brûlée.] Elle ne lui fait pas mal.*
 
-*Arthas n'a pas envie d'obéir à cet homme.*
+*« Le feu qui ne brûle personne. »*
 
-*[Tu la prends quand même.] Celle-là ne lui fait pas mal.*
+*Arthas n'aime pas que cet homme ait eu raison.*
 
 **ARTHAS :** J'arrive.
 
@@ -509,7 +509,7 @@ Propositions de Claude, pas encore validées par Reda.
 - **« Pas aujourd'hui » :** elle est emportée la nuit même. Il ne lui a jamais dit la vérité sur le cheval.
 - **Les bottes :** il part avec. On les voit s'user pendant tout le jeu, et plus personne ne les recoud.
 - **Le fil :** il le garde autour de la main, comme un pansement. C'est tout ce qui lui reste de sa mère, et il s'use.
-- **« La lumière enfermée » :** c'est la lanterne, et c'est aussi la petite. Arthas ne comprend le deuxième sens que plus tard.
+- **« Le feu qui ne brûle personne » :** c'est la lanterne, et c'est aussi sa mère : être fort sans faire mal. À la fin, on se demande si Arthas en est encore un.
 - **Pourquoi il parle de la lanterne :** l'homme au masque la cherche, et il ne la trouve pas. La mère l'a cachée au bout d'un fil que seul son fils peut reconnaître. En la prenant, Arthas fait peut-être ce que cet homme attendait.
 - **Il a hésité :** Arthas croit que sa mère est morte parce qu'il n'a pas répondu assez vite. Après, il répond de plus en plus vite, et il réfléchit de moins en moins. C'est comme ça qu'il devient quelqu'un d'autre.
 - **Un mot au début du jeu,** pour prévenir que l'histoire parle de deuil et de suicide.
@@ -554,7 +554,7 @@ Proposition de Claude, à valider : l'objectif est écrit comme Arthas se le dir
 
 ## Mis de côté
 
-- « Trouve la lanterne », dit tel quel : remplacé par une phrase à deviner (Reda, 26/12).
+- « Trouve la lanterne », dit tel quel : remplacé par une phrase à deviner, choisie par Reda : « Quand tout aura brûlé, cherche le feu qui ne brûle personne » (26/12).
 - Le fil coupé et la ligne de lanternes éteintes dans la rue : remplacés par la maison où mène la bobine (idée de Reda, 26/12).
 - Le réveil à la couverture : remplacé par le cheval de bois, choix de Reda.
 - Le combat au bâton avec la petite : retiré par Reda le 26/12. On apprend à se battre contre le voleur.
