@@ -276,13 +276,17 @@
 
 ## 15. Le jeu commence (décidé avec Reda)
 
-*Noir. On n'entend que ses bottes sur le chemin.*
+On est encore dans le prologue, et toujours dans le village (Reda, 26/12).
+
+*Noir. On n'entend que ses bottes, dans le village.*
 
 **REQUIEM**
 
-*[Le joueur a la main. Le bouton Mission apparaît, avec le premier objectif :]*
+*[Le joueur a la main. Arthas n'a plus son épée. Le bouton Mission apparaît.]*
 
-**Retrouver maman et la petite.**
+**Première mission :** récupérer mon épée.
+
+**Mission d'après :** retrouver maman et la petite.
 
 ## Ce qui peut revenir plus tard
 
@@ -307,14 +311,18 @@ Propositions de Claude, pas encore validées par Reda.
 
 Un bouton rappelle l'objectif à tout moment. Sa réalisation est suivie dans la conversation sur le gameplay.
 
+Les deux premières missions sont décidées par Reda (26/12) : récupérer son arme, puis chercher sa famille.
+
 Proposition de Claude, à valider : l'objectif est écrit comme Arthas se le dirait, et il change avec lui.
 
-1. Au départ : « Retrouver maman et la petite. »
-2. Au milieu : « Retrouver la petite. »
-3. Vers la fin : « Avancer. »
+1. « Récupérer mon épée. »
+2. « Retrouver maman et la petite. »
+3. Au milieu du jeu : « Retrouver la petite. »
+4. Vers la fin : « Avancer. »
 
 ## Pas décidé
 
+- Où est l'épée d'Arthas quand le jeu commence, et ce qu'il lui en coûte de la reprendre.
 - L'homme épargné est un inconnu (Reda, 26/12). Arthas le laisse partir parce qu'il a faim : pour lui, avoir faim, c'est pas bien (Reda). Après le dîner, Arthas l'aperçoit par la fenêtre qui s'enfuit de la maison. Il l'ignore et ferme la porte (Reda). Reste à décider : ce qu'il y faisait, et son lien avec l'homme au masque et avec le Veilleur.
 - Le père les a abandonnés en laissant un coffre fermé (Reda, 26/12). Le coffre disparaît la nuit du feu. Ce qu'il y a dedans : à décider plus tard, Reda ne le veut pas encore.
 

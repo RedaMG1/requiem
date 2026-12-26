@@ -96,6 +96,7 @@ Mise à jour le 26/12/2026.
 | 26/12 | Le pack de sons rangé par dossiers dans `assets\sounds`, sur le PC de Reda. Des voix réalistes pour les dialogues |
 | 26/12 | L'histoire reprise depuis le début. Le héros s'appelle Arthas, et le jeu parle de devenir quelqu'un d'autre. Voir `HISTOIRE.md` |
 | 26/12 | Un bouton Mission rappelle l'objectif à tout moment. À faire avec le gameplay |
+| 26/12 | Après la maison brûlée, le jeu commence dans le village, encore dans le prologue. Première mission : récupérer son arme. Ensuite : chercher sa famille. Pas encore dans le jeu |
 
 ## Questions ouvertes
 
