@@ -373,7 +373,7 @@ Proposition de Claude, à valider : l'objectif est écrit comme Arthas se le dir
 
 ## Pas décidé
 
-- Ce qu'Arthas trouve là où le fil est coupé.
+- Le fil mène Arthas à un autre indice (Reda, 26/12). Lequel : à choisir.
 - Où sont passés les gens du village. Tout le monde a disparu la même nuit (Reda, 26/12).
 - L'homme épargné est un inconnu (Reda, 26/12). Arthas le laisse partir parce qu'il a faim : pour lui, avoir faim, c'est pas bien (Reda). Après le dîner, Arthas l'aperçoit par la fenêtre qui s'enfuit de la maison. Il l'ignore et ferme la porte (Reda). Reste à décider : ce qu'il y faisait, et son lien avec l'homme au masque et avec le Veilleur.
 - Le père les a abandonnés en laissant un coffre fermé (Reda, 26/12). Le coffre disparaît la nuit du feu. Ce qu'il y a dedans : à décider plus tard, Reda ne le veut pas encore.
