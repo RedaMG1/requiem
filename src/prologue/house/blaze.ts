@@ -6,7 +6,7 @@ import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import type { Scene } from '@babylonjs/core/scene';
 import { createRng } from '../../core/rng';
-import { CELL, INNER, LADDER, NEIGHBOUR, PORCH, RIDGE, ROOM } from './layout';
+import { CELL, INNER, LADDER, NEIGHBOUR, PORCH, RIDGE, ROOM, WINDOW } from './layout';
 import { groundAt } from './yard';
 
 /** Les feux de la nuit, et ce qui fume encore : un par endroit. Tous en un seul dessin, calculés par la carte graphique. */
@@ -81,8 +81,10 @@ export function createBlaze(scene: Scene, noise: Texture): Blaze {
   for (let i = 0; i < 5; i++) add('room', SMOKE, R(-3, 3), 2.2, R(-2, 2.4), R(1, 1.6), 0.4);
   burn('room', 10, () => [INNER.x + R(-0.5, 0.5), 0, inner - R(0.02, 0.2)], 0.45, 0.8, 3.1);
   burn('room', 5, () => [INNER.x + R(-0.75, 0.75), INNER.top - 0.25, inner - 0.12], 0.35, 0.6, 1.9);
-  burn('room', 7, () => [R(3.9, 4.5), R(2.3, 2.9), R(-1.5, 3)], 0.4, 0.7, 1.6);
-  burn('room', 6, () => [R(-1.6, 2), 3.35, R(2.4, 3.3)], 0.35, 0.6, 1.5);
+  burn('room', 7, () => [R(4.0, 4.5), 0, rng.next() < 0.6 ? R(1.7, 3.2) : R(-2.6, -1.1)], 0.45, 0.75, 2.6);
+  burn('room', 8, () => [R(-2.2, 1.7), rng.next() < 0.5 ? 1.88 : 2.45, 3.3], 0.3, 0.5, 1.7);
+  // La fenêtre, là où la bougie est tombée.
+  burn('room', 8, () => [WINDOW.x + R(-0.95, 0.95), R(0, 1) < 0.45 ? 0 : WINDOW.bottom, -inner + R(0.05, 0.25)], 0.35, 0.62, 2.2);
   for (let i = 0; i < 26; i++) add('room', SPARK, R(-2, 4), R(0.2, 1.4), R(0, 3.4), R(0.012, 0.03), R(0.6, 1.4));
   // La maison, vue de la cour : le toit d'abord.
   for (let i = 0; i < 12; i++) add('house', SMOKE, R(-4.5, 4.5), RIDGE - 1, R(-1, 2), R(2.4, 4), R(0.7, 1.2));

@@ -15,7 +15,7 @@ import { createMaterial, paintMesh, rgb } from '../scene/materials';
  * Les objets que l'histoire déplace. Ce sont des FORMES PROVISOIRES, très simples : les vrais modèles sont demandés à Astra
  * (`/mnt/project-files/histoire/message-astra-debut.md`). Un modèle reçu remplace une forme ici, et rien d'autre ne change.
  */
-export const PROP_IDS = ['horse', 'cripple', 'leg', 'boots', 'spider', 'bowl', 'bowl2', 'bowl3', 'bowl4', 'trap', 'sheet', 'loaf', 'rag', 'hammer', 'blade', 'knife', 'candlestick', 'wrap', 'beam', 'prints', 'bare', 'square'] as const;
+export const PROP_IDS = ['horse', 'cripple', 'leg', 'boots', 'spider', 'bowl', 'bowl2', 'bowl3', 'bowl4', 'trap', 'sheet', 'loaf', 'rag', 'hammer', 'pail', 'blade', 'knife', 'candlestick', 'wrap', 'beam', 'prints', 'bare', 'square'] as const;
 export type PropId = (typeof PROP_IDS)[number];
 
 /** Où poser un objet : à cet endroit, ou accroché à une main. */
@@ -95,6 +95,7 @@ export function createProps(scene: Scene): Props {
     loaf: merge('loaf', [ball([0, 0.1, 0], [0.34, 0.2, 0.52], CRUST, [0, 0, 0], 8), ...[-0.13, 0, 0.13].map(z => block([0, 0.2, z], [0.2, 0.012, 0.03], rgb(0.5, 0.32, 0.14), [0, 0.5, 0]))]),
     rag: merge('rag', [ball([0, 0.02, 0], [0.24, 0.07, 0.2], LINEN, [0, 0.4, 0], 5), ball([0.06, 0.03, 0.03], [0.14, 0.07, 0.14], rgb(0.5, 0.44, 0.34), [0, 0, 0], 4)]),
     hammer: merge('hammer', [rod([0, 0.1, 0], 0.46, 0.036, 0.03, OAK), block([0, 0.33, 0], [0.07, 0.075, 0.2], IRON)]),
+    pail: merge('pail', [finish(CreateCylinder('prop', { height: 0.4, diameterBottom: 0.32, diameterTop: 0.42, tessellation: 14, cap: Mesh.CAP_START }, scene), [0, 0.2, 0], DARK), finish(CreateCylinder('prop', { height: 0.38, diameterBottom: 0.29, diameterTop: 0.39, tessellation: 14, cap: Mesh.NO_CAP, sideOrientation: Mesh.BACKSIDE }, scene), [0, 0.21, 0], DARK), rod([0, 0.28, 0], 0.01, 0.36, 0.36, rgb(0.05, 0.07, 0.09), [0, 0, 0], 14), ...[0.1, 0.33].map(y => finish(CreateCylinder('prop', { height: 0.035, diameterBottom: 0.35 + y * 0.18, diameterTop: 0.36 + y * 0.18, tessellation: 14, cap: Mesh.NO_CAP }, scene), [0, y, 0], IRON))]),
     /** Son épée, pendue au clou. Dans sa main, c'est celle de son modèle. */
     blade: merge('blade', sword(1.02)),
     knife: merge('knife', sword(0.34)),

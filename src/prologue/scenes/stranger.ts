@@ -129,7 +129,7 @@ export async function stranger(stage: Stage): Promise<void> {
   ui.prompt(null);
   if (stage.presses > before) {
     sound.play('p-cloth3', { volume: 0.7 });
-    await stage.over(420, k => brother.hold('Taille', 0.3 * k, 120));
+    await stage.over(420, k => brother.hold('Taille', 0.2 + 0.22 * k, 260));
     him.sleep(true);
     await stage.wait(1500);
     // Il serre le pain contre lui, les yeux fermés.
@@ -197,11 +197,11 @@ export async function stranger(stage: Stage): Promise<void> {
 export async function threaten(stage: Stage, foe: Vector3): Promise<void> {
   const { brother } = stage.cast, { position } = brother.root, way = position.subtract(foe);
   way.y = 0;
-  const near = foe.add(way.normalize().scale(2.35));
+  const near = foe.add(way.normalize().scale(2.4));
   await stage.walk('brother', at(near.x, near.z), { speed: 0.7, then: 'Garde' });
   await stage.turn('brother', foe, 200);
   overShoulder(stage, foe, 1200, { far: 3.3, up: 2.3, lift: 1.05, wide: 1.05 });
-  await stage.over(500, k => brother.hold('Estocade', 0.45 + 0.55 * k, 220));
+  await stage.over(520, k => brother.hold('Estocade', 0.6 + 0.38 * k, 220));
 }
 
 /** Le pain, sous son bras gauche. */

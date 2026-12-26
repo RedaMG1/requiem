@@ -121,9 +121,10 @@ const spaces = (shut: () => boolean): Record<Area, Space> => {
     if (z > NAVE.north && PILLARS.some(p => Math.hypot(dx - NAVE.aisle, z - p) < 0.6)) return false;
     return z > CHAMBER.south || !STUMPS.some(([sx, sz]) => Math.hypot(x - NAVE.x - sx, z - sz) < 0.62);
   };
-  const beam = (z: number) => Math.min(3.25, roofAt(z) - 0.4), low = (x: number, z: number) => (Math.abs(z) < ROOM.z + 0.9 && Math.abs(x) < ROOM.x + 0.6 ? beam(Math.min(ROOM.z, Math.abs(z))) : inNeighbour(x, z) ? NEIGHBOUR.y + NEIGHBOUR.high - 0.3 : 9);
+  const beam = (z: number) => Math.min(2.7, roofAt(z) - 0.4), /** Dessous des poutres, puis dessous du toit qui déborde. */
+  low = (x: number, z: number) => (Math.abs(z) < ROOM.z + 2 && Math.abs(x) < ROOM.x + 1.4 ? beam(Math.abs(z)) : inNeighbour(x, z) ? NEIGHBOUR.y + NEIGHBOUR.high - 0.3 : 9);
   const of = (open: Space['open'], ceiling: Space['ceiling']): Space => ({ open, free: open, ceiling, ground: floorAt });
-  return { court: of(yard, () => 9), house: of(room, (_, z) => beam(z)), open: of(village, low), ruins: of(ruins, (x, z) => (inNeighbour(x, z) ? NEIGHBOUR.y + NEIGHBOUR.high - 0.3 : 8)), church: of(church, (_, z) => churchCeiling(z)) };
+  return { court: of(yard, low), house: of(room, (_, z) => beam(z)), open: of(village, low), ruins: of(ruins, (x, z) => (inNeighbour(x, z) ? NEIGHBOUR.y + NEIGHBOUR.high - 0.3 : 8)), church: of(church, (_, z) => churchCeiling(z)) };
 };
 
 /** `ms` : le temps que met la caméra à venir dans son dos. `pace` : son allure, 1 d'habitude. `far` : son recul, 1 d'habitude. */
@@ -200,7 +201,7 @@ export function createStroll({ cast, lens, view, drive }: { cast: Record<HumanId
       chases[area].snap(walkers.brother.pos);
       // Une image pour rien : elle trouve sa place derrière lui avant qu'on la voie.
       for (let i = 0; i < 40; i++) chases[area].update(0.05, walkers.brother, 0, false, view, paceAt(area, walkers.brother.pos).far * back);
-      lens.follow(track, ms);
+      lens.follow(track, ms, cast.brother.root.position);
     },
     stop() {
       if (!free) return;
@@ -240,7 +241,8 @@ export function createStroll({ cast, lens, view, drive }: { cast: Record<HumanId
       one.gesture.pose(part === 0 ? 'stand' : 'kneel', part, seconds);
     },
     sight({ x, z }, dx, dz, most) {
-      const space = chases[area].space;
+      // Avant qu'il ne marche, le lieu se lit à l'endroit où l'on est.
+      const { space } = chases[x > 90 ? 'church' : area === 'church' || (area === 'court' && inRoom(z)) ? 'open' : area];
       for (let k = 0.6; k <= most; k += 0.15) if (!space.open(x + dx * k, z + dz * k)) return Math.max(0, k - 0.35);
       return most;
     },
