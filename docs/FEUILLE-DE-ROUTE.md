@@ -97,6 +97,7 @@ Mise à jour le 26/12/2026.
 | 26/12 | L'histoire reprise depuis le début. Le héros s'appelle Arthas, et le jeu parle de devenir quelqu'un d'autre. Voir `HISTOIRE.md` |
 | 26/12 | Un bouton Mission rappelle l'objectif à tout moment. À faire avec le gameplay |
 | 26/12 | Après la maison brûlée, le jeu commence dans le village, encore dans le prologue. Première mission : récupérer son arme. Ensuite : chercher sa famille. Pas encore dans le jeu |
+| 26/12 | Arthas doit choisir entre sa mère et la petite, il hésite, et sa mère décide de mourir pour qu'il n'ait pas à choisir. Claude propose de ne pas le montrer. Voir `SCENES-DU-DEBUT.md` |
 
 ## Questions ouvertes
 

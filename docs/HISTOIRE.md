@@ -28,14 +28,15 @@ Ce qu'elle aime chez lui, c'est sa **douceur**. Elle lui vient de leur mère : �
 - **Les deux premières missions.** On est encore dans le prologue, toujours dans le village. D'abord récupérer son arme, puis chercher sa famille. L'épée est restée dans la maison brûlée : il retourne dans les cendres et la reprend encore brûlante, avec sa main coupée.
 - **Le fil de sa mère.** Elle l'a noué au portail et déroulé en partant, le même fil que pour les bottes. Il le suit dans le village. Il le mène dans une maison, où la bobine est posée à côté d'une lanterne.
 - **Le village vide.** Les portes sont ouvertes, les soupes encore chaudes. Tout le monde a disparu, pas seulement sa famille.
-- **La lanterne.** « Trouve la lanterne », dit l'homme au masque avant de disparaître. Arthas la prend dans cette maison, et c'est grâce à elle qu'il trouve l'endroit où sa famille est enfermée : sous sa lumière, les pas de cette nuit réapparaissent. Ceux de la petite sautent un pavé sur deux.
+- **La lanterne.** « Trouve la lanterne », dit l'homme au masque avant de disparaître. Arthas la prend dans cette maison, et c'est grâce à elle qu'il trouve l'endroit où sa famille est enfermée : sous sa lumière, les pas de cette nuit réapparaissent. Ceux de la petite sautent un pavé sur deux. C'est la lanterne qu'il porte dans le jeu.
 - **Sous la vieille cathédrale du village.** Tous les pas du village y entrent, aucun n'en ressort. Derrière l'autel, un escalier descend : c'est là que sa famille était enfermée.
-- **La chambre aux pas.** En bas, une chambre pleine de pas, et personne. Puis Arthas se fait attaquer par l'inconnu qu'il a épargné : on lui a promis à manger, et des petites bougies brûlent au-dessus de sa tête. Arthas gagne, et il l'épargne encore. Les bougies s'éteignent alors une par une : l'inconnu se réveille, le reconnaît et lui dit où on a emmené sa famille. C'est la lanterne qu'il porte dans le jeu.
+- **La chambre aux pas.** En bas, une chambre pleine de pas, et personne. Puis Arthas se fait attaquer par l'inconnu qu'il a épargné : on lui a promis à manger, et des petites bougies brûlent au-dessus de sa tête. Arthas gagne, et il l'épargne encore. Les bougies s'éteignent alors une par une : l'inconnu se réveille, le reconnaît et lui dit où est sa famille.
+- **Le choix.** Un moment vient où Arthas doit choisir entre sa mère et la petite. Il hésite. Sa mère décide de mourir pour qu'il n'ait pas à le faire. On ne montre pas comment.
 
 ## Questions pour Reda
 
 1. Qui est l'homme au masque ? Quel lien avec l'inconnu, et avec le Veilleur ?
-2. Où a-t-on emmené sa mère et la petite ? Que veulent dire les bougies de l'inconnu ? Pourquoi l'homme au masque veut-il qu'Arthas trouve la lanterne ? Où sont passés les gens du village ? Puis la première rencontre.
+2. Que dit Arthas à la petite après la mort de leur mère, et comment la perd-il ensuite ? Que veulent dire les bougies de l'inconnu ? Pourquoi l'homme au masque veut-il qu'Arthas trouve la lanterne ? Où sont passés les gens du village ? Puis la première rencontre.
 3. Qui sont le Colosse et la Mage ? Un nom, un manque, un secret chacun.
 4. Les choix durs du joueur.
 5. La toute fin.

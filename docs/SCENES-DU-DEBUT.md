@@ -6,7 +6,7 @@
 
 **Le frère s'appelle Arthas. Il est souriant** (Reda, 26/12). Son sourire est la première chose qu'on voit de lui.
 
-**Décidé avec Reda :** les scènes 1 à 5, et 9 à 15. Les scènes 16 à 24 partent d'un choix de Reda, à relire ensemble. **Brouillon de Claude, pas encore vu ensemble :** les scènes 6, 7 et 8.
+**Décidé avec Reda :** les scènes 1 à 5, et 9 à 15. Les scènes 16 à 25 partent d'un choix ou d'une idée de Reda, à relire ensemble. La scène 26 est une proposition de Claude. **Brouillon de Claude, pas encore vu ensemble :** les scènes 6, 7 et 8.
 
 # Le matin, construit avec Reda
 
@@ -461,7 +461,47 @@ On est toujours dans le village. C'est une vieille cathédrale de village (Reda,
 
 **L'INCONNU :** La petite m'a demandé si j'avais encore faim.
 
-*[Il dit où on les a emmenées. À décider.]*
+**ARTHAS :** Où ?
+**L'INCONNU :** Plus bas. Il t'attend.
+
+## 25. Les deux (idée de Reda, scène écrite par Claude)
+
+*Plus bas, une salle. L'homme au masque attend au milieu. D'un côté, la mère. De l'autre, la petite.*
+
+**L'HOMME AU MASQUE :** Une seule repart avec toi.
+
+*[Deux réponses s'affichent : MAMAN, LA PETITE. Quoi que tu choisisses, Arthas ouvre la bouche, et rien ne sort.]*
+
+**ARTHAS :** Les...
+**L'HOMME AU MASQUE :** Non.
+
+*Le temps passe. La petite le regarde. Sa mère aussi.*
+
+*Elle a compris avant lui. Elle lui sourit. C'est d'elle qu'il tient son sourire.*
+
+**LA MÈRE :** C'est pas à toi de choisir, Arthas.
+
+*Elle se tourne vers la petite.*
+
+**LA MÈRE :** Va avec ton frère.
+
+*La petite court. Il la serre contre lui.*
+
+**LA MÈRE :** Cache-lui les yeux.
+
+*[Tu poses ta main sur les yeux de la petite. L'écran devient noir.]*
+
+*On n'entend plus que la petite qui respire.*
+
+La mère décide de mourir pour qu'il n'ait pas à choisir (Reda, 26/12). On ne montre pas comment, et personne ne le dit (proposition de Claude).
+
+## 26. Toute la nuit (proposition de Claude)
+
+*L'homme au masque n'est plus là. La mère est allongée par terre, comme si elle dormait.*
+
+*La petite se dégage. Elle va se coucher contre elle.*
+
+**LA PETITE :** Faut qu'on reste toute la nuit. Sinon ça marche pas.
 
 ## Ce qui peut revenir plus tard
 
@@ -472,6 +512,8 @@ Propositions de Claude, pas encore validées par Reda.
 - **Les bottes :** il part avec. On les voit s'user pendant tout le jeu, et plus personne ne les recoud.
 - **Le fil :** il le garde autour de la main, comme un pansement. C'est tout ce qui lui reste de sa mère, et il s'use.
 - **« Trouve la lanterne » :** l'homme au masque la cherche, et il ne la trouve pas. La mère l'a cachée au bout d'un fil que seul son fils peut reconnaître. En la prenant, Arthas fait peut-être ce que cet homme attendait.
+- **Il a hésité :** Arthas croit que sa mère est morte parce qu'il n'a pas répondu assez vite. Après, il répond de plus en plus vite, et il réfléchit de moins en moins. C'est comme ça qu'il devient quelqu'un d'autre.
+- **Un mot au début du jeu,** pour prévenir que l'histoire parle de deuil et de suicide.
 - **Montrer la lanterne avant le feu,** dans une scène du soir, pour que le joueur la reconnaisse.
 - **Les petites bougies :** dans le jeu, le Veilleur en porte onze. L'inconnu est peut-être en train de devenir comme lui. Pendant le combat, elles pourraient montrer la vie qui lui reste.
 - **« J'ai deux bras » :** « Et ton épée, tu la tiens avec quoi ? » Avec l'épée et la lanterne, il n'a plus de main pour personne. Un jour, il devra poser l'une des deux.
@@ -502,7 +544,8 @@ Proposition de Claude, à valider : l'objectif est écrit comme Arthas se le dir
 
 ## Pas décidé
 
-- Où on a emmené sa mère et la petite, qui venait de répondre.
+- Ce qu'Arthas répond à la petite, couchée contre leur mère.
+- Où et quand se passe la scène du choix. Claude l'a mise sous la vieille cathédrale, juste après l'inconnu, pour finir le prologue.
 - Ce que veulent dire les bougies : elles s'éteignent quand Arthas épargne l'inconnu, et il se réveille (Reda, 26/12). Qui les a mises là ?
 - La cathédrale du village n'est pas la grande cathédrale du Veilleur, celle du jeu d'aujourd'hui (lecture de Claude, à confirmer). Il faudrait alors un décor de plus.
 - Pourquoi l'homme au masque veut qu'il trouve la lanterne.
