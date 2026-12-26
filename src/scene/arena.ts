@@ -18,6 +18,7 @@ import { ParticleSystem } from '@babylonjs/core/Particles/particleSystem';
 import '@babylonjs/core/Particles/particleSystemComponent';
 import { Scene } from '@babylonjs/core/scene';
 import { createRng, type Rng } from '../core/rng';
+import type { Pane } from '../map/glow';
 import { COLUMN_X, COLUMN_Z, createGlass, createNave, type Masonry } from './nave';
 
 /** Lumière et air d'un décor. Les facteurs se comparent à ceux de la nef. */
@@ -34,8 +35,8 @@ export interface Mood {
   exposure: number;
 }
 export const NAVE: Mood = {
-  ambient: 1, sky: new Color3(0.3, 0.27, 0.34), ground: new Color3(0.22, 0.12, 0.07), back: 1, key: 1, lamps: 1,
-  fog: new Color3(0.03, 0.022, 0.026), density: 0.034, clear: new Color3(0.012, 0.009, 0.012), exposure: 1.45,
+  ambient: 1.7, sky: new Color3(0.27, 0.29, 0.44), ground: new Color3(0.24, 0.13, 0.08), back: 1, key: 1, lamps: 1,
+  fog: new Color3(0.03, 0.022, 0.026), density: 0.034, clear: new Color3(0.012, 0.009, 0.012), exposure: 1.7,
 };
 
 export interface Arena {
@@ -46,6 +47,8 @@ export interface Arena {
   /** Décor lointain, pour les reflets du sol et du métal. */
   readonly backdrop: readonly Mesh[];
   readonly stones: readonly Mesh[];
+  /** Les vitraux qui réchauffent la pierre. */
+  readonly panes: readonly Pane[];
   /** Ajuste la lumière aux bougies encore allumées. */
   update(glow: number, dawn: number, nowMs: number): void;
 }
@@ -291,6 +294,7 @@ export function createArena(scene: Scene, masonry: Masonry): Arena {
     },
     backdrop: [rose, glass, ...stones.filter(mesh => mesh !== floor)],
     stones,
+    panes: nave.panes,
     update(glow, dawn, nowMs) {
       const t = nowMs * 0.001;
       const flicker = (i: number) => 0.93 + 0.05 * Math.sin(t * 7.3 + i * 2) + 0.03 * Math.sin(t * 17.1 + i * 5);

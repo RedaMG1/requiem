@@ -5,7 +5,7 @@ import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { noiseTexture } from '../scene/environment';
 import { breathe, breathing } from '../scene/film';
 import { FIGHT_VIEW, isSeen } from './areas';
-import { lendGlow, SHEET } from './glow';
+import { lendGlow, PANES, TOWN } from './glow';
 import { createSky, HAZE } from './nature';
 import { GROUNDS } from './plan';
 import { createWorld } from './world';
@@ -24,7 +24,7 @@ export function createStages({ scene, air }, stuff) {
   const off = () => { sky.dome.setEnabled(false); for (const m of world.meshes) m.setEnabled(false); };
   off();
   // Les fenêtres du lieu, à la place où le combat les pose.
-  air.sheet = lendGlow(scene, stuff.warmth.texture.getInternalTexture()); air.metres = SHEET.metres;
+  const sheet = lendGlow(scene, stuff.warmth.texture.getInternalTexture());
   breathe([...breathing(scene, air), ...world.meshes.map(m => m.material)], air);
   const zoned = world.meshes.map(m => [m, m.group]), alley = zoned.filter(([, zone]) => zone === 'alley').map(([m]) => m);
   const forward = new Vector3();
@@ -32,9 +32,9 @@ export function createStages({ scene, air }, stuff) {
   return Object.fromEntries(Object.entries(GROUNDS).map(([name, { x, z }]) => [name, {
     mood: NIGHT,
     show(on) {
-      if (!on) { air.panes = 0; return off(); }
+      if (!on) return off();
       place.position.set(-x, 0, -z);
-      air.x = SHEET.x - x; air.z = SHEET.z - z; air.panes = 3.6;
+      Object.assign(air, { sheet, x: TOWN.x - x, z: TOWN.z - z, metres: TOWN.metres, panes: PANES });
       sky.dome.setEnabled(true);
       for (const [m, zone] of zoned) { const seen = isSeen(zone, FIGHT_VIEW[name]); m.setEnabled(seen); if (seen || zone === 'alley') { m.unfreezeWorldMatrix(); m.computeWorldMatrix(true); m.freezeWorldMatrix(); } }
     },

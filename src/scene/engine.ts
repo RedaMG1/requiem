@@ -11,6 +11,7 @@ import '@babylonjs/core/Rendering/depthRendererSceneComponent';
 import { Scene } from '@babylonjs/core/scene';
 import '@babylonjs/loaders/glTF/2.0';
 import { createRng } from '../core/rng';
+import { createWarmth, type Region } from '../map/glow';
 import type { ActorId } from '../core/types';
 import type { Lead } from '../data/heroes';
 import { createActor, type ActorDef, type ActorView } from './actor';
@@ -123,6 +124,8 @@ const WANDERER_SIZE = 0.72;
 const RESIZE_MS = 150;
 const DAWN_MS = 2600;
 const NAVE_STAGE = { mood: NAVE };
+/** Ce que couvre l'image de ses vitraux. */
+const NAVE_REGION: Region = { x: -16, z: -23, metres: 42, pixels: 128 };
 
 export function createPipeline(scene: Scene): DefaultRenderingPipeline {
   const pipeline = new DefaultRenderingPipeline('image', true, scene, scene.cameras);
@@ -198,7 +201,8 @@ export async function createScene(canvas: HTMLCanvasElement, shared?: Engine, le
       mesh.alwaysSelectAsActiveMesh = true;
     }
     // La lanterne de l'adversaire baigne la scène : sa robe, les nôtres, le sol et les murs.
-    const air = createAir(); air.flame = 22;
+    const nave = { sheet: createWarmth(scene, arena.panes, NAVE_REGION).texture, x: NAVE_REGION.x, z: NAVE_REGION.z, metres: NAVE_REGION.metres, panes: 3 };
+    const air = createAir({ ...nave, flame: 22 });
     breathe([...ids.flatMap(id => [...actors[id].meshes, ...costumes[id].meshes]), ...arena.stones].map(mesh => mesh.material), air);
     const noise = noiseTexture(scene);
     const mist = createMist(scene, noise);
@@ -304,7 +308,8 @@ export async function createScene(canvas: HTMLCanvasElement, shared?: Engine, le
       wet.setEnabled(mirrored && !stage);
       arena.setMood((stage ?? NAVE_STAGE).mood);
       camera.camera.maxZ = stage ? 420 : 60;
-      stage?.show(true);
+      if (stage) stage.show(true);
+      else Object.assign(air, nave);
     };
     const setOpponent = (hooded: boolean) => {
       camera.stature = hooded ? WANDERER_SIZE : 1;

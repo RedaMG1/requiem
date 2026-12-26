@@ -12,6 +12,7 @@ import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import type { Scene } from '@babylonjs/core/scene';
 import { createRng } from '../core/rng';
 import { Builder } from '../map/build';
+import type { Pane } from '../map/glow';
 import { lend, loadStone } from '../map/stone';
 import { bandV, SHEET_METRES } from '../map/trim';
 
@@ -247,6 +248,8 @@ export interface Nave {
   /** Les vitraux, sans leur matière : voir `createGlass`. */
   readonly glass: Mesh;
   readonly floor: Mesh;
+  /** Ce que chaque vitrail envoie dans la nef, voir `map/glow.ts`. */
+  readonly panes: readonly Pane[];
 }
 
 /**
@@ -308,7 +311,7 @@ export function createNave(scene: Scene, { wall, paving, trim }: Masonry): Nave 
   }
 
   // --- Les bas-côtés : un vitrail par travée, entre deux contreforts ---
-  const bay: Opening = { half: 1.02, sill: 2.9, spring: 7.9, rise: 2 }, glass: Mesh[] = [];
+  const bay: Opening = { half: 1.02, sill: 2.9, spring: 7.9, rise: 2 }, glass: Mesh[] = [], glows: Pane[] = [];
   const PANE = { width: 2.3, height: 7.2 };
   /** Un vitrail dans son mur, avec son appui, ses moulures et son meneau. */
   const lancet = (x: number, z: number, turn: number, width: number, top: number, tone: number) => {
@@ -326,6 +329,7 @@ export function createNave(scene: Scene, { wall, paving, trim }: Masonry): Nave 
     // Un vitrail sur deux est retourné : le même dessin ne se répète pas d'une baie à l'autre.
     if (glass.length % 2) pane.scaling.x = -1;
     glass.push(pane);
+    glows.push({ x, y: 5.4, z, nx: s, nz: c, area: 2.4 });
   };
   for (const side of [-1, 1]) {
     const turn = (-side * Math.PI) / 2;
@@ -386,5 +390,5 @@ export function createNave(scene: Scene, { wall, paving, trim }: Masonry): Nave 
     mesh.isPickable = false;
     mesh.freezeWorldMatrix();
   }
-  return { stones: [...stones, floor], glass: panes, floor };
+  return { stones: [...stones, floor], glass: panes, floor, panes: glows };
 }

@@ -28,7 +28,7 @@ export interface Air {
   /** Les pieds de celui qui porte la lanterne : son corps lui fait de l'ombre. `y` très bas : personne. */
   readonly feet: Vector3;
 }
-export const createAir = (sheet: BaseTexture | null = null, metres = 1): Air => ({ sheet, x: 0, z: 0, metres, panes: 1, flame: 0, lamp: new Vector3(0, -50, 0), feet: new Vector3(0, -99, 0) });
+export const createAir = (place: Partial<Air> = {}): Air => ({ sheet: null, x: 0, z: 0, metres: 1, panes: 1, flame: 0, lamp: new Vector3(0, -50, 0), feet: new Vector3(0, -99, 0), ...place });
 
 /** La hauteur la plus grande et la force la plus vive que l'image des fenêtres sait dire. */
 export const SHEET_TALL = 16;

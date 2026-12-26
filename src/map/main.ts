@@ -24,7 +24,7 @@ import { createCut } from './cut';
 import { createFight } from './fight';
 import { AREAS, areaAt, isSeen, seesWater } from './areas';
 import { ALTARS, ceilingAt, FOES, GARDEN, GATE_Z, groundAt, isLow, ORCHARD, PLACE, sightline, slide, TREE, walkable, ZONES } from './plan';
-import { SHEET } from './glow';
+import { PANES, TOWN } from './glow';
 import { createStages } from './stage';
 import { canStrike, createWatcher, farthest, isAmbush, stepWatcher } from './watcher';
 import { Chase } from './chase';
@@ -101,7 +101,7 @@ export async function createMap(engine, { touch, sharp, tell, ended }) {
   const shadows = new ShadowGenerator(1024, moon); shadows.usePercentageCloserFiltering = true; shadows.bias = 0.004; shadows.normalBias = 0.03; shadows.darkness = 0.25;
   for (const m of [...world.casters, ...hero.meshes.slice(0, -1), ...foes.flatMap(f => f.look.parts)]) shadows.addShadowCaster(m, false);
 
-  const air = createAir(world.stuff.warmth.texture, SHEET.metres); Object.assign(air, { x: SHEET.x, z: SHEET.z, panes: 3.6, flame: 11 });
+  const air = createAir({ sheet: world.stuff.warmth.texture, x: TOWN.x, z: TOWN.z, metres: TOWN.metres, panes: PANES });
   breathe(scene.materials.filter(m => !/^(window|lampfire|lantern-fire|lamp-iron)$/.test(m.name)), air);
 
   scene.activeCamera = camera;
