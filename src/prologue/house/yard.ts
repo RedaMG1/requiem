@@ -1,23 +1,27 @@
 import { leaf, prop } from './atlas';
-import { BLOCK, DRYING, GATE, GRAVE, ROOM, TREE, WALL, YARD } from './layout';
+import { BLOCK, DRYING, GATE, NEIGHBOUR, ROOM, TREE, WALL, YARD } from './layout';
 import { candle } from './furniture';
 import { add, clamp, lerp, type P3, scale, Shape, smooth, unit, within, wobble } from './shape';
 
 /** Milieu du chemin, de la porte au portillon, puis vers la vallée. */
-export const pathAt = (z: number) => (z > -20 ? lerp(2.75, GATE.x, smooth(-4, -20, z)) + Math.sin(z * 0.35) * 0.35 * smooth(-4, -8, z) * smooth(-20, -16, z) : GATE.x - (z + 20) * 0.12 + Math.sin((z + 20) * 0.16) * 1.2);
+export const pathAt = (z: number) => (z > -20 ? lerp(2.75, GATE.x, smooth(-4, -20, z)) + Math.sin(z * 0.35) * 0.35 * smooth(-4, -8, z) * smooth(-20, -16, z) : GATE.x - (Math.max(z, -76) + 20) * 0.12 + Math.sin((z + 20) * 0.16) * 1.2 * smooth(-74, -62, z));
 
 /** Part de pavés : devant la maison et jusqu'au portail. À l'ouest, le jardin reste en terre : l'arbre y pousse, et l'on y creusera. */
 export function pavedAt(x: number, z: number): number {
   const rough = wobble(x * 0.7, 11, z * 0.7) * 0.55 + wobble(x * 1.9, 12, z * 1.9) * 0.3, west = lerp(-6.2, -2.35, smooth(-5.6, -8.2, z));
-  const court = Math.min(smooth(-0.7, 0.5, x - west + rough), smooth(-1.6, 0.4, z - YARD.north + rough), 1 - smooth(-4.1, -3.9, z)), lane = Math.min(1 - smooth(0.9, 1.7, Math.abs(x - pathAt(z)) + rough), smooth(-25.5, -23.5, z + rough), 1 - smooth(-19, -18, z));
+  const court = Math.min(smooth(-0.7, 0.5, x - west + rough), smooth(-1.6, 0.4, z - YARD.north + rough), 1 - smooth(-4.1, -3.9, z)), wide = lerp(1.1, 2.6, smooth(-21, -25, z)) + 5 * smooth(-70, -76, z);
+  // La rue du village, jusqu'à la place de la vieille cathédrale.
+  const lane = Math.min(1 - smooth(wide, wide + 0.8, Math.abs(x - pathAt(z)) + rough), smooth(-90, -86, z + rough), 1 - smooth(-19, -18, z));
   return Math.max(court, lane);
 }
 
+/** La rue descend doucement, avec un replat devant chez le voisin. */
+const streetFall = (z: number) => 0.97 * smooth(-21.5, -27.5, z) + 1.25 * smooth(-37, -60, z);
 /** Hauteur du sol : plat là où l'on joue, à peine bosselé dans la cour, et la vallée après le mur. */
 export function groundAt(x: number, z: number): number {
   const inside = Math.abs(x) < YARD.x + 0.6 && z > YARD.north - 0.4 && z < 0, wild = inside ? 0.16 * smooth(6, 13, Math.abs(x - 0.6)) : smooth(6, 13, Math.abs(x - 0.6)) + smooth(-17, -24, z), bump = (wobble(x * 0.35, 1, z * 0.35) * 0.22 + wobble(x * 0.9, 2, z * 0.9) * 0.06) * Math.min(1, wild);
-  const north = Math.max(0, -z - 23), side = Math.max(0, Math.abs(x) - 17), south = Math.max(0, z - 14);
-  return -0.03 + bump - north ** 1.5 * 0.05 - side ** 1.4 * 0.05 - south ** 1.4 * 0.04;
+  const north = Math.max(0, -z - 97), side = Math.max(0, Math.abs(x - 3 * smooth(-20, -60, z)) - 17 - 6 * smooth(-22, -40, z)), south = Math.max(0, z - 14);
+  return -0.03 + bump * (1 - 0.75 * smooth(5, 3, Math.abs(x - pathAt(z))) * smooth(-20, -26, z)) - streetFall(z) - north ** 1.5 * 0.05 - side ** 1.4 * 0.05 - south ** 1.4 * 0.04;
 }
 
 /** Part d'herbe : la terre reste nue où l'on passe, où l'on joue, et au pied des murs. */
@@ -29,9 +33,9 @@ export function grassAt(x: number, z: number): number {
 
 /** La terre et l'herbe rase. Plus serré près de la maison. */
 export function buildGround(): Shape {
-  const shape = new Shape(61), n = 33, reach = (t: number, far: number) => Math.sign(t - 0.5) * (Math.abs(t * 2 - 1) ** 1.75 * (far - 9) + Math.abs(t * 2 - 1) * 9);
-  shape.patch(n, n, (u, v) => { const x = reach(u, 46), z = -9 - reach(v, 40); return [x, groundAt(x, z), z]; }, (_, __, [x, , z]) => [x / 4, z / 4], (_, __, [x, , z]) => {
-    const g = grassAt(x, z), dry = 0.5 + wobble(x * 0.3, 7, z * 0.3) * 0.5, far = smooth(14, 40, Math.hypot(x, z + 9));
+  const shape = new Shape(61), n = 39, reach = (t: number, far: number) => Math.sign(t - 0.5) * (Math.abs(t * 2 - 1) ** 1.75 * (far - 9) + Math.abs(t * 2 - 1) * 9);
+  shape.patch(n, n, (u, v) => { const x = reach(u, 46), z = -9 - reach(v, v > 0.5 ? 104 : 40); return [x, groundAt(x, z) - 0.16 * smooth(0.45, 1, pavedAt(x, z)), z]; }, (_, __, [x, , z]) => [x / 4, z / 4], (_, __, [x, , z]) => {
+    const g = grassAt(x, z), dry = 0.5 + wobble(x * 0.3, 7, z * 0.3) * 0.5, far = smooth(14, 40, Math.hypot(x, Math.max(0, z + 9) + Math.max(0, -z - 90)));
     const soil: P3 = [1, 0.95, 0.88], turf: P3 = [lerp(0.62, 0.95, dry), lerp(0.92, 1.0, dry), lerp(0.42, 0.52, dry)];
     const near = Math.min(1, Math.max(0, Math.max(Math.abs(x) - ROOM.x - WALL.base, Math.abs(z) - ROOM.z - WALL.base)) / 0.9), ao = Math.abs(x) < ROOM.x && Math.abs(z) < ROOM.z ? 0.3 : 0.5 + 0.5 * near;
     const tree = 1 - 0.4 * Math.exp(-((Math.hypot(x - TREE.x, z - TREE.z) / 1.6) ** 2)), k = ao * tree * (0.92 + wobble(x * 0.5, 9, z * 0.5) * 0.16) * lerp(1, 0.9, far);
@@ -52,13 +56,24 @@ export function buildPaving(): Shape {
     const k = (0.5 + 0.5 * clamp(wall)) * worn;
     return { tint: [k * lerp(1, 0.74, moss), k * lerp(1, 0.88, moss), k * lerp(1, 0.62, moss)] };
   });
+  // La rue, par longueurs qui suivent son virage, puis la place.
+  shape.patch(14, 74, (u, v) => {
+    const z = lerp(-25.6, -90, v), half = lerp(4.4, 8.6, smooth(-68, -76, z)), x = pathAt(z) + (u * 2 - 1) * half;
+    return [x, paveAt(x, z), z];
+  }, (_, __, [x, , z]) => [x / 5.5, z / 5.5], (_, __, [x, , z]) => {
+    const worn = 0.93 + wobble(x * 0.45, 8, z * 0.45) * 0.14, moss = clamp(wobble(x * 0.6, 10, z * 0.6) * 1.4 - 0.3) * smooth(1, 2.6, Math.abs(x - pathAt(z)));
+    const k = lerp(0.62, 1, smooth(4.2, 2, Math.abs(x - pathAt(z)) - 5 * smooth(-70, -76, z))) * worn;
+    return { tint: [k * lerp(1, 0.74, moss), k * lerp(1, 0.88, moss), k * lerp(1, 0.62, moss)] };
+  });
   return shape;
 }
 
 /** Dessus des pavés : ils bougent à peine, et leurs bords s'enfoncent. */
 const paveAt = (x: number, z: number) => groundAt(x, z) + 0.035 + wobble(x * 0.8, 5, z * 0.8) * 0.018 - (1 - smooth(0.2, 0.62, pavedAt(x, z))) * 0.3;
 /** Là où se posent les pieds, dehors. */
-export const courtAt = (x: number, z: number): number => Math.max(groundAt(x, z), paveAt(x, z));
+export const courtAt = (x: number, z: number): number => (inNeighbour(x, z) ? NEIGHBOUR.y : Math.max(groundAt(x, z), paveAt(x, z)));
+/** Chez le voisin, seuil compris : le sol est plat. */
+export const inNeighbour = (x: number, z: number): boolean => z < NEIGHBOUR.south && z > NEIGHBOUR.north && x < NEIGHBOUR.front + 0.1 && x > NEIGHBOUR.back;
 
 /** Le sol de la pièce : des dalles usées, plus sombres sous les meubles et contre les murs. */
 export function buildFloor(blobs: readonly { x: number; z: number; halfX: number; halfZ: number; dark: number }[]): Shape {
@@ -136,7 +151,7 @@ export function buildFoliage(): Shape {
   for (let tries = 0; tries < 7000 && planted < 640; tries++) {
     const edge = shape.random() < 0.45, x = edge ? (shape.random() < 0.6 ? shape.random(-YARD.x, YARD.x) : (shape.random() < 0.5 ? -1 : 1) * (YARD.x - shape.random(0.1, 0.9))) : shape.random(-YARD.x, YARD.x), z = edge ? (Math.abs(x) > YARD.x - 1 ? shape.random(YARD.north, -4.4) : YARD.north + (shape.random() < 0.6 ? shape.random(0.3, 1) : shape.random(-1.4, -0.4))) : shape.random(-27, -4.4);
     const g = grassAt(x, z);
-    if (shape.random() > g * 1.1 - 0.12 || Math.abs(x - GATE.x) < 1 && z < -17 || Math.hypot(x - GRAVE.x, (z - GRAVE.z) * 0.7) < 1.1 || Math.hypot(x - GRAVE.x, z + 10.3) < 0.7) continue;
+    if (shape.random() > g * 1.1 - 0.12 || Math.abs(x - GATE.x) < 1 && z < -17) continue;
     planted++;
     const h = shape.random(0.1, 0.2) * (edge ? 2 : 1), a = shape.random(0, 3.1), w = shape.random(0.34, 0.62), kind = edge ? (shape.random() < 0.25 ? 'weeds' : 'grassTall') : shape.random() < 0.12 ? 'fern' : 'grassShort', dry = shape.random();
     const tint: P3 = [lerp(0.95, 1.5, dry), lerp(1.15, 1.3, dry), lerp(0.85, 0.95, dry)], y = groundAt(x, z) + h - 0.03;
@@ -169,26 +184,4 @@ export function buildYardProps(): Shape {
   const bx = DRYING.x - 2.05, bz = DRYING.z + 0.7;
   shape.lathe([bx, groundAt(bx, bz), bz], [[0.22, 0], [0.3, 0.16], [0.34, 0.33], [0.36, 0.36], [0.31, 0.34], [0.26, 0.1], [0, 0.08]], 14, {}, prop('wicker'), { wild: 0.03 });
   return shape;
-}
-
-/** Un tertre de terre fraîche, une pierre simple, une bougie éteinte. */
-export function buildGrave(): { mound: Shape; shape: Shape } {
-  const shape = new Shape(66), mound = new Shape(67), { x, z, half } = GRAVE;
-  mound.patch(12, 18, (u, v) => {
-    const lx = (u * 2 - 1) * 0.72, lz = (1 - v * 2) * (half + 0.12), edge = 1 - Math.max(Math.abs(u * 2 - 1) ** 2.4, Math.abs(v * 2 - 1) ** 5);
-    return [x + lx * (1 + wobble(lz * 1.4, 0, 1) * 0.12), groundAt(x + lx, z + lz) - 0.05 + Math.max(0, edge) ** 0.6 * (0.34 + wobble(lx * 4, lz * 4, 2) * 0.1) + wobble(lx * 9, 1, lz * 9) * 0.05, z + lz];
-  }, (u, v) => [u * 0.5, v * 0.95], (u, v) => { const k = 0.42 + 0.22 * Math.min(1, 3 * (1 - Math.max(Math.abs(u * 2 - 1), Math.abs(v * 2 - 1)))); return { tint: [k, k * 0.9, k * 0.8] }; });
-  // La pierre : une dalle levée, à peine dégrossie.
-  const sz = z - half - 0.25, y0 = groundAt(x, sz) - 0.1, w = 0.42, h = 1.02, region = prop('stone');
-  const face = (d: number) => (u: number, v: number): P3 => { const s = (u * 2 - 1) * w * (1 - 0.16 * v ** 3), round = 1 - 0.13 * Math.abs(u * 2 - 1) ** 2.2; return [x + s * (1 + wobble(v * 3, d, 1) * 0.06), y0 + v * h * round, sz + d * (0.1 - 0.015 * v) + wobble(u * 4, v * 4, d) * 0.018 - v * 0.07]; };
-  shape.patch(8, 9, face(1), (u, v) => within(region, u, v), (_, v) => ({ tint: 0.6 + 0.4 * smooth(0, 0.35, v) }));
-  shape.patch(8, 9, (u, v) => face(-1)(1 - u, v), (u, v) => within(region, u, v), { tint: 0.75 });
-  const rim = (at: (t: number, d: number) => P3) => shape.patch(9, 1, (u, v) => at(u, v), (u, v) => within(region, u, v * 0.2), { tint: 0.85 });
-  rim((t, v) => face(v ? -1 : 1)(t, 1));
-  rim((t, v) => face(v ? -1 : 1)(1, t));
-  rim((t, v) => face(v ? 1 : -1)(0, t));
-  const stone: P3 = [x - 0.03, y0 + h - 0.015, sz - 0.07];
-  candle(shape, stone, 0.3, 0.037, 0, false, 1, 11);
-  for (let i = 0; i < 4; i++) candle(shape, add(stone, [Math.cos(i * 1.7) * 0.05, 0, Math.sin(i * 1.7) * 0.05]), 0.035 + i * 0.012, 0.022);
-  return { mound, shape };
 }

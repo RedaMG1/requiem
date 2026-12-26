@@ -2,13 +2,16 @@ import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { Edge } from '../scene/trails';
+import type { FireId } from './house/blaze';
+import type { ChurchCandles } from './house/church';
 
 /** Une unité du jeu vaut un peu moins qu'un mètre : le frère, 1,80 m, mesure 2,6 unités. */
 export const METER = 1.45;
 
 // --- La maison ---
 
-export type Mood = 'day' | 'evening' | 'night' | 'dawn';
+/** Les moments du prologue : le matin, la nuit qui tombe, la maison le soir, le feu, l'aube, et la vieille cathédrale. */
+export type Mood = 'morning' | 'dusk' | 'evening' | 'fire' | 'dawn' | 'church';
 /** Vu du dessus : la cour est au nord (-z), derrière la maison. */
 export type Side = 'north' | 'south' | 'east' | 'west' | 'roof';
 
@@ -19,14 +22,27 @@ export interface Mark {
 }
 
 export type MarkId =
-  // Jour, dans la cour
-  | 'lessonBrother' | 'lessonSister' | 'door'
-  // Soir, à table : assis
+  // Dehors, derrière la maison
+  | 'door' | 'duelBrother' | 'duelStranger' | 'gate' | 'peg'
+  // À table : assis
   | 'tableBrother' | 'tableSister' | 'tableMother' | 'window' | 'bed'
-  // Nuit : debout, dans la pièce ouverte vers la cour
-  | 'nightBrother' | 'nightSister' | 'nightMother' | 'nightWatcher'
-  // Aube
-  | 'dawnBrother' | 'dawnMother' | 'grave' | 'stick' | 'road';
+  // Dans la pièce
+  | 'hearth' | 'chest' | 'boots' | 'inner'
+  // Dans le village
+  | 'fence' | 'neighbour' | 'well' | 'porch'
+  // Sous la vieille cathédrale
+  | 'altar' | 'steps' | 'grate' | 'cellMother' | 'cellSister';
+
+/** Les bougies qu'on allume, qu'on souffle et qu'on déplace, une par une. */
+export interface ChurchLights {
+  readonly ids: ChurchCandles;
+  light(index: number): void;
+  snuff(index: number): void;
+  /** Le pied là. Elle reste droite. */
+  move(index: number, foot: Vector3): void;
+  /** Comme avant qu'on entre : celle de l'autel brûle, les autres viennent de s'éteindre. */
+  reset(): void;
+}
 
 export interface House {
   readonly marks: Readonly<Record<MarkId, Mark>>;
@@ -38,12 +54,28 @@ export interface House {
   setShutters(closed: number): void;
   /** Bougie de la table : 0 éteinte, 1 pleine flamme. */
   setCandle(flame: number): void;
-  /** Une lanterne éclaire là. `null` : éteinte. Le point est relu à chaque image. */
+  /** La lumière de la petite flamme qu'on porte. `null` : aucune. Le point est relu à chaque image. */
   setLantern(at: Vector3 | null): void;
-  /** Le toit : 0 en place, 1 arraché et parti. Les valeurs entre les deux se jouent image par image. */
+  /** Une grande lumière de feu, à cet endroit. `null` : celle de l'heure. */
+  setGlow(at: { readonly x: number; readonly y: number; readonly z: number; readonly power: number } | null): void;
+  /** Force d'un des feux de la nuit, de 0 à 1. */
+  setFire(id: FireId, power: number): void;
+  /** Le toit : 0 en place, 1 effondré. Les valeurs entre les deux se jouent image par image. */
   tearRoof(progress: number): void;
-  /** À l'aube, une tombe avec la bougie posée dessus. */
-  setGrave(on: boolean): void;
+  /** La porte de la maison : 0 fermée, 1 grande ouverte. */
+  setDoor(open: number): void;
+  /** Celle de la chambre de leur mère. */
+  setChamber(open: number): void;
+  /** Le coffre est là, ou il n'en reste que la trace. */
+  setChest(there: boolean): void;
+  /** Le pan de clôture du voisin : 0 par terre, 1 debout. */
+  setFence(up: number): void;
+  /** La grille de la cave : 0 fermée, sa barre posée ; 1 la barre levée ; 2 grande ouverte. */
+  setGate(open: number): void;
+  /** Les bougies de la vieille cathédrale : voir `church.ts`. */
+  readonly candles: ChurchLights;
+  /** Où est le joueur : les ombres et ce qui flotte viennent avec lui. */
+  follow(at: Vector3): void;
   /** Cache des pans du décor qui gêneraient la caméra. Ce qui n'est pas cité est visible. */
   setCut(hidden: readonly Side[]): void;
   /** Ces maillages projettent une ombre. */
@@ -53,7 +85,7 @@ export interface House {
 
 // --- Les humains ---
 
-export type HumanId = 'brother' | 'sister' | 'mother';
+export type HumanId = 'brother' | 'sister' | 'mother' | 'stranger';
 export type Expression = 'calm' | 'smile' | 'fear' | 'grief' | 'anger';
 /** Ce qu'il tient dans la main droite. */
 export type Held = 'sword' | 'broken' | 'stick' | null;

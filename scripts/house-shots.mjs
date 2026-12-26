@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 // Photographie la maison du prologue à chaque moment, et la mesure.
-//   node scripts/house-shots.mjs [dossier] [noms séparés par des virgules, ou « tear » pour l'arrachement en 8 vues]
+//   node scripts/house-shots.mjs [dossier] [noms séparés par des virgules]
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium } from '@playwright/test';
 import sharp from 'sharp';
 import { createServer } from 'vite';
-import { SHOTS, TEAR } from './house-shots.list.mjs';
+import { SHOTS } from './house-shots.list.mjs';
 
 const [out = '/tmp/maison', only = ''] = process.argv.slice(2), port = Number(process.env.PORT ?? 5522), size = { width: Number(process.env.WIDTH ?? 1120), height: Number(process.env.HEIGHT ?? 630) };
 mkdirSync(out, { recursive: true });
@@ -33,12 +33,6 @@ try {
     if (wanted.length && !wanted.some(w => name.startsWith(w))) continue;
     await sharp(png(await shoot(shot))).jpeg({ quality: 88 }).toFile(join(out, `${name}.jpg`));
     console.log(name);
-  }
-  if (!wanted.length || wanted.includes('tear')) {
-    const [w, h] = [720, 405], tiles = [];
-    for (const [i, tear] of TEAR.steps.entries()) tiles.push({ input: await sharp(png(await shoot({ ...TEAR.shot, tear, now: 5000 + i * 550, settle: tear > 0 ? 500 : 0 }))).resize(w, h).png().toBuffer(), left: (i % 2) * w, top: Math.floor(i / 2) * h });
-    await sharp({ create: { width: w * 2, height: h * 4, channels: 3, background: '#000' } }).composite(tiles).jpeg({ quality: 86 }).toFile(join(out, 'tear.jpg'));
-    console.log('tear');
   }
 } finally {
   await browser.close();

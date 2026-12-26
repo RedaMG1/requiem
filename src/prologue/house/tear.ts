@@ -2,7 +2,7 @@ import { Bone } from '@babylonjs/core/Bones/bone';
 import { Skeleton } from '@babylonjs/core/Bones/skeleton';
 import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { Scene } from '@babylonjs/core/scene';
-import { DOOR, EAVE, OVERHANG, ROOM, roofAt, SEAT, TABLE, TIES, WINDOW, WRECK } from './layout';
+import { DOOR, EAVE, INNER, OVERHANG, ROOM, roofAt, SEAT, TABLE, TIES, WINDOW, WRECK } from './layout';
 import { bone, COLUMNS, NORTH_CHUNKS, PIECES } from './pieces';
 import { clamp, lerp, type P3, smooth, wobble } from './shape';
 import { DOOR_Z, SHUTTER_Z } from './timber';
@@ -125,6 +125,18 @@ export class Wreckage {
   swing(open: number): void {
     this.#door = clamp(open);
     this.#hinges();
+    this.#send();
+  }
+
+  /** La porte de la chambre : 0 fermée, 1 ouverte vers la pièce. */
+  chamber(open: number): void {
+    this.#turnAbout(INNER.x + INNER.half, 0, ROOM.z - 0.06, -1.75 * clamp(open), 'y', this.#matrices[bone('inner')]!);
+    this.#send();
+  }
+
+  /** Le coffre est là, ou il n'y est plus. */
+  chest(there: boolean): void {
+    this.#matrices[bone('chest')]!.setTranslationFromFloats(0, there ? 0 : -9, 0);
     this.#send();
   }
 

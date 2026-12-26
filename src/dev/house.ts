@@ -8,6 +8,8 @@ import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { Scene } from '@babylonjs/core/scene';
 import { createHouse, type Homestead } from '../prologue/house';
+import type { FireId } from '../prologue/house/blaze';
+import { floorAt } from '../prologue/stroll';
 import type { MarkId, Mood, Side } from '../prologue/types';
 import { createPipeline } from '../scene/engine';
 import { createMaterial, rgb } from '../scene/materials';
@@ -20,12 +22,12 @@ Effect.PersistentMode = true;
 const scene = new Scene(engine);
 scene.useRightHandedSystem = true;
 const camera = new ArcRotateCamera('camera', 0, 1.2, 8, new Vector3(0, 1.4, 0), scene);
-Object.assign(camera, { minZ: 0.15, maxZ: 60, fov: 0.75, wheelDeltaPercentage: 0.02 });
+Object.assign(camera, { minZ: 0.15, maxZ: 900, fov: 0.75, wheelDeltaPercentage: 0.02 });
 createPipeline(scene);
 
 // Des silhouettes à la taille des personnages, pour juger l'échelle.
-const skin = createMaterial(scene, 'silhouette', { color: rgb(0.34, 0.28, 0.24), roughness: 0.85 }), white = createMaterial(scene, 'mask', { color: rgb(0.75, 0.72, 0.68), roughness: 0.5 });
-skin.maxSimultaneousLights = white.maxSimultaneousLights = 4;
+const skin = createMaterial(scene, 'silhouette', { color: rgb(0.34, 0.28, 0.24), roughness: 0.85 });
+skin.maxSimultaneousLights = 4;
 const person = (tall: number, seated = false) => {
   const legs = seated ? 0.65 : tall * 0.5, body = CreateCapsule('body', { height: tall * 0.44, radius: tall * 0.095, tessellation: 14 }, scene), head = CreateSphere('head', { diameter: tall * 0.13, segments: 10 }, scene);
   body.position.y = legs + tall * 0.15;
@@ -38,21 +40,22 @@ const person = (tall: number, seated = false) => {
     parts.push(leg);
   }
   const mesh = Mesh.MergeMeshes(parts, true)!;
-  mesh.material = tall > 5 ? white : skin;
+  mesh.material = skin;
   mesh.receiveShadows = true;
   mesh.setEnabled(false);
   return mesh;
 };
 const cast: Partial<Record<MarkId, Mesh>> = {};
-const TALL = { Brother: 2.61, Sister: 1.9, Mother: 2.42, Watcher: 7 } as const;
-for (const scenery of ['lesson', 'table', 'night', 'dawn'] as const) for (const who of ['Brother', 'Sister', 'Mother', 'Watcher'] as const) {
-  if (!['lessonBrother', 'lessonSister', 'tableBrother', 'tableSister', 'tableMother', 'nightBrother', 'nightSister', 'nightMother', 'nightWatcher', 'dawnBrother', 'dawnMother'].includes(scenery + who)) continue;
-  cast[`${scenery}${who}` as MarkId] = person(TALL[who], scenery === 'table');
-}
+const CAST: Partial<Record<MarkId, readonly [tall: number, seated?: boolean]>> = {
+  duelBrother: [2.61], duelStranger: [2.6], tableBrother: [2.61, true], tableSister: [1.9, true], tableMother: [2.42, true], window: [2.42], hearth: [2.42], fence: [2.61], neighbour: [2.61], porch: [2.61],
+  altar: [2.61], grate: [2.61], cellMother: [2.42], cellSister: [1.9],
+};
+for (const [id, [tall, seated]] of Object.entries(CAST) as [MarkId, readonly [number, boolean?]][]) cast[id] = person(tall, seated);
 
 const started = performance.now(), house = (await createHouse(scene)) as Homestead, loadMs = performance.now() - started;
 for (const [id, mesh] of Object.entries(cast) as [MarkId, Mesh][]) {
-  mesh.position.copyFrom(house.marks[id].position);
+  const { x, z } = house.marks[id].position;
+  mesh.position.set(x, floorAt(x, z), z);
   mesh.rotation.y = house.marks[id].facing;
 }
 house.cast(Object.values(cast));
@@ -67,20 +70,33 @@ export interface Shot {
   candle?: number;
   shutters?: number;
   tear?: number;
-  grave?: boolean;
+  /** Porte de la maison, et de la chambre. */
+  door?: number;
+  chamber?: number;
+  fires?: Partial<Record<FireId, number>>;
+  /** Où tombe la lumière du feu, et la petite flamme portée. */
+  glow?: [number, number, number, number];
+  lantern?: [number, number, number];
+  gate?: number;
   /** Souffle la bougie juste avant la photo. */
   snuff?: boolean;
   /** Temps qui passe avant la photo. */
   settle?: number;
   now?: number;
 }
-const set = ({ mood, from, to, fov = 0.75, cut = [], people = [], candle, shutters, tear, grave = false, settle = 0, now = 5000, snuff = false }: Shot) => {
+const set = ({ mood, from, to, fov = 0.75, cut = [], people = [], candle, shutters, tear, door, chamber, fires = {}, glow, lantern, gate = 0, settle = 0, now = 5000, snuff = false }: Shot) => {
   house.setMood(mood);
   if (candle !== undefined) house.setCandle(candle);
   if (snuff) house.setCandle(0);
   if (shutters !== undefined) house.setShutters(shutters);
   if (tear !== undefined) house.tearRoof(tear);
-  house.setGrave(grave);
+  if (door !== undefined) house.setDoor(door);
+  if (chamber !== undefined) house.setChamber(chamber);
+  for (const [id, power] of Object.entries(fires) as [FireId, number][]) house.setFire(id, power);
+  house.setGlow(glow ? { x: glow[0], y: glow[1], z: glow[2], power: glow[3] } : null);
+  house.setLantern(lantern ? new Vector3(...lantern) : null);
+  if (mood === 'church') { house.setGate(gate); house.candles.reset(); }
+  house.follow(new Vector3(...to));
   house.setCut(cut);
   for (const [id, mesh] of Object.entries(cast) as [MarkId, Mesh][]) mesh.setEnabled(people.includes(id));
   camera.fov = fov;
@@ -100,18 +116,16 @@ Object.assign(window, { trial: { house, scene, engine, camera, loadMs, set, rend
 if (!shooting) {
   camera.attachControl(canvas, true);
   const nav = document.querySelector('nav')!, button = (text: string, act: () => void) => { const b = document.createElement('button'); b.textContent = text; b.onclick = act; nav.append(b); };
-  let tear = 0, tearing = false;
-  button('Jour', () => house.setMood('day'));
+  button('Matin', () => { house.setMood('morning'); house.setDoor(1); });
+  button('Nuit tombante', () => house.setMood('dusk'));
   button('Soir', () => { house.setMood('evening'); house.setCandle(1); });
-  button('Nuit', () => { house.setMood('night'); tear = 0; tearing = false; });
-  button('Arracher', () => { tearing = true; tear = 0; });
-  button('Aube', () => { tearing = false; house.setMood('dawn'); house.setGrave(true); });
-  button('Souffler', () => house.setCandle(0));
+  button('Feu', () => { house.setMood('fire'); house.setDoor(1); for (const id of ['room', 'house', 'street'] as const) house.setFire(id, 1); });
+  button('Aube', () => { house.setMood('dawn'); house.setFire('ashes', 1); });
+  button('Cathédrale', () => house.setMood('church'));
   let last = performance.now();
   engine.runRenderLoop(() => {
     const now = performance.now(), dt = Math.min(50, now - last);
     last = now;
-    if (tearing && tear < 1) house.tearRoof((tear = Math.min(1, tear + dt / 4500)));
     house.update(dt, now);
     scene.render();
   });

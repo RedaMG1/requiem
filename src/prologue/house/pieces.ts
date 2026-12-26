@@ -7,7 +7,7 @@ export const COLUMNS = 5;
 export const NORTH_CHUNKS = [[-2.9, 2.9], [-2.35, 1.5], [-1.1, 3.25], [-1.35, 0.7], [0.35, 2.6], [0.1, 0.9], [1.5, 2.2], [1.45, 0.7], [2.7, 3.35]] as const;
 
 const names: string[] = [
-  'fixed', 'shutterLeft', 'shutterRight', 'door',
+  'fixed', 'shutterLeft', 'shutterRight', 'door', 'inner', 'chest',
   'table', 'chairBrother', 'chairSister', 'chairMother', 'plates',
   'tieWest', 'tieMiddleNorth', 'tieMiddleSouth', 'tieEast',
   'racksWest', 'racksSouth',

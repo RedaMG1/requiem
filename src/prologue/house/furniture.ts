@@ -1,5 +1,5 @@
 import { prop, type Prop } from './atlas';
-import { BED, BENCH, CANDLE, CHEST, createMarks, HEARTH, SEAT, SPILL, TABLE } from './layout';
+import { BED, BENCH, CANDLE, CHEST, createMarks, HEARTH, INNER, ROOM, SEAT, SPILL, TABLE } from './layout';
 import { bone } from './pieces';
 import { type P2, type P3, Shape, smooth, within, wobble } from './shape';
 import { buildRacks, buildTies, RACKS } from './timber';
@@ -50,10 +50,16 @@ export function buildFurniture(): Shape {
   shape.beam([b.x, 0.32, b.z - b.halfZ + 0.1], [b.x, 0.32, b.z + b.halfZ - 0.1], 0.66, 0.06, { rough: 0.008, tint: 0.7 });
 
   // Le coffre du mur sud.
-  const c = CHEST;
-  for (const y of [0.24, 0.52]) for (const s of [-1, 1]) shape.beam([c.x - c.halfX, y, c.z + s * (c.halfZ - 0.04)], [c.x + c.halfX, y, c.z + s * (c.halfZ - 0.04)], 0.07, 0.27, { rough: 0.007, tint: 0.72 });
-  for (const s of [-1, 1]) shape.beam([c.x + s * (c.halfX - 0.03), 0.38, c.z - c.halfZ + 0.04], [c.x + s * (c.halfX - 0.03), 0.38, c.z + c.halfZ - 0.04], 0.07, 0.55, { rough: 0.005, parts: 1, tint: 0.7 });
-  shape.beam([c.x - c.halfX - 0.05, c.top - 0.11, c.z], [c.x + c.halfX + 0.05, c.top - 0.11, c.z], c.halfZ * 2 + 0.08, 0.17, { rough: 0.012, parts: 3, chamfer: 0.35, tint: 0.82 });
+  const c = CHEST, box = bone('chest');
+  for (const y of [0.24, 0.52]) for (const s of [-1, 1]) shape.beam([c.x - c.halfX, y, c.z + s * (c.halfZ - 0.04)], [c.x + c.halfX, y, c.z + s * (c.halfZ - 0.04)], 0.07, 0.27, { rough: 0.007, tint: 0.72, bone: box });
+  for (const s of [-1, 1]) shape.beam([c.x + s * (c.halfX - 0.03), 0.38, c.z - c.halfZ + 0.04], [c.x + s * (c.halfX - 0.03), 0.38, c.z + c.halfZ - 0.04], 0.07, 0.55, { rough: 0.005, parts: 1, tint: 0.7, bone: box });
+  shape.beam([c.x - c.halfX - 0.05, c.top - 0.11, c.z], [c.x + c.halfX + 0.05, c.top - 0.11, c.z], c.halfZ * 2 + 0.08, 0.17, { rough: 0.012, parts: 3, chamfer: 0.35, tint: 0.82, bone: box });
+  // La porte de la chambre de leur mère, dans le mur du sud : son cadre, et ses planches.
+  const d = INNER, leaf = bone('inner'), dz = ROOM.z - 0.06;
+  for (const e of [-1, 1]) shape.beam([d.x + e * (d.half + 0.08), 0, dz], [d.x + e * (d.half + 0.08), d.top + 0.1, dz], 0.15, 0.16, { rough: 0.008, parts: 2, tint: 0.62 });
+  shape.beam([d.x - d.half - 0.2, d.top + 0.08, dz], [d.x + d.half + 0.2, d.top + 0.08, dz], 0.17, 0.18, { rough: 0.008, parts: 2, tint: 0.62 });
+  for (let i = 0; i < 4; i++) { const w = (d.half * 2) / 4, x = d.x - d.half + w * (i + 0.5); shape.beam([x, 0.03, dz], [x, d.top, dz], w - 0.012, 0.06, { up: [0, 0, 1], rough: 0.004, parts: 1, tint: shape.random(0.66, 0.86), bone: leaf }); }
+  for (const y of [0.4, 1.25, 2.1]) shape.beam([d.x - d.half + 0.05, y, dz - 0.05], [d.x + d.half - 0.05, y, dz - 0.05], 0.05, 0.14, { rough: 0.004, parts: 1, tint: 0.62, bone: leaf });
   // Deux bûches dans l'âtre, déjà charbon.
   for (const [dx, dz, a, r] of [[0.32, 0.1, 0.3, 0.11], [0.42, -0.18, -0.4, 0.1], [0.36, -0.02, 1.2, 0.085]] as const) {
     const x = HEARTH.x + dx, z = HEARTH.z + dz, l = 0.42;

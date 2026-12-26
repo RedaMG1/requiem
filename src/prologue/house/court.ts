@@ -7,14 +7,22 @@ import { createHouses } from '../../map/houses';
 import { createLights } from '../../map/nature';
 import { DOOR, GATE, ROOM, TREE, WALL, WINDOW, YARD } from './layout';
 import type { Matter } from './matter';
+import { buildVillage } from './village';
 import { groundAt } from './yard';
 
 /** Ce qui entoure la cour : les maisons voisines, les murs, le lierre et les bougies. */
 export interface Court {
+  /** Ses matières, pour bâtir autre chose avec. */
+  readonly stuff: Record<string, unknown>;
   /** Le quartier, vu à toute heure depuis la cour ou par le toit ouvert. */
   readonly town: readonly Mesh[];
   /** Ce qui est plaqué sur la façade de la famille : encadrements, chaînes d'angle, vitrail. Seulement quand la maison est debout et qu'on est dehors. */
   readonly facade: readonly Mesh[];
+  /** Les portes du village : ouvertes la nuit du feu, fermées le reste du temps. */
+  readonly doors: { readonly open: readonly Mesh[]; readonly shut: readonly Mesh[] };
+  /** Le pan de clôture du voisin : 0 par terre, 1 debout. */
+  mend(up: number): void;
+  readonly fence: readonly Mesh[];
   readonly lights: { readonly wax: Mesh; readonly flame: Mesh; readonly pool: Mesh; update(dt: number, t: number): void };
 }
 
@@ -28,8 +36,8 @@ const LOW = 1.3;
 export function buildCourt(scene: Scene, matter: Matter): Court {
   const rng = createRng(1207), R = (a: number, b: number) => a + (b - a) * rng.next();
   const small = (band: string, base: number[]) => ({ material: matter.trim, band, base });
-  const wood = small('beam', [0.62, 0.56, 0.5]), planks = small('plank', [0.72, 0.66, 0.6]), bars = small('iron', [0.55, 0.55, 0.6]), glass = small('glass', [1, 1, 1]), sackcloth = small('sack', [1, 1, 1]), ashlar = small('stone', [0.86, 0.84, 0.82]);
-  const { wall, plaster, slate, glow, foliage } = matter;
+  const wood = small('beam', [0.62, 0.56, 0.5]), planks = small('plank', [0.72, 0.66, 0.6]), bars = small('iron', [0.55, 0.55, 0.6]), glass = small('glass', [1, 1, 1]), sackcloth = small('sack', [1, 1, 1]), ashlar = small('stone', [0.86, 0.84, 0.82]), plain = small('plain', [0.012, 0.011, 0.013]);
+  const { wall, plaster, slate, glow, foliage, paving } = matter;
   const house = createHouses({ rng, wall, slate, plaster, glow, wood, planks, bars, glass, sackcloth, ashlar });
   const growth = createGrowth(scene, foliage);
 
@@ -45,8 +53,8 @@ export function buildCourt(scene: Scene, matter: Matter): Court {
   house(b, front + 3.6, -16.7, 8, 7.2, 3.7, -Math.PI / 2, 0, 0.6, 0.62);
   // Derrière la maison, le quartier monte.
   for (const [x, z, w, d, h, turn] of [[-10.6, 13.4, 8.4, 8, 9.6, 2.98], [0.8, 14.8, 9, 8, 11, Math.PI], [11.4, 12.9, 8.2, 8, 9.2, 3.3], [-20, 6, 8, 8, 9, 1.6], [20.5, 5, 8, 8, 9.6, -1.5]] as const) house(distant, x, z, w, d, h, turn, 0, 0.35);
-  // Et au-delà du portail, il descend vers la vallée, de part et d'autre du chemin.
-  for (const [x, z, w, d, h, turn] of [[-8.6, -31, 8, 7.6, 7.4, 1.35], [13.4, -33.5, 8.4, 7.6, 7.2, -1.7], [-13.5, -41, 8.2, 8, 8, 1.2], [18.5, -43, 8, 8, 8.4, -1.9], [-22, -31, 8, 8, 8.2, 0.4], [24, -29, 8, 8, 8, -0.5]] as const) house(distant, x, z, w, d, h, turn, groundAt(x, z) - 0.3, 0.4);
+  // Et au-delà du portail, la rue descend jusqu'à la vieille cathédrale.
+  const village = buildVillage(scene, { b, distant, house, growth, wall, plaster, slate, glow, paving, wood, planks, bars, ashlar, sackcloth, plain, R }) as { night: Mesh[]; day: Mesh[]; panels: Mesh[]; foot: { x: number; y: number; z: number } };
 
   // --- Les murs ---
   /** Un mur de moellons, par longueurs inégales, sous un chaperon de pierre de taille. */
@@ -125,5 +133,10 @@ export function buildCourt(scene: Scene, matter: Matter): Court {
     }
     return meshes;
   };
-  return { town: built(b), facade: built(f), lights: createLights(scene, spots, 'court') as Court['lights'] };
+  const { foot, panels } = village;
+  for (const panel of panels) { panel.unfreezeWorldMatrix(); panel.receiveShadows = false; panel.position.set(foot.x, foot.y, foot.z); }
+  const mend = (up: number) => { for (const panel of panels) panel.rotation.z = -1.42 * (1 - up); };
+  for (const mesh of [...village.night, ...village.day]) mesh.receiveShadows = false;
+  mend(1);
+  return { stuff: { wall, paving, ashlar, wood, planks, bars, plain, glow }, town: built(b), facade: built(f), doors: { open: village.night, shut: village.day }, fence: panels, mend, lights: createLights(scene, spots, 'court') as Court['lights'] };
 }

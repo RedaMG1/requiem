@@ -6,6 +6,7 @@ import { wrap } from '../map/smooth';
 import type { createView } from '../map/view';
 import { Walker, type Terrain } from '../map/walker';
 import { FOOTPRINTS, GATE, ROOM, roofAt, TREE, YARD } from './house/layout';
+import { churchFloor } from './house/church';
 import { courtAt, pathAt } from './house/yard';
 import type { Frame, Lens } from './lens';
 import type { Human, HumanId, Side } from './types';
@@ -25,7 +26,7 @@ const FAR: Record<Area, number> = { court: 5, house: 3.7, torn: 2.4, ruins: 4.6 
 const AWAY = 0.18;
 
 /** Hauteur du sol : la pièce est plate, la cour a ses pavés et sa terre. */
-export const floorAt = (x: number, z: number): number => (z > -ROOM.z - 0.5 ? 0 : courtAt(x, z));
+export const floorAt = (x: number, z: number): number => (x > 90 ? churchFloor(z) : z > -ROOM.z - 0.5 ? 0 : courtAt(x, z));
 
 const indoors = (area: Area) => area === 'house' || area === 'torn';
 const inRoom = (z: number) => z > -ROOM.z - 0.5;

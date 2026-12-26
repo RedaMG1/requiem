@@ -104,7 +104,7 @@ export function createLights(scene, spots, name) {
   const home = i => { const { x, y, z, lies, along } = spots[i]; if (lies) put(i, lies.x, lies.y, lies.z, along.x, along.y, along.z); else put(i, x, y, z); };
   spots.forEach((s, i) => {
     const tall = 0.22 + rng.next() * 0.3, wide = 0.85 + rng.next() * 0.4;
-    dims[i * 3] = s.tall ?? tall * s.size; dims[i * 3 + 1] = s.wide ?? wide * s.size; dims[i * 3 + 2] = (3.4 + rng.next() * 1.4) * s.size;
+    dims[i * 3] = s.tall ?? tall * s.size; dims[i * 3 + 1] = s.wide ?? wide * s.size; dims[i * 3 + 2] = (3.4 + rng.next() * 1.4) * (s.reach ?? s.size);
     home(i);
     phase[i] = rng.next(); life[i] = goal[i] = s.lit ? 1 : 0;
   });
@@ -115,9 +115,11 @@ export function createLights(scene, spots, name) {
     /** Tient cette bougie : le pied là, la mèche dans ce sens. */
     move(i, { x, y, z }, { x: ax, y: ay, z: az }) { put(i, x, y, z, ax, ay, az); moved = true; },
     light(i) { if (goal[i]) return false; goal[i] = 1; return true; },
+    /** L'éteint. */
+    snuff(i) { goal[i] = 0; },
     reset() { spots.forEach((s, i) => { life[i] = goal[i] = s.lit ? 1 : 0; if (s.lies) { home(i); moved = true; } }); dirty = true; },
     update(dt, t) {
-      for (let i = 0; i < count; i++) if (life[i] < goal[i]) { life[i] = Math.min(1, life[i] + dt * 2.4); dirty = true; }
+      for (let i = 0; i < count; i++) if (life[i] !== goal[i]) { life[i] = life[i] < goal[i] ? Math.min(1, life[i] + dt * 2.4) : Math.max(0, life[i] - dt * 5); dirty = true; }
       if (moved) { for (const mesh of [wax, flame, pool]) mesh.thinInstanceBufferUpdated('matrix'); moved = false; }
       if (dirty) { flame.thinInstanceBufferUpdated('life'); pool.thinInstanceBufferUpdated('life'); dirty = false; }
       fm.setFloat('time', t * 1000); scene.activeCamera.getDirectionToRef(Vector3.RightReadOnly, right); fm.setVector3('cameraRight', right); pm.setFloat('time', t * 1000);

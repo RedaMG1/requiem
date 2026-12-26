@@ -39,7 +39,7 @@ const TALK = { syllableMs: 175, onMs: 45, offMs: 110 };
 const EDGES = { sword: [-0.35, 0.19, -0.08], stick: [-0.5, 0.03, -0.05] } as const;
 const PROPS: Record<Exclude<Held, null>, string> = { sword: 'Épée', broken: 'Épée brisée', stick: 'Bâton' };
 const BREATH: Record<HumanId, { ms: number; phase: number }> = {
-  brother: { ms: 4200, phase: 0 }, sister: { ms: 3300, phase: 2.1 }, mother: { ms: 4700, phase: 4 },
+  brother: { ms: 4200, phase: 0 }, sister: { ms: 3300, phase: 2.1 }, mother: { ms: 4700, phase: 4 }, stranger: { ms: 3600, phase: 1.1 },
 };
 
 export async function createHuman(scene: Scene, id: HumanId): Promise<Human> {
