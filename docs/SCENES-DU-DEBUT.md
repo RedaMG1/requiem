@@ -6,7 +6,7 @@
 
 **Le frère s'appelle Arthas. Il est souriant** (Reda, 26/12). Son sourire est la première chose qu'on voit de lui.
 
-**Décidé avec Reda :** les scènes 1 à 5, et 9 à 15. Les scènes 16 à 23 partent d'un choix de Reda, à relire ensemble. **Brouillon de Claude, pas encore vu ensemble :** les scènes 6, 7 et 8.
+**Décidé avec Reda :** les scènes 1 à 5, et 9 à 15. Les scènes 16 à 24 partent d'un choix de Reda, à relire ensemble. **Brouillon de Claude, pas encore vu ensemble :** les scènes 6, 7 et 8.
 
 # Le matin, construit avec Reda
 
@@ -444,6 +444,25 @@ On est toujours dans le village. C'est une vieille cathédrale de village (Reda,
 **L'INCONNU :** Pourquoi ?
 **ARTHAS :** C'est pas pour toi.
 
+## 24. Il se réveille (choisi par Reda, scène écrite par Claude)
+
+*Une bougie s'éteint au-dessus de l'inconnu. Puis une autre. Puis toutes.*
+
+*Il ouvre les yeux. Il regarde ses mains, puis le couteau par terre.*
+
+**L'INCONNU :** C'est moi qui ai fait ça ?
+
+*Arthas ne répond pas. L'inconnu lève la tête, et il le reconnaît.*
+
+**L'INCONNU :** Le pain. C'est toi, le pain.
+**ARTHAS :** Elles sont où ?
+
+*L'inconnu ramasse le pain tout frais. Il le regarde, et il le repose.*
+
+**L'INCONNU :** La petite m'a demandé si j'avais encore faim.
+
+*[Il dit où on les a emmenées. À décider.]*
+
 ## Ce qui peut revenir plus tard
 
 Propositions de Claude, pas encore validées par Reda.
@@ -483,8 +502,8 @@ Proposition de Claude, à valider : l'objectif est écrit comme Arthas se le dir
 
 ## Pas décidé
 
-- Ce que fait l'inconnu une fois épargné, et ce que veulent dire les bougies au-dessus de sa tête.
-- Où est passée la petite, qui venait de répondre.
+- Où on a emmené sa mère et la petite, qui venait de répondre.
+- Ce que veulent dire les bougies : elles s'éteignent quand Arthas épargne l'inconnu, et il se réveille (Reda, 26/12). Qui les a mises là ?
 - La cathédrale du village n'est pas la grande cathédrale du Veilleur, celle du jeu d'aujourd'hui (lecture de Claude, à confirmer). Il faudrait alors un décor de plus.
 - Pourquoi l'homme au masque veut qu'il trouve la lanterne.
 - Où sont passés les gens du village. Tout le monde a disparu la même nuit (Reda, 26/12).
