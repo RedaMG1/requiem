@@ -6,7 +6,7 @@
 
 **Le frère s'appelle Arthas. Il est souriant** (Reda, 26/12). Son sourire est la première chose qu'on voit de lui.
 
-**Décidé avec Reda :** les scènes 1 à 5, et 9 à 15. **Brouillon de Claude, pas encore vu ensemble :** les scènes 6, 7 et 8.
+**Décidé avec Reda :** les scènes 1 à 5, et 9 à 15. La scène 16 part d'un choix de Reda, à relire ensemble. **Brouillon de Claude, pas encore vu ensemble :** les scènes 6, 7 et 8.
 
 # Le matin, construit avec Reda
 
@@ -288,6 +288,28 @@ On est encore dans le prologue, et toujours dans le village (Reda, 26/12).
 
 **Mission d'après :** retrouver maman et la petite.
 
+## 16. Dans les cendres (lieu choisi par Reda, scène écrite par Claude)
+
+*[Tu retournes à la maison.] Elle n'a plus de toit. Tout fume encore.*
+
+*[Tu avances entre les poutres. Là où c'est rouge, tu fais le tour.]*
+
+*L'épée était accrochée à côté de la porte. Il est passé devant en courant, tout à l'heure. Il n'y a même pas pensé.*
+
+*[Tu soulèves une poutre.] Elle est dessous.*
+
+*Il tend sa main coupée. La poignée brûle encore. Il la lâche.*
+
+*[Tu la reprends. Il faut tenir sans lâcher, le temps que ça passe. C'est la même touche que pour recoller la patte du cheval.]*
+
+*Il ouvre la main. La coupure ne saigne plus.*
+
+**ARTHAS :** C'est rien.
+
+*Personne ne lui dit de montrer.*
+
+*[Première mission terminée.]*
+
 ## Ce qui peut revenir plus tard
 
 Propositions de Claude, pas encore validées par Reda.
@@ -322,7 +344,7 @@ Proposition de Claude, à valider : l'objectif est écrit comme Arthas se le dir
 
 ## Pas décidé
 
-- Où est l'épée d'Arthas quand le jeu commence, et ce qu'il lui en coûte de la reprendre.
+- Ce qui montre à Arthas où chercher sa famille, une fois l'épée reprise.
 - L'homme épargné est un inconnu (Reda, 26/12). Arthas le laisse partir parce qu'il a faim : pour lui, avoir faim, c'est pas bien (Reda). Après le dîner, Arthas l'aperçoit par la fenêtre qui s'enfuit de la maison. Il l'ignore et ferme la porte (Reda). Reste à décider : ce qu'il y faisait, et son lien avec l'homme au masque et avec le Veilleur.
 - Le père les a abandonnés en laissant un coffre fermé (Reda, 26/12). Le coffre disparaît la nuit du feu. Ce qu'il y a dedans : à décider plus tard, Reda ne le veut pas encore.
 
