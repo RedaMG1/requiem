@@ -1,6 +1,6 @@
 # Feuille de route
 
-Mise à jour le 25/12/2026.
+Mise à jour le 26/12/2026.
 
 ## Où on en est
 
@@ -30,7 +30,9 @@ Mise à jour le 25/12/2026.
 - [x] La lanterne d'Astra dans la main du frère, en ville et dans le prologue. Même branche
 - [x] La cathédrale, les menus et l'affichage de combat dans le style de la ville. Le frère porte son nom dans les combats. Branche `direction-artistique`, qui réunit tout
 - [x] Les bras et les mains : doigts qui se ferment sur l'épée, la lanterne et la hampe, bras le long du corps, vraies mains aux veilleurs errants. Le curseur ne se montre que dans les menus. Même branche. Voir `ANIMATIONS.md`
-- [ ] Sur cette branche : rejouer tous les essais automatiques et mesurer la fluidité. Sauté le 25/12 à la demande de Reda, à faire avant `main`
+- [x] Le rendu des deux images de Reda dans la ville, les combats et la cathédrale : fenêtres qui réchauffent la rue, ombres lisibles, matières peintes. Branche `rendu-film`. Voir `DIRECTION-ARTISTIQUE.md`
+- [x] Tous les essais automatiques rejoués et la fluidité mesurée, le 26/12, sur `rendu-film` : 891 et 34 essais passés, toutes les limites tenues
+- [ ] Le Colosse, la Mage et le veilleur errant dans ce rendu : modèles demandés à Astra, message prêt
 - [ ] **En cours : l'avis de Reda**, puis entrée dans `main`
 
 `essai-map` garde l'ancien essai de carte, avec la Duelliste.
@@ -83,6 +85,8 @@ Mise à jour le 25/12/2026.
 | 25/12 | Attaques plus fluides, plus réalistes, plus belles. Des petits sons partout |
 | 25/12 | Surveiller surtout les bras et la tenue des objets, à chaque changement de personnage. Pas de curseur dans le jeu, sauf dans les menus. Le prologue attend : on travaille sur le jeu |
 | 25/12 | Une conversation par sujet, des agents plus légers pour les petites tâches, pas de vidéo sans demande |
+| 26/12 | Le rendu visé est celui des deux images de Reda, un film d'animation peint. D'abord dans le jeu, pas dans le prologue. Fait sur la branche `rendu-film` |
+| 26/12 | Ordre de la suite : ce rendu, puis des gestes plus souples, puis les sons et les voix |
 
 ## Questions ouvertes
 

@@ -4,7 +4,7 @@ Jeu d'aventure au tour par tour, en 3D, dans le navigateur, avec parade, esquive
 
 Cette page suffit pour démarrer. **N'ouvre que le document du sujet**, jamais tous d'un coup.
 
-## Où on en est (25/12/2026)
+## Où on en est (26/12/2026)
 
 - **Combat contre le Veilleur** : jouable, sur `main`. Reda a dit de le garder comme ça : on n'y touche pas sans son accord.
 - **L'aventure** : sur la branche `prologue`. Le prologue écrit par Reda, puis la première carte et les combats, avec le frère pour héros et des attaques refaites. À valider par Reda avant d'entrer dans `main`.
@@ -13,7 +13,8 @@ Cette page suffit pour démarrer. **N'ouvre que le document du sujet**, jamais t
 - **Le prologue refait** : sur la branche `prologue-dos`, partie de `batiments`. On marche soi-même, caméra dans le dos, dans le style de la ville. Dialogues provisoires, tous dans `src/prologue/script.ts` : Reda va les retravailler. À valider par Reda.
 - **Une seule direction artistique** pour tout le jeu, celle de la ville : la règle et ce qui n'y est pas encore sont dans `docs/DIRECTION-ARTISTIQUE.md`.
 - **Le Veilleur d'Astra** : sur la branche `veilleur-astra`, partie de `prologue-dos`. Nouveau corps, mêmes gestes, mêmes règles. La lanterne du frère est aussi d'Astra. À valider par Reda.
-- **Tout dans le style de la ville** : sur la branche `direction-artistique`, **la plus à jour**, qui réunit les deux d'avant. La cathédrale, les menus et l'affichage de combat. Le 25/12 au soir : bras et mains refaits (doigts qui se ferment sur l'épée, la lanterne, la hampe), curseur caché hors des menus. À valider par Reda. **Avant `main` :** rejouer tous les essais et mesurer la fluidité, ce que Reda a fait sauter le 25/12.
+- **Tout dans le style de la ville** : sur la branche `direction-artistique`, qui réunit les deux d'avant. La cathédrale, les menus et l'affichage de combat, puis les bras et les mains (doigts qui se ferment sur l'épée, la lanterne, la hampe) et le curseur caché hors des menus. À valider par Reda.
+- **Le rendu des deux images de Reda** (film d'animation peint, 26/12) : sur la branche `rendu-film`, **la plus à jour**, partie de `direction-artistique`. Ville, combats, cathédrale. Règles dans `docs/DIRECTION-ARTISTIQUE.md`, code dans `docs/TECHNIQUE.md`. Essais et fluidité vérifiés le 26/12. À valider par Reda avant `main`. Restent le Colosse, la Mage et le veilleur errant : modèles demandés à Astra.
 - **Le prologue attend**, demande de Reda du 25/12, rappelée le 26/12 : on travaille sur le jeu, ville et combats. N'y toucher que si un changement le casse. L'écran de départ va droit en ville ; « Voir le prologue » est le second bouton (`src/aventure.ts`).
 - **Carte en zones** (vallée, ville refaite) : Reda a préféré revenir à la première carte, le 25/12. Elle est mise de côté sur la branche `prologue-zones`. Ne pas la reprendre sans sa demande.
 - **Histoire** : le prologue est écrit. La suite ne l'est pas : ne rien inventer, poser les questions de `docs/HISTOIRE.md`.

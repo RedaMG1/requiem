@@ -6,11 +6,23 @@
 
 ## Les règles
 
-1. **Le noir d'abord.** La plus grande partie de l'image est sombre. La lumière montre où regarder.
+1. **La nuit d'abord.** La plus grande partie de l'image est sombre, mais lisible. La lumière montre où regarder.
 2. **Deux lumières seulement.** Chaude et basse : les bougies. Froide et haute : la rosace. Un personnage est toujours entre les deux.
 3. **Une couleur par rôle.** Elle ne sert à rien d'autre.
 4. **La silhouette avant le détail.** On reconnaît chacun en ombre, de loin.
 5. **Tout ce qui brille veut dire quelque chose.** Pas d'étincelle pour décorer.
+
+## Le rendu : un film d'animation peint
+
+Demande de Reda, 26/12/2026, avec deux images (un repas à la bougie, une leçon au bâton sous un soleil d'automne) : « this is the graphic i need ». C'est la cible **du jeu** : ville, combats, cathédrale, personnages. Fait sur la branche `rendu-film`, à valider par Reda.
+
+- **Les ombres se lisent.** On voit la pierre et le tissu dans le sombre. Le noir complet est réservé à l'intérieur d'une capuche ou au fond d'une nef.
+- **Chaude près d'une flamme, bleue ailleurs.** Une fenêtre allumée réchauffe le mur et le pavé autour d'elle, un vitrail aussi. Le ciel est bleu nuit, jamais gris.
+- **Rien ne grille.** Près d'une bougie ou de la lanterne, un mur, une main ou un masque garde son dessin. À vérifier de près, sur la peau pâle surtout.
+- **Doux, pas lisse.** Peau, laine et cheveux prennent la lumière en douceur et n'ont pas de reflet blanc. Les textures sont peintes sans grain dur. Seuls le fer et le pavé mouillé brillent.
+- **Le ciel et la distance détachent les gens** : un fin liseré bleu sur les épaules, et l'ombre du porteur derrière sa lanterne.
+
+Le code est dans `docs/TECHNIQUE.md`, partie « La lumière ». Les deux images de Reda sont dans les fichiers du projet, dossier `rendu`.
 
 ## Une seule direction artistique, dans tout le jeu
 
@@ -32,7 +44,7 @@ Les matières sont partagées : partir de `src/map/stone.ts`, `houses.ts`, `trim
 | La cathédrale, combat du Veilleur | Oui, sur `direction-artistique` | L'avis de Reda. Les règles du combat n'ont pas changé |
 | Menus : titre, écran de départ, pause, bilan | Oui, sur `direction-artistique` | L'avis de Reda |
 | Affichage pendant un combat, dans la ville et dans le prologue | Oui, sur `direction-artistique` | L'avis de Reda. L'emblème du frère, une lanterne, est provisoire |
-| Le Colosse, la Mage | Pas encore | Costumes de cérémonie, armure lisse. À côté du frère, ils semblent venir d'un autre jeu. Nouveaux modèles à demander à Astra |
+| Le Colosse, la Mage | Pas encore | Costumes de cérémonie, armure lisse. À côté du frère, ils semblent venir d'un autre jeu. Message prêt pour Astra, avec le veilleur errant : `rendu/message-astra-personnages.md`, dans les fichiers du projet |
 | Le Veilleur, les veilleurs errants | À décider | Velours, or et cire. C'est voulu : ils sont l'étrange dans ce monde. À confirmer par Reda |
 
 Il reste les personnages : c'est Astra qui les fait.
@@ -81,7 +93,7 @@ Tout est dans `src/ui/style.css`, partagé par les deux pages et par le prologue
 - Le Veilleur fait plus de deux fois la taille des héros. On doit lever la tête. Son modèle est d'Astra : velours noir, masque d'ivoire fendu dans l'ombre de la capuche, onze bougies, une lame percée de trois trous. En colère, l'or passe dans les fissures du masque.
 - Les veilleurs errants (à l'essai) portent une lanterne de fer à la place de la tête. Flamme dorée : calme. Flamme rouge : il l'a vue. **Jamais de cagoule pointue** : elle évoque le Ku Klux Klan.
 
-Limites d'un modèle : 13 000 triangles, 2 matières, textures 1 024, fichier de 1,5 Mo, un seul maillage pour le corps. Mêmes noms d'os que `public/assets/duelist.glb`. Seul le Veilleur, plus grand que l'écran, a une image de 2 048.
+Limites d'un modèle : 13 000 triangles, 2 matières, textures 1 024, fichier de 1,5 Mo, un seul maillage pour le corps. Mêmes noms d'os que `public/assets/brother.glb`, avec un os par phalange, 56 os au plus. Seul le Veilleur, plus grand que l'écran, a une image de 2 048.
 
 ## Caméra
 
