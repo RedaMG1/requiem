@@ -376,23 +376,23 @@ Décidé par Reda (26/12) : c'est grâce à cette lanterne qu'Arthas trouve l'en
 
 *Une rue plus loin, les petits pas ne sautent plus.*
 
-## 20. La cathédrale (lieu choisi par Reda, scène écrite par Claude)
+## 20. La vieille cathédrale (lieu choisi par Reda, scène écrite par Claude)
 
-*Tout le village est monté là. Les pas couvrent le grand escalier et passent sous les portes.*
+On est toujours dans le village. C'est une vieille cathédrale de village (Reda, 26/12).
 
-*[Tu fais le tour avec la lanterne.] Aucun ne ressort.*
+*Au bout du village, la vieille cathédrale. Les pierres sont usées, un vitrail est cassé. Arthas la connaît depuis toujours.*
 
-*[Tu pousses les portes.] Des bougies partout, et personne.*
+*Tous les pas y entrent. [Tu fais le tour avec la lanterne.] Aucun ne ressort.*
 
-*Les pas traversent la nef et passent derrière l'autel. Là, un escalier descend dans le noir.*
+*[Tu pousses la porte.] Il fait noir. Des bancs, de la poussière, personne.*
+
+*Les pas passent derrière l'autel. Là, un escalier descend. Il ne l'avait jamais vu.*
 
 **ARTHAS :** Maman ?
 
 *Sa voix lui revient. Puis, d'en bas, très loin :*
 
 **LA PETITE :** Arthas ?
-
-*Il court. Devant l'escalier, quelqu'un se lève.*
 
 ## Ce qui peut revenir plus tard
 
@@ -432,8 +432,8 @@ Proposition de Claude, à valider : l'objectif est écrit comme Arthas se le dir
 
 ## Pas décidé
 
-- Qui garde l'escalier, sous la cathédrale. Le jeu a déjà le combat contre le Veilleur à cet endroit.
-- Ce que veulent dire, dans l'histoire, les quatre flammes qui ouvrent la grille de la cathédrale.
+- Ce qui attend Arthas en bas de l'escalier.
+- La cathédrale du village n'est pas la grande cathédrale du Veilleur, celle du jeu d'aujourd'hui (lecture de Claude, à confirmer). Il faudrait alors un décor de plus.
 - Pourquoi l'homme au masque veut qu'il trouve la lanterne.
 - Où sont passés les gens du village. Tout le monde a disparu la même nuit (Reda, 26/12).
 - L'homme épargné est un inconnu (Reda, 26/12). Arthas le laisse partir parce qu'il a faim : pour lui, avoir faim, c'est pas bien (Reda). Après le dîner, Arthas l'aperçoit par la fenêtre qui s'enfuit de la maison. Il l'ignore et ferme la porte (Reda). Reste à décider : ce qu'il y faisait, et son lien avec l'homme au masque et avec le Veilleur.

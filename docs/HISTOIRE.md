@@ -29,12 +29,12 @@ Ce qu'elle aime chez lui, c'est sa **douceur**. Elle lui vient de leur mère : �
 - **Le fil de sa mère.** Elle l'a noué au portail et déroulé en partant, le même fil que pour les bottes. Il le suit dans le village. Il le mène dans une maison, où la bobine est posée à côté d'une lanterne.
 - **Le village vide.** Les portes sont ouvertes, les soupes encore chaudes. Tout le monde a disparu, pas seulement sa famille.
 - **La lanterne.** « Trouve la lanterne », dit l'homme au masque avant de disparaître. Arthas la prend dans cette maison, et c'est grâce à elle qu'il trouve l'endroit où sa famille est enfermée : sous sa lumière, les pas de cette nuit réapparaissent. Ceux de la petite sautent un pavé sur deux.
-- **Sous la cathédrale.** Tous les pas du village y entrent, aucun n'en ressort. Derrière l'autel, un escalier descend : c'est là que sa famille est enfermée. C'est la lanterne qu'il porte dans le jeu.
+- **Sous la vieille cathédrale du village.** Tous les pas du village y entrent, aucun n'en ressort. Derrière l'autel, un escalier descend : c'est là que sa famille est enfermée. C'est la lanterne qu'il porte dans le jeu.
 
 ## Questions pour Reda
 
 1. Qui est l'homme au masque ? Quel lien avec l'inconnu, et avec le Veilleur ?
-2. Qui garde l'escalier, sous la cathédrale ? Pourquoi l'homme au masque veut-il qu'Arthas trouve la lanterne ? Où sont passés les gens du village ? Puis la première rencontre.
+2. Qu'est-ce qui attend Arthas en bas de l'escalier ? Pourquoi l'homme au masque veut-il qu'Arthas trouve la lanterne ? Où sont passés les gens du village ? Puis la première rencontre.
 3. Qui sont le Colosse et la Mage ? Un nom, un manque, un secret chacun.
 4. Les choix durs du joueur.
 5. La toute fin.
