@@ -85,30 +85,11 @@ const FRAGMENT: Record<string, string> = {
       return 1.0 - 0.9 * (1.0 - smoothstep(1.6, 1.95, high)) * step(-0.5, high) * (1.0 - smoothstep(0.13, 0.27 + 0.25 * (1.0 - t), gap));
     }
     #endif`,
-  CUSTOM_FRAGMENT_MAIN_BEGIN: `
-    #ifdef FILM_PAINTED
-    /* Le grain s'efface avec la distance, comme sur un fond peint : l'œil va aux personnages. */
-    float filmBlur = 0.4 + 1.8 * smoothstep(5.0, 26.0, distance(vPositionW, vEyePosition.xyz));
-    #ifdef FILM_AIR
-    float filmLit = filmShade(vPositionW, filmLamp.xyz, filmFeet.xyz);
-    #endif
-    #endif`,
-  // La pierre garde ses assises, mais perd la moitié de son contraste : chaque bloc se rapproche de la couleur du mur.
-  '!vec4 albedoTexture=(\\w+)\\(albedoSampler,vAlbedoUV\\+uvOffset\\);': `
-    #ifdef FILM_PAINTED
-    vec4 albedoTexture=texture2D(albedoSampler,vAlbedoUV+uvOffset,filmBlur);
-    albedoTexture.rgb=mix(albedoTexture.rgb,textureLod(albedoSampler,vAlbedoUV+uvOffset,5.0).rgb,0.55);
-    #else
-    vec4 albedoTexture=$1(albedoSampler,vAlbedoUV+uvOffset);
-    #endif`,
   // La lumière contourne la joue et le pli, et rougit en passant dans l'ombre.
   '!info\\.diffuse=computeDiffuseLighting\\(preInfo,diffuse(\\d)\\.rgb\\);': `
     info.diffuse=computeDiffuseLighting(preInfo,diffuse$1.rgb);
     #ifdef FILM_SOFT
     info.diffuse+=diffuse$1.rgb*preInfo.attenuation*0.3183*vec3(1.0,0.62,0.42)*max(0.0,(preInfo.NdotLUnclamped+0.45)*0.55-preInfo.NdotL);
-    #endif
-    #if defined(FILM_PAINTED) && defined(FILM_AIR)
-    if (distance(light$1.vLightData.xyz, filmLamp.xyz) < 0.05) info.diffuse *= filmLit;
     #endif`,
   CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION: `
     #if defined(FILM_PAINTED) && defined(SPECULARTERM)
@@ -137,14 +118,14 @@ const FRAGMENT: Record<string, string> = {
       float rise = pane.a * ${SHEET_TALL}.0 - vPositionW.y;
       vec3 way = vec3(pane.g * 2.0 - 1.0, clamp(rise * 0.4, -1.0, 1.0), pane.b * 2.0 - 1.0);
       float facing = 0.5 + 0.5 * dot(normalW, way / max(length(way), 0.4));
-      warm += vec3(1.0, 0.5, 0.19) * (filmPlace.w * ${SHEET_BRIGHT}.0 * pane.r * pane.r * facing * facing / (1.0 + rise * rise * 0.12));
+      warm += vec3(1.0, 0.55, 0.25) * (filmPlace.w * ${SHEET_BRIGHT}.0 * pane.r * pane.r * facing * facing / (1.0 + rise * rise * 0.12));
       #endif
       vec3 gap = filmLamp.xyz - vPositionW;
       float far = dot(gap, gap), near = 0.5 + 0.5 * dot(normalW, gap * inversesqrt(max(far, 0.01)));
       /* Tout contre la lampe, elle ne brûle pas : c'est une lueur, pas un projecteur. */
-      vec3 flame = vec3(1.0, 0.56, 0.26) * (filmLamp.w * near * near * far / (far + 1.5) / (1.0 + far * 0.14) * max(0.0, 1.0 - far / 200.0));
+      vec3 flame = vec3(1.0, 0.59, 0.3) * (filmLamp.w * near * near * far / (far + 1.5) / (1.0 + far * 0.14) * max(0.0, 1.0 - far / 200.0));
       #ifdef FILM_PAINTED
-      flame *= filmLit;
+      flame *= filmShade(vPositionW, filmLamp.xyz, filmFeet.xyz);
       vec2 step2 = vPositionW.xz - filmFeet.xz;
       float press = 1.0 - 0.55 * exp(-dot(step2, step2) * 9.0) * (1.0 - smoothstep(0.0, 0.5, abs(vPositionW.y - filmFeet.y)));
       finalDiffuse *= press;
@@ -152,10 +133,12 @@ const FRAGMENT: Record<string, string> = {
       finalIrradiance *= press;
       #endif
       #endif
-      #ifdef FILM_SOFT
-      flame /= 1.0 + 0.6 * flame.r;
+      warm += flame;
+      #ifndef FILM_PAINTED
+      /* Un personnage tout près d'une vitre ou d'une lampe se réchauffe, sans virer à l'orange. */
+      warm /= 1.0 + 0.8 * warm.r;
       #endif
-      finalEmissive += surfaceAlbedo.rgb * (warm + flame) * aoOut.ambientOcclusionColor;
+      finalEmissive += surfaceAlbedo.rgb * warm * aoOut.ambientOcclusionColor;
     }
     #endif`,
 };
@@ -165,7 +148,7 @@ const change = (material: Material, set: Partial<Pick<FilmPlugin, 'soft' | 'pain
 
 /** Peau, tissu ou cheveux : la lumière y est douce, et leurs reflets ne brûlent jamais. */
 export const soften = (material: Material): void => change(material, { soft: true });
-/** Pierre, bois, ardoise, terre : un relief calme, des couleurs posées comme au pinceau. */
+/** Pierre, bois, ardoise, terre : des reflets calmes, et l'ombre de celui qui porte la lanterne. Leur grain, lui, est adouci dès la peinture (`art/paint/town.ts`). */
 export const paint = (material: Material): void => change(material, { painted: true });
 /** Les matières de la scène qui lisent déjà cet air. */
 export const breathing = (scene: Scene, air: Air): Material[] => scene.materials.filter(m => (m.pluginManager?.getPlugin(NAME) as FilmPlugin | null | undefined)?.air === air);

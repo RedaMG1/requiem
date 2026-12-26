@@ -14,7 +14,8 @@ const RELIEF = { wall: 0.7, plaster: 0.55, slate: 0.65, paving: 0.6, trim: 0.6, 
 /** Une seule matière de la ville, pour un lieu qui n'a pas besoin des autres. */
 export async function loadStone(scene, name) {
   const skin = await loadSkin(scene, SKINS[name]), m = plainMaterial(scene, name, [1, 1, 1], 1, 1);
-  for (const t of Object.values(skin)) { t.wrapU = t.wrapV = Texture.WRAP_ADDRESSMODE; t.anisotropicFilteringLevel = 8; }
+  // Peu de finesse en biais : au loin, le sol se fond comme sur un décor peint, et il coûte moins cher.
+  for (const t of Object.values(skin)) { t.wrapU = t.wrapV = Texture.WRAP_ADDRESSMODE; t.anisotropicFilteringLevel = 3; }
   wear(m, skin, RELIEF[name]);
   if (name !== 'leaf') paint(m);
   return m;

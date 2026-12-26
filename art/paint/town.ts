@@ -1,7 +1,7 @@
 import { createRng } from '../../src/core/rng';
 import { BANDS, PANES, SHEET } from '../../src/map/trim';
 import { strands } from './house';
-import { cells, clamp, fractal, ridge, step } from './noise';
+import { blur, cells, clamp, fractal, ridge, step } from './noise';
 import { colorImage, dim, fill, hollow, mix, normalImage, type Picture, type Rgb, set, surfaceImage } from './picture';
 
 const SIZE = 1024;
@@ -169,9 +169,30 @@ function paintPanes(): Picture {
   });
 }
 
+/**
+ * Pose la couleur comme au pinceau : chaque point se rapproche de `amount` de la teinte autour de lui.
+ * Les blocs et les joints se lisent toujours, sans le grain d'une photo. C'est le rendu demandé par Reda le 26/12/2026.
+ */
+function wash(p: Picture, radius: number, amount: number, within?: (y: number) => readonly [number, number]): Picture {
+  const { width, height } = p;
+  for (const layer of [p.red, p.green, p.blue]) {
+    // La moyenne se fait sur la lumière, pas sur les chiffres de l'image : les joints noirs ne salissent pas la pierre.
+    const light = layer.map(v => v ** 2.2);
+    let around: Float32Array = light;
+    if (within) {
+      around = new Float32Array(light.length);
+      for (let y = 0; y < height;) { const [from, to] = within(y); let sum = 0; for (let i = from * width; i < to * width; i++) sum += light[i]!; around.fill(sum / ((to - from) * width), from * width, to * width); y = to; }
+    } else around = blur(light, width, height, radius);
+    for (let i = 0; i < layer.length; i++) layer[i] = (light[i]! + (around[i]! - light[i]!) * amount) ** (1 / 2.2);
+  }
+  return p;
+}
+/** Sur la planche, chaque bande garde sa propre teinte. */
+const bandAt = (y: number): readonly [number, number] => { const { top, tall } = Object.values(BANDS).find(b => y >= b.top && y < b.top + b.tall)!; return [top, top + tall]; };
+
 /** Les images de la ville. Le relief et la rugosité se contentent de la moitié des points. */
 export function paintTown(): Record<string, string> {
-  const all = { wall: paintWall(), plaster: paintPlaster(), slate: paintSlate(), paving: paintPaving(), trim: paintTrim() };
+  const all = { wall: wash(paintWall(), 22, 0.55), plaster: wash(paintPlaster(), 22, 0.5), slate: wash(paintSlate(), 22, 0.55), paving: wash(paintPaving(), 22, 0.55), trim: wash(paintTrim(), 0, 0.4, bandAt) };
   const depth: Record<keyof typeof all, number> = { wall: 0.62, plaster: 0.5, slate: 0.6, paving: 0.55, trim: 0.5 };
   return Object.fromEntries([
     ...(Object.keys(all) as (keyof typeof all)[]).flatMap(name => [

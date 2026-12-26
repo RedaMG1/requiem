@@ -133,7 +133,7 @@ export function createPipeline(scene: Scene): DefaultRenderingPipeline {
   pipeline.bloomThreshold = GRADE.bloomThreshold;
   pipeline.bloomWeight = GRADE.bloomWeight;
   pipeline.bloomKernel = 72;
-  pipeline.bloomScale = 0.5;
+  pipeline.bloomScale = 0.3;
   pipeline.grainEnabled = true;
   pipeline.grain.intensity = 4;
   pipeline.grain.animated = true;

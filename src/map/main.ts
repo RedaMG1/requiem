@@ -64,6 +64,8 @@ export async function createMap(engine, { touch, sharp, tell, ended }) {
   // La façade est à contre-jour : une lueur froide et rasante en dessine la pierre, et le feu du parvis la réchauffe par en bas.
   const relief = new DirectionalLight('relief', new Vector3(0.75, -0.42, -0.5).normalize(), scene); relief.diffuse = new Color3(0.4, 0.55, 0.8); relief.intensity = 1.5; relief.includedOnlyMeshes = world.minster;
   moon.excludedMeshes = world.minster;
+  // La pierre lit la lanterne dans l'air du lieu (`scene/film.ts`) : plus doux, avec l'ombre du frère, et bien moins cher qu'une vraie lampe.
+  lantern.excludedMeshes = world.meshes;
   const noise = noiseTexture(scene);
   const sky = createSky(scene, noise);
 
@@ -300,7 +302,7 @@ export async function createMap(engine, { touch, sharp, tell, ended }) {
     if (gesture) handover.ease(dt); else walker.stride(dt, moved);
     sway.update(dt, vx.value, vz.value, gait.phase, moved);
     // La lanterne pend de sa main, avec un léger balancement.
-    lamp.hang(hand, walker, moved); lantern.position.copyFrom(lamp.glow); air.lamp.copyFrom(lamp.glow); air.feet.copyFrom(hero.root.position); lantern.intensity = FLAME.power * 0.28 * flicker(time); air.flame = 11 * flicker(time);
+    lamp.hang(hand, walker, moved); lantern.position.copyFrom(lamp.glow); air.lamp.copyFrom(lamp.glow); air.feet.copyFrom(hero.root.position); lantern.intensity = FLAME.power * 0.28 * flicker(time); air.flame = 14 * flicker(time);
 
     // Les bougies s'allument à son passage.
     if (playing) for (let i = 0; i < lights.spots.length; i++) { const q = lights.spots[i]; if (q.find !== undefined) continue; const r = q.z < -84 ? 13 : q.z < -64 ? 7.6 : q.y > 2.5 ? 7 : 4.6; if ((q.x - pos.x) ** 2 + (q.z - pos.z) ** 2 < r * r && lights.light(i)) sound.candle(); }
