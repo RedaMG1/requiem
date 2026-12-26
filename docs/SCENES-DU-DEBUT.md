@@ -246,11 +246,7 @@
 
 *[Tu essaies de te lever. La lame appuie un peu plus.]*
 
-**L'HOMME AU MASQUE :** On t'a demandé de choisir, et t'as pas choisi.
-
-*Au fond de la pièce, à la place du coffre, il n'y a plus rien.*
-
-**L'HOMME AU MASQUE :** Continue comme ça, et tu vas perdre bien plus qu'un vieux coffre.
+**L'HOMME AU MASQUE :** On t'a demandé de choisir, et t'as pas choisi. Continue comme ça, et tu vas perdre bien plus qu'un vieux coffre.
 
 *Son sourire s'élargit.*
 
@@ -258,29 +254,39 @@
 
 *L'homme recule d'un pas.*
 
-**L'HOMME AU MASQUE :** Trouve la lanterne.
+**L'HOMME AU MASQUE :** Quand tu n'auras plus rien, cherche la lumière enfermée.
 
 *La fumée se referme sur lui. Il n'est plus là.*
 
-*[Tu peux enfin te lever. Tu cours. Le feu ferme les passages l'un après l'autre.]*
-
-*Le lit de la petite est vide. Le cheval de bois est tombé par terre.*
+*À côté d'Arthas, la place de la petite est vide. Le cheval de bois est tombé par terre.*
 
 **ARTHAS :** Maman !
 
 *La chambre de sa mère. Personne.*
 
-*La cuisine. Personne.*
+*[Tu descends l'escalier en courant. Le feu ferme les passages l'un après l'autre.]*
+
+*En bas, la cuisine. Personne.*
+
+*Au fond, le coffre n'est plus là. Il reste un carré plus clair sur le plancher.*
 
 *La porte d'entrée est grande ouverte. Il l'avait fermée.*
 
-*Dehors, la cour est vide. Il crie encore. Personne ne répond.*
+*Dehors, la cour est vide. Derrière lui, le toit s'effondre. Pour la première fois, il ne sourit pas.*
 
-*Derrière lui, le toit s'effondre. Pour la première fois, il ne sourit pas.*
-
-## 15. Le jeu commence (décidé avec Reda)
+## 15. Le village vide, et le jeu commence (idée de Reda)
 
 On est encore dans le prologue, et toujours dans le village (Reda, 26/12).
+
+*Il court chez le vieux voisin. La clôture tient toujours. La porte est grande ouverte.*
+
+**ARTHAS :** Y a quelqu'un ?
+
+*Sur la table, la soupe fume encore. La cuillère est dans le bol.*
+
+*La maison d'après, pareil. Et celle d'après.*
+
+*Personne n'est venu pour le feu. Maintenant, il sait pourquoi.*
 
 *Noir. On n'entend que ses bottes, dans le village.*
 
@@ -314,7 +320,7 @@ On est encore dans le prologue, et toujours dans le village (Reda, 26/12).
 
 *[Première mission terminée.]*
 
-## 17. Le fil et le village vide (choisis par Reda, scène écrite par Claude)
+## 17. Le fil (choisi par Reda, scène écrite par Claude)
 
 *[Tu sors de la cour.] Quelque chose brille au portail. On dirait un fil d'araignée.*
 
@@ -326,17 +332,7 @@ On est encore dans le prologue, et toujours dans le village (Reda, 26/12).
 
 *[Tu suis le fil dans le village. En marchant, tu l'enroules autour de ta main brûlée.]*
 
-*La clôture du vieux voisin tient toujours. Sa porte est grande ouverte.*
-
-**ARTHAS :** Y a quelqu'un ?
-
-*[Tu entres.] Sur la table, la soupe fume encore. La cuillère est dans le bol.*
-
-*La maison d'après, pareil. Et celle d'après.*
-
-*Personne n'est venu pour le feu. Maintenant, il sait pourquoi.*
-
-*[Tu reprends le fil.] À chaque coin de rue, il y a un nœud. Elle a pris le temps de les faire.*
+*À chaque coin de rue, il y a un nœud. Elle a pris le temps de les faire.*
 
 *Plus loin, les nœuds sont moins serrés. Puis il n'y en a plus.*
 
@@ -350,7 +346,9 @@ On est encore dans le prologue, et toujours dans le village (Reda, 26/12).
 
 *Il y a du fil autour de l'anse, pour ne pas se brûler les doigts. C'est la leur.*
 
-*« Trouve la lanterne. » Arthas n'a pas envie d'obéir à cet homme.*
+*Une flamme, derrière des petits barreaux. « La lumière enfermée. »*
+
+*Arthas n'a pas envie d'obéir à cet homme.*
 
 *[Tu la prends quand même.] Celle-là ne lui fait pas mal.*
 
@@ -511,7 +509,8 @@ Propositions de Claude, pas encore validées par Reda.
 - **« Pas aujourd'hui » :** elle est emportée la nuit même. Il ne lui a jamais dit la vérité sur le cheval.
 - **Les bottes :** il part avec. On les voit s'user pendant tout le jeu, et plus personne ne les recoud.
 - **Le fil :** il le garde autour de la main, comme un pansement. C'est tout ce qui lui reste de sa mère, et il s'use.
-- **« Trouve la lanterne » :** l'homme au masque la cherche, et il ne la trouve pas. La mère l'a cachée au bout d'un fil que seul son fils peut reconnaître. En la prenant, Arthas fait peut-être ce que cet homme attendait.
+- **« La lumière enfermée » :** c'est la lanterne, et c'est aussi la petite. Arthas ne comprend le deuxième sens que plus tard.
+- **Pourquoi il parle de la lanterne :** l'homme au masque la cherche, et il ne la trouve pas. La mère l'a cachée au bout d'un fil que seul son fils peut reconnaître. En la prenant, Arthas fait peut-être ce que cet homme attendait.
 - **Il a hésité :** Arthas croit que sa mère est morte parce qu'il n'a pas répondu assez vite. Après, il répond de plus en plus vite, et il réfléchit de moins en moins. C'est comme ça qu'il devient quelqu'un d'autre.
 - **Un mot au début du jeu,** pour prévenir que l'histoire parle de deuil et de suicide.
 - **Montrer la lanterne avant le feu,** dans une scène du soir, pour que le joueur la reconnaisse.
@@ -555,6 +554,7 @@ Proposition de Claude, à valider : l'objectif est écrit comme Arthas se le dir
 
 ## Mis de côté
 
+- « Trouve la lanterne », dit tel quel : remplacé par une phrase à deviner (Reda, 26/12).
 - Le fil coupé et la ligne de lanternes éteintes dans la rue : remplacés par la maison où mène la bobine (idée de Reda, 26/12).
 - Le réveil à la couverture : remplacé par le cheval de bois, choix de Reda.
 - Le combat au bâton avec la petite : retiré par Reda le 26/12. On apprend à se battre contre le voleur.
