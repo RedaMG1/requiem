@@ -33,7 +33,7 @@ export class Chase {
   private readonly side = spring(1);
   private readonly yaw = spring();
 
-  constructor(private readonly space: Space) {}
+  constructor(readonly space: Space) {}
 
   /** Se place tout de suite derrière lui. */
   snap({ x, y, z }: Vector3): void {

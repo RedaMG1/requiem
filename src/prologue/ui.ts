@@ -26,8 +26,10 @@ export interface Ui {
   readonly asking: boolean;
   /** Range la question. */
   answered(): void;
-  /** Quelle touche, et pour quoi faire. */
-  prompt(action: DefenseLabel | null, text?: string): void;
+  /** Quelle touche, et pour quoi faire. `held` : il faut la garder appuyée, et où l'on en est, de 0 à 1. */
+  prompt(action: DefenseLabel | null, text?: string, held?: number): void;
+  /** Où en est la touche gardée appuyée. */
+  held(share: number): void;
   /** Un mot au milieu de l'écran, après un appui : « Parfait », « Trop tôt »… */
   verdict(text: string, tone: 'perfect' | 'good' | 'bad'): void;
   /** Ce qui se passe sans qu'on le voie. */
@@ -37,14 +39,16 @@ export interface Ui {
   title(text: string | null): void;
   /** Le nom du lieu où l'on arrive. */
   place(text: string): void;
-  /** Ce qu'il y a à faire, tant qu'on marche. */
-  goal(text: string | null): void;
-  /** Vie du frère et du Veilleur, de 0 à 1. `null` : rien à montrer. */
+  /** Ce qu'il y a à faire, tant qu'on marche. `mission` : c'est une mission, et elle s'annonce. */
+  goal(text: string | null, mission?: boolean): void;
+  /** Vie d'Arthas et de l'inconnu, de 0 à 1. `null` : rien à montrer. */
   vitals(own: number | null, foe?: number): void;
   /** Les boutons de défense, sur un écran tactile. */
   pads(on: boolean): void;
   /** Rend vrai si l'action a servi ici. */
   handle(action: GameAction): boolean;
+  /** Le doigt se pose sur l'invite, ou la quitte. */
+  onGrip: (on: boolean) => void;
   /** Appelé quand on touche un bouton de défense. */
   onPad: (action: GameAction, realMs: number) => void;
   setDevice(device: Device): void;
@@ -85,7 +89,7 @@ export function createUi(place: HTMLElement): Ui {
     el('span', 'name', box, name);
     return el('i', 'fill', el('div', 'gauge', box));
   };
-  const foe = bar('foe', SPEAKERS.watcher);
+  const foe = bar('foe', SPEAKERS.stranger);
   const own = bar('own', SPEAKERS.brother);
   const prompt = el('p', 'prompt beam', root);
   prompt.hidden = true;
@@ -93,8 +97,11 @@ export function createUi(place: HTMLElement): Ui {
   const deed = el('span', '', prompt);
   // Au doigt, l'invite est elle-même le bouton.
   prompt.addEventListener('pointerdown', event => {
-    if (device === 'touch' && shown === 'act') ui.onPad('confirm', event.timeStamp);
+    if (device !== 'touch' || shown !== 'act') return;
+    ui.onPad('confirm', event.timeStamp);
+    ui.onGrip(true);
   });
+  for (const name of ['pointerup', 'pointercancel', 'pointerleave'] as const) prompt.addEventListener(name, () => ui.onGrip(false));
   const subtitle = el('div', 'subtitle', root);
   subtitle.setAttribute('aria-live', 'polite');
   const speaker = el('b', '', subtitle);
@@ -113,6 +120,7 @@ export function createUi(place: HTMLElement): Ui {
 
   const ui: Ui = {
     onPad: () => {},
+    onGrip: () => {},
     get asking() {
       return question !== null && question.picked === null;
     },
@@ -160,15 +168,18 @@ export function createUi(place: HTMLElement): Ui {
       choices.hidden = true;
       choices.replaceChildren();
     },
-    prompt(action, text = '') {
+    prompt(action, text = '', share) {
       shown = action;
       prompt.hidden = action === null;
+      prompt.classList.toggle('hold', share !== undefined);
+      if (share !== undefined) ui.held(share);
       deed.textContent = text;
       if (action === null) return;
       key.hidden = device === 'touch';
       if (device !== 'touch') key.textContent = KEYS[device][action];
       for (const pad of pads.children) pad.classList.toggle('wanted', (pad as HTMLElement).dataset.pad === action);
     },
+    held: share => prompt.style.setProperty('--held', share.toFixed(3)),
     verdict(text, tone) {
       flash.textContent = text;
       flash.dataset.tone = tone;
@@ -195,9 +206,13 @@ export function createUi(place: HTMLElement): Ui {
       for (const animation of where.getAnimations()) animation.cancel();
       where.animate([{ opacity: 0 }, { opacity: 1, offset: 0.22 }, { opacity: 1, offset: 0.72 }, { opacity: 0 }], { duration: 5200, easing: 'ease-in-out' });
     },
-    goal(text) {
+    goal(text, mission = false) {
       goal.hidden = text === null;
       if (text !== null) goal.textContent = text;
+      goal.classList.toggle('mission', mission);
+      if (!mission || text === null) return;
+      for (const animation of goal.getAnimations()) animation.cancel();
+      goal.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 1100, easing: 'ease-out' });
     },
     vitals(ownShare, foeShare = 1) {
       vitals.hidden = ownShare === null;
@@ -227,7 +242,8 @@ export function createUi(place: HTMLElement): Ui {
       if (next === device) return;
       device = next;
       root.classList.toggle('touch', device === 'touch');
-      if (shown) ui.prompt(shown, deed.textContent ?? '');
+      if (shown && device !== 'touch') key.textContent = KEYS[device][shown];
+      key.hidden = device === 'touch';
     },
     setCinema: on => root.classList.toggle('cinema', on),
     clear() {

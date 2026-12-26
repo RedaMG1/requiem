@@ -13,8 +13,8 @@ export interface HeroData {
 
 /** Qui tient la première place : la Duelliste du premier combat, ou le frère, dans l'aventure. Les mêmes chiffres pour les deux. */
 export type Lead = 'duelist' | 'brother';
-/** Reda ne lui a pas donné de nom. Le jour où il en a un, il se change ici, pour les dialogues comme pour les combats. */
-export const BROTHER = 'Le frère';
+/** Son nom, choisi par Reda le 26/12/2026. Il se change ici, pour les dialogues comme pour les combats. */
+export const BROTHER = 'Arthas';
 
 export const HEROES: Record<HeroId, HeroData> = {
   duelist: { name: 'Duelliste', maxHp: 100, speed: 12, attackDamage: 40, attackName: 'Taille', skillName: 'Estocade', skillCost: 3, ultimateName: 'Danse des lames' },

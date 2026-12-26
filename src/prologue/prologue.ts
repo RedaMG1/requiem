@@ -7,8 +7,6 @@ import { DIFFICULTIES } from '../data/difficulty';
 import { createClock } from '../input/clock';
 import { createInput, type TimedAction } from '../input/input';
 import { createDrive } from '../map/drive';
-import { createLamp } from '../map/lamp';
-import { plainMaterial } from '../map/stone';
 import { createView } from '../map/view';
 import type { Options } from '../saves';
 import { createPipeline } from '../scene/engine';
@@ -19,31 +17,37 @@ import { createDuel } from './duel';
 import type { Rules } from './exchange';
 import { createFooting, type Pad } from './footing';
 import { createFlow, Interrupted } from './flow';
-import { createGiant } from './giant';
+import { createGrip } from './grip';
 import { createHouse } from './house';
+import { FIRES } from './house/blaze';
 import { createHuman } from './human';
 import { createImpacts } from './impacts';
 import { createStreaks } from './streaks';
 import { createLens } from './lens';
-import { createProps } from './props';
+import { createProps, PROP_IDS } from './props';
+import { ashes } from './scenes/ashes';
 import { choice } from './scenes/choice';
-import { dawn } from './scenes/dawn';
-import { day } from './scenes/day';
-import { evening } from './scenes/evening';
-import { night } from './scenes/night';
+import { church } from './scenes/church';
+import { fence } from './scenes/fence';
+import { fire } from './scenes/fire';
+import { horse } from './scenes/horse';
+import { morning } from './scenes/morning';
+import { stranger } from './scenes/stranger';
+import { supper } from './scenes/supper';
 import { createSounds } from './sound';
 import { createStage, type Answers, type Stage } from './stage';
 import { createStroll, wallsBefore } from './stroll';
-import type { HumanId, Mood } from './types';
+import { HUMANS, type Mood } from './types';
 import { createUi } from './ui';
 
-const SCENES = { day, evening, night, choice, dawn } as const;
+/** Le prologue, dans l'ordre. Tout se passe dans le village d'Arthas (Reda, 26/12/2026). */
+const SCENES = { horse, morning, fence, stranger, supper, fire, ashes, church, choice } as const;
 export type SceneId = keyof typeof SCENES;
 const ORDER = Object.keys(SCENES) as SceneId[];
 const DEFENSES: readonly string[] = ['parry', 'dodge', 'jump'] satisfies DefenseKind[];
 
 export interface Prologue {
-  /** Joue le prologue de cette scène à cette autre. Rend les deux réponses du joueur quand il est fini. */
+  /** Joue le prologue de cette scène à cette autre. Rend ce que le joueur a choisi quand il est fini. */
   play(from?: SceneId, last?: SceneId): Promise<Answers>;
   frame(realNow: number): void;
   /** Son permis : à appeler dans le clic qui lance la partie. */
@@ -72,11 +76,10 @@ export async function createPrologue(canvas: HTMLCanvasElement, engine: Engine, 
   // Avant les décors : la chaîne d'image change les programmes de toutes les matières.
   const pipeline = createPipeline(scene);
 
-  const [house, giant, brother, sister, mother] = await Promise.all([
-    createHouse(scene), createGiant(scene), createHuman(scene, 'brother'), createHuman(scene, 'sister'), createHuman(scene, 'mother'),
+  const [house, brother, sister, mother, outsider] = await Promise.all([
+    createHouse(scene), createHuman(scene, 'brother'), createHuman(scene, 'sister'), createHuman(scene, 'mother'), createHuman(scene, 'stranger'),
   ]);
-  const cast = { brother, sister, mother };
-  const everyone = Object.keys(cast) as HumanId[];
+  const cast = { brother, sister, mother, stranger: outsider }, everyone = HUMANS;
   const props = createProps(scene);
   for (const { meshes } of Object.values(cast)) {
     for (const mesh of meshes) {
@@ -85,11 +88,12 @@ export async function createPrologue(canvas: HTMLCanvasElement, engine: Engine, 
     }
     house.cast(meshes);
   }
-  house.cast(giant.casters);
+  for (const mesh of props.meshes) mesh.receiveShadows = true;
+  house.cast(props.meshes);
   const footing = createFooting(scene, everyone.flatMap((id): Pad[] => {
     const nodes = cast[id].root.getDescendants(false) as TransformNode[], bone = (name: string) => nodes.find(n => n.name === name)!;
     // Une robe cache les pieds : c'est elle qui assombrit le sol.
-    const wide = id === 'brother' ? 0.62 : id === 'mother' ? 0.85 : 0.55;
+    const wide = id === 'mother' ? 0.85 : id === 'sister' ? 0.55 : 0.62;
     return [
       { node: bone('toes.l'), reach: 0.25, rest: 0.05, dark: 0.86 }, { node: bone('toes.r'), reach: 0.25, rest: 0.05, dark: 0.86 },
       { node: bone('foot.l'), reach: 0.23, rest: 0.2, dark: 0.8 }, { node: bone('foot.r'), reach: 0.23, rest: 0.2, dark: 0.8 },
@@ -97,7 +101,7 @@ export async function createPrologue(canvas: HTMLCanvasElement, engine: Engine, 
     ];
   }));
   const impacts = createImpacts(scene);
-  const streaks = createStreaks(scene, { brother: brother.edge, sister: sister.edge, watcher: giant.edge });
+  const streaks = createStreaks(scene, { brother: brother.edge, stranger: outsider.edge });
   const ring = createTimingRing(scene);
 
   const ui = createUi(place);
@@ -105,7 +109,7 @@ export async function createPrologue(canvas: HTMLCanvasElement, engine: Engine, 
   const clock = createClock();
   const tempo = createTempo(clock);
   const flow = createFlow();
-  const answers: Answers = { meal: 'unsure', night: 'sister' };
+  const answers: Answers = { saved: 'sister' };
   let teaching = true;
   // Pendant la leçon, on a toujours le cercle et du temps : c'est là qu'on apprend. La nuit, le niveau choisi.
   const rules = (): Rules => (teaching ? DIFFICULTIES.story : DIFFICULTIES[options().difficulty]);
@@ -114,12 +118,9 @@ export async function createPrologue(canvas: HTMLCanvasElement, engine: Engine, 
   const view = createView(canvas, touch);
   const drive = createDrive(canvas, pad, view, { active: () => stroll.free && !paused });
   const stroll = createStroll({ cast, lens, view, drive });
-  const [iron, fire] = [plainMaterial(scene, 'lamp-iron', [0.09, 0.085, 0.09], 0.45, 0.8), plainMaterial(scene, 'lamp-fire', [0, 0, 0], 1, 0, [3.3, 1.2, 0.3])];
-  iron.maxSimultaneousLights = fire.maxSimultaneousLights = 4;
-  // La flamme est à un doigt du fer : sans cela, elle le blanchirait.
-  iron.directIntensity = 0.1;
-  const lamp = await createLamp(scene, iron, fire);
-  const stage = createStage({ flow, clock, tempo, ui, lens, sound, duel, impacts, house, cast, giant, props, streaks, answers, stroll, lamp, view });
+  const grip = createGrip(window);
+  ui.onGrip = on => grip.touch(on);
+  const stage = createStage({ flow, clock, tempo, ui, lens, sound, duel, impacts, house, cast, props, streaks, answers, stroll, grip, view });
 
   const menu = createPause(place, {
     resume: () => pause(false),
@@ -136,12 +137,13 @@ export async function createPrologue(canvas: HTMLCanvasElement, engine: Engine, 
   const pause = (on: boolean) => {
     if (on === paused || (on && playing === null)) return;
     paused = on;
-    // On ne passe pas la question : c'est tout le prologue.
+    // On ne passe pas le choix : c'est tout le prologue.
     menu.show(on, playing !== 'choice');
     sound.sleep(on);
     if (on) {
       clock.pause();
       drive.clear();
+      grip.clear();
       // Le menu se clique : la souris revient, même si la pause vient de la manette.
       view.release();
     } else {
@@ -191,7 +193,6 @@ export async function createPrologue(canvas: HTMLCanvasElement, engine: Engine, 
     flow.tick(dtMs);
     duel.frame(dtMs, input.device);
     stage.update(dtMs, clock.now);
-    props.update(dtMs * stage.pace);
     footing.update();
     streaks.update(dtMs);
     lens.update(dtMs, realMs);
@@ -214,17 +215,19 @@ export async function createPrologue(canvas: HTMLCanvasElement, engine: Engine, 
   };
 
   // Chaque lumière, chaque corps et chaque effet passe une fois devant la carte graphique, derrière le rideau.
-  for (const mood of ['day', 'evening', 'night', 'dawn'] satisfies Mood[]) {
-    stage.set({ mood, roof: mood === 'night' ? 0.5 : mood === 'dawn' ? 1 : 0, candle: 1, grave: mood === 'dawn', people: everyone, giant: true });
-    const { position } = stage.mark('nightBrother');
-    lens.cut({ eye: position.add(new Vector3(2, 4, 9)), at: position, fov: 1.2 });
-    for (const one of everyone) cast[one].give(one === 'brother' ? 'sword' : one === 'sister' ? 'stick' : null);
-    props.stick(stage.mark('stick'));
-    props.candle(mother.leftHand);
-    props.shard(position.add(new Vector3(0, 2, 0)));
-    stage.lantern(position);
+  for (const mood of ['morning', 'dusk', 'evening', 'fire', 'dawn', 'church'] satisfies Mood[]) {
+    stage.set({ mood, candle: 1, people: everyone });
+    for (const id of FIRES) house.setFire(id, 1);
+    const { position } = stage.mark(mood === 'church' ? 'altar' : 'duelBrother');
+    lens.cut({ eye: position.add(new Vector3(2, 3, 7)), at: position, fov: 1.2 });
+    brother.give('sword');
+    outsider.give('broken');
+    for (const id of PROP_IDS) props.show(id, position);
+    props.lay([position, position.add(new Vector3(2, 1, 0))]);
+    props.wind(0.3, position);
+    if (mood === 'church') stage.light(true);
     impacts.rehearse();
-    for (const who of ['brother', 'sister', 'watcher'] as const) streaks.start(who, 60);
+    for (const who of ['brother', 'stranger'] as const) streaks.start(who, 60);
     ring.show({ size: 2, open: true, either: true, blocked: false, tone: 'parry' }, [position], false, 'keyboard');
     // Deux fois : une traînée ne se dessine qu'à partir de deux positions.
     update(16, 16);
@@ -232,9 +235,8 @@ export async function createPrologue(canvas: HTMLCanvasElement, engine: Engine, 
     scene.render();
     await scene.whenReadyAsync();
     scene.render();
-    brother.give('broken');
-    scene.render();
     ring.show(null, [], false, 'keyboard');
+    stage.clear();
   }
   stage.clear();
   await sound.ready;
@@ -251,12 +253,12 @@ export async function createPrologue(canvas: HTMLCanvasElement, engine: Engine, 
       sound.unlock();
       void view.capture();
     },
-    async play(from = 'day', last = 'dawn') {
+    async play(from = 'horse', last = 'choice') {
       seen = performance.now();
       quality.settle();
       for (const id of ORDER.slice(ORDER.indexOf(from), ORDER.indexOf(last) + 1)) {
         playing = id;
-        teaching = id === 'day';
+        teaching = id === 'stranger';
         stage.clear();
         ui.curtain(1, 0);
         try {
@@ -279,6 +281,7 @@ export async function createPrologue(canvas: HTMLCanvasElement, engine: Engine, 
     resize: () => quality.settle(),
     dispose() {
       input.dispose();
+      grip.dispose();
       canvas.removeEventListener('click', click);
       drive.dispose();
       view.dispose();

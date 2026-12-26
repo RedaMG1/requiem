@@ -1,5 +1,5 @@
 /**
- * Ce que rappelle le bouton « Mission », en ville. TOUS ses textes sont ici : pour suivre l'histoire, on ne change que ce fichier.
+ * Les missions. TOUS leurs textes sont ici : pour suivre l'histoire, on ne change que ce fichier. En ville, c'est le bouton « Mission » qui les rappelle.
  * Il ne dit que le but et l'étape en cours, jamais la suite.
  */
 
@@ -21,6 +21,9 @@ export interface Step {
   /** L'étape est finie : on passe à la suivante. */
   done(progress: Progress): boolean;
 }
+
+/** Les deux premières, pendant le prologue (décidées par Reda le 26/12/2026). Elles restent écrites à l'écran. */
+export const EARLY = { sword: 'Récupérer mon épée.', family: 'Retrouver maman et la petite.' } as const;
 
 export const MISSION: { readonly goal: string; readonly steps: readonly Step[] } = {
   goal: 'Rejoins la cathédrale',

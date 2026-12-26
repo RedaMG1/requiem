@@ -1,5 +1,6 @@
 import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
+import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { MorphTarget } from '@babylonjs/core/Morph/morphTarget';
 import type { Scene } from '@babylonjs/core/scene';
@@ -42,8 +43,12 @@ const BREATH: Record<HumanId, { ms: number; phase: number }> = {
   brother: { ms: 4200, phase: 0 }, sister: { ms: 3300, phase: 2.1 }, mother: { ms: 4700, phase: 4 }, stranger: { ms: 3600, phase: 1.1 },
 };
 
+/** L'inconnu n'a pas encore son corps : PROVISOIRE, celui du frère, amaigri et assombri. Le vrai est demandé à Astra : ce sera `stranger.glb`. */
+const MODELS: Record<HumanId, string> = { brother: 'brother', sister: 'sister', mother: 'mother', stranger: 'brother' };
+const RAGS: Record<string, readonly [number, number, number]> = { Corps: [0.5, 0.4, 0.31], Cheveux: [0.34, 0.31, 0.3], 'Tête': [0.74, 0.68, 0.62] };
+
 export async function createHuman(scene: Scene, id: HumanId): Promise<Human> {
-  const body = await loadModel(scene, id);
+  const body = await loadModel(scene, MODELS[id]);
   const root = new TransformNode(id, scene);
   for (const node of body.rootNodes) node.parent = root;
   const nodes = [...body.transformNodes, ...body.meshes];
@@ -62,6 +67,10 @@ export async function createHuman(scene: Scene, id: HumanId): Promise<Human> {
 
   const drawn = body.meshes.filter(mesh => mesh.getTotalVertices() > 0);
   dressHuman(drawn);
+  if (id === 'stranger') {
+    for (const { name, material } of drawn) if (material instanceof PBRMaterial && RAGS[name]) material.albedoColor.set(...RAGS[name]);
+    root.scaling.set(0.93, 0.97, 0.93);
+  }
   const props = new Map<Held, AbstractMesh>();
   for (const [held, name] of Object.entries(PROPS) as [Exclude<Held, null>, string][]) {
     const mesh = drawn.find(m => m.name === name);

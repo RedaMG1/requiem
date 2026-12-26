@@ -18,7 +18,7 @@ import { METER, type Expression, type Held, type Human, type HumanId } from '../
 import { createPipeline } from '../scene/engine';
 import { createMaterial, rgb } from '../scene/materials';
 
-const IDS: readonly HumanId[] = ['brother', 'sister', 'mother'];
+const IDS: readonly HumanId[] = ['brother', 'sister', 'mother', 'stranger'];
 
 interface View {
   who?: HumanId | 'trio';
@@ -88,7 +88,7 @@ seat.material = createMaterial(scene, 'seat', { color: rgb(0.12, 0.07, 0.04) });
 seat.setEnabled(false);
 
 const people = Object.fromEntries(await Promise.all(IDS.map(async id => [id, await createHuman(scene, id)]))) as Record<HumanId, Human>;
-const PLACES: Record<HumanId, number> = { brother: -1.45, sister: 0, mother: 1.5 };
+const PLACES: Record<HumanId, number> = { brother: -1.45, sister: 0, mother: 1.5, stranger: 3 };
 for (const id of IDS) for (const mesh of people[id].meshes) {
   shadows.addShadowCaster(mesh, false);
   mesh.receiveShadows = true;
@@ -114,7 +114,7 @@ function show({ who = 'trio', shot = 'full', yaw = 0, pitch = 0, clip = 'Idle', 
     human.root.position.set(who === 'trio' ? PLACES[id] : 0, 0, 0);
     human.feel(face, 1);
     human.sleep(sleep);
-    human.give(held === 'sword' && id !== 'brother' ? (id === 'sister' ? 'stick' : null) : held === 'broken' && id !== 'brother' ? null : id === 'mother' ? null : held);
+    human.give(held === 'sword' && id !== 'brother' && id !== 'stranger' ? (id === 'sister' ? 'stick' : null) : held === 'broken' && id !== 'brother' && id !== 'stranger' ? null : id === 'mother' ? null : held);
     if (human.duration(clip) > 0) human.hold(clip, seconds, 1);
     human.look(null);
   }

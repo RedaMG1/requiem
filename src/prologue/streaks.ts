@@ -2,9 +2,9 @@ import { Color3 } from '@babylonjs/core/Maths/math.color';
 import type { Scene } from '@babylonjs/core/scene';
 import { createTrail, type Edge } from '../scene/trails';
 
-export type Armed = 'brother' | 'sister' | 'watcher';
+export type Armed = 'brother' | 'stranger';
 
-/** La traînée des armes : une lueur froide pour l'acier, à peine un souffle d'air pour les bâtons. */
+/** La traînée des armes : une lueur froide pour l'épée, plus sale pour la lame de l'inconnu. */
 export interface Streaks {
   start(who: Armed, ms: number, share?: number): void;
   update(dtMs: number): void;
@@ -13,8 +13,7 @@ export interface Streaks {
 
 const LOOKS: Record<Armed, { color: Color3; strength: number }> = {
   brother: { color: new Color3(0.72, 0.82, 1), strength: 0.85 },
-  sister: { color: new Color3(1, 0.93, 0.8), strength: 0.16 },
-  watcher: { color: new Color3(0.92, 0.66, 0.4), strength: 0.85 },
+  stranger: { color: new Color3(0.95, 0.8, 0.62), strength: 0.5 },
 };
 
 export function createStreaks(scene: Scene, edges: Record<Armed, Edge>): Streaks {

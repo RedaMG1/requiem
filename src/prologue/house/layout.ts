@@ -97,7 +97,7 @@ export function createMarks(): Record<MarkId, Mark> {
     bed: mark(-2.9, 1.95, WEST),
     hearth: mark(2.8, 0.75, EAST),
     chest: mark(CHEST.x, 2.05, SOUTH),
-    boots: mark(3.5, -2.55, NORTH + 0.6),
+    boots: mark(1.3, -2.5, NORTH),
     inner: mark(INNER.x, 2.5, SOUTH),
     fence: mark(FENCE.x + 1.15, (FENCE.panel[0] + FENCE.panel[1]) / 2, WEST),
     neighbour: mark(NEIGHBOUR.front + 1.5, NEIGHBOUR.door.z, WEST),
@@ -118,13 +118,14 @@ export interface Footprint {
   readonly z: number;
   readonly halfX: number;
   readonly halfZ: number;
-  readonly when: 'always' | 'before' | 'after' | 'closed';
+  readonly when: 'always' | 'before' | 'after' | 'closed' | 'open';
 }
-/** `before` : avant que le toit s'effondre. `after` : dans les ruines. `closed` : tant que la porte de la maison est fermée. */
+/** `before` : avant que le toit s'effondre. `after` : dans les ruines. `closed`, `open` : selon la porte de la maison. */
 export const FOOTPRINTS: readonly Footprint[] = [
   { name: 'mur nord, ouest', x: -4.2, z: -3.9, halfX: 0.9, halfZ: 0.32, when: 'always' },
   { name: 'mur nord, milieu', x: -0.65, z: -3.9, halfX: 2.68, halfZ: 0.32, when: 'before' },
   { name: 'porte', x: DOOR.x, z: -3.9, halfX: 0.75, halfZ: 0.32, when: 'closed' },
+  { name: 'battant ouvert', x: DOOR.x + 0.95, z: -2.9, halfX: 0.24, halfZ: 0.62, when: 'open' },
   { name: 'mur nord, est', x: 4.1, z: -3.9, halfX: 0.65, halfZ: 0.32, when: 'always' },
   { name: 'mur sud', x: 0, z: 3.92, halfX: 5.3, halfZ: 0.32, when: 'always' },
   { name: 'mur ouest', x: -5.02, z: 0, halfX: 0.32, halfZ: 4.2, when: 'always' },

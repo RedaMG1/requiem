@@ -6,7 +6,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium } from '@playwright/test';
 import { playAlone } from './prologue-alone.mjs';
-const [out = '/tmp/prologue', scene = 'day', instants = '2', night = 'sister', walk = ''] = process.argv.slice(2);
+const [out = '/tmp/prologue', scene = 'horse', instants = '2', saved = 'sister', walk = ''] = process.argv.slice(2);
 const base = process.env.BASE ?? 'http://localhost:5301', [width, height] = [Number(process.env.WIDTH ?? 1120), Number(process.env.HEIGHT ?? 630)];
 mkdirSync(out, { recursive: true });
 const holds = walk.split(',').filter(Boolean).map(one => { const [when, keys] = one.split(':'), [from, to] = when.split('-').map(Number); return { from, to, keys: keys.split('+') }; });
@@ -18,21 +18,22 @@ try {
   await page.goto(`${base}/map.html?scene=${scene}`);
   await page.waitForSelector('body[data-ready=prologue]', { timeout: 240_000 });
   await page.evaluate(playAlone);
-  await page.evaluate(([scene, night]) => {
+  await page.evaluate(([scene, saved]) => {
     const P = window.prologue, gl = window.engine._gl, real = {};
     window.engine.stopRenderLoop();
     for (const name of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) real[name] = gl[name].bind(gl);
-    window.draw = on => { for (const name in real) gl[name] = on ? real[name] : () => {}; };
+    const render = P.scene.render.bind(P.scene);
+    window.draw = on => { for (const name in real) gl[name] = on ? real[name] : () => {}; P.scene.render = on ? render : () => {}; };
     window.at = performance.now(); window.spent = 0;
     document.getElementById('veil').style.display = 'none';
-    P.stage.answers.night = night;
+    P.stage.answers.saved = saved;
     void P.play(scene, scene);
     const rest = () => new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = r; c.port2.postMessage(0); });
     /** Avance jusqu'à cet instant, puis dessine. */
     window.goto = async (until, holds) => {
       window.draw(false);
       while (window.spent < until) {
-        window.playAlone(night, new Set(holds.filter(h => window.spent >= h.from && window.spent < h.to).flatMap(h => h.keys)));
+        window.playAlone(saved, new Set(holds.filter(h => window.spent >= h.from && window.spent < h.to).flatMap(h => h.keys)));
         // Deux fois moins d'images qu'en jeu : assez pour marcher, deux fois plus court à attendre.
         P.frame((window.at += 1000 / 30)); window.spent += 1 / 30;
         await rest();
@@ -41,10 +42,10 @@ try {
       P.frame((window.at += 1000 / 60)); window.spent += 1 / 60;
       P.frame((window.at += 1000 / 60)); window.spent += 1 / 60;
     };
-  }, [scene, night]);
+  }, [scene, saved]);
   for (const at of instants.split(',').map(Number)) {
     await page.evaluate(([at, holds]) => window.goto(at, holds), [at, holds]);
-    writeFileSync(join(out, `${scene}-${String(at).padStart(5, '0')}.jpg`), await page.screenshot({ type: 'jpeg', quality: 86 }));
+    writeFileSync(join(out, `${scene}-${at.toFixed(1).padStart(5, '0')}.jpg`), await page.screenshot({ type: 'jpeg', quality: 86 }));
   }
 } finally {
   await browser.close();

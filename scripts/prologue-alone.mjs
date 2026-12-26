@@ -6,14 +6,19 @@
 export function playAlone() {
   const held = new Set(), key = (type, code) => window.dispatchEvent(new KeyboardEvent(type, { code, bubbles: true }));
   /** S'il bute contre un meuble, il le contourne. */
-  let stuck = 0, turn = 0, last = { x: 0, z: 0 };
-  window.playAlone = (night = 'sister', extra = new Set()) => {
-    const { stage, view } = window.prologue, want = new Set(extra), prompt = document.querySelector('.prompt:not([hidden]) span')?.textContent ?? '';
-    const buttons = document.querySelectorAll('.choices.list:not([hidden]) button'), run = document.querySelector('.choices.sides:not([hidden])') ? stage.cast[night].root.position : null;
+  let stuck = 0, turn = 0, last = { x: 0, z: 0 }, answered = false;
+  window.playAlone = (saved = 'sister', extra = new Set()) => {
+    const { stage, view } = window.prologue, want = new Set(extra), sign = document.querySelector('.prompt:not([hidden])'), prompt = sign?.querySelector('span')?.textContent ?? '';
+    const buttons = document.querySelectorAll('.choices.list:not([hidden]) button'), run = document.querySelector('.choices.sides:not([hidden])') ? stage.cast[saved].root.position : null;
     if (buttons.length && ![...buttons].some(b => b.classList.contains('picked'))) buttons[2].click();
-    // La question de la nuit se répond en courant vers l'une ou l'autre.
+    // Un coup arrive : il pare, ou il esquive, comme on le lui demande.
+    const { ring } = stage.duel, key1 = { parry: 'KeyF', dodge: 'KeyD', jump: 'Space' }[ring?.tone];
+    if (ring?.open && key1 && !answered) { key('keydown', key1); key('keyup', key1); }
+    answered = Boolean(ring?.open);
+    // Le choix se fait en allant vers l'une ou l'autre.
     const awaited = run ?? stage.awaited;
-    if (prompt && !/Parer|Esquiver|Sauter/.test(prompt)) stage.nudge();
+    if (sign?.classList.contains('hold')) want.add('KeyF');
+    else if (prompt && !/Parer|Esquiver|Sauter/.test(prompt)) stage.nudge();
     else if (awaited && stage.stroll.free && !extra.size) {
       const { x, z } = stage.cast.brother.root.position;
       stuck = Math.hypot(x - last.x, z - last.z) < 0.004 ? stuck + 1 : Math.max(0, stuck - 1);

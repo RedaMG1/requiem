@@ -95,7 +95,7 @@ async function tellPrologue(engine: Engine, from: SceneId | null) {
     veil.classList.add('clear');
     part = prologue;
     canvas.focus();
-    saves.keepStory(await prologue.play(from ?? 'day'));
+    saves.keepStory(await prologue.play(from ?? 'horse'));
     part = null;
   }
   // Le titre du prologue est encore à l'écran : le voile prend sa place, au même endroit, pendant que la ville se prépare.

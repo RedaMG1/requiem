@@ -15,7 +15,7 @@ import { createMaterial, paintMesh, rgb } from '../scene/materials';
  * Les objets que l'histoire déplace. Ce sont des FORMES PROVISOIRES, très simples : les vrais modèles sont demandés à Astra
  * (`/mnt/project-files/histoire/message-astra-debut.md`). Un modèle reçu remplace une forme ici, et rien d'autre ne change.
  */
-export const PROP_IDS = ['horse', 'cripple', 'leg', 'boots', 'spider', 'bowl', 'trap', 'sheet', 'loaf', 'rag', 'hammer', 'knife', 'candlestick', 'wrap', 'beam', 'prints', 'bare', 'square'] as const;
+export const PROP_IDS = ['horse', 'cripple', 'leg', 'boots', 'spider', 'bowl', 'bowl2', 'bowl3', 'bowl4', 'trap', 'sheet', 'loaf', 'rag', 'hammer', 'blade', 'knife', 'candlestick', 'wrap', 'beam', 'prints', 'bare', 'square'] as const;
 export type PropId = (typeof PROP_IDS)[number];
 
 /** Où poser un objet : à cet endroit, ou accroché à une main. */
@@ -81,6 +81,7 @@ export function createProps(scene: Scene): Props {
     for (let i = 0; i < 9; i++) parts.push(...foot((i % 2 ? 0.13 : -0.13) + 0.25 * Math.sin(i), 3.6 - i * 0.42, Math.PI + 0.1, 0.34, 0.12));
     return parts;
   };
+  const dish = () => [finish(CreateCylinder('prop', { height: 0.13, diameterBottom: 0.18, diameterTop: 0.37, tessellation: 14, cap: Mesh.CAP_START }, scene), [0, 0.065, 0], CLAY), finish(CreateCylinder('prop', { height: 0.12, diameterBottom: 0.15, diameterTop: 0.34, tessellation: 14, cap: Mesh.NO_CAP, sideOrientation: Mesh.BACKSIDE }, scene), [0, 0.072, 0], CLAY), rod([0, 0.09, 0], 0.006, 0.3, 0.3, rgb(0.3, 0.17, 0.06), [0, 0, 0], 14)];
   const sword = (long: number) => [block([0, long / 2, 0], [0.055, long, 0.014], STEEL), block([0, 0, 0], [0.24, 0.035, 0.045], IRON), rod([0, -0.1, 0], 0.18, 0.035, 0.035, LEATHER)];
   const meshes: Record<PropId, Mesh> = {
     horse: merge('horse', horse([0, 1, 2, 3])),
@@ -88,12 +89,14 @@ export function createProps(scene: Scene): Props {
     leg: merge('leg', [rod([0, 0, 0], 0.17, 0.034, 0.05, OAK, [0, 0, 0], 7)]),
     boots: merge('boots', [-1, 1].flatMap(e => [rod([e * 0.13, 0.24, 0], 0.4, 0.17, 0.19, LEATHER), ball([e * 0.13, 0.06, 0.09], [0.16, 0.14, 0.36], LEATHER), block([e * 0.13, 0.012, 0.07], [0.15, 0.024, 0.34], SOOT), ...(e > 0 ? Array.from({ length: 6 }, (_, i) => block([0.225 - i * 0.012, 0.1 + i * 0.018, 0.02 + i * 0.026], [0.01, 0.045, 0.012], RED, [0, 0.4, i % 2 ? 0.7 : -0.7])) : [])])),
     spider: merge('spider', [ball([0, 0.035, -0.025], [0.06, 0.05, 0.075], SOOT), ball([0, 0.032, 0.03], [0.036, 0.034, 0.04], SOOT), ...[-1, 1].flatMap(e => [0, 1, 2, 3].flatMap(i => { const a = 0.55 + i * 0.62, r = 0.05; return [rod([e * Math.sin(a) * r, 0.05, Math.cos(a) * r + 0.01], 0.075, 0.007, 0.009, SOOT, [Math.cos(a) * 0.9, 0, -e * Math.sin(a) * 0.9], 4), rod([e * Math.sin(a) * r * 2.1, 0.034, Math.cos(a) * r * 2.1 + 0.01], 0.08, 0.004, 0.007, SOOT, [-Math.cos(a) * 0.5, 0, e * Math.sin(a) * 0.5], 4)]; }))]),
-    bowl: merge('bowl', [finish(CreateCylinder('prop', { height: 0.13, diameterBottom: 0.18, diameterTop: 0.37, tessellation: 14, cap: Mesh.CAP_START }, scene), [0, 0.065, 0], CLAY), finish(CreateCylinder('prop', { height: 0.12, diameterBottom: 0.15, diameterTop: 0.34, tessellation: 14, cap: Mesh.NO_CAP, sideOrientation: Mesh.BACKSIDE }, scene), [0, 0.072, 0], CLAY), rod([0, 0.09, 0], 0.006, 0.3, 0.3, rgb(0.3, 0.17, 0.06), [0, 0, 0], 14)]),
+    bowl: merge('bowl', dish()), bowl2: merge('bowl2', dish()), bowl3: merge('bowl3', dish()), bowl4: merge('bowl4', dish()),
     trap: merge('trap', [finish(CreateCylinder('prop', { height: 0.14, diameterBottom: 0.37, diameterTop: 0.18, tessellation: 14 }, scene), [0, 0.07, 0], CLAY)]),
     sheet: merge('sheet', [block([0, 0.006, 0], [0.44, 0.006, 0.4], LINEN)]),
     loaf: merge('loaf', [ball([0, 0.1, 0], [0.34, 0.2, 0.52], CRUST, [0, 0, 0], 8), ...[-0.13, 0, 0.13].map(z => block([0, 0.2, z], [0.2, 0.012, 0.03], rgb(0.72, 0.54, 0.3), [0, 0.5, 0]))]),
     rag: merge('rag', [ball([0, 0.02, 0], [0.24, 0.07, 0.2], LINEN, [0, 0.4, 0], 5), ball([0.06, 0.03, 0.03], [0.14, 0.07, 0.14], rgb(0.5, 0.44, 0.34), [0, 0, 0], 4)]),
     hammer: merge('hammer', [rod([0, 0.1, 0], 0.46, 0.036, 0.03, OAK), block([0, 0.33, 0], [0.07, 0.075, 0.2], IRON)]),
+    /** Son épée, pendue au clou. Dans sa main, c'est celle de son modèle. */
+    blade: merge('blade', sword(1.02)),
     knife: merge('knife', sword(0.34)),
     candlestick: merge('candlestick', [rod([0, 0.01, 0], 0.02, 0.26, 0.24, IRON, [0, 0, 0], 14), rod([0, 0.07, 0], 0.12, 0.05, 0.04, IRON), rod([0, 0.135, 0], 0.02, 0.12, 0.12, IRON, [0, 0, 0], 12), rod([0, 0.18, 0], 0.08, 0.07, 0.05, WAX), rod([0, 0.23, 0], 0.03, 0.008, 0.006, SOOT, [0, 0, 0], 5)]),
     wrap: merge('wrap', Array.from({ length: 7 }, (_, i) => rod([0, -0.045 + i * 0.015, 0], 0.011, 0.115, 0.115, RED, [0.08 * Math.sin(i * 2.1), 0, 0.1 * Math.cos(i * 1.7)], 10))),

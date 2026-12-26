@@ -85,7 +85,8 @@ export interface House {
 
 // --- Les humains ---
 
-export type HumanId = 'brother' | 'sister' | 'mother' | 'stranger';
+export const HUMANS = ['brother', 'sister', 'mother', 'stranger'] as const;
+export type HumanId = (typeof HUMANS)[number];
 export type Expression = 'calm' | 'smile' | 'fear' | 'grief' | 'anger';
 /** Ce qu'il tient dans la main droite. */
 export type Held = 'sword' | 'broken' | 'stick' | null;

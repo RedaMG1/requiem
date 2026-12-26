@@ -1,32 +1,31 @@
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Clock } from '../input/clock';
-import type { Lamp } from '../map/lamp';
 import { mix, smoothstep, wrap } from '../map/smooth';
 import { twistBone } from '../scene/pose';
 import type { createView } from '../map/view';
 import type { Tempo } from '../scene/tempo';
 import type { Corner, Duel, Fighter } from './duel';
 import { Interrupted, type Flow } from './flow';
-import type { Giant } from './giant';
+import type { Grip } from './grip';
 import type { Impacts } from './impacts';
 import type { Lens } from './lens';
 import type { Props } from './props';
 import type { Streaks } from './streaks';
 import { ROOM } from './house/layout';
-import { pavedAt } from './house/yard';
+import { inNeighbour, pavedAt } from './house/yard';
 import { findLimb, reachFor, type Limb } from '../scene/reach';
-import { readingMs, type Line, type MealAnswer, type NightChoice } from './script';
+import { readingMs, type Line, type Saved } from './script';
 import { heading, spot } from './shots';
 import { floorAt, type Area, type Freedom, type Stroll } from './stroll';
 import type { Sounds } from './sound';
-import type { House, Human, HumanId, Mark, MarkId, Mood } from './types';
+import { HUMANS, type House, type Human, type HumanId, type Mark, type MarkId, type Mood } from './types';
 import type { Option, Ui } from './ui';
 
 type View = ReturnType<typeof createView>;
 export interface Answers {
-  meal: MealAnswer;
-  night: NightChoice;
+  /** Qui il a portée hors de la vieille cathédrale. */
+  saved: Saved;
 }
 
 /** Le plateau : le décor, les gens, et de quoi écrire une scène de haut en bas. */
@@ -41,12 +40,11 @@ export interface Stage {
   readonly impacts: Impacts;
   readonly house: House;
   readonly cast: Record<HumanId, Human>;
-  readonly giant: Giant;
   readonly props: Props;
   readonly streaks: Streaks;
   readonly answers: Answers;
   readonly stroll: Stroll;
-  readonly lamp: Lamp;
+  readonly grip: Grip;
   readonly view: View;
   /** Écran plus haut que large : on recule, et on vise l'essentiel. */
   readonly narrow: boolean;
@@ -56,7 +54,7 @@ export interface Stage {
   wait(ms: number): Promise<void>;
   over(ms: number, frame: (progress: number) => void): Promise<void>;
   /** Installe le lieu et les gens, derrière le rideau. Ceux qui ne sont pas cités sortent. */
-  set(scene: { mood: Mood; shutters?: number; candle?: number; roof?: number; grave?: boolean; people: readonly HumanId[]; giant?: boolean }): void;
+  set(scene: { mood: Mood; shutters?: number; candle?: number; roof?: number; door?: number; chamber?: number; chest?: boolean; fence?: number; gate?: number; people: readonly HumanId[] }): void;
   place(who: HumanId, where: MarkId | Mark, clip: string, options?: { seated?: boolean }): void;
   mark(id: MarkId): Mark;
   /** Marche jusqu'à ce point, puis s'arrête dans ce geste. */
@@ -71,20 +69,26 @@ export interface Stage {
   choose<T extends string>(options: readonly (Option<T> & { where: Vector3 })[], title: string, radius: number, lean: (toward: number, share: number) => void): Promise<T>;
   /** Attend que le joueur agisse. */
   act(text: string): Promise<void>;
+  /** Attend que le joueur garde la touche appuyée tout ce temps. S'il lâche, il perd peu à peu ce qu'il avait. `frame` : où il en est, de 0 à 1, et s'il tient. */
+  hold(text: string, ms: number, frame?: (share: number, held: boolean) => void): Promise<void>;
   /** Rend le frère au joueur : il marche lui-même, la caméra dans le dos. */
   free(area: Area, options?: Freedom): void;
   /** L'histoire reprend la main. */
   take(): void;
-  /** Attend que le joueur soit là. Avec un texte, qu'il soit là et qu'il agisse. */
-  arrive(where: Vector3, radius: number, text?: string): Promise<void>;
+  /** Attend que le joueur soit là. Avec un texte, qu'il soit là et qu'il agisse. `lost` : ce qui fait tout manquer ; rend alors faux. */
+  arrive(where: Vector3, radius: number, text?: string, lost?: () => boolean): Promise<boolean>;
+  /** Un mot quand il passe par là, une seule fois. */
+  notice(where: Vector3, radius: number, text: string, ms?: number): void;
   /** La caméra dans le dos de quelqu'un que l'histoire dirige : elle tourne autour, elle ne coupe pas. */
   orbit(who: Human, from: Orbit, ms?: number): Turning;
   /** Quelqu'un ouvre la marche, et attend quand on traîne. */
   lead(who: HumanId, path: readonly Vector3[], options?: { speed?: number; gap?: number }): Promise<void>;
-  /** La lanterne : dans sa main gauche, posée quelque part, ou nulle part. `lit` : elle brûle. */
-  lantern(where: 'hand' | Vector3 | null, lit?: boolean): void;
+  /** Quelqu'un le suit, dans ses pas, à cette distance. Rend de quoi l'arrêter. */
+  tail(who: HumanId, gap: number): () => void;
+  /** La bougie de l'autel : dans sa main gauche, ou là où elle est. */
+  light(held: boolean): void;
   /** S'assied à cette place, ou se relève devant elle. La petite ne sait que rester assise. */
-  sit(who: 'brother' | 'mother', where: MarkId, ms?: number): Promise<void>;
+  sit(who: 'brother' | 'mother', where: MarkId | Mark, ms?: number): Promise<void>;
   rise(where: Vector3, ms?: number): Promise<void>;
   /** Le frère prend la petite dans ses bras, puis la pose là. */
   lift(ms?: number): Promise<void>;
@@ -93,6 +97,10 @@ export interface Stage {
   reach(who: HumanId, side: 'left' | 'right', target: Vector3 | TransformNode | null, ms?: number): void;
   /** Laisse tomber le buste et la tête en avant, de 0 à 1 : la fatigue, le chagrin, le sommeil. */
   slump(who: HumanId, amount: number, ms?: number): void;
+  /** Met un genou à terre et y reste. `part` : 1 tout à fait, 0 se relève. */
+  kneel(who: HumanId, part: number, ms?: number): Promise<void>;
+  /** Porte quelque chose devant lui, à deux mains. Rend l'endroit où l'accrocher. */
+  bear(on: boolean): TransformNode;
   /** Bruit de tissu : quelqu'un se lève, se retourne, serre quelqu'un. */
   rustle(volume?: number): void;
   corner(who: HumanId, home: Vector3, idle: string): Corner;
@@ -115,17 +123,16 @@ type Reach = { limb: Limb; target: Vector3; node: TransformNode | null; amount: 
 
 /** Vitesse où les pieds ne glissent pas, en unités par seconde, pour quelqu'un de 2,6 unités. */
 const STRIDE: Record<string, number> = { Walking_A: 2.1, Running_A: 5.6 };
-const HEIGHT: Record<HumanId, number> = { brother: 1, mother: 0.92, sister: 0.74 };
+const HEIGHT: Record<HumanId, number> = { brother: 1, mother: 0.92, sister: 0.74, stranger: 0.97 };
 /** Durée d'une foulée de deux pas, en ms, et poids de chacun sur le sol. */
 const CYCLE: Record<string, number> = { Walking_A: 1070, Running_A: 800 };
-const TREAD: Record<HumanId, number> = { brother: 1, mother: 0.75, sister: 0.55 };
+const TREAD: Record<HumanId, number> = { brother: 1, mother: 0.75, sister: 0.55, stranger: 0.8 };
 const STONES = ['p-stone1', 'p-stone2', 'p-stone3'] as const;
 const EARTHS = ['p-earth1', 'p-earth2', 'p-earth3'] as const;
 const CLOTHS = ['p-cloth1', 'p-cloth2', 'p-cloth3'] as const;
 
-export function createStage(kit: Pick<Stage, 'flow' | 'clock' | 'tempo' | 'ui' | 'lens' | 'sound' | 'duel' | 'impacts' | 'house' | 'cast' | 'giant' | 'props' | 'streaks' | 'answers' | 'stroll' | 'lamp' | 'view'>): Stage {
-  const { flow, ui, sound, house, cast, giant, stroll, lamp } = kit;
-  const people = Object.keys(cast) as HumanId[];
+export function createStage(kit: Pick<Stage, 'flow' | 'clock' | 'tempo' | 'ui' | 'lens' | 'sound' | 'duel' | 'impacts' | 'house' | 'cast' | 'props' | 'streaks' | 'answers' | 'stroll' | 'grip' | 'view'>): Stage {
+  const { flow, ui, sound, house, cast, stroll, grip } = kit, people = HUMANS;
   let presses = 0;
   let nudged = false;
   /** Répliques en cours : l'invite attend qu'elles soient dites. */
@@ -143,7 +150,7 @@ export function createStage(kit: Pick<Stage, 'flow' | 'clock' | 'tempo' | 'ui' |
   /** Un pas, sur la pierre de la maison ou la terre de la cour. */
   const tread = (who: HumanId, heavy: number) => {
     const { x, z } = cast[who].root.position;
-    const [near, far] = [z > -ROOM.z - 0.3 || pavedAt(x, z) > 0.5, Vector3.Distance(cast[who].root.position, kit.lens.camera.position)];
+    const [near, far] = [x > 90 || z > -ROOM.z - 0.3 || (!inNeighbour(x, z) && pavedAt(x, z) > 0.5), Vector3.Distance(cast[who].root.position, kit.lens.camera.position)];
     sound.play((near ? STONES : EARTHS)[steps++ % 3]!, { volume: TREAD[who] * heavy * Math.min(1, 4.5 / Math.max(1, far)), rate: 0.94 + 0.05 * (steps % 4), pan: Math.max(-0.7, Math.min(0.7, (x - kit.lens.camera.position.x) * 0.12)) });
   };
   stroll.onStep = (who, speed) => tread(who, speed > 3.5 ? 1.5 : 1);
@@ -170,6 +177,18 @@ export function createStage(kit: Pick<Stage, 'flow' | 'clock' | 'tempo' | 'ui' |
     for (const node of cradle) node.computeWorldMatrix(true);
   };
 
+  /** Là où il tient la bougie : devant lui, un peu à gauche. La flamme est juste au-dessus de sa main. */
+  const grasp = new TransformNode('candle-grasp', kit.lens.camera.getScene()), flame = new Vector3(), foot = new Vector3();
+  grasp.parent = cast.brother.root;
+  grasp.position.set(0.44, 1.62, 0.66);
+  const tray = new TransformNode('tray', kit.lens.camera.getScene()), grips = [1, -1].map(side => {
+    const node = new TransformNode('tray-grip', kit.lens.camera.getScene());
+    node.parent = tray;
+    node.position.set(side * 0.2, -0.02, -0.02);
+    return node;
+  });
+  tray.parent = cast.brother.root;
+  tray.position.set(0, 1.42, 0.72);
   const marks = Object.fromEntries(Object.entries(house.marks).map(([id, { position, facing }]) => [id, { position: new Vector3(position.x, position.y + floorAt(position.x, position.z), position.z), facing }])) as Record<MarkId, Mark>;
 
   /** Où sont ses pieds quand il est assis là. */
@@ -197,14 +216,18 @@ export function createStage(kit: Pick<Stage, 'flow' | 'clock' | 'tempo' | 'ui' |
     wait: ms => flow.wait(ms),
     over: (ms, frame) => flow.over(ms, frame),
     mark: id => marks[id],
-    set({ mood, shutters = 0, candle = 0, roof = 0, grave = false, people: present, giant: watcher = false }) {
+    set({ mood, shutters = 0, candle = 0, roof = mood === 'dawn' ? 1 : 0, door = 0, chamber = 0, chest = mood !== 'fire' && mood !== 'dawn', fence = 1, gate = 0, people: present }) {
       house.setMood(mood);
       house.tearRoof(roof);
       house.setShutters(shutters);
       house.setCandle(candle);
-      house.setGrave(grave);
+      if (roof === 0) house.setDoor(door);
+      house.setChamber(chamber);
+      house.setChest(chest);
+      house.setFence(fence);
+      house.setGate(gate);
+      if (mood === 'church') house.candles.reset();
       for (const id of people) cast[id].setEnabled(present.includes(id));
-      giant.setEnabled(watcher);
     },
     place(who, where, clip, { seated = false } = {}) {
       const { position, facing } = typeof where === 'string' ? marks[where] : where;
@@ -262,22 +285,21 @@ export function createStage(kit: Pick<Stage, 'flow' | 'clock' | 'tempo' | 'ui' |
       });
     },
     async say(line) {
-      const speaker = line.who === 'watcher' ? null : cast[line.who];
+      const speaker = cast[line.who];
       speaking++;
       ui.line(line);
-      speaker?.talk(true);
-      if (!speaker) sound.play('p-whisper', { volume: 0.7, rate: 0.94 });
-      const ms = readingMs(line.text) * (speaker ? 1 : 1.25);
+      speaker.talk(true);
+      const ms = readingMs(line.text);
       const start = flow.now;
       const quiet = start + Math.min(ms * 0.82, 240 + line.text.length * 58);
       nudged = false;
       await flow.until(() => {
-        if (flow.now >= quiet) speaker?.talk(false);
+        if (flow.now >= quiet) speaker.talk(false);
         // Un appui trop rapide vient du geste d'avant.
         if (nudged && flow.now - start < 260) nudged = false;
         return nudged || flow.now - start >= ms;
       });
-      speaker?.talk(false);
+      speaker.talk(false);
       ui.line(null);
       speaking--;
       nudged = false;
@@ -289,14 +311,13 @@ export function createStage(kit: Pick<Stage, 'flow' | 'clock' | 'tempo' | 'ui' |
       for (const line of lines) {
         const { who, feel, wait = 0 } = line;
         if (wait > 0) await flow.wait(wait);
-        if (who !== 'watcher') {
-          if (feel) cast[who].feel(feel, 300);
-          if (gaze) {
-            cast[who].look(eyes(line.to ?? (before && before !== who ? before : who === 'brother' ? 'sister' : 'brother')));
-            for (const id of people) if (id !== who && cast[id].root.isEnabled()) cast[id].look(eyes(who));
-          }
-          before = who;
+        if (feel) cast[who].feel(feel, 300);
+        if (gaze) {
+          const other = line.to ?? (before && before !== who ? before : who === 'brother' ? 'sister' : 'brother');
+          if (cast[other].root.isEnabled()) cast[who].look(eyes(other));
+          for (const id of people) if (id !== who && cast[id].root.isEnabled()) cast[id].look(eyes(who));
         }
+        before = who;
         await stage.say(line);
       }
     },
@@ -337,22 +358,37 @@ export function createStage(kit: Pick<Stage, 'flow' | 'clock' | 'tempo' | 'ui' |
       nudged = false;
       ui.prompt(null);
     },
+    async hold(text, ms, frame) {
+      let share = 0, last = flow.now;
+      ui.prompt('act', text, 0);
+      await flow.until(() => {
+        const passed = flow.now - last, { held } = grip;
+        last = flow.now;
+        share = Math.min(1, Math.max(0, share + (held ? passed / ms : (-passed / ms) * 0.8)));
+        ui.held(share);
+        frame?.(share, held);
+        return share >= 1;
+      });
+      nudged = false;
+      ui.prompt(null);
+    },
     free: (area, options) => stroll.start(area, options),
     take() {
       stroll.stop();
       ui.goal(null);
     },
-    async arrive(where, radius, text) {
+    async arrive(where, radius, text, lost = () => false) {
       const { position } = cast.brother.root;
       const near = () => Math.hypot(position.x - where.x, position.z - where.z) < radius;
       awaited = where;
+      let missed = false, shown = false;
       if (text === undefined) {
-        await flow.until(near);
+        await flow.until(() => (missed = lost()) || near());
         awaited = null;
-        return;
+        return !missed;
       }
-      let shown = false;
       await flow.until(() => {
+        if ((missed = lost())) return true;
         const here = near() && speaking === 0;
         if (here !== shown) {
           shown = here;
@@ -364,6 +400,15 @@ export function createStage(kit: Pick<Stage, 'flow' | 'clock' | 'tempo' | 'ui' |
       awaited = null;
       nudged = false;
       ui.prompt(null);
+      return !missed;
+    },
+    notice(where, radius, text, ms = 3200) {
+      const { position } = cast.brother.root;
+      void flow.until(() => Math.hypot(position.x - where.x, position.z - where.z) < radius).then(async () => {
+        ui.note(text);
+        await flow.wait(ms);
+        ui.note(null);
+      }).catch(() => {});
     },
     orbit(who, from, ms = 0) {
       const now = { ...from }, way = new Vector3();
@@ -394,8 +439,9 @@ export function createStage(kit: Pick<Stage, 'flow' | 'clock' | 'tempo' | 'ui' |
       await flow.until(() => walk.done);
       guide = null;
     },
+    tail: (who, gap) => stroll.tail(who, gap),
     async sit(who, where, ms = 1000) {
-      const mark = marks[where], { root } = cast[who], from = root.position.clone(), start = root.rotation.y;
+      const mark = typeof where === 'string' ? marks[where] : where, { root } = cast[who], from = root.position.clone(), start = root.rotation.y;
       const goal = seated(who, mark), down = who === 'brother' ? 'Sit_Chair_Down' : 'Sit_Chair_StandUp', long = cast[who].duration(down);
       stage.rustle(0.6);
       cast[who].play('Idle', { loop: true, fadeMs: 0 });
@@ -448,12 +494,11 @@ export function createStage(kit: Pick<Stage, 'flow' | 'clock' | 'tempo' | 'ui' |
       for (const side of ['left', 'right'] as const) stage.reach('brother', side, null, 500);
       stage.slump('brother', 0, 700);
     },
-    lantern(where, lit = where !== null) {
-      held = where === 'hand';
-      lamp.root.setEnabled(where !== null);
-      lamp.meshes[1]!.setEnabled(lit);
-      house.setLantern(lit ? lamp.glow : null);
-      if (where instanceof Vector3) lamp.stand(where.x, where.y, where.z, 0.4);
+    light(on) {
+      held = on;
+      cast.brother.carry(on);
+      stage.reach('brother', 'left', on ? grasp : null, 500);
+      house.setLantern(on ? flame : null);
     },
     reach(who, side, target, ms = 420) {
       const reach = reaches.get(`${who}-${side}`)!;
@@ -472,6 +517,15 @@ export function createStage(kit: Pick<Stage, 'flow' | 'clock' | 'tempo' | 'ui' |
       Object.assign(back, { from: since(back), to: amount, at: flow.now, ms: Math.max(1, ms) });
       if (ms <= 0) back.from = amount;
     },
+    kneel(who, part, ms = 700) {
+      stage.rustle(0.5);
+      stroll.kneel(who, part, ms / 1000);
+      return flow.wait(ms);
+    },
+    bear(on) {
+      for (const [i, side] of (['left', 'right'] as const).entries()) stage.reach('brother', side, on ? grips[i]! : null, 480);
+      return tray;
+    },
     rustle(volume = 0.8) {
       sound.play(CLOTHS[folds++ % 3]!, { volume });
     },
@@ -485,7 +539,7 @@ export function createStage(kit: Pick<Stage, 'flow' | 'clock' | 'tempo' | 'ui' |
           human.root.rotation.x = lean;
         },
         streak: ms => {
-          if (who !== 'mother') kit.streaks.start(who, ms);
+          if (who === 'brother' || who === 'stranger') kit.streaks.start(who, ms);
         },
       };
       return { fighter, home: home.clone(), idle };
@@ -497,7 +551,6 @@ export function createStage(kit: Pick<Stage, 'flow' | 'clock' | 'tempo' | 'ui' |
     update(dtMs, nowMs) {
       const dt = dtMs * stage.pace;
       stroll.move(dt * 0.001, dtMs * 0.001);
-      cast.brother.carry(held);
       for (const id of people) {
         if (!cast[id].root.isEnabled()) continue;
         cast[id].update(dt, nowMs);
@@ -519,12 +572,12 @@ export function createStage(kit: Pick<Stage, 'flow' | 'clock' | 'tempo' | 'ui' |
         }
       }
       if (held) {
-        const walker = stroll.walkers.brother;
-        // Quand l'histoire le dirige, la marche ne sait pas où il regarde.
-        if (!stroll.free) walker.face.value = cast.brother.root.rotation.y;
-        lamp.hang(cast.brother.leftHand, walker, dt * 0.001);
+        spot(cast.brother.leftHand, foot);
+        // Le pouce et les doigts en cachent le pied.
+        house.candles.move(house.candles.ids.hand, foot.addInPlaceFromFloats(0, -0.06, 0));
+        flame.copyFrom(foot).addInPlaceFromFloats(0, 0.5, 0);
       }
-      giant.update(dt, nowMs);
+      house.follow(cast.brother.root.position);
       house.update(dt, nowMs);
     },
     clear() {
@@ -533,7 +586,8 @@ export function createStage(kit: Pick<Stage, 'flow' | 'clock' | 'tempo' | 'ui' |
       kit.props.clear();
       kit.streaks.clear();
       stroll.clear();
-      stage.lantern(null);
+      stage.light(false);
+      grip.clear();
       arms.held = false;
       ui.clear();
       presses = speaking = 0;
@@ -550,15 +604,10 @@ export function createStage(kit: Pick<Stage, 'flow' | 'clock' | 'tempo' | 'ui' |
         human.feel('calm', 0);
         human.root.rotation.set(0, human.root.rotation.y, 0);
       }
-      giant.arm(true);
-      giant.crack(0);
-      giant.look(null);
-      for (const side of ['left', 'right'] as const) giant.reach(side, giant.root.position, 0);
-      giant.bend(0, 0, { twist: 0, arch: 0 });
     },
   };
   // Un geste lancé sans l'attendre ne doit pas laisser d'erreur derrière lui quand on passe la scène.
-  for (const name of ['walk', 'turn', 'say', 'talk', 'lead', 'sit', 'rise', 'lift', 'lay'] as const) {
+  for (const name of ['walk', 'turn', 'say', 'talk', 'lead', 'hold', 'sit', 'rise', 'lift', 'lay', 'kneel'] as const) {
     const act = stage[name] as (...given: unknown[]) => Promise<void>;
     Object.assign(stage, { [name]: (...given: unknown[]) => forgive(act(...given)) });
   }

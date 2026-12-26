@@ -1,6 +1,6 @@
 import { betterRecord, RANKS, type Best } from './core/rank';
 import { DIFFICULTY_IDS, type DifficultyId } from './data/difficulty';
-import { MEAL_ORDER, type MealAnswer, type NightChoice } from './prologue/script';
+import type { Saved } from './prologue/script';
 
 export interface Options {
   sound: boolean;
@@ -20,14 +20,14 @@ export interface Saves {
   best(level: DifficultyId): Best | undefined;
   /** Garde ce combat s'il bat le record. Rend vrai dans ce cas. */
   keepBest(level: DifficultyId, fight: Best): boolean;
-  /** Ce que le joueur a répondu dans le prologue, s'il l'a fini : sa sœur s'en souviendra. */
+  /** Ce que le joueur a fait dans le prologue, s'il l'a fini : Lisa s'en souviendra. */
   story(): Story | null;
   keepStory(story: Story): void;
 }
 
 export interface Story {
-  meal: MealAnswer;
-  night: NightChoice;
+  /** Qui il a portée hors de la vieille cathédrale. */
+  saved: Saved;
 }
 
 const OPTIONS_KEY = 'requiem.options';
@@ -84,10 +84,8 @@ export function createSaves(store: Pick<Storage, 'getItem' | 'setItem'>): Saves 
       return true;
     },
     story() {
-      const kept = read(STORY_KEY);
-      const meal = MEAL_ORDER.find(id => id === kept.meal);
-      const { night } = kept;
-      return meal && (night === 'mother' || night === 'sister') ? { meal, night } : null;
+      const { saved } = read(STORY_KEY);
+      return saved === 'mother' || saved === 'sister' ? { saved } : null;
     },
     keepStory: story => write(STORY_KEY, story),
   };
