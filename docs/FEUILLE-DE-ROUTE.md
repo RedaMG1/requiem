@@ -44,7 +44,7 @@ Mise à jour le 26/12/2026.
 - **L'histoire :** les cinq questions de `HISTOIRE.md`.
 - **Le prologue :** les répliques provisoires, que Reda va retravailler dans `src/prologue/script.ts`, et deux idées à confirmer. Voir `PROLOGUE.md`.
 - **Coups d'épée en vrai acier :** proposés dans le dossier 11 du pack, pas dans le jeu. Reda écoute et tranche. S'il dit oui : `SONS_DIR=public/audio node scripts/make-steel-sounds.mjs --dans-le-jeu`, puis retirer ces noms de `make-sounds.mjs`.
-- **Voix des dialogues :** outils comparés et court essai fait, le 26/12. Reda choisit l'outil et ouvre lui-même le compte. On n'enregistre qu'une fois les dialogues du prologue arrêtés.
+- **Voix des dialogues :** outils comparés (https://claude.ai/artifact/BDRuciujKXwDE2GeWH4Etc) et court essai fait, le 26/12. Conseil : ElevenLabs. Reda choisit l'outil et ouvre lui-même le compte. On n'enregistre qu'une fois les dialogues du prologue arrêtés.
 - **Bug de caméra dans le combat :** elle traverse le Colosse pendant une fraction de seconde quand son tour suit une rupture, et quand il porte le dernier coup. Correction proposée, pas encore acceptée.
 - **Soins :** l'équipe est soignée avant chaque combat. Ou garder les blessures ?
 - **Objets de la ville par Astra :** étals, barques, puits, enseignes, tombes, veilleuse. Le message est prêt. En attendant, des formes simples.
