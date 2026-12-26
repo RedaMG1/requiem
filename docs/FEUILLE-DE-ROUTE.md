@@ -43,7 +43,7 @@ Mise à jour le 26/12/2026.
 
 ## En attente d'une réponse
 
-- **L'histoire :** les cinq questions de `HISTOIRE.md`.
+- **L'histoire :** les cinq questions de `HISTOIRE.md`, une par une. Le nouveau début est écrit, dans `SCENES-DU-DEBUT.md`.
 - **Le prologue :** les répliques provisoires, que Reda va retravailler dans `src/prologue/script.ts`, et deux idées à confirmer. Voir `PROLOGUE.md`.
 - **Voix des dialogues :** outils comparés (https://claude.ai/artifact/BDRuciujKXwDE2GeWH4Etc) et court essai fait, le 26/12. Conseil : ElevenLabs. Reda choisit l'outil et ouvre lui-même le compte. On n'enregistre qu'une fois les dialogues du prologue arrêtés.
 - **Bug de caméra dans le combat :** elle traverse le Colosse pendant une fraction de seconde quand son tour suit une rupture, et quand il porte le dernier coup. Correction proposée, pas encore acceptée.
@@ -96,6 +96,10 @@ Mise à jour le 26/12/2026.
 | 26/12 | Oui aux coups d'épée en vrai acier, dans tous les combats, Veilleur compris |
 | 26/12 | Un bouton « Mission » qui rappelle l'objectif. Fait sur la branche `mission` |
 | 26/12 | Le pack de sons rangé par dossiers dans `assets\sounds`, sur le PC de Reda. Des voix réalistes pour les dialogues |
+| 26/12 | L'histoire reprise depuis le début. Le héros s'appelle Arthas, et le jeu parle de devenir quelqu'un d'autre. Voir `HISTOIRE.md` |
+| 26/12 | Un bouton Mission rappelle l'objectif à tout moment. À faire avec le gameplay |
+| 26/12 | Après la maison brûlée, le jeu commence dans le village, encore dans le prologue. Première mission : récupérer son arme. Ensuite : chercher sa famille. Pas encore dans le jeu |
+| 26/12 | Arthas doit choisir entre sa mère et la petite, il hésite, et sa mère décide de mourir pour qu'il n'ait pas à choisir. Claude propose de ne pas le montrer. Voir `SCENES-DU-DEBUT.md` |
 
 ## Questions ouvertes
 

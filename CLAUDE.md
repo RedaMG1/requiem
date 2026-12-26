@@ -20,7 +20,7 @@ Cette page suffit pour démarrer. **N'ouvre que le document du sujet**, jamais t
 - **Le bouton Mission** (26/12) : sur la branche `mission`, **la plus à jour**, partie de `sons-et-voix`. J en ville rappelle l'objectif. Pour changer l'objectif avec l'histoire : `src/data/mission.ts`, rien d'autre. Voir `docs/CARTE.md`. À valider par Reda.
 - **Le prologue attend**, demande de Reda du 25/12, rappelée le 26/12 : on travaille sur le jeu, ville et combats. N'y toucher que si un changement le casse. L'écran de départ va droit en ville ; « Voir le prologue » est le second bouton (`src/aventure.ts`).
 - **Carte en zones** (vallée, ville refaite) : Reda a préféré revenir à la première carte, le 25/12. Elle est mise de côté sur la branche `prologue-zones`. Ne pas la reprendre sans sa demande.
-- **Histoire** : le prologue est écrit. La suite ne l'est pas : ne rien inventer, poser les questions de `docs/HISTOIRE.md`.
+- **Histoire** : reprise depuis le début avec Reda, le 26/12. Le nouveau début est écrit dans `docs/SCENES-DU-DEBUT.md`, sur la branche `histoire`, et n'est pas dans le jeu. Le héros s'appelle Arthas. Ne rien inventer, poser les questions de `docs/HISTOIRE.md`.
 - **En attente** : le détail est dans `docs/FEUILLE-DE-ROUTE.md`.
 
 ## Quel document ouvrir
@@ -32,7 +32,7 @@ Cette page suffit pour démarrer. **N'ouvre que le document du sujet**, jamais t
 | Règles et chiffres du combat | `docs/GAMEPLAY.md` |
 | Carte, zones, veilleurs errants, entrée en combat | `docs/CARTE.md` |
 | Attaques et animations | `docs/ANIMATIONS.md` |
-| Histoire | `docs/HISTOIRE.md` |
+| Histoire | `docs/HISTOIRE.md`, puis les scènes dans `docs/SCENES-DU-DEBUT.md` |
 | Ce qui existe, ajouter un ennemi ou un coup | `docs/CONTENU.md` |
 | Lumière, couleurs, silhouettes, caméra | `docs/DIRECTION-ARTISTIQUE.md` |
 | Code, limites de performance, branches | `docs/TECHNIQUE.md` |
