@@ -6,7 +6,7 @@
 
 **Le frère s'appelle Arthas. Il est souriant** (Reda, 26/12). Son sourire est la première chose qu'on voit de lui.
 
-**Décidé avec Reda :** les scènes 1 à 5, et 9 à 15. Les scènes 16 à 20 partent d'un choix de Reda, à relire ensemble. **Brouillon de Claude, pas encore vu ensemble :** les scènes 6, 7 et 8.
+**Décidé avec Reda :** les scènes 1 à 5, et 9 à 15. Les scènes 16 à 21 partent d'un choix de Reda, à relire ensemble. **Brouillon de Claude, pas encore vu ensemble :** les scènes 6, 7 et 8.
 
 # Le matin, construit avec Reda
 
@@ -394,6 +394,22 @@ On est toujours dans le village. C'est une vieille cathédrale de village (Reda,
 
 **LA PETITE :** Arthas ?
 
+## 21. La chambre aux pas (idée de Reda, scène écrite par Claude)
+
+*En bas, une chambre vide. Elle a répondu d'ici. Il en est sûr.*
+
+*[Tu lèves la lanterne.] Des pas, partout. Ils tournent, ils se croisent, ils se marchent dessus. On ne voit plus la pierre.*
+
+*[Tu cherches les siens.]*
+
+*Ils sont contre le mur. Deux petits pieds nus, serrés l'un contre l'autre. Elle est restée là longtemps, sans bouger.*
+
+*Arthas se baisse et pose la main à côté.*
+
+*Sous la lumière, un pas de plus apparaît. Il est tout frais. Il est juste derrière lui.*
+
+*[Il se retourne. On l'attaque : le combat commence.]*
+
 ## Ce qui peut revenir plus tard
 
 Propositions de Claude, pas encore validées par Reda.
@@ -432,7 +448,7 @@ Proposition de Claude, à valider : l'objectif est écrit comme Arthas se le dir
 
 ## Pas décidé
 
-- Ce qui attend Arthas en bas de l'escalier.
+- Qui attaque Arthas dans la chambre aux pas, et où est passée la petite, qui venait de répondre.
 - La cathédrale du village n'est pas la grande cathédrale du Veilleur, celle du jeu d'aujourd'hui (lecture de Claude, à confirmer). Il faudrait alors un décor de plus.
 - Pourquoi l'homme au masque veut qu'il trouve la lanterne.
 - Où sont passés les gens du village. Tout le monde a disparu la même nuit (Reda, 26/12).
